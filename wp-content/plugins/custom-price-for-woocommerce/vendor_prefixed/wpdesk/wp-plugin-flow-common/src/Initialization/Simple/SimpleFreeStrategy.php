@@ -1,0 +1,59 @@
+<?php
+
+namespace CPWFreeVendor\WPDesk\Plugin\Flow\Initialization\Simple;
+
+use CPWFreeVendor\WPDesk\Plugin\Flow\Initialization\ActivationTrait;
+use CPWFreeVendor\WPDesk\Plugin\Flow\Initialization\BuilderTrait;
+use CPWFreeVendor\WPDesk\Plugin\Flow\Initialization\InitializationStrategy;
+use CPWFreeVendor\WPDesk\PluginBuilder\Plugin\SlimPlugin;
+/**
+ * Initialize free plugin
+ * - just build it already
+ */
+class SimpleFreeStrategy implements InitializationStrategy
+{
+    use TrackerInstanceAsFilterTrait;
+    use BuilderTrait;
+    /** @var \WPDesk_Plugin_Info */
+    private $plugin_info;
+    /** @var SlimPlugin */
+    private $plugin;
+    /** @var bool */
+    private $tracker_enabled;
+    public function __construct(\CPWFreeVendor\WPDesk_Plugin_Info $plugin_info, $tracker_enabled = \true)
+    {
+        $this->plugin_info = $plugin_info;
+        $this->tracker_enabled = $tracker_enabled;
+    }
+    /**
+     * Run tasks that prepares plugin to work. Have to run before plugin loaded.
+     *
+     * @param \WPDesk_Plugin_Info $plugin_info
+     *
+     * @return SlimPlugin
+     */
+    public function run_before_init(\CPWFreeVendor\WPDesk_Plugin_Info $plugin_info)
+    {
+        $this->plugin = $this->build_plugin($plugin_info);
+        $this->init_register_hooks($plugin_info, $this->plugin);
+    }
+    /**
+     * Run task that integrates plugin with other dependencies. Can be run in plugins_loaded.
+     *
+     * @param \WPDesk_Plugin_Info $plugin_info
+     *
+     * @return SlimPlugin
+     */
+    public function run_init(\CPWFreeVendor\WPDesk_Plugin_Info $plugin_info)
+    {
+        if (!$this->plugin) {
+            $this->plugin = $this->build_plugin($plugin_info);
+        }
+        if ($this->tracker_enabled) {
+            $this->prepare_tracker_action();
+        }
+        $this->store_plugin($this->plugin);
+        $this->init_plugin($this->plugin);
+        return $this->plugin;
+    }
+}

@@ -1,0 +1,1010 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Login IP & Country Restriction 6.8.6\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/slicr\n"
+"Last-Translator: Iulia Cazan\n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-10-08T21:45:07+00:00\n"
+"PO-Revision-Date: 2026-10-08 21:46+0300\n"
+"Language: ro\n"
+"X-Generator: Poedit 3.9\n"
+"X-Domain: slicr\n"
+
+#. Plugin Name of the plugin
+#: login-restrict-country.php
+#: inc/setup-teaser.php:48
+#: inc/setup-teaser.php:52
+#: login-restrict-country.php:1870
+#: login-restrict-country.php:1898
+#: login-restrict-country.php:1975
+#: pro-settings.php:553
+#: pro-settings.php:806
+msgid "Login IP & Country Restriction"
+msgstr "Login IP & Country Restriction"
+
+#. Plugin URI of the plugin
+#: login-restrict-country.php
+msgid "https://iuliacazan.ro/login-ip-country-restriction/"
+msgstr "https://iuliacazan.ro/login-ip-country-restriction/"
+
+#. Description of the plugin
+#: login-restrict-country.php
+msgid "This plugin hooks in the authenticate filter. By default, the plugin is set to allow all access and you can configure the plugin to allow the login only from some specified IPs or the specified countries. PLEASE MAKE SURE THAT YOU CONFIGURE THE PLUGIN TO ALLOW YOUR OWN ACCESS. If you set a restriction by IP, then you have to add your own IP (if you are using the plugin in a local setup the IP is 127.0.0.1 or ::1, this is added in your list by default). If you set a restriction by country, then you have to select from the list of countries at least your country. The both types of restrictions work independent, so you can set only one type of restriction or both if you want."
+msgstr "Acest modul se agață de filtrul de autentificare. În mod implicit, acest modul este setat să permită autentificarea tuturor și poate fi configurat să permită autentificarea doar de la anumite IP-uri sau din anumite țări. TE ROG SĂ TE ASIGURI CĂ ÎȚI PERMIȚI PROPRIUL ACCESS CÂND CONFIGUREZI MODULUL. Dacă setezi o restricție pe IP, va trebui să adaugi IP-ul tău (dacă folosești modulul într-un mediu local, IP-ul 127.0.0.1 sau ::1 este adăugat automat în listă). Dacă setezi o restricție după țară, va trebui să selectezi din listă cel puțin țara ta. Cele două tipuri de restricții funcționează independent, așadar poți seta un tip de restricție sau pe ambele dacă dorești."
+
+#. Author of the plugin
+#: login-restrict-country.php
+msgid "Iulia Cazan"
+msgstr "Iulia Cazan"
+
+#. Author URI of the plugin
+#: login-restrict-country.php
+msgid "https://profiles.wordpress.org/iulia-cazan"
+msgstr "https://profiles.wordpress.org/iulia-cazan"
+
+#: inc/setup-countries.php:18
+#: inc/setup-countries.php:19
+msgid "No country restriction"
+msgstr "Nicio restricție pentru țări"
+
+#: inc/setup-countries.php:28
+msgid "Setup country restriction"
+msgstr "Inițializează restricțiile pentru țări"
+
+#: inc/setup-countries.php:29
+msgid "Allow or block only the selected countries"
+msgstr "Permite sau blochează numai țările selectate"
+
+#: inc/setup-countries.php:55
+#: inc/setup-countries.php:155
+msgid "Allowed countries"
+msgstr "Țări permise"
+
+#: inc/setup-countries.php:59
+msgid "This is the list of countries from where the login is allowed."
+msgstr "Aceasta este lista de țări de unde este permisă autentificarea."
+
+#. Translators: %1$s - count selected.
+#: inc/setup-countries.php:63
+#: inc/setup-countries.php:95
+#, php-format
+msgid "%1$s selected"
+msgstr "%1$s selectate"
+
+#: inc/setup-countries.php:82
+#: inc/setup-countries.php:115
+msgid "you did not select any country yet"
+msgstr "nu ai selectat nicio țară până acum"
+
+#: inc/setup-countries.php:89
+#: inc/setup-countries.php:158
+msgid "Blocked countries"
+msgstr "Țări blocate"
+
+#: inc/setup-countries.php:92
+msgid "This is the list of countries from where the login is blocked."
+msgstr "Aceasta este lista cu țările pentru care autentificarea este blocată."
+
+#: inc/setup-countries.php:122
+msgid "Countries list"
+msgstr "Listă cu țări"
+
+#: inc/setup-debug.php:36
+msgid "Export Settings"
+msgstr "Exportă setările"
+
+#: inc/setup-debug.php:38
+msgid "Here are some details about the current settings of this plugin, these can be reset or exported into another instance."
+msgstr "Aici sunt câteva detalii despre setările curente ale acestui modul, ele pot fi resetate sau exportate într-o altă instanță."
+
+#: inc/setup-debug.php:39
+msgid "Please note that reset to default is not requiring for a confirmation, so be careful with clicking this button."
+msgstr "Te rog să reții că resetarea la valorile implicite nu necesită o confirmare, deci fii atent când dai clic pe acest buton."
+
+#: inc/setup-debug.php:43
+msgid "Reset to default"
+msgstr "Resetează la valorile implicite"
+
+#: inc/setup-debug.php:50
+#: inc/setup-debug.php:57
+msgid "Import Settings"
+msgstr "Importă setările"
+
+#: inc/setup-debug.php:52
+msgid "Paste here the settings you want to import from another instance. This is a string in JSON format."
+msgstr "Plasează aici setările pe care vrei să le imporți din altă instanță. Este un șir de caractere în format JSON."
+
+#: inc/setup-debug.php:53
+msgid "When you click the import button, the current settings will be replaced."
+msgstr "Când dai clic pe butonul Importă, setările curente vor fi înlocuite."
+
+#: inc/setup-debug.php:55
+msgid "Paste here the JSON code."
+msgstr "Plasează aici codul JSON."
+
+#: inc/setup-debug.php:123
+#: inc/setup-page.php:84
+msgid "Debug"
+msgstr "Depanare"
+
+#. Translators: %1$s - IP, %2$s - country code.
+#: inc/setup-debug.php:127
+#: login-restrict-country.php:1072
+#, php-format
+msgid "Your current IP is %1$s and the country code is %2$s."
+msgstr "IP-ul tău curent este %1$s și codul de țară este %2$s."
+
+#. Translators: %1$s - detection method.
+#: inc/setup-debug.php:134
+#: inc/setup-debug.php:171
+#, php-format
+msgid "The available detection method is %1$s."
+msgstr "Metoda de detecție disponibilă este %1$s."
+
+#: inc/setup-debug.php:163
+msgid "Status/Debug"
+msgstr "Stare/depanare"
+
+#: inc/setup-debug.php:165
+msgid "Here are some details about your current WordPress instance and the services versions that run currently in this environment."
+msgstr "Aici sunt câteva detalii despre instanța curentă de WordPress și versiunile serviciilor care rulează în acest mediu."
+
+#: inc/setup-debug.php:182
+msgid "N/A"
+msgstr "N/A"
+
+#: inc/setup-debug.php:199
+msgid "Test country code for IP"
+msgstr "Testează codul de țară pentru IP"
+
+#: inc/setup-debug.php:201
+#: pro-settings.php:725
+msgid "IP"
+msgstr "IP"
+
+#: inc/setup-debug.php:203
+msgid "Test"
+msgstr "Testează"
+
+#. Translators: %1$s - IP, %2$s - code, %3$s - method.
+#: inc/setup-debug.php:209
+#, php-format
+msgid "The country code detected for the IP %1$s is %2$s. The detection was done through the %3$s method."
+msgstr "Codul țării detectate pentru IP-ul %1$s este %2$s. Detectarea s-a realizat prin metoda %3$s."
+
+#. Translators: %s - method.
+#: inc/setup-debug.php:223
+#, php-format
+msgid "The %s function is part of the PHP service used on your server, and this is used as the default detection method. If this does not return the expected country code for the test IP, then you can try to bypass it and allow for other detection methods to run."
+msgstr "Funcția %s este parte a serviciului PHP care rulează pe serverul tău și este folosită ca metodă implicită de detecție. Dacă nu returnează codul de țară așteptat pentru IP-ul de testare, poți să încerci să o omiți și să permiți rularea altor metode de detecție."
+
+#. Translators: %s - method.
+#: inc/setup-debug.php:231
+#, php-format
+msgid "Bypass the PHP %s function"
+msgstr "Omite funcția PHP %s"
+
+#. Translators: %s - method.
+#: inc/setup-debug.php:237
+#, php-format
+msgid "Enable the PHP %s function"
+msgstr "Activează funcția PHP %s"
+
+#: inc/setup-integration.php:20
+msgid "Note: the preferred method is PHP Geo IP Location. If that library is not available on your server, an integration is required. The plugin comes out of the box with a primary integration, which is using a free limited plan."
+msgstr "Notă: metoda preferată este PHP Geo IP Location. Dacă librăria respectivă nu este disponibilă pe serverul tău, este necesară o integrare. Modulul este livrat implicit cu o integrare principală, care utilizează un abonament gratuit limitat."
+
+#. Translators:  %1$s - account, %2$s - service URL.
+#: inc/setup-integration.php:31
+#: inc/setup-integration.php:59
+#: inc/setup-integration.php:89
+#: inc/setup-integration.php:112
+#, php-format
+msgid "Create %1$s at <a href=\"%2$s?recommended-by=login-ip-country-restriction-plugin\" target=\"_blank\" rel=\"noopener noreferrer nofollow\">%2$s</a>"
+msgstr "Creează %1$s la <a href=\"%2$s?recommended-by=login-ip-country-restriction-plugin\" target=\"_blank\" rel=\"noopener noreferrer nofollow\">%2$s</a>"
+
+#: inc/setup-integration.php:32
+#: inc/setup-integration.php:113
+msgid "your account"
+msgstr "contul tău"
+
+#: inc/setup-integration.php:38
+msgid "This is the primary API integrated with the plugin. For the free plan, this is limited to 30,000 requests per month (up to 1,000/day)."
+msgstr "Aceasta este principala interfață API integrată cu modulul. Pentru planul gratuit, aceasta este limitată la 30.000 de solicitări pe lună (până la 1.000/zi)."
+
+#: inc/setup-integration.php:40
+msgid "If the default integration limit is reached, you can setup a plan."
+msgstr "Dacă se atinge limita implicită de integrare, poți configura un plan."
+
+#: inc/setup-integration.php:48
+msgid "The integrations you set up below will be use as fallbacks."
+msgstr "Integrările pe care le configurezi mai jos vor fi utilizate ca soluții de rezervă."
+
+#: inc/setup-integration.php:60
+#: inc/setup-integration.php:90
+msgid "your free account"
+msgstr "contul tău gratuit"
+
+#: inc/setup-integration.php:66
+#: inc/setup-integration.php:96
+#: inc/setup-integration.php:119
+msgid "API Key"
+msgstr "Cheie API"
+
+#: inc/setup-integration.php:73
+msgid "API Endpoint"
+msgstr "Punct-final API"
+
+#: inc/setup-ips.php:21
+#: inc/setup-ips.php:22
+msgid "No IP restriction"
+msgstr "Nicio restricție după IP"
+
+#: inc/setup-ips.php:34
+msgid "Setup IP restriction"
+msgstr "Inițializează restricția după IP"
+
+#: inc/setup-ips.php:35
+msgid "Allow or block only specific IPs"
+msgstr "Permite sau blochează numai anumite IP-uri"
+
+#: inc/setup-ips.php:46
+msgid "Allow specific IPs"
+msgstr "Permite anumite IP-uri"
+
+#: inc/setup-ips.php:50
+#: inc/setup-ips.php:79
+msgid "Separate the IPs with comma if there are more."
+msgstr "Dacă sunt mai multe, separă IP-urile cu virgule."
+
+#: inc/setup-ips.php:51
+#: inc/setup-ips.php:80
+msgid "For IPv4 ranges, use ~ (ex: 192.168.0.~ or 192.168.~.~)."
+msgstr "Pentru intervale IPv4, folosește ~ (de exemplu, 192.168.0.~ sau 192.168.~.~)."
+
+#: inc/setup-ips.php:68
+msgid "* means any IP, you must remove it from the list if you want to apply a restriction."
+msgstr "* înseamnă orice IP, trebuie să îl înlături din listă dacă vrei să aplici o restricție."
+
+#: inc/setup-ips.php:76
+msgid "Block specific IPs"
+msgstr "Blochează anumite IP-uri"
+
+#: inc/setup-ips.php:93
+msgid "Danger zone"
+msgstr "Zonă periculoasă"
+
+#: inc/setup-ips.php:95
+msgid "These settings are not recommended and are risky to enable, as these will block your access when you are using this on your local environment. The options are intended only for use with hosts like Cloudflare, or when the server IP is masked as 127.0.0.1 or ::1 (using HTTP proxy or a load balancer)."
+msgstr "Aceste setări nu sunt recomandate și este riscant să le activezi deoarece îți vor bloca accesul când le folosești în mediul tău local. Opțiunile sunt destinate numai utilizării cu servicii de găzduire, cum ar fi Cloudflare, sau când IP-ul serverului este mascat ca 127.0.0.1 sau ::1 (folosind un proxy HTTP sau un echilibrator de încărcare)."
+
+#: inc/setup-ips.php:101
+msgid "remove the 127.0.0.1 and ::1 from the allowed IPs"
+msgstr "înlătură 127.0.0.1 și ::1 din lista de IP-uri permise"
+
+#: inc/setup-ips.php:110
+msgid "include the server forward IP (HTTP_X_FORWARDED_FOR)"
+msgstr "include IP-ul de redirecționare a serverului (HTTP_X_FORWARDED_FOR)"
+
+#: inc/setup-ips.php:119
+msgid "trust the Cloudflare visitor IP (HTTP_CF_CONNECTING_IP), enable this only if the site is behind Cloudflare"
+msgstr "ai încredere în IP-ul vizitatorilor Cloudflare (HTTP_CF_CONNECTING_IP), activează-l doar dacă site-ul este în spatele Cloudflare"
+
+#: inc/setup-page.php:24
+msgid "Allow login only for allowed IPs"
+msgstr "Permite autentificarea numai de la IP-urile permise"
+
+#: inc/setup-page.php:28
+msgid "Allow login only for allowed countries"
+msgstr "Permite autentificarea numai din țările permise"
+
+#: inc/setup-page.php:32
+msgid "Allow login only for allowed countries or allowed IPs"
+msgstr "Permite autentificarea numai din țările sau de la IP-urile permise"
+
+#: inc/setup-page.php:36
+msgid "Block login only for blocked IPs"
+msgstr "Blochează autentificarea numai de la IP-urile blocate"
+
+#: inc/setup-page.php:40
+msgid "Block login only for blocked countries"
+msgstr "Blochează autentificarea numai din țările blocate"
+
+#: inc/setup-page.php:44
+msgid "Block login only for blocked countries or blocked IPs"
+msgstr "Blochează autentificarea numai din țările sau de la IP-urile blocate"
+
+#: inc/setup-page.php:48
+msgid "Allow login only for allowed countries or allowed IPs, but not from blocked IPs"
+msgstr "Permite autentificarea numai din țările sau de la IP-urile permise, nu și de la IP-urile blocate"
+
+#: inc/setup-page.php:52
+msgid "Allow login only for allowed countries or allowed IPs, but not from blocked IPs or blocked countries"
+msgstr "Permite autentificarea numai din țările sau de la IP-urile permise, nu și de la IP-urile sau din țările blocate"
+
+#: inc/setup-page.php:56
+msgid "Block login only for blocked countries or blocked IPs, but not for allowed IPs"
+msgstr "Blochează autentificarea numai din țările sau de la IP-urile blocate, nu și de la IP-urile permise"
+
+#: inc/setup-page.php:60
+msgid "Block login only for blocked countries or blocked IPs, but not for allowed IPs or allowed countries"
+msgstr "Blochează autentificarea numai din țările sau de la IP-urile blocate, nu și de la IP-urile sau din țările permise"
+
+#: inc/setup-page.php:68
+msgid "Rule Type"
+msgstr "Tip de regulă"
+
+#: inc/setup-page.php:71
+msgid "IP Restriction"
+msgstr "Restricție pentru IP"
+
+#: inc/setup-page.php:74
+msgid "Country Restriction"
+msgstr "Restricție pentru țară"
+
+#: inc/setup-page.php:77
+msgid "Redirects"
+msgstr "Redirecționări"
+
+#: inc/setup-page.php:80
+#: pro-settings.php:117
+msgid "Other Settings"
+msgstr "Alte setări"
+
+#: inc/setup-page.php:87
+msgid "Integration"
+msgstr "Integrare"
+
+#: inc/setup-page.php:95
+#: login-restrict-country.php:584
+#: login-restrict-country.php:585
+msgid "Login IP & Country Restriction Settings"
+msgstr "Setări Login IP & Country Restriction"
+
+#: inc/setup-page.php:105
+msgid "Login IP & Country Restriction Settings Menu"
+msgstr "Meniu Setări Login IP & Country Restriction"
+
+#: inc/setup-page.php:128
+msgid "Settings form"
+msgstr "Formular setări"
+
+#: inc/setup-page.php:128
+msgid "Settings form elements"
+msgstr "Elemente formular setări"
+
+#: inc/setup-redirect.php:21
+msgid "No redirect"
+msgstr "Nicio redirecționare"
+
+#: inc/setup-redirect.php:22
+msgid "No redirects"
+msgstr "Fără redirecționări"
+
+#: inc/setup-redirect.php:34
+msgid "Use redirects"
+msgstr "Folosește redirecționări"
+
+#: inc/setup-redirect.php:35
+msgid "Yes, use redirects to the front page when the URLs are accessed by someone that has a restriction."
+msgstr "Da, folosește redirecționări la pagina din față când URL-urile sunt accesate de cineva care are o restricție."
+
+#: inc/setup-redirect.php:43
+msgid "Login & Registration native pages"
+msgstr "Pagini native Autentificare și Înregistrare"
+
+#: inc/setup-redirect.php:44
+msgid "The restriction to the pages configured above will apply if the login restriction is matched."
+msgstr "Restricția pentru paginile configurate mai sus se va aplica dacă se potrivește cu restricția pentru autentificare."
+
+#. Translators: %1$s - url, %2$s - new url.
+#: inc/setup-redirect.php:55
+#, php-format
+msgid "Redirect login from %1$s to %2$s."
+msgstr "Redirecționează autentificarea de la %1$s la %2$s."
+
+#. Translators: %1$s - url, %2$s - new url.
+#: inc/setup-redirect.php:72
+#, php-format
+msgid "Redirect registration from %1$s to %2$s."
+msgstr "Redirecționează înregistrarea de la %1$s la %2$s."
+
+#: inc/setup-redirect.php:84
+msgid "The following specified URLs"
+msgstr "Următoarele URL-uri specificate"
+
+#: inc/setup-redirect.php:86
+msgid "Separate the URLs with comma if there are more."
+msgstr "Dacă sunt mai multe, separă URL-urile cu virgule."
+
+#: inc/setup-rules.php:18
+msgid "Login Restriction Rules"
+msgstr "Reguli pentru restricționarea autentificărilor"
+
+#: inc/setup-rules.php:19
+msgid "The login filter can be configured to work in a different way, depending on what type of rules to be assessed and in which order."
+msgstr "Filtrul de autentificare poate fi configurat să funcționeze într-un mod diferit, în funcție de ce tip de reguli sunt evaluate și în ce ordine."
+
+#: inc/setup-rules.php:68
+msgid "Filter XML-RPC Authenticated Methods"
+msgstr "Filtrează metodele XML-RPC autentificate"
+
+#: inc/setup-rules.php:69
+msgid "The option controls whether XML-RPC methods requiring authentication (such as for publishing purposes) are enabled and do not interfere with pingbacks or other custom endpoints that don't require authentication."
+msgstr "Opțiunea de mai sus controlează dacă metodele XML-RPC care necesită autentificare (cum ar fi în scopuri de publicare) sunt activate și nu interferează cu pingback-urile sau alte puncte-finale personalizate care nu necesită autentificare."
+
+#: inc/setup-rules.php:74
+msgid "Default"
+msgstr "Implicit"
+
+#: inc/setup-rules.php:80
+msgid "Disable all"
+msgstr "Dezactivează tot"
+
+#: inc/setup-rules.php:86
+msgid "Disable only when matching a restriction rule"
+msgstr "Dezactivează numai când se potrivește cu o regulă de restricție"
+
+#: inc/setup-teaser.php:17
+msgid "You are using the free version."
+msgstr "Acum folosești versiunea gratuită."
+
+#. Translators: %1$s - extensions URL.
+#: inc/setup-teaser.php:22
+#, php-format
+msgid "Click the button to see more and get the <a class=\"pro-item button button-primary\" href=\"%1$s\" target=\"_blank\">version</a> of the plugin!"
+msgstr "Fă click pe buton pentru a vedea mai multe și pentru a cumpăra <a class=\"pro-item button button-primary\" href=\"%1$s\" target=\"_blank\">versiunea <b>PRO</b></a> a acestui modul!"
+
+#: inc/setup-teaser.php:28
+msgid "You are using the PRO version."
+msgstr "Acum folosești versiunea PRO."
+
+#: inc/setup-teaser.php:30
+msgid "It seems that you either did not input yet your license key, or that is not valid or has expired already."
+msgstr "Se pare că nu ai introdus cheia de licență, cheia nu este validă sau deja a expirat."
+
+#. Translators: %1$s - extensions URL.
+#: inc/setup-teaser.php:36
+#, php-format
+msgid "Click the button to get a valid license key for the <a class=\"pro-item button button-primary\" href=\"%1$s\" target=\"_blank\">version</a> of the plugin!"
+msgstr "Dă clic pe buton pentru a obține o cheie de licență validă pentru <a class=\"pro-item button button-primary\" href=\"%1$s\" target=\"_blank\">versiunea</a> acestui modul!"
+
+#: inc/setup-teaser.php:50
+msgid "This plugin allows you to restrict the login on your website, based on the custom rules you apply. This helps with tightening your website security and fights against dictionary bot attacks originating from other countries, by denying access."
+msgstr "Acest modul îți permite să restricționezi autentificarea pe site-ul tău pe baza unor reguli personalizate pe care le aplici. Te ajută să întărești securitatea pe site și, prin interzicerea accesului, luptă împotriva atacurilor clasice ale boțiilor care provin din alte țări."
+
+#: inc/setup-teaser.php:56
+msgid "The PRO version includes additional useful features"
+msgstr "Versiunea PRO include funcționalități suplimentare utile"
+
+#: inc/setup-teaser.php:58
+msgid "Additional Rule Types"
+msgstr "Tipuri de reguli adiționale"
+
+#: inc/setup-teaser.php:59
+msgid "Redirect Restricted Login"
+msgstr "Redirecționează autentificările restricționate"
+
+#: inc/setup-teaser.php:60
+#: pro-settings.php:181
+msgid "Lockout duration"
+msgstr "Durata blocării"
+
+#: inc/setup-teaser.php:61
+#: pro-settings.php:247
+#: pro-settings.php:561
+msgid "Individual lockout"
+msgstr "Blocare individuală"
+
+#: inc/setup-teaser.php:62
+#: pro-settings.php:193
+msgid "WooCommerce Integration"
+msgstr "Integrare cu WooCommerce"
+
+#: inc/setup-teaser.php:63
+msgid "Bypass the IP and country restriction for the specified roles"
+msgstr "Ocolește restricția de IP și țară pentru rolurile specificate"
+
+#: inc/setup-teaser.php:64
+msgid "Single IP Login Per User"
+msgstr "Autentificare unică pe IP pentru utilizator"
+
+#: inc/setup-teaser.php:65
+msgid "Simulate IP and Country"
+msgstr "Simulare IP și țară"
+
+#: inc/setup-teaser.php:66
+msgid "Temporarily disable all settings"
+msgstr "Dezactivează temporar toate setările"
+
+#: login-restrict-country.php:610
+msgid "The settings were reset to default."
+msgstr "Setările au fost resetate la valorile implicite."
+
+#: login-restrict-country.php:622
+msgid "The settings were not imported."
+msgstr "Setările nu au fost importate."
+
+#: login-restrict-country.php:642
+msgid "The settings were imported."
+msgstr "Setările au fost importate."
+
+#: login-restrict-country.php:680
+#: login-restrict-country.php:684
+#: login-restrict-country.php:1131
+msgid "Action not allowed."
+msgstr "Acțiunea nu este permisă."
+
+#: login-restrict-country.php:684
+msgid "Security Breach"
+msgstr "Breșă de securitate"
+
+#: login-restrict-country.php:715
+#: login-restrict-country.php:778
+#: login-restrict-country.php:813
+#: login-restrict-country.php:837
+msgid "The settings were updated."
+msgstr "Setările au fost actualizate."
+
+#. Translators: %1$s - list of IPs.
+#: login-restrict-country.php:996
+#, php-format
+msgid "You currently enabled a simulation with IP %1$s and country code %2$s."
+msgstr "Momentan ai activat o simulare cu IP-ul %1$s și codul țării %2$s."
+
+#. Translators: %1$s - list of IPs.
+#: login-restrict-country.php:1003
+#, php-format
+msgid "You currently enabled a simulation with IP %1$s."
+msgstr "Momentan ai activat o simulare cu IP-ul %1$s."
+
+#. Translators: %1$s - list of IPs.
+#: login-restrict-country.php:1009
+#, php-format
+msgid "You currently enabled a simulation with country code %1$s."
+msgstr "Momentan ai activat o simulare cu codul țării %1$s."
+
+#. Translators: %s - allowed or blocked.
+#: login-restrict-country.php:1017
+#, php-format
+msgid "According to the current combination of IPs + country codes + rule type that is applied, the login is %s."
+msgstr "Conform combinației curente de IP-uri + coduri de țări + tip de regulă care s-a aplicat, autentificarea este %s."
+
+#: login-restrict-country.php:1018
+#: login-restrict-country.php:1645
+#: login-restrict-country.php:1654
+#: login-restrict-country.php:1697
+#: login-restrict-country.php:1703
+#: pro-settings.php:930
+#: pro-settings.php:936
+#: pro-settings.php:952
+#: pro-settings.php:958
+#: pro-settings.php:991
+#: pro-settings.php:1012
+#: pro-settings.php:1018
+msgid "allowed"
+msgstr "permisă"
+
+#: login-restrict-country.php:1018
+#: login-restrict-country.php:1663
+#: login-restrict-country.php:1672
+#: login-restrict-country.php:1681
+#: login-restrict-country.php:1687
+#: pro-settings.php:942
+#: pro-settings.php:964
+#: pro-settings.php:970
+#: pro-settings.php:979
+#: pro-settings.php:985
+#: pro-settings.php:1000
+#: pro-settings.php:1006
+msgid "blocked"
+msgstr "blocată"
+
+#: login-restrict-country.php:1045
+msgid "The restriction will apply to your user as well! Please make sure you change the restriction to allow your own access."
+msgstr "Restricția se va aplica și pentru tine, ca utilizator! Te rog să te asiguri că modifici restricția ca să ai acces."
+
+#: login-restrict-country.php:1052
+msgid "Based on the current setup all settings are temporarily disabled."
+msgstr "În funcție de inițializarea curentă, sunt dezactivate temporar toate setările."
+
+#: login-restrict-country.php:1060
+msgid "There is no IP specified or you have * in the IPs list, meaning there is no IP filter to apply."
+msgstr "Nu ai specificat niciun IP sau ai * în lista cu IP-uri, asta înseamnă că nu se aplică niciun filtru pentru IP."
+
+#: login-restrict-country.php:1064
+msgid "There is no country filter to apply."
+msgstr "Niciun filtru de aplicat pentru țară."
+
+#: login-restrict-country.php:1335
+#: login-restrict-country.php:1339
+msgid "undefined"
+msgstr "nedefinit"
+
+#: login-restrict-country.php:1415
+msgid "Forbidden!"
+msgstr "Interzis!"
+
+#: login-restrict-country.php:1634
+msgid "Based on the current options there is no login restriction."
+msgstr "Pe baza opțiunilor curente, nu există nicio restricție la autentificare."
+
+#: login-restrict-country.php:1642
+#: login-restrict-country.php:1651
+#: login-restrict-country.php:1660
+#: login-restrict-country.php:1669
+#: login-restrict-country.php:1678
+#: login-restrict-country.php:1694
+#: pro-settings.php:927
+#: pro-settings.php:949
+#: pro-settings.php:976
+#: pro-settings.php:997
+msgid "Based on the current options there is a login restriction, this is:"
+msgstr "Pe baza opțiunilor curente există o restricție de autentificare, aceasta este:"
+
+#. Translators: %1$s - allowed or blocked, %1$s - list of elements.
+#: login-restrict-country.php:1644
+#: login-restrict-country.php:1662
+#: login-restrict-country.php:1680
+#: login-restrict-country.php:1696
+#: pro-settings.php:929
+#: pro-settings.php:941
+#: pro-settings.php:951
+#: pro-settings.php:963
+#: pro-settings.php:978
+#: pro-settings.php:990
+#: pro-settings.php:999
+#: pro-settings.php:1011
+#, php-format
+msgid "%1$s for the %2$s IPs"
+msgstr "%1$s pentru IP-urile %2$s"
+
+#: login-restrict-country.php:1646
+#: login-restrict-country.php:1655
+#: login-restrict-country.php:1664
+#: login-restrict-country.php:1673
+#: login-restrict-country.php:1682
+#: login-restrict-country.php:1688
+#: login-restrict-country.php:1698
+#: login-restrict-country.php:1704
+#: pro-settings.php:913
+#: pro-settings.php:918
+msgid "any"
+msgstr "oricare"
+
+#. Translators: %1$s - allowed or blocked, %1$s - list of elements.
+#: login-restrict-country.php:1653
+#: login-restrict-country.php:1671
+#: login-restrict-country.php:1686
+#: login-restrict-country.php:1702
+#: pro-settings.php:935
+#: pro-settings.php:957
+#: pro-settings.php:969
+#: pro-settings.php:984
+#: pro-settings.php:1005
+#: pro-settings.php:1017
+#, php-format
+msgid "%1$s from the %2$s countries"
+msgstr "%1$s din țările %2$s"
+
+#: login-restrict-country.php:1833
+msgid "Settings"
+msgstr "Setări"
+
+#: login-restrict-country.php:1834
+msgid "Plugin URL"
+msgstr "URL modul"
+
+#: login-restrict-country.php:1872
+#: login-restrict-country.php:1904
+msgid "A huge thanks in advance!"
+msgstr "Multe mulțumiri în avans!"
+
+#. Translators: %s - donate URL.
+#: login-restrict-country.php:1877
+#, php-format
+msgid "If you find the plugin useful and would like to support my work, please consider making a <a href=\"%s\" target=\"_blank\">donation</a>."
+msgstr "Dacă acest modul îți este folositor și ai dori să îmi sprijini munca, m-aș bucura dacă ai face o <a href=\"%s\" target=\"_blank\">donație</a>."
+
+#. Translators: %s - rating.
+#: login-restrict-country.php:1881
+#, php-format
+msgid "It would make me very happy if you would leave a %s rating."
+msgstr "M-aș bucura foarte mult dacă lași o evaluare de %s."
+
+#. Translators: %1$s - plugin name.
+#: login-restrict-country.php:1901
+#, php-format
+msgid "%1$s plugin was activated!"
+msgstr "Modulul %1$s a fost activat!"
+
+#. Translators: %1$s - extensions URL.
+#: login-restrict-country.php:1909
+#, php-format
+msgid "You are using the free version. Get the <a href=\"%1$s\" target=\"_blank\"><b>PRO</b> version</a>."
+msgstr "Acum folosești versiunea gratuită. Cumpără <a href=\"%1$s\" target=\"_blank\">versiunea <b>PRO</b></a>."
+
+#. Translators: %1$s - pro version label, %2$s - PRO URL.
+#: login-restrict-country.php:1915
+#, php-format
+msgid "Thank you for purchasing the <a href=\"%1$s\" target=\"_blank\"><b>PRO</b> version</a>!"
+msgstr "Mulțumesc că ai cumpărat <a href=\"%1$s\" target=\"_blank\">versiunea <b>PRO</b></a>!"
+
+#. Translators: %1$s - plugins URL, %2$s - heart icon, %3$s - extensions URL, %4$s - star icon, %5$s - maybe PRO details.
+#: login-restrict-country.php:1922
+#, php-format
+msgid "%5$sCheck out my other <a href=\"%1$s\" target=\"_blank\" rel=\"noreferrer\">%2$s free plugins</a> on WordPress.org and the <a href=\"%3$s\" target=\"_blank\" rel=\"noreferrer\">%4$s other extensions</a> available!"
+msgstr "%5$sVezi și celelalte <a href=\"%1$s\" target=\"_blank\" rel=\"noreferrer\">%2$s module gratuite</a> ale mele pe WordPress.org și <a href=\"%3$s\" target=\"_blank\" rel=\"noreferrer\">%4$s extensiile premium</a> disponibile!"
+
+#: login-restrict-country.php:1943
+msgid "Dismiss this notice."
+msgstr "Respinge această notificare."
+
+#. Translators: %1$s - title, %2$s - version, %3$s - author.
+#: login-restrict-country.php:1980
+#, php-format
+msgid "%1$s version %2$s by %3$s"
+msgstr "%1$s versiunea %2$s de %3$s"
+
+#: login-restrict-country.php:1990
+#: login-restrict-country.php:1996
+msgid "Support"
+msgstr "Suport"
+
+#: login-restrict-country.php:2003
+msgid "Reviews"
+msgstr "Recenzii"
+
+#: login-restrict-country.php:2008
+msgid "Donate"
+msgstr "Donează"
+
+#. Translators: %1$s - social link.
+#: login-restrict-country.php:2012
+#, php-format
+msgid "Follow me on <a href=\"%1$s\" target=\"_blank\" rel=\"noopener\">LinkedIn</a>"
+msgstr "Urmărește-mă pe <a href=\"%1$s\" target=\"_blank\" rel=\"noopener\">LinkedIn</a>"
+
+#: pro-settings.php:150
+msgid "Redirect restricted login"
+msgstr "Redirecționare autentificare restricționată"
+
+#: pro-settings.php:151
+msgid "When a user attempts to authenticate and the account is restricted by any of the rules, then the user will see a the forbid message."
+msgstr "Când un utilizator încearcă să se autentifice și contul este restricționat pe baza oricăreia dintre reguli, atunci utilizatorul va vedea un mesaj de interzis."
+
+#: pro-settings.php:156
+msgid "Header 404"
+msgstr "Header 404"
+
+#: pro-settings.php:157
+msgid "Redirect the visitor to the site's \"Not Found\" page."
+msgstr "Redirecționează vizitatorul la pagina \"Nu s-a găsit\"."
+
+#: pro-settings.php:165
+msgid "Header 403"
+msgstr "Header 403"
+
+#: pro-settings.php:166
+msgid "Show \"Forbiden Access\" and the custom message."
+msgstr "Arată \"Access Interzis\" și mesajul personalizat."
+
+#: pro-settings.php:174
+msgid "Restricted login message"
+msgstr "Mesaj autentificare restricționată"
+
+#: pro-settings.php:182
+msgid "When a user attempts to authenticate and the restriction kicks in, the user will not be able to login in the next hour (the default duration is 60 minutes), but you can change the duration."
+msgstr "Când un utilizator încearcă să se autentifice și se declanșează restricționarea, utilizatorul nu va putea să se mai autentifice în următoarea oră (durata implicită este 60 de minute), dar poți modifica durata."
+
+#: pro-settings.php:184
+msgid "Lokout for"
+msgstr "Blocare pentru"
+
+#: pro-settings.php:186
+msgid "minutes"
+msgstr "minute"
+
+#: pro-settings.php:194
+msgid "With this setting, you can instruct Login IP & Country Restriction plugin to auto-adapt to WooCommerce new customers, so that their country to automatically be added to the list of allowed countries so that they are granted login access right away."
+msgstr "Cu această setare poți instrui modului Login IP & Country Restriction să se auto-ajusteze la clienții noi din WooCommerce, astfel încât țara lor să fie adăugată automat în lista de țări permise, ca să aibă imediat acces la autentificare."
+
+#: pro-settings.php:197
+msgid "Allow customers countries."
+msgstr "Permite țările clienților."
+
+#: pro-settings.php:204
+msgid "Roles Without Restriction"
+msgstr "Roluri fără restricții"
+
+#: pro-settings.php:205
+msgid "You can select the user roles that will bypass the login restriction that you put in place (based on the country or IP)."
+msgstr "Poți selecta rolurile de utilizatori pentru care se ocolește restricția de autentificare pe care ai făcut-o (bazată pe țară și IP)."
+
+#: pro-settings.php:205
+msgid "This is useful for shops, where your customers order then authenticate from various countries that might not match the restrictions by IP or country, but you would still want to grant them access to their accounts."
+msgstr "Acest lucru este folositor pentru magazine, unde clienții comandă apoi se autentifică din diverse țări care este posibil să nu se regăsească în restricțiile după IP sau țară, dar ai vrea să le acorzi access la conturile lor."
+
+#: pro-settings.php:219
+#: pro-settings.php:581
+msgid "Single IP login per user"
+msgstr "Autentificare cu IP unic per utilizator"
+
+#: pro-settings.php:220
+msgid "If this option is enabled, the users will be allowed only from the first IP they had when they first login. Don't worry, you can revert this option at any time, and also reset the IP for individual users."
+msgstr "Dacă activezi această opțiune, utilizatorilor li se va permite să se autentifice doar de la primul IP de la care s-au autentificat prima data. Nu te îngrijora, poți reveni oricând la setarea inițială."
+
+#: pro-settings.php:235
+msgid "Reset the IPs for all the users that logged in previously, to allow them to login from other IPs going further."
+msgstr "Resetează IP-urilor pentru toți utilizatorii care s-au autentificat deja, pentru a le permite autentificarea de la alte IP-uri mai departe."
+
+#: pro-settings.php:248
+msgid "If for various reasons, you need to temporarily disable the login for a specific user, you can enable this option, then edit the user account to enable the lockout. Don't worry, you can revert this option at any time."
+msgstr "Dacă, din diverse motive, ai nevoie să dezactivezi temporar autentificarea pentru un anumit utilizator, poți folosi această opțiune și apoi să modifici contul de utilizator blocându-i accesul. Nu te îngrijora, poți reveni oricând la setarea inițială."
+
+#: pro-settings.php:251
+msgid "Yes, allow for individual lockout."
+msgstr "Da, permite blocarea individuală a accesului."
+
+#: pro-settings.php:255
+msgid "See the list of users with login restriction"
+msgstr "Vezi lista de utilizatori cu restricție la autentificare"
+
+#: pro-settings.php:263
+msgid "Simulate Restriction"
+msgstr "Simulează restricție"
+
+#: pro-settings.php:267
+msgid "Simulate IP"
+msgstr "Simulează IP"
+
+#: pro-settings.php:271
+msgid "Simulate country"
+msgstr "Simulează țara"
+
+#: pro-settings.php:280
+msgid "Temporarily Disable"
+msgstr "Dezactivare temporară"
+
+#: pro-settings.php:281
+msgid "If for various reasons, you need to temporarily disable all restrictions and any other settings of this plugin, you can use this option, without losing the current settings."
+msgstr "Dacă din diverse motive ai nevoie să dezactivezi temporar toate restricțiile și toate celelalte setări ale acestui modul, poți folosi această opțiune fără a pierde setările curente."
+
+#: pro-settings.php:284
+msgid "Yes, disable this temporarily."
+msgstr "Da, dezactivează temporar."
+
+#: pro-settings.php:308
+msgid "Simulate the IP or country code you input by accessing the site with the following token."
+msgstr "Simulează IP-ul sau codul țării introduse, prin accesarea sitului cu token-ul următor."
+
+#: pro-settings.php:341
+msgid "Your license key is not valid. Please validate the license key and review one more time the pro settings, these might have been reset to defaults."
+msgstr "Cheia ta de licență nu este validă. Te rog să validezi cheia de licență și să verifici încă o dată setările pro, este posibil ca acestea să se reseteze."
+
+#: pro-settings.php:565
+msgid "Disable login for this account"
+msgstr "Dezactivează autentificarea pentru acest cont"
+
+#: pro-settings.php:590
+msgid "This is enabled from settings from this user's role"
+msgstr "Opțiunea este activată din setări pentru rolul acestui utilizator"
+
+#: pro-settings.php:599
+msgid "Bypass the single IP login for this user"
+msgstr "Ocolește IP-ul unic la login pentru acest utilizator"
+
+#: pro-settings.php:610
+msgid "Reset the IP for this user"
+msgstr "Resetează IP-ului pentru acest utilizator"
+
+#: pro-settings.php:728
+msgid "and"
+msgstr "și"
+
+#: pro-settings.php:729
+msgid "country code"
+msgstr "cod țară"
+
+#. Translators: %1$s - simulation, %2$s - details.
+#: pro-settings.php:739
+#, php-format
+msgid "You are accessing the login feature with a %1$s. The simulation for %2$s is checked against the rest of the rules you setup."
+msgstr "Accesezi funcționalitatea de autentificare cu o %1$s. Simularea pentru %2$s se trece prin restul regulilor pe care le-ai setat."
+
+#: pro-settings.php:740
+msgid "restriction simulation"
+msgstr "simulare de restricție"
+
+#: pro-settings.php:757
+msgid "For some reason the authentication for your account is restricted. Please contact the administrator."
+msgstr "Din anumite motive, autentificarea în contul tău este restricționată. Te rog să contactezi administratorul."
+
+#: pro-settings.php:762
+msgid "Forbidden"
+msgstr "Interzis"
+
+#: pro-settings.php:827
+msgid "Login is allowed"
+msgstr "Autentificare permisă"
+
+#: pro-settings.php:831
+msgid "Login is unrestricted"
+msgstr "Autentificarea este nerestricționată"
+
+#: pro-settings.php:839
+msgid "Login is not restricted to IP"
+msgstr "Autentificarea nu este restricționată pe IP"
+
+#: pro-settings.php:843
+msgid "Login is restricted to IP"
+msgstr "Autentificarea este restricționată pe IP"
+
+#: pro-settings.php:852
+msgid "Login is disabled"
+msgstr "Autentificarea este dezactivată"
+
+#: pro-settings.php:859
+msgid "Last login"
+msgstr "Ultima autentificare"
+
+#: pro-settings.php:896
+msgid "Any rule"
+msgstr "Orice regulă"
+
+#: pro-settings.php:897
+msgid "With login restriction"
+msgstr "Cu restricție de autentificare"
+
+#: pro-settings.php:898
+msgid "Without login restriction"
+msgstr "Fără restricție de autentificare"
+
+#: pro-settings.php:915
+#: pro-settings.php:920
+msgid "none"
+msgstr "nimic"
+
+#: pro-settings.php:1170
+msgid "License Key"
+msgstr "Cheie de licentă"
+
+#: pro-settings.php:1179
+msgid "Validate"
+msgstr "Validează"
+
+#: pro-settings.php:1180
+msgid "Deactivate"
+msgstr "Deactivează"
+
+#: pro-settings.php:1182
+msgid "Activate"
+msgstr "Activează"
+
+#: pro-settings.php:1185
+msgid "Reset"
+msgstr "Resetează"
+
+#. Translators: %s - expire date.
+#: pro-settings.php:1194
+#, php-format
+msgid "The license key expiration date is %s."
+msgstr "Data de expirare pentru cheia de licență este %s."
+
+#~ msgid "Create %1$s at <a href=\"%2$s?recommended-by=login-ip-country-restriction-plugin\" target=\"_blank\" rel=\"noopener noreferrer nofollow\" >%2$s</a>"
+#~ msgstr "Creează %1$s la <a href=\"%2$s?recommended-by=login-ip-country-restriction-plugin\" target=\"_blank\" rel=\"noopener noreferrer nofollow\" >%2$s</a>"
+
+#~ msgid "account"
+#~ msgstr "Cont"
+
+#~ msgid "geolocated.io"
+#~ msgstr "geolocated.io"
+
+#~ msgid "free"
+#~ msgstr "gratuit"
+
+#~ msgid "Create a free account at https://app.geolocated.io/"
+#~ msgstr "Crează un cont gratuit la https://app.geolocated.io/"

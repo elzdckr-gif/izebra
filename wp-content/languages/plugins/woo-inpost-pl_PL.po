@@ -1,0 +1,1037 @@
+# Translation of Plugins - InPost for WooCommerce - Development (trunk) in Polish
+# This file is distributed under the same license as the Plugins - InPost for WooCommerce - Development (trunk) package.
+msgid ""
+msgstr ""
+"PO-Revision-Date: 2022-07-28 06:08:11+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1 : 2);\n"
+"X-Generator: GlotPress/4.0.0-alpha.1\n"
+"Language: pl\n"
+"Project-Id-Version: Plugins - InPost for WooCommerce - Development (trunk)\n"
+
+#: classes/admin/class-settings-general.php:343
+msgid "UK"
+msgstr "UK"
+
+#: classes/shipping/class-easypack-checkout-validator-service.php:63
+msgid "Please enter a valid UK phone number."
+msgstr "Proszę wpisać numer telefonu z Wielkiej Brytanii."
+
+#. translators: %s: field name
+#: classes/shipping/class-easypack-checkout-validator-service.php:56
+msgid "Billing %s"
+msgstr "%s płatnika"
+
+#. translators: %s: field name
+#: classes/shipping/class-easypack-checkout-validator-service.php:52
+msgid "Shipping %s"
+msgstr "%s wysyłki"
+
+#. Author of the plugin
+msgid "Inspire Labs"
+msgstr "Inspire Labs"
+
+#. Author URI of the plugin
+msgid "https://inspirelabs.pl/"
+msgstr "https://inspirelabs.net/"
+
+#. Plugin Name of the plugin
+msgid "InPost for WooCommerce"
+msgstr "InPost dla WooCommerce"
+
+#. Description of the plugin
+msgid "InPost is an international network of fully automated parcel lockers that are accessible 24/7, meaning no more queues or waiting in, enabling customers to collect, send and return parcels."
+msgstr "Dzięki InPost można: nadać, odebrać, a także zwrócić paczkę zarówno do Paczkomatu jak i na adres domowy. 98% paczek jest dostarczanych już dzień po nadaniu."
+
+#: woo-inpost.php:190
+msgid "A 8 x 38 x 64 cm"
+msgstr "A 8 x 38 x 64 cm"
+
+#: woo-inpost.php:191
+msgid "B 19 x 38 x 64 cm"
+msgstr "B 19 x 38 x 64 cm"
+
+#: woo-inpost.php:192
+msgid "C 41 x 38 x 64 cm"
+msgstr "C 41 x 38 x 64 cm"
+
+#: woo-inpost.php:206 woo-inpost.php:217
+#: classes/shipping/views/html-rates-cross-border-parcel-machines.php:20
+#: classes/shipping/views/html-rates-cross-border-courier.php:20
+msgid "1 kg"
+msgstr "1 kg"
+
+#: woo-inpost.php:207 woo-inpost.php:218
+#: classes/shipping/views/html-rates-cross-border-parcel-machines.php:21
+#: classes/shipping/views/html-rates-cross-border-courier.php:21
+msgid "2 kg"
+msgstr "2 kg"
+
+#: woo-inpost.php:208 woo-inpost.php:219
+#: classes/shipping/views/html-rates-cross-border-parcel-machines.php:22
+#: classes/shipping/views/html-rates-cross-border-courier.php:22
+msgid "5 kg"
+msgstr "5 kg"
+
+#: woo-inpost.php:209 woo-inpost.php:220
+#: classes/shipping/views/html-rates-cross-border-parcel-machines.php:23
+#: classes/shipping/views/html-rates-cross-border-courier.php:23
+msgid "10 kg"
+msgstr "10 kg"
+
+#: woo-inpost.php:210 woo-inpost.php:221
+#: classes/shipping/views/html-rates-cross-border-parcel-machines.php:24
+#: classes/shipping/views/html-rates-cross-border-courier.php:24
+msgid "15 kg"
+msgstr "15 kg"
+
+#: woo-inpost.php:211 woo-inpost.php:222
+#: classes/shipping/views/html-rates-cross-border-parcel-machines.php:25
+#: classes/shipping/views/html-rates-cross-border-courier.php:25
+msgid "20 kg"
+msgstr "20 kg"
+
+#: woo-inpost.php:223
+#: classes/shipping/views/html-rates-cross-border-courier.php:26
+msgid "25 kg"
+msgstr "25 kg"
+
+#: woo-inpost.php:269
+msgid "Settings"
+msgstr "Ustawienia"
+
+#: woo-inpost.php:270
+msgid "Documentation"
+msgstr "Dokumentacja"
+
+#: woo-inpost.php:271
+msgid "Support"
+msgstr "Obsługa i wsparcie"
+
+#: templates/checkout/crossborder-review-order-after-shipping.php:23
+#: themes/Avada/woocommerce/checkout/easypack-review-order-after-shipping.php:23
+#: themes/Avada/woocommerce/checkout/crossborder-review-order-after-shipping.php:23
+msgid "Nearly"
+msgstr "W pobliżu"
+
+#: templates/checkout/crossborder-review-order-after-shipping.php:34
+#: themes/Avada/woocommerce/checkout/easypack-review-order-after-shipping.php:34
+#: themes/Avada/woocommerce/checkout/crossborder-review-order-after-shipping.php:34
+msgid "Other"
+msgstr "Inne"
+
+#: templates/checkout/crossborder-review-order-after-shipping.php:92
+#: themes/Avada/woocommerce/checkout/easypack-review-order-after-shipping.php:57
+#: themes/Avada/woocommerce/checkout/crossborder-review-order-after-shipping.php:92
+msgid "Map"
+msgstr "Mapa"
+
+#: templates/myaccount/before-my-account.php:11
+#: templates/myaccount/after-my-account.php:11
+#: classes/admin/class-settings-general.php:483
+msgid "Returns"
+msgstr "Zwroty"
+
+#: templates/emails/after-order-table.php:12
+#: templates/emails/plain/after-order-table.php:12
+msgid "Package(s) %s was sent."
+msgstr "Wysłano paczkę %s."
+
+#: templates/emails/after-order-table.php:13
+#: classes/shipping/cross-border-parcel-machines.php:633
+#: classes/shipping/parcel-machines.php:680
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:114
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:122
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:92
+#: classes/shipping/views/html-order-matabox-parcel-machines.php:91
+msgid "Track shipment"
+msgstr "Śledź przesyłkę"
+
+#: templates/emails/plain/after-order-table.php:13
+msgid "Track shipment: "
+msgstr "Śledź przesyłkę"
+
+#: classes/class-easypack-api.php:64
+msgid "Recipient e-mail"
+msgstr "E-mail odbiorcy"
+
+#: classes/class-easypack-api.php:65
+msgid "Recipient phone"
+msgstr "Numer telefonu odbiorcy"
+
+#: classes/class-easypack-api.php:66
+msgid "Address"
+msgstr "Adres"
+
+#: classes/class-easypack-api.php:68
+#: classes/admin/class-settings-general.php:568
+#: classes/admin/class-settings-general.php:759
+msgid "Email"
+msgstr "E-mail"
+
+#: classes/class-easypack-api.php:69 classes/class-easypack-api.php:70
+#: classes/admin/class-settings-general.php:626
+#: classes/admin/class-settings-general.php:708
+#: classes/admin/class-settings-general.php:739
+msgid "Post code"
+msgstr "Kod pocztowy"
+
+#: classes/class-easypack-api.php:73
+msgid "not valid"
+msgstr "niepoprawny"
+
+#: classes/class-easypack-api.php:74
+msgid "invalid"
+msgstr "nieprawidłowy"
+
+#: classes/class-easypack-api.php:75
+msgid "not found"
+msgstr "nie znaleziono"
+
+#: classes/class-easypack-api.php:76
+msgid "invalid format"
+msgstr "nieprawidłowy format"
+
+#: classes/class-easypack-api.php:77
+msgid "required"
+msgstr "wymagane"
+
+#: classes/class-easypack-api.php:78
+msgid "too many characters"
+msgstr "za dużo znaków"
+
+#: classes/class-easypack-api.php:80
+msgid "Can not create sticker. You have not enough funds to pay for this parcel"
+msgstr "Nie można stworzyć etykiety. Brak wystarczających środków na koncie, żeby zapłacić za paczkę. "
+
+#: classes/class-easypack-api.php:82
+msgid "Invalid login or token"
+msgstr "Nieprawidłowy login lub token"
+
+#: classes/class-easypack-api.php:83
+msgid "Invalid login"
+msgstr "Nieprawidłowy login"
+
+#: classes/class-easypack-api.php:84
+msgid "Token is missing or invalid"
+msgstr "Nieprawidłowy token lub brak tokenu"
+
+#: classes/class-easypack-api.php:87
+msgid "The transaction can not be completed due to the balance of your account"
+msgstr "Transakcja nie może zostać zrealizowana z powodu braku środków"
+
+#: classes/class-easypack-api.php:156 classes/class-easypack-api.php:205
+msgid "Bad API response. Check API URL"
+msgstr "Błędna odpowiedź z API. Sprawdź URL API"
+
+#: classes/class-easypack-api.php:433
+msgid "Invalid phone number. Valid phone number must contains 9 or 10 digits and must begins with 3."
+msgstr "Nie prawidłowy numer telefonu. Prawidłowy numer telefonu musi zawierać 9 lub 10 cyfr i zaczynać się od 3."
+
+#: classes/class-easypack-api.php:441
+msgid "Invalid phone number. Valid phone number must contains 9 digits and must begins with 6 or 7."
+msgstr "Nie prawidłowy numer telefonu. Prawidłowy numer telefonu musi zawierać 9 cyfr i zaczynać się od 6 lub 7."
+
+#: classes/class-easypack-api.php:448
+msgid "Invalid phone number. Valid phone number must contains 10 digits."
+msgstr "Nie prawidłowy numer telefonu. Prawidłowy numer telefonu musi zawierać 10 cyfr."
+
+#: classes/class-easypack-api.php:455
+msgid "Invalid phone number. Valid phone number must contains 9 digits and must not begins with 0."
+msgstr "Nie prawidłowy numer telefonu. Prawidłowy numer telefonu musi zawierać 9 cyfr i nie może zaczynać się od 0."
+
+#: classes/class-easypack-api.php:459
+msgid "Invalid phone number."
+msgstr "Nieprawidłowy numer telefonu."
+
+#: classes/class-helper.php:234
+#: classes/shipping/cross-border-parcel-machines.php:612
+#: classes/shipping/parcel-machines.php:642
+msgid "stickers"
+msgstr "etykiety"
+
+#: classes/class-helper.php:343 classes/admin/class-settings-general.php:862
+#: classes/admin/class-settings-general.php:913
+msgid "InPost API configuration error: "
+msgstr "Błąd konfiguracji InPost API:"
+
+#: classes/class-ajax.php:92
+msgid "InPost Returns"
+msgstr "Zwroty InPost"
+
+#: classes/admin/class-shipment-manager.php:35
+msgid "Shipments"
+msgstr "Przesyłki"
+
+#: classes/admin/class-shipment-manager.php:37
+msgid "Dispatch Orders"
+msgstr "Manifesty"
+
+#: classes/admin/class-shipment-manager.php:69
+msgid "Created manifests "
+msgstr "Stworzono manifesty przesyłek"
+
+#: classes/admin/class-shipment-manager.php:89
+msgid "Error while creating manifest: "
+msgstr "Błąd w trakcie tworzenia manifestu przesyłki:"
+
+#: classes/admin/class-shipment-manager-list-table.php:86
+#: classes/admin/class-shipment-manager-list-table.php:105
+msgid "Parcel Locker "
+msgstr "Paczkomat"
+
+#: classes/admin/class-shipment-manager-list-table.php:166
+msgid "Package"
+msgstr "Paczka"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:98
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:106
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:72
+#: classes/shipping/views/html-order-matabox-parcel-machines.php:70
+#: classes/admin/class-shipment-manager-list-table.php:162
+msgid "Send method"
+msgstr "Sposób nadania"
+
+#: classes/admin/class-shipment-manager-list-table.php:168
+msgid "Status"
+msgstr "Status"
+
+#: classes/admin/class-shipment-manager-list-table.php:169
+msgid "Order"
+msgstr "Zamówienie"
+
+#: classes/admin/class-settings-general.php:401
+msgid "Token"
+msgstr "Token"
+
+#: classes/admin/class-settings-general.php:466
+msgid "Tax"
+msgstr "Podatek"
+
+#: classes/admin/class-settings-general.php:469
+msgid "Tax Status"
+msgstr "Status podatku"
+
+#: classes/admin/class-settings-general.php:477
+msgctxt "Tax status"
+msgid "None"
+msgstr "Brak"
+
+#: classes/admin/class-settings-general.php:486
+msgid "Select page"
+msgstr "Wybierz stronę"
+
+#: classes/admin/class-settings-general.php:491
+msgid "None"
+msgstr "Brak"
+
+#: classes/admin/class-settings-general.php:492
+msgid "If a returns page is not selected then this option will not be available in the client's \"My Account\"."
+msgstr "Jeżeli strona zwrotów nie zostanie wybrana, opcja nie będzie dostępna w \"Moje Konto\" klienta."
+
+#: classes/admin/class-settings-general.php:498
+#: classes/admin/class-settings-general.php:502
+msgid "Create new page"
+msgstr "Stwórz nową stronę"
+
+#: classes/admin/class-settings-general.php:499
+msgid "Create a new page to deal with returns."
+msgstr "Stwórz nową stronę zwrotów."
+
+#: classes/admin/class-settings-general.php:507
+msgid "Send options"
+msgstr "Opcje nadania"
+
+#: classes/admin/class-settings-general.php:510
+msgid "Default package size"
+msgstr "Domyślny rozmiar paczki"
+
+#: classes/admin/class-settings-general.php:521
+msgid "Default send method"
+msgstr "Domyślny sposób nadania"
+
+#: classes/admin/class-settings-general.php:544
+msgid "Dispatch point"
+msgstr "Punkt odbioru przez kuriera"
+
+#: classes/admin/class-settings-general.php:547
+msgid "Default dispatch point"
+msgstr "Domyślny punkt odbioru"
+
+#: classes/admin/class-settings-general.php:558
+msgid "Dispatch point name"
+msgstr "Nazwa punktu odbioru"
+
+#: classes/admin/class-settings-general.php:588
+msgid "Office hours"
+msgstr "Godziny pracy"
+
+#: classes/admin/class-settings-general.php:593
+msgid "Example: 09:00-05:00"
+msgstr "Na przykład: 09:00-15:00"
+
+#: classes/admin/class-settings-general.php:607
+#: classes/admin/class-settings-general.php:689
+msgid "Building no"
+msgstr "Numer budynku"
+
+#: classes/admin/class-settings-general.php:617
+#: classes/admin/class-settings-general.php:699
+msgid "Flat no"
+msgstr "Numer mieszkania"
+
+#: classes/admin/class-settings-general.php:647
+msgid "Sender"
+msgstr "Nadawca"
+
+#: classes/admin/class-settings-general.php:650
+msgid "First Name"
+msgstr "Imię"
+
+#: classes/admin/class-settings-general.php:660
+msgid "Last Name"
+msgstr "Nazwisko"
+
+#: classes/admin/class-settings-general.php:670
+msgid "Company Name"
+msgstr "Nazwa firmy"
+
+#: classes/admin/class-settings-general.php:719
+msgid "Address 1"
+msgstr "Adres 1"
+
+#: classes/admin/class-settings-general.php:729
+msgid "Address 2"
+msgstr "Adres 2"
+
+#: classes/admin/class-settings-general.php:966
+msgid "There are some validation errors on sender data:"
+msgstr "W danych nadawcy wystąpiły błędy:"
+
+#: classes/admin/class-settings-general.php:992
+msgid "There are some validation errors on default dispatch point data:"
+msgstr "W danych punktu odbioru wystąpiły błędy:"
+
+#: classes/admin/views/html-shipment-manager.php:3
+msgid "InPost Shipments"
+msgstr "Przesyłki InPost"
+
+#: classes/admin/views/html-shipment-manager.php:17
+msgid "Dispatch point "
+msgstr "Punkt odbioru"
+
+#: classes/admin/views/html-shipment-manager.php:24
+msgid "From the list, select the packages that you want to be sent by courier."
+msgstr "Wybierz z listy przesyłki, które chcesz przekazać do wysłania kurierem. "
+
+#: classes/admin/views/html-shipment-manager.php:25
+msgid "Get courier"
+msgstr "Zamów kuriera"
+
+#: classes/admin/views/html-shipment-manager.php:42
+msgid "Send method "
+msgstr "Sposób nadania"
+
+#: classes/admin/views/html-shipment-manager.php:51
+msgid "Filter parcels"
+msgstr "Filtruj paczki"
+
+#: classes/admin/views/html-shipment-manager.php:64
+msgid "From the list, select the packages that you want to be collected to be sent. If Courier has been chosen, the collection of your packages by a courier will be arranged."
+msgstr "Wybierz z listy paczki, które chcesz przekazać do wysłania. Dla sposobu nadania “Kurier”, zostanie zlecony odbiór przesyłek przez kuriera."
+
+#: classes/admin/views/html-shipment-manager.php:66
+msgid "Get stickers"
+msgstr "Pobierz etykiety"
+
+#: classes/admin/views/html-shipment-manager.php:162
+#: classes/admin/views/html-shipment-manager.php:187
+#: classes/admin/views/html-shipment-manager.php:234
+msgid "No parcels selected."
+msgstr "Nie wybrano przesyłki."
+
+#: classes/inspire/plugin4.php:352
+msgid "Ustawienia"
+msgstr "Settings"
+
+#: classes/inspire/plugin4.php:353
+msgid "Dokumentacja"
+msgstr "Documentation"
+
+#: classes/inspire/plugin4.php:354
+msgid "Wsparcie"
+msgstr "Support"
+
+#: classes/shipping/parcel-machines-cod.php:24
+#: classes/shipping/parcel-machines-cod.php:76
+msgid "InPost Locker 24/7 COD"
+msgstr "Paczkomaty InPost (za pobraniem)"
+
+#: classes/shipping/cross-border-parcel-machines.php:107
+#: classes/shipping/cross-border-courier.php:110
+#: classes/shipping/parcel-machines.php:120
+#: classes/shipping/parcel-machines-cod.php:68
+msgid "Enable/disable"
+msgstr "Włącz/wyłącz"
+
+#: classes/shipping/cross-border-parcel-machines.php:109
+#: classes/shipping/cross-border-courier.php:112
+#: classes/shipping/parcel-machines.php:122
+#: classes/shipping/parcel-machines-cod.php:70
+msgid "Enable this shipping metod"
+msgstr "Włącz metodę wysyłki"
+
+#: classes/shipping/cross-border-parcel-machines.php:113
+#: classes/shipping/cross-border-courier.php:116
+#: classes/shipping/parcel-machines.php:126
+#: classes/shipping/parcel-machines-cod.php:74
+msgid "Method title"
+msgstr "Tytuł metody"
+
+#: classes/shipping/cross-border-parcel-machines.php:126
+#: classes/shipping/cross-border-courier.php:129
+#: classes/shipping/parcel-machines-cod.php:95
+msgid "Enter the amount of the contract, from which shipping will be free (does not include virtual products)."
+msgstr "Wpisz kwotę zamówienia, od której wysyłka będzie darmowa (nie obejmuje produktów wirtualnych)."
+
+#: classes/shipping/cross-border-parcel-machines.php:130
+#: classes/shipping/cross-border-courier.php:133
+#: classes/shipping/parcel-machines.php:143
+#: classes/shipping/parcel-machines-cod.php:99
+msgid "Flat rate"
+msgstr "Płaska stawka"
+
+#: classes/shipping/cross-border-parcel-machines.php:132
+#: classes/shipping/cross-border-courier.php:135
+#: classes/shipping/parcel-machines.php:145
+#: classes/shipping/parcel-machines-cod.php:101
+msgid "Set a flat-rate shipping fee for the entire order."
+msgstr "Ustaw jednolitą stawkę wysyłki dla całego zamówienia."
+
+#: classes/shipping/cross-border-parcel-machines.php:137
+#: classes/shipping/cross-border-courier.php:140
+#: classes/shipping/parcel-machines.php:150
+#: classes/shipping/parcel-machines-cod.php:106
+msgid "Cost per order"
+msgstr "Koszt na zamówienie"
+
+#: classes/shipping/cross-border-parcel-machines.php:149
+#: classes/shipping/cross-border-courier.php:152
+#: classes/shipping/parcel-machines.php:163
+#: classes/shipping/parcel-machines-cod.php:116
+msgid "Rates table"
+msgstr "Cennik"
+
+#: classes/shipping/parcel-machines.php:169
+#: classes/shipping/parcel-machines-cod.php:123
+msgid "Based on"
+msgstr "Oparte na"
+
+#: classes/shipping/parcel-machines.php:171
+#: classes/shipping/parcel-machines-cod.php:125
+msgid "Select the method of calculating shipping cost. If the cost of shipping is to be calculated based on the weight of the cart and the products do not have a defined weight, the cost will be calculated incorrectly."
+msgstr "Wybierz sposób obliczania kosztów wysyłki. Jeżeli koszt wysyłki obliczany będzie na podstawie wagi koszyka i produkty nie będą miały zdefiniowanej wagi to koszty mogą być obliczane nieprawidłowo."
+
+#: classes/shipping/parcel-machines.php:174
+#: classes/shipping/parcel-machines-cod.php:128
+msgid "Price"
+msgstr "Cena"
+
+#: classes/shipping/parcel-machines.php:175
+#: classes/shipping/parcel-machines-cod.php:129
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:79
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:87
+msgid "Weight"
+msgstr "Waga"
+
+#: classes/shipping/cross-border-parcel-machines.php:367
+#: classes/shipping/cross-border-courier.php:303
+#: classes/shipping/parcel-machines.php:408
+#: classes/shipping/parcel-machines.php:430
+#: classes/shipping/parcel-machines-cod.php:247
+#: classes/shipping/parcel-machines-cod.php:269
+msgid "Parcel locker"
+msgstr "Paczkomat"
+
+#: classes/shipping/parcel-machines-cod.php:358
+msgid "Order total %s do not equals total COD amounts %s."
+msgstr "Suma zamówienia %s nie równa się sumie pobrania %s."
+
+#: classes/shipping/parcel-machines.php:469
+#: classes/shipping/parcel-machines-cod.php:370
+msgid "Order %s"
+msgstr "Zamówienie %s"
+
+#: classes/shipping/parcel-machines-cod.php:373
+msgid "Order "
+msgstr "Zamówienie"
+
+#: classes/shipping/cross-border-parcel-machines.php:514
+#: classes/shipping/parcel-machines.php:513
+#: classes/shipping/parcel-machines-cod.php:381
+msgid "There are some errors. Please fix it:"
+msgstr "Pojawiły się błędy. Prosimy o poprawienie:"
+
+#: classes/shipping/cross-border-parcel-machines.php:556
+#: classes/shipping/parcel-machines.php:521
+#: classes/shipping/parcel-machines-cod.php:389
+msgid "Shipment created"
+msgstr "Utworzono przesyłkę"
+
+#: classes/shipping/parcel-machines.php:543
+#: classes/shipping/parcel-machines-cod.php:412
+msgid "Cannot cancel package %s"
+msgstr "Nie można anulować paczki %s"
+
+#: classes/shipping/parcel-machines.php:557
+#: classes/shipping/parcel-machines-cod.php:426
+msgid "Shipment canceled"
+msgstr "Anulowano przesyłkę"
+
+#: classes/shipping/parcel-machines.php:25
+#: classes/shipping/parcel-machines.php:128
+msgid "InPost Locker 24/7"
+msgstr "Paczkomaty InPost"
+
+#: classes/shipping/parcel-machines.php:139
+msgid "Enter the amount of the order from which the shipping will be free (does not include virtual products). "
+msgstr "Wpisz kwotę zamówienia, od której wysyłka będzie darmowa (nie obejmuje produktów wirtualnych)."
+
+#: classes/shipping/cross-border-parcel-machines.php:270
+#: classes/shipping/parcel-machines.php:298
+msgid "Parcel locker must be choosen."
+msgstr "Należy wybrać Paczkomat."
+
+#: classes/shipping/cross-border-parcel-machines.php:573
+#: classes/shipping/parcel-machines.php:600
+msgid "Security check - bad nonce!"
+msgstr "Kontrola bezpieczeństwa - złe wyrażenie!"
+
+#: classes/shipping/cross-border-courier.php:118
+msgid "Cross Border Courier"
+msgstr "Kurier InPost Cross Border"
+
+#: classes/shipping/cross-border-parcel-machines.php:145
+#: classes/shipping/cross-border-courier.php:148
+msgid "Set a flat-rate shipping for all orders."
+msgstr "Ustaw płaską stawkę wysyłki dla wszystkich zamówień."
+
+#: classes/shipping/cross-border-parcel-machines.php:115
+msgid "Cross Border Parcel Locker"
+msgstr "Paczkomaty InPost Cross Border"
+
+#: classes/shipping/views/html-rates.php:20
+#: classes/shipping/views/html-rates-cod.php:20
+msgid "Max"
+msgstr "Maks."
+
+#: classes/shipping/views/html-rates.php:21
+#: classes/shipping/views/html-rates-cod.php:21
+msgid "Cost"
+msgstr "Koszt"
+
+#: classes/shipping/views/html-rates-cod.php:22
+msgid "%"
+msgstr "%"
+
+#: classes/shipping/views/html-rates-cod.php:22
+msgid "The commission is added to the shipping cost according to the formula: [value of the cart] * [%] + [shipping cost]."
+msgstr "Prowizja jest doliczana do kosztu przesyłki wg wzoru: [wartość koszyka] * [%] + [koszt przesyłki]."
+
+#: classes/shipping/views/html-rates.php:40
+#: classes/shipping/views/html-rates.php:67
+#: classes/shipping/views/html-rates-cod.php:44
+#: classes/shipping/views/html-rates-cod.php:74
+msgid "Delete row"
+msgstr "Usuń wiersz"
+
+#: classes/shipping/views/html-rates.php:48
+#: classes/shipping/views/html-rates-cod.php:52
+msgid "Insert row"
+msgstr "Wstaw wiersz"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:22
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:31
+msgid "Parcel"
+msgstr "Waga"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:26
+msgid "Dimensions (max 60x40x40)"
+msgstr "Wymiary (max 60x40x40)"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:35
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:43
+msgid "Width"
+msgstr "Szerokość"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:49
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:57
+msgid "Height"
+msgstr "Wysokość"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:63
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:71
+msgid "Length"
+msgstr "Długość"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:79
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:87
+msgid "kg"
+msgstr "kg"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:80
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:88
+msgid "dimensions"
+msgstr "Wymiary"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:81
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:89
+msgid "cm"
+msgstr "cm"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:105
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:113
+msgid "Send parcel"
+msgstr "Nadaj paczkę"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:108
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:116
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:83
+#: classes/shipping/views/html-order-matabox-parcel-machines.php:81
+msgid "Cancel parcels"
+msgstr "Anuluj przesyłkę"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:111
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:119
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:88
+#: classes/shipping/views/html-order-matabox-parcel-machines.php:86
+msgid "Get sticker(s)"
+msgstr "Pobierz etykietę/y"
+
+#: templates/checkout/easypack-review-order-after-shipping.php:103
+#: woo-inpost.php:127
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:18
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:18
+#: classes/shipping/views/html-order-matabox-parcel-machines.php:18
+msgid "Selected parcel locker"
+msgstr "Wybrany Paczkomat"
+
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:35
+msgid "Dimensions (max 64x41x38)"
+msgstr "Wymiary (max 64x41x38)"
+
+#: classes/shipping/views/html-rates-cross-border-parcel-machines.php:13
+#: classes/shipping/views/html-rates-cross-border-courier.php:13
+msgid "You can edit and set your own prices that will be seen when the customer is placing the order. If the products do not have a defined weight, the cost will be calculated incorrectly."
+msgstr "Możesz edytować i ustalać własne ceny, które będą widoczne, gdy klient składa zamówienie. Jeśli produkty nie mają zdefiniowanej wagi, koszt może być naliczany nie poprawnie."
+
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:28
+#: classes/shipping/views/html-order-matabox-parcel-machines.php:27
+msgid "Parcels"
+msgstr "Przesyłki"
+
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:46
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:106
+#: classes/shipping/views/html-order-matabox-parcel-machines.php:45
+#: classes/shipping/views/html-order-matabox-parcel-machines.php:105
+msgid "Remove"
+msgstr "Usuń"
+
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:49
+#: classes/shipping/views/html-order-matabox-parcel-machines.php:48
+msgid "Size"
+msgstr "Rozmiar"
+
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:58
+#: classes/shipping/views/html-order-matabox-parcel-machines.php:56
+msgid "Add parcel"
+msgstr "Dodaj paczkę"
+
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:79
+#: classes/shipping/views/html-order-matabox-parcel-machines.php:77
+msgid "Send parcels"
+msgstr "Nadaj przesyłki"
+
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:43
+msgid "COD amount: "
+msgstr "Kwota pobrania:"
+
+#: classes/shipping/views/html-order-matabox-parcel-machines_cod.php:51
+msgid "COD amount"
+msgstr "Kwota za pobrania"
+
+#: woo-inpost.php:200
+msgid "C"
+msgstr "C"
+
+#: woo-inpost.php:199
+msgid "B"
+msgstr "B"
+
+#: woo-inpost.php:198
+msgid "A"
+msgstr "A"
+
+#: classes/shipping/views/html-rates.php:88
+#: classes/shipping/views/html-rates-cod.php:95
+msgid "Are you sure?"
+msgstr "Czy na pewno?"
+
+#: classes/admin/class-shipment-manager-list-table.php:170
+msgid "Shipping address"
+msgstr "Adres do wysyłki"
+
+#. Plugin URI of the plugin
+msgid "https://wordpress.org/plugins/woo-inpost/"
+msgstr "https://pl.wordpress.org/plugins/woo-inpost/"
+
+#: templates/checkout/easypack-review-order-after-shipping.php:16
+#: templates/checkout/crossborder-review-order-after-shipping.php:16
+#: themes/Avada/woocommerce/checkout/easypack-review-order-after-shipping.php:16
+#: themes/Avada/woocommerce/checkout/crossborder-review-order-after-shipping.php:16
+msgid "Select Parcel Locker"
+msgstr "Wybierz paczkomat"
+
+#: templates/checkout/easypack-review-order-after-shipping.php:46
+#: templates/checkout/easypack-review-order-after-shipping.php:47
+#: templates/checkout/easypack-review-order-after-shipping.php:48
+#: templates/checkout/crossborder-review-order-after-shipping.php:20
+#: themes/Avada/woocommerce/checkout/easypack-review-order-after-shipping.php:20
+#: themes/Avada/woocommerce/checkout/crossborder-review-order-after-shipping.php:20
+msgid "Select parcel locker"
+msgstr "Wybierz paczkomat"
+
+#: classes/class-easypack-api.php:71
+msgid "Default parcel locker"
+msgstr "Paczkomat domyślny"
+
+#: classes/class-easypack-api.php:86
+msgid "Default send parcel locker: "
+msgstr "Domyślny paczkomat nadania: "
+
+#: classes/class-helper.php:346
+msgid "Go to %sconfiguration%s to fix it."
+msgstr "Aby to naprawić, przejdź do %skonfiguracja%s."
+
+#: classes/class-ajax.php:90
+msgid "Returns page content here"
+msgstr "Treść strony zwrotów"
+
+#: classes/class-ajax.php:122
+msgid "Returns page created."
+msgstr "Stworzono stronę zwrotów."
+
+#: classes/admin/class-settings-general.php:532
+msgid "Default send parcel locker"
+msgstr "Paczkomat domyślny"
+
+#: classes/admin/class-settings-general.php:391
+msgid "Login"
+msgstr "Logowanie"
+
+#: classes/class-easypack-api.php:67
+#: classes/admin/class-settings-general.php:578
+#: classes/admin/class-settings-general.php:769
+msgid "Phone"
+msgstr "Numer telefonu"
+
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:77
+#: classes/shipping/views/html-order-matabox-crossborder-courier.php:117
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:85
+#: classes/shipping/views/html-order-matabox-crossborder-parcel-machines.php:125
+msgid "Processing"
+msgstr "W trakcie realizacji"
+
+#: classes/shipping/views/html-rates.php:19
+#: classes/shipping/views/html-rates-cod.php:19
+msgid "Min"
+msgstr "Minimum"
+
+#: classes/shipping/cross-border-parcel-machines.php:101
+#: classes/shipping/cross-border-courier.php:104
+#: classes/shipping/parcel-machines.php:114
+#: classes/shipping/parcel-machines-cod.php:62
+msgid "General settings"
+msgstr "Ustawienia ogólne"
+
+#: classes/admin/class-settings-general.php:476
+msgid "Taxable"
+msgstr "Podlegająca opodatkowaniu"
+
+#: classes/admin/class-settings-general.php:636
+#: classes/admin/class-settings-general.php:749
+msgid "City"
+msgstr "Miejscowość"
+
+#: classes/admin/class-settings-general.php:597
+#: classes/admin/class-settings-general.php:679
+msgid "Street"
+msgstr "Ulica"
+
+#: classes/admin/class-shipment-manager.php:53
+msgid "All"
+msgstr "Wszystko"
+
+#: classes/shipping/cross-border-parcel-machines.php:119
+#: classes/shipping/cross-border-courier.php:122
+#: classes/shipping/parcel-machines.php:132
+#: classes/shipping/parcel-machines-cod.php:91
+msgid "Free shipping"
+msgstr "Darmowa dostawa"
+
+#: classes/shipping/cross-border-parcel-machines.php:333
+#: classes/shipping/cross-border-courier.php:269
+#: classes/shipping/parcel-machines.php:372
+#: classes/shipping/parcel-machines-cod.php:217
+#: classes/admin/class-settings-general.php:27
+#: classes/admin/class-shipment-manager.php:34
+msgid "InPost"
+msgstr "InPost"
+
+#: classes/admin/class-settings-general.php:323
+#: classes/admin/class-shipment-manager-list-table.php:78
+#: classes/admin/class-shipment-manager-list-table.php:100
+#: classes/admin/class-shipment-manager.php:54
+msgid "Parcel Locker"
+msgstr "Paczkomat"
+
+#: classes/shipping/cross-border-parcel-machines.php:367
+#: classes/shipping/cross-border-courier.php:303
+#: classes/shipping/parcel-machines.php:408
+#: classes/shipping/parcel-machines.php:430
+#: classes/shipping/parcel-machines.php:433
+#: classes/shipping/parcel-machines-cod.php:247
+#: classes/shipping/parcel-machines-cod.php:269
+#: classes/shipping/parcel-machines-cod.php:272
+#: classes/admin/class-settings-general.php:324
+#: classes/admin/class-shipment-manager-list-table.php:74
+#: classes/admin/class-shipment-manager-list-table.php:96
+#: classes/admin/class-shipment-manager.php:55
+#: classes/admin/class-shipment-manager.php:60
+msgid "Courier"
+msgstr "Kurier"
+
+#: classes/admin/class-manifest-pdf.php:25
+msgid "Page "
+msgstr "Strona"
+
+#: classes/admin/class-dispatch-orders.php:340
+#: classes/admin/class-post-types.php:29
+msgctxt "post type general name"
+msgid "Dispatch Orders"
+msgstr "Manifesty"
+
+#: classes/admin/class-dispatch-orders.php:341
+#: classes/admin/class-post-types.php:30
+msgctxt "post type singular name"
+msgid "Dispatch Order"
+msgstr "Manifest"
+
+#: classes/admin/class-dispatch-orders.php:342
+#: classes/admin/class-post-types.php:31
+msgctxt "admin menu"
+msgid "Dispatch Orders"
+msgstr "Manifesty"
+
+#: classes/admin/class-dispatch-orders.php:343
+#: classes/admin/class-post-types.php:32
+msgctxt "add new on admin bar"
+msgid "Dispatch Order"
+msgstr "Manifest"
+
+#: classes/admin/class-dispatch-orders.php:344
+#: classes/admin/class-post-types.php:33
+msgid "All Dispatch Orders"
+msgstr "Wszystkie manifesty"
+
+#: classes/admin/class-dispatch-orders.php:345
+#: classes/admin/class-post-types.php:34
+msgid "Search Dispatch Orders"
+msgstr "Znajdź manifest"
+
+#: classes/admin/class-dispatch-orders.php:346
+#: classes/admin/class-post-types.php:35
+msgid "No Dispatch Orders found."
+msgstr "Nie znaleziono manifestu"
+
+#: classes/admin/class-dispatch-orders.php:347
+#: classes/admin/class-post-types.php:36
+msgid "No Dispatch Orders found in Trash."
+msgstr "Nie znaleziono manifestu w Koszu."
+
+#: classes/admin/class-dispatch-orders.php:352
+#: classes/admin/class-post-types.php:41
+msgid "Dispatch Orders."
+msgstr "Manifesty."
+
+#: classes/shipping/views/html-rates.php:22
+#: classes/shipping/views/html-rates-cod.php:23
+#: classes/admin/class-dispatch-orders.php:382
+msgid "Action"
+msgstr "Akcja"
+
+#: classes/admin/class-dispatch-orders.php:398
+msgid "Cancelled"
+msgstr "Anulowano"
+
+#: classes/admin/class-dispatch-orders.php:408
+msgid "Print"
+msgstr "Drukuj"
+
+#: classes/admin/class-dispatch-orders.php:412
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: classes/admin/class-dispatch-orders.php:458
+msgid "Dispatch order %d already cancelled."
+msgstr "Anulowano manifest %d."
+
+#: classes/admin/class-dispatch-orders.php:466
+msgid "Dispatch order %d cancelled."
+msgstr "Anulowano manifest %d."
+
+#: classes/admin/class-settings-general.php:80
+#: classes/admin/class-settings-general.php:361
+msgid "API URL"
+msgstr "API URL"
+
+#: classes/admin/class-settings-general.php:81
+msgid "New dispatch point"
+msgstr "Nowy punkt odbioru"
+
+#: classes/admin/class-settings-general.php:82
+msgid "Click Save Changes to add a new Dispatch point."
+msgstr "Kliknij Zapisz zmiany, aby dodać nowy Punkt odbioru."
+
+#: classes/admin/class-settings-general.php:267
+msgid "Are you sure to change the country?"
+msgstr "Jesteś pewien, że chcesz zmienić kraj?"
+
+#: classes/shipping/views/html-rates-cross-border-parcel-machines.php:19
+#: classes/shipping/views/html-rates-cross-border-courier.php:19
+#: classes/admin/class-settings-general.php:331
+#: classes/admin/class-settings-general.php:334
+msgid "Country"
+msgstr "Kraj"
+
+#: classes/admin/class-settings-general.php:340
+msgid "To edit click API URL"
+msgstr "Aby edytować kliknij API URL"
+
+#: classes/admin/class-settings-general.php:342
+msgid "Select country"
+msgstr "Wybierz kraj"
+
+#: classes/admin/class-settings-general.php:346
+msgid "Poland"
+msgstr "Polska"
+
+#: classes/admin/class-settings-general.php:358
+msgid "Logging in"
+msgstr "Logowanie"
+
+#: classes/admin/class-dispatch-orders.php:380
+msgid "Created"
+msgstr "Utworzono"

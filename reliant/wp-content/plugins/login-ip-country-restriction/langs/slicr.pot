@@ -1,0 +1,996 @@
+# Copyright (C) 2014-2026 Iulia Cazan
+# This file is distributed under the GPL2.
+msgid ""
+msgstr ""
+"Project-Id-Version: Login IP & Country Restriction 6.8.6\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/slicr\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-10-08T21:47:13+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: slicr\n"
+
+#. Plugin Name of the plugin
+#: login-restrict-country.php
+#: inc/setup-teaser.php:48
+#: inc/setup-teaser.php:52
+#: login-restrict-country.php:1870
+#: login-restrict-country.php:1898
+#: login-restrict-country.php:1975
+#: pro-settings.php:553
+#: pro-settings.php:806
+msgid "Login IP & Country Restriction"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: login-restrict-country.php
+msgid "https://iuliacazan.ro/login-ip-country-restriction/"
+msgstr ""
+
+#. Description of the plugin
+#: login-restrict-country.php
+msgid "This plugin hooks in the authenticate filter. By default, the plugin is set to allow all access and you can configure the plugin to allow the login only from some specified IPs or the specified countries. PLEASE MAKE SURE THAT YOU CONFIGURE THE PLUGIN TO ALLOW YOUR OWN ACCESS. If you set a restriction by IP, then you have to add your own IP (if you are using the plugin in a local setup the IP is 127.0.0.1 or ::1, this is added in your list by default). If you set a restriction by country, then you have to select from the list of countries at least your country. The both types of restrictions work independent, so you can set only one type of restriction or both if you want."
+msgstr ""
+
+#. Author of the plugin
+#: login-restrict-country.php
+msgid "Iulia Cazan"
+msgstr ""
+
+#. Author URI of the plugin
+#: login-restrict-country.php
+msgid "https://profiles.wordpress.org/iulia-cazan"
+msgstr ""
+
+#: inc/setup-countries.php:18
+#: inc/setup-countries.php:19
+msgid "No country restriction"
+msgstr ""
+
+#: inc/setup-countries.php:28
+msgid "Setup country restriction"
+msgstr ""
+
+#: inc/setup-countries.php:29
+msgid "Allow or block only the selected countries"
+msgstr ""
+
+#: inc/setup-countries.php:55
+#: inc/setup-countries.php:155
+msgid "Allowed countries"
+msgstr ""
+
+#: inc/setup-countries.php:59
+msgid "This is the list of countries from where the login is allowed."
+msgstr ""
+
+#. Translators: %1$s - count selected.
+#: inc/setup-countries.php:63
+#: inc/setup-countries.php:95
+#, php-format
+msgid "%1$s selected"
+msgstr ""
+
+#: inc/setup-countries.php:82
+#: inc/setup-countries.php:115
+msgid "you did not select any country yet"
+msgstr ""
+
+#: inc/setup-countries.php:89
+#: inc/setup-countries.php:158
+msgid "Blocked countries"
+msgstr ""
+
+#: inc/setup-countries.php:92
+msgid "This is the list of countries from where the login is blocked."
+msgstr ""
+
+#: inc/setup-countries.php:122
+msgid "Countries list"
+msgstr ""
+
+#: inc/setup-debug.php:36
+msgid "Export Settings"
+msgstr ""
+
+#: inc/setup-debug.php:38
+msgid "Here are some details about the current settings of this plugin, these can be reset or exported into another instance."
+msgstr ""
+
+#: inc/setup-debug.php:39
+msgid "Please note that reset to default is not requiring for a confirmation, so be careful with clicking this button."
+msgstr ""
+
+#: inc/setup-debug.php:43
+msgid "Reset to default"
+msgstr ""
+
+#: inc/setup-debug.php:50
+#: inc/setup-debug.php:57
+msgid "Import Settings"
+msgstr ""
+
+#: inc/setup-debug.php:52
+msgid "Paste here the settings you want to import from another instance. This is a string in JSON format."
+msgstr ""
+
+#: inc/setup-debug.php:53
+msgid "When you click the import button, the current settings will be replaced."
+msgstr ""
+
+#: inc/setup-debug.php:55
+msgid "Paste here the JSON code."
+msgstr ""
+
+#: inc/setup-debug.php:123
+#: inc/setup-page.php:84
+msgid "Debug"
+msgstr ""
+
+#. Translators: %1$s - IP, %2$s - country code.
+#: inc/setup-debug.php:127
+#: login-restrict-country.php:1072
+#, php-format
+msgid "Your current IP is %1$s and the country code is %2$s."
+msgstr ""
+
+#. Translators: %1$s - detection method.
+#: inc/setup-debug.php:134
+#: inc/setup-debug.php:171
+#, php-format
+msgid "The available detection method is %1$s."
+msgstr ""
+
+#: inc/setup-debug.php:163
+msgid "Status/Debug"
+msgstr ""
+
+#: inc/setup-debug.php:165
+msgid "Here are some details about your current WordPress instance and the services versions that run currently in this environment."
+msgstr ""
+
+#: inc/setup-debug.php:182
+msgid "N/A"
+msgstr ""
+
+#: inc/setup-debug.php:199
+msgid "Test country code for IP"
+msgstr ""
+
+#: inc/setup-debug.php:201
+#: pro-settings.php:725
+msgid "IP"
+msgstr ""
+
+#: inc/setup-debug.php:203
+msgid "Test"
+msgstr ""
+
+#. Translators: %1$s - IP, %2$s - code, %3$s - method.
+#: inc/setup-debug.php:209
+#, php-format
+msgid "The country code detected for the IP %1$s is %2$s. The detection was done through the %3$s method."
+msgstr ""
+
+#. Translators: %s - method.
+#: inc/setup-debug.php:223
+#, php-format
+msgid "The %s function is part of the PHP service used on your server, and this is used as the default detection method. If this does not return the expected country code for the test IP, then you can try to bypass it and allow for other detection methods to run."
+msgstr ""
+
+#. Translators: %s - method.
+#: inc/setup-debug.php:231
+#, php-format
+msgid "Bypass the PHP %s function"
+msgstr ""
+
+#. Translators: %s - method.
+#: inc/setup-debug.php:237
+#, php-format
+msgid "Enable the PHP %s function"
+msgstr ""
+
+#: inc/setup-integration.php:20
+msgid "Note: the preferred method is PHP Geo IP Location. If that library is not available on your server, an integration is required. The plugin comes out of the box with a primary integration, which is using a free limited plan."
+msgstr ""
+
+#. Translators:  %1$s - account, %2$s - service URL.
+#: inc/setup-integration.php:31
+#: inc/setup-integration.php:59
+#: inc/setup-integration.php:89
+#: inc/setup-integration.php:112
+#, php-format
+msgid "Create %1$s at <a href=\"%2$s?recommended-by=login-ip-country-restriction-plugin\" target=\"_blank\" rel=\"noopener noreferrer nofollow\">%2$s</a>"
+msgstr ""
+
+#: inc/setup-integration.php:32
+#: inc/setup-integration.php:113
+msgid "your account"
+msgstr ""
+
+#: inc/setup-integration.php:38
+msgid "This is the primary API integrated with the plugin. For the free plan, this is limited to 30,000 requests per month (up to 1,000/day)."
+msgstr ""
+
+#: inc/setup-integration.php:40
+msgid "If the default integration limit is reached, you can setup a plan."
+msgstr ""
+
+#: inc/setup-integration.php:48
+msgid "The integrations you set up below will be use as fallbacks."
+msgstr ""
+
+#: inc/setup-integration.php:60
+#: inc/setup-integration.php:90
+msgid "your free account"
+msgstr ""
+
+#: inc/setup-integration.php:66
+#: inc/setup-integration.php:96
+#: inc/setup-integration.php:119
+msgid "API Key"
+msgstr ""
+
+#: inc/setup-integration.php:73
+msgid "API Endpoint"
+msgstr ""
+
+#: inc/setup-ips.php:21
+#: inc/setup-ips.php:22
+msgid "No IP restriction"
+msgstr ""
+
+#: inc/setup-ips.php:34
+msgid "Setup IP restriction"
+msgstr ""
+
+#: inc/setup-ips.php:35
+msgid "Allow or block only specific IPs"
+msgstr ""
+
+#: inc/setup-ips.php:46
+msgid "Allow specific IPs"
+msgstr ""
+
+#: inc/setup-ips.php:50
+#: inc/setup-ips.php:79
+msgid "Separate the IPs with comma if there are more."
+msgstr ""
+
+#: inc/setup-ips.php:51
+#: inc/setup-ips.php:80
+msgid "For IPv4 ranges, use ~ (ex: 192.168.0.~ or 192.168.~.~)."
+msgstr ""
+
+#: inc/setup-ips.php:68
+msgid "* means any IP, you must remove it from the list if you want to apply a restriction."
+msgstr ""
+
+#: inc/setup-ips.php:76
+msgid "Block specific IPs"
+msgstr ""
+
+#: inc/setup-ips.php:93
+msgid "Danger zone"
+msgstr ""
+
+#: inc/setup-ips.php:95
+msgid "These settings are not recommended and are risky to enable, as these will block your access when you are using this on your local environment. The options are intended only for use with hosts like Cloudflare, or when the server IP is masked as 127.0.0.1 or ::1 (using HTTP proxy or a load balancer)."
+msgstr ""
+
+#: inc/setup-ips.php:101
+msgid "remove the 127.0.0.1 and ::1 from the allowed IPs"
+msgstr ""
+
+#: inc/setup-ips.php:110
+msgid "include the server forward IP (HTTP_X_FORWARDED_FOR)"
+msgstr ""
+
+#: inc/setup-ips.php:119
+msgid "trust the Cloudflare visitor IP (HTTP_CF_CONNECTING_IP), enable this only if the site is behind Cloudflare"
+msgstr ""
+
+#: inc/setup-page.php:24
+msgid "Allow login only for allowed IPs"
+msgstr ""
+
+#: inc/setup-page.php:28
+msgid "Allow login only for allowed countries"
+msgstr ""
+
+#: inc/setup-page.php:32
+msgid "Allow login only for allowed countries or allowed IPs"
+msgstr ""
+
+#: inc/setup-page.php:36
+msgid "Block login only for blocked IPs"
+msgstr ""
+
+#: inc/setup-page.php:40
+msgid "Block login only for blocked countries"
+msgstr ""
+
+#: inc/setup-page.php:44
+msgid "Block login only for blocked countries or blocked IPs"
+msgstr ""
+
+#: inc/setup-page.php:48
+msgid "Allow login only for allowed countries or allowed IPs, but not from blocked IPs"
+msgstr ""
+
+#: inc/setup-page.php:52
+msgid "Allow login only for allowed countries or allowed IPs, but not from blocked IPs or blocked countries"
+msgstr ""
+
+#: inc/setup-page.php:56
+msgid "Block login only for blocked countries or blocked IPs, but not for allowed IPs"
+msgstr ""
+
+#: inc/setup-page.php:60
+msgid "Block login only for blocked countries or blocked IPs, but not for allowed IPs or allowed countries"
+msgstr ""
+
+#: inc/setup-page.php:68
+msgid "Rule Type"
+msgstr ""
+
+#: inc/setup-page.php:71
+msgid "IP Restriction"
+msgstr ""
+
+#: inc/setup-page.php:74
+msgid "Country Restriction"
+msgstr ""
+
+#: inc/setup-page.php:77
+msgid "Redirects"
+msgstr ""
+
+#: inc/setup-page.php:80
+#: pro-settings.php:117
+msgid "Other Settings"
+msgstr ""
+
+#: inc/setup-page.php:87
+msgid "Integration"
+msgstr ""
+
+#: inc/setup-page.php:95
+#: login-restrict-country.php:584
+#: login-restrict-country.php:585
+msgid "Login IP & Country Restriction Settings"
+msgstr ""
+
+#: inc/setup-page.php:105
+msgid "Login IP & Country Restriction Settings Menu"
+msgstr ""
+
+#: inc/setup-page.php:128
+msgid "Settings form"
+msgstr ""
+
+#: inc/setup-page.php:128
+msgid "Settings form elements"
+msgstr ""
+
+#: inc/setup-redirect.php:21
+msgid "No redirect"
+msgstr ""
+
+#: inc/setup-redirect.php:22
+msgid "No redirects"
+msgstr ""
+
+#: inc/setup-redirect.php:34
+msgid "Use redirects"
+msgstr ""
+
+#: inc/setup-redirect.php:35
+msgid "Yes, use redirects to the front page when the URLs are accessed by someone that has a restriction."
+msgstr ""
+
+#: inc/setup-redirect.php:43
+msgid "Login & Registration native pages"
+msgstr ""
+
+#: inc/setup-redirect.php:44
+msgid "The restriction to the pages configured above will apply if the login restriction is matched."
+msgstr ""
+
+#. Translators: %1$s - url, %2$s - new url.
+#: inc/setup-redirect.php:55
+#, php-format
+msgid "Redirect login from %1$s to %2$s."
+msgstr ""
+
+#. Translators: %1$s - url, %2$s - new url.
+#: inc/setup-redirect.php:72
+#, php-format
+msgid "Redirect registration from %1$s to %2$s."
+msgstr ""
+
+#: inc/setup-redirect.php:84
+msgid "The following specified URLs"
+msgstr ""
+
+#: inc/setup-redirect.php:86
+msgid "Separate the URLs with comma if there are more."
+msgstr ""
+
+#: inc/setup-rules.php:18
+msgid "Login Restriction Rules"
+msgstr ""
+
+#: inc/setup-rules.php:19
+msgid "The login filter can be configured to work in a different way, depending on what type of rules to be assessed and in which order."
+msgstr ""
+
+#: inc/setup-rules.php:68
+msgid "Filter XML-RPC Authenticated Methods"
+msgstr ""
+
+#: inc/setup-rules.php:69
+msgid "The option controls whether XML-RPC methods requiring authentication (such as for publishing purposes) are enabled and do not interfere with pingbacks or other custom endpoints that don't require authentication."
+msgstr ""
+
+#: inc/setup-rules.php:74
+msgid "Default"
+msgstr ""
+
+#: inc/setup-rules.php:80
+msgid "Disable all"
+msgstr ""
+
+#: inc/setup-rules.php:86
+msgid "Disable only when matching a restriction rule"
+msgstr ""
+
+#: inc/setup-teaser.php:17
+msgid "You are using the free version."
+msgstr ""
+
+#. Translators: %1$s - extensions URL.
+#: inc/setup-teaser.php:22
+#, php-format
+msgid "Click the button to see more and get the <a class=\"pro-item button button-primary\" href=\"%1$s\" target=\"_blank\">version</a> of the plugin!"
+msgstr ""
+
+#: inc/setup-teaser.php:28
+msgid "You are using the PRO version."
+msgstr ""
+
+#: inc/setup-teaser.php:30
+msgid "It seems that you either did not input yet your license key, or that is not valid or has expired already."
+msgstr ""
+
+#. Translators: %1$s - extensions URL.
+#: inc/setup-teaser.php:36
+#, php-format
+msgid "Click the button to get a valid license key for the <a class=\"pro-item button button-primary\" href=\"%1$s\" target=\"_blank\">version</a> of the plugin!"
+msgstr ""
+
+#: inc/setup-teaser.php:50
+msgid "This plugin allows you to restrict the login on your website, based on the custom rules you apply. This helps with tightening your website security and fights against dictionary bot attacks originating from other countries, by denying access."
+msgstr ""
+
+#: inc/setup-teaser.php:56
+msgid "The PRO version includes additional useful features"
+msgstr ""
+
+#: inc/setup-teaser.php:58
+msgid "Additional Rule Types"
+msgstr ""
+
+#: inc/setup-teaser.php:59
+msgid "Redirect Restricted Login"
+msgstr ""
+
+#: inc/setup-teaser.php:60
+#: pro-settings.php:181
+msgid "Lockout duration"
+msgstr ""
+
+#: inc/setup-teaser.php:61
+#: pro-settings.php:247
+#: pro-settings.php:561
+msgid "Individual lockout"
+msgstr ""
+
+#: inc/setup-teaser.php:62
+#: pro-settings.php:193
+msgid "WooCommerce Integration"
+msgstr ""
+
+#: inc/setup-teaser.php:63
+msgid "Bypass the IP and country restriction for the specified roles"
+msgstr ""
+
+#: inc/setup-teaser.php:64
+msgid "Single IP Login Per User"
+msgstr ""
+
+#: inc/setup-teaser.php:65
+msgid "Simulate IP and Country"
+msgstr ""
+
+#: inc/setup-teaser.php:66
+msgid "Temporarily disable all settings"
+msgstr ""
+
+#: login-restrict-country.php:610
+msgid "The settings were reset to default."
+msgstr ""
+
+#: login-restrict-country.php:622
+msgid "The settings were not imported."
+msgstr ""
+
+#: login-restrict-country.php:642
+msgid "The settings were imported."
+msgstr ""
+
+#: login-restrict-country.php:680
+#: login-restrict-country.php:684
+#: login-restrict-country.php:1131
+msgid "Action not allowed."
+msgstr ""
+
+#: login-restrict-country.php:684
+msgid "Security Breach"
+msgstr ""
+
+#: login-restrict-country.php:715
+#: login-restrict-country.php:778
+#: login-restrict-country.php:813
+#: login-restrict-country.php:837
+msgid "The settings were updated."
+msgstr ""
+
+#. Translators: %1$s - list of IPs.
+#: login-restrict-country.php:996
+#, php-format
+msgid "You currently enabled a simulation with IP %1$s and country code %2$s."
+msgstr ""
+
+#. Translators: %1$s - list of IPs.
+#: login-restrict-country.php:1003
+#, php-format
+msgid "You currently enabled a simulation with IP %1$s."
+msgstr ""
+
+#. Translators: %1$s - list of IPs.
+#: login-restrict-country.php:1009
+#, php-format
+msgid "You currently enabled a simulation with country code %1$s."
+msgstr ""
+
+#. Translators: %s - allowed or blocked.
+#: login-restrict-country.php:1017
+#, php-format
+msgid "According to the current combination of IPs + country codes + rule type that is applied, the login is %s."
+msgstr ""
+
+#: login-restrict-country.php:1018
+#: login-restrict-country.php:1645
+#: login-restrict-country.php:1654
+#: login-restrict-country.php:1697
+#: login-restrict-country.php:1703
+#: pro-settings.php:930
+#: pro-settings.php:936
+#: pro-settings.php:952
+#: pro-settings.php:958
+#: pro-settings.php:991
+#: pro-settings.php:1012
+#: pro-settings.php:1018
+msgid "allowed"
+msgstr ""
+
+#: login-restrict-country.php:1018
+#: login-restrict-country.php:1663
+#: login-restrict-country.php:1672
+#: login-restrict-country.php:1681
+#: login-restrict-country.php:1687
+#: pro-settings.php:942
+#: pro-settings.php:964
+#: pro-settings.php:970
+#: pro-settings.php:979
+#: pro-settings.php:985
+#: pro-settings.php:1000
+#: pro-settings.php:1006
+msgid "blocked"
+msgstr ""
+
+#: login-restrict-country.php:1045
+msgid "The restriction will apply to your user as well! Please make sure you change the restriction to allow your own access."
+msgstr ""
+
+#: login-restrict-country.php:1052
+msgid "Based on the current setup all settings are temporarily disabled."
+msgstr ""
+
+#: login-restrict-country.php:1060
+msgid "There is no IP specified or you have * in the IPs list, meaning there is no IP filter to apply."
+msgstr ""
+
+#: login-restrict-country.php:1064
+msgid "There is no country filter to apply."
+msgstr ""
+
+#: login-restrict-country.php:1335
+#: login-restrict-country.php:1339
+msgid "undefined"
+msgstr ""
+
+#: login-restrict-country.php:1415
+msgid "Forbidden!"
+msgstr ""
+
+#: login-restrict-country.php:1634
+msgid "Based on the current options there is no login restriction."
+msgstr ""
+
+#: login-restrict-country.php:1642
+#: login-restrict-country.php:1651
+#: login-restrict-country.php:1660
+#: login-restrict-country.php:1669
+#: login-restrict-country.php:1678
+#: login-restrict-country.php:1694
+#: pro-settings.php:927
+#: pro-settings.php:949
+#: pro-settings.php:976
+#: pro-settings.php:997
+msgid "Based on the current options there is a login restriction, this is:"
+msgstr ""
+
+#. Translators: %1$s - allowed or blocked, %1$s - list of elements.
+#: login-restrict-country.php:1644
+#: login-restrict-country.php:1662
+#: login-restrict-country.php:1680
+#: login-restrict-country.php:1696
+#: pro-settings.php:929
+#: pro-settings.php:941
+#: pro-settings.php:951
+#: pro-settings.php:963
+#: pro-settings.php:978
+#: pro-settings.php:990
+#: pro-settings.php:999
+#: pro-settings.php:1011
+#, php-format
+msgid "%1$s for the %2$s IPs"
+msgstr ""
+
+#: login-restrict-country.php:1646
+#: login-restrict-country.php:1655
+#: login-restrict-country.php:1664
+#: login-restrict-country.php:1673
+#: login-restrict-country.php:1682
+#: login-restrict-country.php:1688
+#: login-restrict-country.php:1698
+#: login-restrict-country.php:1704
+#: pro-settings.php:913
+#: pro-settings.php:918
+msgid "any"
+msgstr ""
+
+#. Translators: %1$s - allowed or blocked, %1$s - list of elements.
+#: login-restrict-country.php:1653
+#: login-restrict-country.php:1671
+#: login-restrict-country.php:1686
+#: login-restrict-country.php:1702
+#: pro-settings.php:935
+#: pro-settings.php:957
+#: pro-settings.php:969
+#: pro-settings.php:984
+#: pro-settings.php:1005
+#: pro-settings.php:1017
+#, php-format
+msgid "%1$s from the %2$s countries"
+msgstr ""
+
+#: login-restrict-country.php:1833
+msgid "Settings"
+msgstr ""
+
+#: login-restrict-country.php:1834
+msgid "Plugin URL"
+msgstr ""
+
+#: login-restrict-country.php:1872
+#: login-restrict-country.php:1904
+msgid "A huge thanks in advance!"
+msgstr ""
+
+#. Translators: %s - donate URL.
+#: login-restrict-country.php:1877
+#, php-format
+msgid "If you find the plugin useful and would like to support my work, please consider making a <a href=\"%s\" target=\"_blank\">donation</a>."
+msgstr ""
+
+#. Translators: %s - rating.
+#: login-restrict-country.php:1881
+#, php-format
+msgid "It would make me very happy if you would leave a %s rating."
+msgstr ""
+
+#. Translators: %1$s - plugin name.
+#: login-restrict-country.php:1901
+#, php-format
+msgid "%1$s plugin was activated!"
+msgstr ""
+
+#. Translators: %1$s - extensions URL.
+#: login-restrict-country.php:1909
+#, php-format
+msgid "You are using the free version. Get the <a href=\"%1$s\" target=\"_blank\"><b>PRO</b> version</a>."
+msgstr ""
+
+#. Translators: %1$s - pro version label, %2$s - PRO URL.
+#: login-restrict-country.php:1915
+#, php-format
+msgid "Thank you for purchasing the <a href=\"%1$s\" target=\"_blank\"><b>PRO</b> version</a>!"
+msgstr ""
+
+#. Translators: %1$s - plugins URL, %2$s - heart icon, %3$s - extensions URL, %4$s - star icon, %5$s - maybe PRO details.
+#: login-restrict-country.php:1922
+#, php-format
+msgid "%5$sCheck out my other <a href=\"%1$s\" target=\"_blank\" rel=\"noreferrer\">%2$s free plugins</a> on WordPress.org and the <a href=\"%3$s\" target=\"_blank\" rel=\"noreferrer\">%4$s other extensions</a> available!"
+msgstr ""
+
+#: login-restrict-country.php:1943
+msgid "Dismiss this notice."
+msgstr ""
+
+#. Translators: %1$s - title, %2$s - version, %3$s - author.
+#: login-restrict-country.php:1980
+#, php-format
+msgid "%1$s version %2$s by %3$s"
+msgstr ""
+
+#: login-restrict-country.php:1990
+#: login-restrict-country.php:1996
+msgid "Support"
+msgstr ""
+
+#: login-restrict-country.php:2003
+msgid "Reviews"
+msgstr ""
+
+#: login-restrict-country.php:2008
+msgid "Donate"
+msgstr ""
+
+#. Translators: %1$s - social link.
+#: login-restrict-country.php:2012
+#, php-format
+msgid "Follow me on <a href=\"%1$s\" target=\"_blank\" rel=\"noopener\">LinkedIn</a>"
+msgstr ""
+
+#: pro-settings.php:150
+msgid "Redirect restricted login"
+msgstr ""
+
+#: pro-settings.php:151
+msgid "When a user attempts to authenticate and the account is restricted by any of the rules, then the user will see a the forbid message."
+msgstr ""
+
+#: pro-settings.php:156
+msgid "Header 404"
+msgstr ""
+
+#: pro-settings.php:157
+msgid "Redirect the visitor to the site's \"Not Found\" page."
+msgstr ""
+
+#: pro-settings.php:165
+msgid "Header 403"
+msgstr ""
+
+#: pro-settings.php:166
+msgid "Show \"Forbiden Access\" and the custom message."
+msgstr ""
+
+#: pro-settings.php:174
+msgid "Restricted login message"
+msgstr ""
+
+#: pro-settings.php:182
+msgid "When a user attempts to authenticate and the restriction kicks in, the user will not be able to login in the next hour (the default duration is 60 minutes), but you can change the duration."
+msgstr ""
+
+#: pro-settings.php:184
+msgid "Lokout for"
+msgstr ""
+
+#: pro-settings.php:186
+msgid "minutes"
+msgstr ""
+
+#: pro-settings.php:194
+msgid "With this setting, you can instruct Login IP & Country Restriction plugin to auto-adapt to WooCommerce new customers, so that their country to automatically be added to the list of allowed countries so that they are granted login access right away."
+msgstr ""
+
+#: pro-settings.php:197
+msgid "Allow customers countries."
+msgstr ""
+
+#: pro-settings.php:204
+msgid "Roles Without Restriction"
+msgstr ""
+
+#: pro-settings.php:205
+msgid "You can select the user roles that will bypass the login restriction that you put in place (based on the country or IP)."
+msgstr ""
+
+#: pro-settings.php:205
+msgid "This is useful for shops, where your customers order then authenticate from various countries that might not match the restrictions by IP or country, but you would still want to grant them access to their accounts."
+msgstr ""
+
+#: pro-settings.php:219
+#: pro-settings.php:581
+msgid "Single IP login per user"
+msgstr ""
+
+#: pro-settings.php:220
+msgid "If this option is enabled, the users will be allowed only from the first IP they had when they first login. Don't worry, you can revert this option at any time, and also reset the IP for individual users."
+msgstr ""
+
+#: pro-settings.php:235
+msgid "Reset the IPs for all the users that logged in previously, to allow them to login from other IPs going further."
+msgstr ""
+
+#: pro-settings.php:248
+msgid "If for various reasons, you need to temporarily disable the login for a specific user, you can enable this option, then edit the user account to enable the lockout. Don't worry, you can revert this option at any time."
+msgstr ""
+
+#: pro-settings.php:251
+msgid "Yes, allow for individual lockout."
+msgstr ""
+
+#: pro-settings.php:255
+msgid "See the list of users with login restriction"
+msgstr ""
+
+#: pro-settings.php:263
+msgid "Simulate Restriction"
+msgstr ""
+
+#: pro-settings.php:267
+msgid "Simulate IP"
+msgstr ""
+
+#: pro-settings.php:271
+msgid "Simulate country"
+msgstr ""
+
+#: pro-settings.php:280
+msgid "Temporarily Disable"
+msgstr ""
+
+#: pro-settings.php:281
+msgid "If for various reasons, you need to temporarily disable all restrictions and any other settings of this plugin, you can use this option, without losing the current settings."
+msgstr ""
+
+#: pro-settings.php:284
+msgid "Yes, disable this temporarily."
+msgstr ""
+
+#: pro-settings.php:308
+msgid "Simulate the IP or country code you input by accessing the site with the following token."
+msgstr ""
+
+#: pro-settings.php:341
+msgid "Your license key is not valid. Please validate the license key and review one more time the pro settings, these might have been reset to defaults."
+msgstr ""
+
+#: pro-settings.php:565
+msgid "Disable login for this account"
+msgstr ""
+
+#: pro-settings.php:590
+msgid "This is enabled from settings from this user's role"
+msgstr ""
+
+#: pro-settings.php:599
+msgid "Bypass the single IP login for this user"
+msgstr ""
+
+#: pro-settings.php:610
+msgid "Reset the IP for this user"
+msgstr ""
+
+#: pro-settings.php:728
+msgid "and"
+msgstr ""
+
+#: pro-settings.php:729
+msgid "country code"
+msgstr ""
+
+#. Translators: %1$s - simulation, %2$s - details.
+#: pro-settings.php:739
+#, php-format
+msgid "You are accessing the login feature with a %1$s. The simulation for %2$s is checked against the rest of the rules you setup."
+msgstr ""
+
+#: pro-settings.php:740
+msgid "restriction simulation"
+msgstr ""
+
+#: pro-settings.php:757
+msgid "For some reason the authentication for your account is restricted. Please contact the administrator."
+msgstr ""
+
+#: pro-settings.php:762
+msgid "Forbidden"
+msgstr ""
+
+#: pro-settings.php:827
+msgid "Login is allowed"
+msgstr ""
+
+#: pro-settings.php:831
+msgid "Login is unrestricted"
+msgstr ""
+
+#: pro-settings.php:839
+msgid "Login is not restricted to IP"
+msgstr ""
+
+#: pro-settings.php:843
+msgid "Login is restricted to IP"
+msgstr ""
+
+#: pro-settings.php:852
+msgid "Login is disabled"
+msgstr ""
+
+#: pro-settings.php:859
+msgid "Last login"
+msgstr ""
+
+#: pro-settings.php:896
+msgid "Any rule"
+msgstr ""
+
+#: pro-settings.php:897
+msgid "With login restriction"
+msgstr ""
+
+#: pro-settings.php:898
+msgid "Without login restriction"
+msgstr ""
+
+#: pro-settings.php:915
+#: pro-settings.php:920
+msgid "none"
+msgstr ""
+
+#: pro-settings.php:1170
+msgid "License Key"
+msgstr ""
+
+#: pro-settings.php:1179
+msgid "Validate"
+msgstr ""
+
+#: pro-settings.php:1180
+msgid "Deactivate"
+msgstr ""
+
+#: pro-settings.php:1182
+msgid "Activate"
+msgstr ""
+
+#: pro-settings.php:1185
+msgid "Reset"
+msgstr ""
+
+#. Translators: %s - expire date.
+#: pro-settings.php:1194
+#, php-format
+msgid "The license key expiration date is %s."
+msgstr ""

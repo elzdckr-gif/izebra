@@ -1,0 +1,114 @@
+/*
+Theme Name: Suave
+Theme URI: http://www.commercegurus.com/themes/suave
+Author: CommerceGurus
+Author URI: http://www.commercegurus.com
+Description: Suave is a beautiful WordPress & WooCommerce theme that personifies sophistication and panache. Suave is suave.
+Version: 1.1.1
+License: GNU General Public License
+License URI: license.txt
+Text Domain: commercegurus
+Domain Path: /languages/
+Tags: light, white, two-columns, three-columns, right-sidebar, custom-background, custom-header, custom-menu, featured-images, flexible-header, sticky-post, theme-options, translation-ready
+*/
+#post-71731 {
+margin-top:20px;}
+.allegro-widget {
+    z-index: 5000;
+}
+
+.cg-product-cta .button.product_type_simple,
+.cg-product-cta .button.product_type_simple:hover,
+.cg-product-cta .button.product_type_simple:focus,
+.cg-product-cta .button.product_type_simple:active {
+    background: #ff003a !important;
+    color: #ffffff !important;
+}
+.spu-close.spu-close-popup.top_right {
+width: 20px;
+height: 20px;
+background-size: contain;
+background-image: url('data:image/png;base64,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')
+
+}
+.spu-close.spu-close-popup.top_right i {
+display: none;
+}
+
+#shipping_method li {
+    display: flex;
+    flex-direction: row-reverse;
+}
+#shipping_method li label {
+    font-size: 0.9em;
+}
+#shipping_method li input {
+    margin-left: 10px;
+}
+.cart-collaterals > p {
+display: none;
+}
+.page-template-page-full-width-php code {
+padding: 0;
+margin: 0;
+font-size: 0;
+}
+.tc-epo-totals.tm-epo-totals.tm-custom-prices-total.hidden.tm-cart-main {display: block !important;visibility: visible !important;}
+.tm-extra-product-options-totals .price.amount.final {
+  display: none !important;
+      visibility: visible !important;
+}
+
+.tm-custom-price-totals dt.tm-options-totals { display: none !important; }
+
+#selected-parcel-machine {
+min-width: auto !important;
+    margin: 1rem 0;
+}
+
+#order_review > table.woocommerce-checkout-review-order-table {
+table-layout: auto;
+}
+
+#order_review > table > tfoot > tr.shipping > th {
+width: 120px;
+}
+
+.easypack-shipping-method-logo img {
+display: inline-block !important;
+}
+
+.content-area table.shop_table td.product-name {
+width: 70%;
+}
+
+.content-area table.cart {
+  table-layout: auto;
+}
+
+.woocommerce .cart .quantity input.qty {
+     display: block !important; 
+}
+
+.content-area table.shop_table dl.variation dt {
+  color: black;
+  font-weight: 600;
+}
+
+
+.content-area table.cart tr td {
+      width: 1px;
+    white-space: nowrap;
+}
+
+.content-area table.shop_table td.product-name > a {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.content-area table.shop_table td.product-name > a.tm-cart-edit-options {
+  display: none;
+}
+#order_review > table.woocommerce-checkout-review-order-table {
+    table-layout: fixed;
+}

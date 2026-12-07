@@ -1,0 +1,6 @@
+wp-config.php
+wpadm_backup*
+wp-content/uploads/
+wp-content/wflogs/
+*.zip
+*.tar.gz

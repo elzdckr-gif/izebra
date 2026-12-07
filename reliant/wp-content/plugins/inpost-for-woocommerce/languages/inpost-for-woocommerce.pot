@@ -1,0 +1,2491 @@
+# Copyright (C) 2026 iLabs.dev
+# This file is distributed under the GPLv3.
+msgid ""
+msgstr ""
+"Project-Id-Version: InPost PL 1.8.8\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/inpost-for-woocommerce\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-04-21T08:01:14+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.7.1\n"
+"X-Domain: inpost-for-woocommerce\n"
+
+#. Plugin Name of the plugin
+msgid "InPost PL"
+msgstr ""
+
+#. Plugin URI of the plugin
+msgid "https://wordpress.org/plugins/inpost-for-woocommerce/"
+msgstr ""
+
+#. Description of the plugin
+msgid "InPost for WooCommerce is a dedicated integration plugin, designed for small and medium-sized businesses that want to quickly and conveniently integrate with InPost services."
+msgstr ""
+
+#. Author of the plugin
+msgid "iLabs.dev"
+msgstr ""
+
+#. Author URI of the plugin
+msgid "https://ilabs.dev/"
+msgstr ""
+
+#: resources/templates/checkout/easypack-review-order-after-shipping.php:52
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1575
+#: src/InspireLabs/WoocommerceInpost/Geowidget_v5.php:123
+msgid "Select parcel locker"
+msgstr ""
+
+#: resources/templates/checkout/easypack-review-order-after-shipping.php:57
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:676
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1580
+#: src/InspireLabs/WoocommerceInpost/Geowidget_v5.php:86
+msgid "Selected parcel locker:"
+msgstr ""
+
+#. translators: %s: Customer first name
+#: resources/templates/emails/plain/send-tracking-to-buyer.php:26
+#: resources/templates/emails/send-tracking-to-buyer.php:40
+#: resources/templates/emails/send-tracking-to-buyer.php:49
+msgid "Hi %s,"
+msgstr ""
+
+#: resources/templates/emails/plain/send-tracking-to-buyer.php:30
+#: resources/templates/emails/send-tracking-to-buyer.php:41
+msgid "A tracking number has been given for your order. It will soon move on its journey"
+msgstr ""
+
+#: resources/templates/emails/plain/send-tracking-to-buyer.php:31
+#: resources/templates/emails/send-tracking-to-buyer.php:42
+msgid "Tracking link:"
+msgstr ""
+
+#: resources/templates/emails/plain/send-tracking-to-buyer.php:34
+#: resources/templates/emails/send-tracking-to-buyer.php:50
+msgid "For your order was created multi-package. It will soon move on its journey"
+msgstr ""
+
+#: resources/templates/emails/plain/send-tracking-to-buyer.php:35
+#: resources/templates/emails/send-tracking-to-buyer.php:51
+msgid "Tracking links:"
+msgstr ""
+
+#: resources/templates/myaccount/after-my-account.php:16
+#: resources/templates/myaccount/before-my-account.php:15
+msgid "Returns"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:70
+msgid "Product"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:71
+msgid "Img"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:72
+msgid "SKU"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:73
+msgid "Categories"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:74
+msgid "Allowed Shipping Methods"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:75
+msgid "Locker size"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:76
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-cod.php:26
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier-local-super-express.php:26
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier.php:25
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-weekend.php:25
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates.php:25
+msgid "Action"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:353
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:429
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:238
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:246
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:296
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:344
+msgid "Size A"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:354
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:430
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:251
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:259
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:309
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:357
+msgid "Size B"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:355
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:431
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:264
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:272
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:322
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:370
+msgid "Size C"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:393
+msgid "Update settings"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:423
+msgid "By changing these settings you change the settings for all products on the page in a similar way."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:480
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:574
+msgid "Update all products on page"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:481
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:575
+msgid "Re-load page"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:507
+msgid "Filter by product type"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:537
+msgid "Per shipping class"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Custom_Product_List_Table.php:551
+msgid "Per page"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Product_Shipping_Method_Selector.php:123
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:39
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:69
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:70
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:910
+msgid "InPost"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Product_Shipping_Method_Selector.php:310
+msgid "InPost parcel dimensions"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:99
+msgid "Click to choose the default locker point on the map"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:106
+msgid "This field must be filled in after the Geowiget token has been saved"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:111
+msgid "Help"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:113
+msgid "Documentation InPost:  "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:115
+msgid "How to set up plugin"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:116
+msgid "In case of questions/problems related to the plugin, please contact us via the "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:118
+msgid "InPost form"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:128
+msgid "Logging in"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:135
+msgid "API URL"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:145
+msgid "Organization ID"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:155
+msgid "Token"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:165
+msgid "Geowidget production token"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:173
+msgid "Geowidget sandbox token"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:182
+msgid "API type"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:188
+msgid "Production"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:189
+msgid "Sandbox"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:194
+msgid "Szybkie zwroty - link"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:209
+msgid "Send options"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:216
+msgid "Default package size"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:227
+msgid "Parcel locker label format"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:241
+msgid "Default send parcel locker"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:259
+msgid "Courier options"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:266
+msgid "Set default dimensions for courier shipments"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:280
+msgid "Box length (mm)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:291
+msgid "Box width (mm)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:302
+msgid "Box height (mm)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:313
+msgid "Box weight (kg)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:324
+msgid "Box is non standard?"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:332
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1152
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1250
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:458
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:657
+msgid "Yes"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:333
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:460
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:462
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1151
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1249
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:457
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:656
+msgid "No"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:351
+msgid "Dispatch point"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:369
+msgid "Other options"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:376
+msgid "Enable InPost methods for all products in your shop"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:384
+msgid "Enable this setting if you want to enable all configured Inpost shipping methods for each product in your store."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:388
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:407
+msgid "This setting ignores the individual settings in the product settings in the Inpost tab."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:395
+msgid "Enable SmartCourier method for all products in your shop"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:403
+msgid "Enable this setting if you want to enable SmartCourier shipping method for each product in your store."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:414
+msgid "If there is no general InPost shipping method for the products, then always choose the most expensive one."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:419
+msgid "After enabling this setting, when there is a product"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:420
+msgid " with the Paczkomat service only and another product with the Courier service only "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:421
+msgid "in the cart, the most expensive one will be selected and the delivery method will be displayed"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:428
+msgid "Enable webhooks"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:433
+msgid "Enabling webhooks allows you to update the status of shipments in your order"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:440
+msgid "Webhook URL"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:454
+msgid "Change order status to Completed if webhook status is received like:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:476
+msgid "Creating a shipment automatically after paying for the order"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:481
+msgid "Check your default settings before enable this option (parcel dimensions, etc.)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:487
+msgid "Do not provide InPost parcel locker service if the weight of goods exceeds 25 kg"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:498
+msgid "Send an email to the buyer about the start of the delivery process just after parcel created?"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:513
+msgid "Change order status to Completed after shipment created?"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:528
+msgid "Automatically add buyer order comment to field 'Refernece'"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:544
+msgid "Color of map button"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:557
+msgid "Sender"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:564
+msgid "First Name"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:574
+msgid "Last Name"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:584
+msgid "Company Name"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:593
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:833
+msgid "Street"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:602
+msgid "Building no"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:611
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:202
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:203
+msgid "Post code"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:619
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:836
+msgid "City"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:629
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:201
+msgid "Email"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:639
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:200
+msgid "Phone"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:654
+msgid "Debug mode"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:661
+msgid "Inpost shipping methods are only visible to administrators"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:676
+msgid "Disable condition to enable geowidget scripts only on Checkout page"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:691
+msgid "Map button output"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:698
+msgid "Before the 'Place order' button"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:699
+msgid "After the 'Add note' field"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:700
+msgid "Before the 'Add note' field"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:701
+msgid "Before information about payment methods"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:702
+msgid "Before information about the total amount of the order"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:703
+msgid "After information about the total amount of the order"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:704
+msgid "After describing the delivery methods"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:705
+msgid "Before describing the delivery methods"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:706
+msgid "After form with shipping address"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:707
+msgid "After customer details"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:708
+msgid "Before order details review"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:709
+msgid "After the 'Place order' button"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:710
+msgid "Before form with checkout details"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:715
+msgid "Enable JS mode of the map button - if the 'Select Parcel Locker' button does not appear in your checkout"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:732
+msgid "The settings associated with the map button do not work if you are using Checkout based on Blocks."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:734
+msgid "Please keep in mind that different templates may have a non-standard appearance "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:735
+msgid "design, and do not always contain in the code the entire list of standard hooks "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:736
+msgid "that are used to operate plugins - in particular, to display the map button."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:738
+msgid "By default, the button should be visible immediately after the block with a choice of delivery methods."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:740
+msgid "You can try changing where you want the map button to appear using a setting."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:742
+msgid "If the button is not visible after activating the plugin, it is recommended to start with option 'Before the Place order' button."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:831
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1042
+msgid "Selected"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:832
+msgid "Point name"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:834
+msgid "Building number"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:835
+msgid "Postal code"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:989
+msgid "Add dispath point"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1001
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1002
+msgid "Manage dispath points"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1043
+msgid "Template name"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1044
+msgid "Length (mm)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1045
+msgid "Width (mm)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1046
+msgid "Height (mm)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1047
+msgid "Weight (kg)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1048
+msgid "Not standard?"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1263
+msgid "Add template"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1275
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1276
+msgid "Manage courier templates"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:79
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:80
+#: woocommerce-inpost.php:105
+msgid "Settings"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:86
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:87
+msgid "Shipments"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:157
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:198
+msgid "Shipments dispathed "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:162
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:203
+msgid "Error while creating manifest: "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:216
+msgid "All"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:217
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:225
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:185
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:199
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:207
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:255
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:304
+msgid "Parcel Locker"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:218
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:188
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:69
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:230
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:201
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:562
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:214
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:583
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:46
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:209
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:583
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:257
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:622
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:306
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1115
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines_COD.php:302
+msgid "Courier"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager.php:219
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:191
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1525
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:70
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:229
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:200
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:560
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:213
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:584
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:208
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:584
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:256
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:305
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1116
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines_COD.php:303
+msgid "POP"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:65
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:205
+msgid "Print sticker"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:80
+msgid "Print return sticker"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:234
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:220
+msgid "An additional packages exists"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:283
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:121
+msgid "Tracking number"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:284
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:133
+msgid "Order ID"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:285
+msgid "Inpost ID"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:286
+msgid "Date created"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:287
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:145
+msgid "Reference number"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:288
+msgid "Status"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:290
+msgid "Status change date"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:291
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:109
+msgid "Service"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:292
+msgid "Dimensions"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:293
+msgid "COD"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:294
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-send-method.php:33
+msgid "Send method"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:295
+msgid "Shipping address"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:300
+msgid "Dispatch order status"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:301
+msgid "Dispatch point name"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:304
+msgid "Actions"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:310
+msgid "Refresh statuses now"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:451
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:650
+msgid "Parcel locker Weekend"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:523
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:710
+msgid "Parcel Locker "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:25
+msgid "InPost Shipments"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:42
+msgid "Dispatch point "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:52
+msgid "From the list, select the packages that you want to be sent by courier."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:54
+msgid "Get courier"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:68
+msgid "Filter shipments by courier to show pickup options"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:74
+msgid "Filters"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:81
+msgid "Send method "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:96
+msgid "Shipment status"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:157
+msgid "Receiver email"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:169
+msgid "Receiver phone"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:179
+msgid "Filter parcels"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:185
+msgid "Actions for selected items"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:195
+msgid "Get stickers"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:209
+msgid "Get return stickers"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:224
+msgid "Create posting confirmation"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:242
+msgid "From the list, select the packages that you want to be collected to be sent. If Courier has been chosen, the collection of your packages by a courier will be arranged."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:358
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:390
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:442
+msgid "No parcels selected."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:488
+msgid "No parcels selected to create manifest."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:201
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:202
+msgid "Products Settings"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:321
+#: src/InspireLabs/WoocommerceInpost/EmailFilters/NewOrderEmail.php:62
+msgid "Selected parcel machine"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:595
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:603
+msgid "A 8 x 38 x 64 cm"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:596
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:604
+msgid "B 19 x 38 x 64 cm"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:597
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:605
+msgid "C 41 x 38 x 64 cm"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:606
+msgid "D 50 x 50 x 80 cm"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:612
+msgid "A"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:613
+msgid "B"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:614
+msgid "C"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:620
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:631
+msgid "1 kg"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:621
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:632
+msgid "2 kg"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:622
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:633
+msgid "5 kg"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:623
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:634
+msgid "10 kg"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:624
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:635
+msgid "15 kg"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:625
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:636
+msgid "20 kg"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:637
+msgid "25 kg"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:674
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:973
+#: src/InspireLabs/WoocommerceInpost/EasyPackWooBlocks.php:94
+#: src/InspireLabs/WoocommerceInpost/Geowidget_v5.php:83
+msgid "Select Parcel Locker"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:675
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:974
+#: src/InspireLabs/WoocommerceInpost/Geowidget_v5.php:84
+msgid "Change Parcel Locker"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:681
+#: src/InspireLabs/WoocommerceInpost/Geowidget_v5.php:85
+msgid "Some error is occured"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:682
+#: src/InspireLabs/WoocommerceInpost/Geowidget_v5.php:87
+msgid "Pick up point has been successfuly written"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:768
+msgid "Are you sure to change the country?"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:769
+msgid "Does not work simultaneously with the option 'JS mode of map button'"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:773
+msgid "Copied!"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:907
+msgid "Size A (8 x 38 x 64 cm)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:908
+msgid "Size B (19 x 38 x 64 cm)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:909
+msgid "Size C (41 x 38 x 64 cm)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:931
+msgid "API key or Organization ID is empty"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:939
+msgid "Error when trying to get API services. Check wc-logs, file 'inpost-pl-services-error'"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:975
+msgid "Phone number (required)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1147
+msgid "Error in data"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1289
+msgid "Integration with 'InPost PL' plugin"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1293
+msgid "None"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1294
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:81
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:200
+msgid "InPost Locker 24/7"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1295
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines_COD.php:36
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines_COD.php:43
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines_COD.php:44
+msgid "InPost Locker 24/7 COD"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1296
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:54
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:58
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:62
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:731
+msgid "InPost Courier C2C"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1297
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C_COD.php:26
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C_COD.php:30
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C_COD.php:34
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:733
+msgid "InPost Courier C2C COD"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1298
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:52
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:60
+msgid "InPost Locker Weekend"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1299
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend_COD.php:29
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend_COD.php:37
+msgid "InPost Locker Weekend COD"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1300
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:51
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:55
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:59
+msgid "InPost Courier"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1301
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:52
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:56
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:60
+msgid "InPost Courier COD"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1302
+msgid "InPost Smart Courier"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1303
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_Local_Express.php:23
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_Local_Express.php:27
+msgid "InPost Courier Local Express"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1304
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_Local_Express_COD.php:23
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_Local_Express_COD.php:27
+msgid "InPost Courier Local Express COD"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1305
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_Local_Standard.php:23
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_Local_Standard.php:27
+msgid "InPost Courier Local Standard"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1306
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_Local_Standard_COD.php:23
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_Local_Standard_COD.php:27
+msgid "InPost Courier Local Standard COD"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1307
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_LSE.php:23
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_LSE.php:27
+msgid "InPost Courier Local Super Express"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1308
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_LSE_COD.php:23
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_LSE_COD.php:27
+msgid "InPost Courier Local Super Express COD"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1309
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_Palette.php:23
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_Palette.php:27
+msgid "InPost Courier Palette"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1310
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_Palette_COD.php:23
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_Palette_COD.php:27
+msgid "InPost Courier Palette COD"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1316
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:135
+msgid "Available from day of week"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1321
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1344
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:140
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:163
+msgid "Monday"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1322
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1345
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:141
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:164
+msgid "Tuesday"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1323
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1346
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:142
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:165
+msgid "Wednesday"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1324
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1347
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:143
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:166
+msgid "Thursday"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1325
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1348
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:144
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:167
+msgid "Friday"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1326
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1349
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:145
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:168
+msgid "Saturday"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1331
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:151
+msgid "Available from hour"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1339
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:158
+msgid "Available to day of week"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1354
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:174
+msgid "Available to hour"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1362
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:132
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:106
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:116
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:114
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:108
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:218
+msgid "Insurance"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1364
+msgid "set from order amount"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1372
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:140
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:114
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:124
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:122
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:116
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:226
+msgid "Default insurance amount"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1504
+msgid "It seems you forgot to select the InPost pick up point."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1505
+msgid "If so, please select InPost pick up point from this list or on the map."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1523
+msgid "Paczkomat"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1743
+msgid "Some error occured whe we try to get list of services:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php:1745
+msgid "contact to support"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:75
+msgid "InPost PL create shipments"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:76
+msgid "InPost PL create shipments A"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:77
+msgid "InPost PL create shipments B"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:78
+msgid "InPost PL create shipments C"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:80
+msgid "InPost PL get labels"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:81
+msgid "InPost PL create shipments & labels"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:105
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:112
+msgid "Inpost status"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:240
+msgid "The package has not been created! You do not have funds in your Parcel Manager account or a contract for InPost services."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:266
+msgid "Adding of dimensions is required"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:274
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:282
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Status_Service.php:189
+msgid "Not created yet"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:390
+msgid "Bad nonce"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:400
+msgid "No orders selected"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:414
+msgid "Shipment already created"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:445
+msgid "Order has too long note, please check it and create shipment from order page."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:463
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:471
+msgid "Order was placed with not InPost shipping method"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackCoupons.php:60
+msgid "Inpost"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackCoupons.php:166
+#: src/InspireLabs/WoocommerceInpost/EasyPackCoupons.php:189
+msgid "Free!"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackCoupons.php:224
+msgid "Free shipping coupon"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_AJAX.php:172
+#: src/InspireLabs/WoocommerceInpost/EasyPack_AJAX.php:192
+msgid "Check your selection."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_AJAX.php:179
+#: src/InspireLabs/WoocommerceInpost/EasyPack_AJAX.php:197
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:215
+msgid "There are some validation errors."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_AJAX.php:436
+msgid "Shipping method not found"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_AJAX.php:456
+msgid "Error occured"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:195
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:245
+msgid "You are creating a Weekend Package service, which is available from Thursday 20:00 to Friday 18:00 - currently this is not a dedicated time slot"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:196
+msgid "Recipient e-mail"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:197
+msgid "forbidden"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:198
+msgid "Recipient phone"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:199
+msgid "Address"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:204
+msgid "Default parcel locker"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:206
+msgid "not valid"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:207
+msgid "invalid"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:208
+msgid "not found"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:209
+msgid "invalid format"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:210
+msgid "required"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:211
+msgid "too many characters"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:213
+msgid "Action (cancel) can not be taken on shipment with status (confirmed)."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:217
+msgid "Invalid login or token"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:218
+msgid "Invalid login"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:219
+msgid "Token is missing or invalid. Or service works on server, try later."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:220
+msgid "Parcel Locker is empty. Please fill in this field."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:221
+msgid "Default send parcel locker: "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:222
+msgid "The transaction can not be completed due to the balance of your account"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:226
+msgid "Can not create sticker. You have not enough funds to pay for this parcel"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:230
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:234
+msgid "The organization does not have agreement about service SmartCourier"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:343
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:431
+msgid "Bad API response. Check API URL"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:366
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-no-funds-alert.php:46
+msgid "Wrong sender postal code"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:368
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-no-funds-alert.php:48
+msgid "Wrong receiver postal code"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:518
+msgid "Bad API response"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:567
+msgid "New API settings connection test passed."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:658
+msgid "Error is occured during connection to API"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:882
+msgid "Invalid phone number. Valid phone number must contains 10 digits."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:889
+msgid "Invalid phone number. Valid phone number must contains 9 digits and must not begins with 0."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_API.php:896
+msgid "Invalid phone number."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Helper.php:83
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Helper.php:200
+msgid "Error while creating manifest:  "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Helper.php:243
+msgid "Error while creating manifest PDF: "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EmailFilters/TrackingInfoEmail.php:65
+msgid "Your order has been given a tracking number"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:75
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:561
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:588
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:582
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:621
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:626
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1114
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1120
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines_COD.php:301
+msgid "Parcel locker"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:91
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:81
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:75
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:89
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:84
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:186
+msgid "General settings"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:97
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:87
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:81
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:95
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:90
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:192
+msgid "Change logo"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:98
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:88
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:82
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:96
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:91
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:193
+msgid "Upload custom logo"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:103
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:93
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:87
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:101
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:96
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:198
+msgid "Method title"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:110
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:100
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:94
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:108
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:102
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:204
+msgid "Terms of delivery"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:116
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:100
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-sms.php:39
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-sms.php:83
+msgid "SMS notifications"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:124
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:108
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-sms.php:49
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-sms.php:93
+msgid "Email notifications"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:133
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:107
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:117
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:115
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:109
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:219
+msgid "Set from order amount"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:151
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:125
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:135
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:140
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:188
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:237
+msgid "Free shipping"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:158
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:132
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:142
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:147
+msgid "Enter the amount of the contract, from which shipping will be free (does not include virtual products)."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:166
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:140
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:150
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:155
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:203
+msgid "Add label (free) to the end of title of shipping method"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:173
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:147
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:157
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:162
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:210
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:259
+msgid "Coupons discounts"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:174
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:148
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:158
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:163
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:211
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:260
+msgid "Apply minimum order rule before coupon discount"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:176
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:150
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:160
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:165
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:213
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:262
+msgid "If checked, free shipping would be available based on pre-discount order amount."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:181
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:155
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:165
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:170
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:218
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:267
+msgid "Flat rate"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:183
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:157
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:167
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:172
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:220
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:269
+msgid "Set a flat-rate shipping fee for the entire order."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:188
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:162
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:172
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:177
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:225
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:274
+msgid "Cost of delivery"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:196
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:170
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:180
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:185
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:233
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:282
+msgid "Set a flat-rate shipping for all orders"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:203
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:177
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:187
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:192
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:240
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:289
+msgid "Tax status"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:208
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:182
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:192
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:197
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:245
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:294
+msgctxt "Tax status"
+msgid "None"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:209
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:183
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:193
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:198
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:246
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:295
+msgid "Taxable"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:213
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:197
+msgid "Where to get the dimensions of parcels"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:218
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:202
+msgid "Template"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:219
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:203
+msgid "Default value"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:220
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:204
+msgid "Product configuration"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:224
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:194
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:208
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:202
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:250
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:299
+msgid "Default send method"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:234
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:205
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:218
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:213
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:262
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:310
+msgid "Rates table"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:240
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:211
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:224
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:219
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:268
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:316
+msgid "Based on"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:242
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:213
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:226
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:221
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:270
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:318
+msgid "Select the method of calculating shipping cost. If the cost of shipping is to be calculated based on the weight of the cart and the products do not have a defined weight, the cost will be calculated incorrectly."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:248
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:224
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:232
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:232
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:281
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:329
+msgid "Price"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:249
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:225
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:233
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:233
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:282
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:330
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:219
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:165
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:206
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:810
+msgid "Weight"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:250
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:226
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:234
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:234
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:283
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:331
+msgid "Products qty"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:422
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:425
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:450
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:105
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:113
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:121
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:129
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:141
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:448
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:480
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend_COD.php:190
+msgid "There are some errors. Please fix it: <br>"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:430
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:433
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:458
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:148
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:456
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:488
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend_COD.php:197
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:985
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines_COD.php:189
+msgid "Shipment created"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:187
+msgid "Default package size Courier C2C"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:219
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:227
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:276
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:324
+msgid "Attention!"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:220
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:228
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:277
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:325
+msgid "Set the dimension in the settings of each product. The default value is size 'A'"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:227
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:235
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:284
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:332
+msgid "Size (A, B, C)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:246
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:254
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:304
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:352
+msgid "Set a flat-rate shipping for size A"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:259
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:267
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:317
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:365
+msgid "Set a flat-rate shipping for size B"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:272
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:280
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:330
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:378
+msgid "Set a flat-rate shipping for size C"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:28
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:32
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:36
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:737
+msgid "InPost SmartCourier"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:106
+msgid "The organization does not have an available service on its account"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:114
+msgid "The organization does not have courier services available"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:122
+msgid "Providing incorrect dimensions/exceeding the permissible dimensions"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:130
+msgid "Exceeding the maximum weight"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_EsmartMix.php:136
+msgid "There are some transaction details: "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:58
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:62
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:66
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:735
+msgid "InPost Locker Economy"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:133
+msgid "Commercial product identifier"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy_COD.php:25
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy_COD.php:29
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy_COD.php:33
+msgid "InPost Locker Economy COD"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:56
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend_COD.php:33
+msgid "Allow customers to pick up orders in weekend."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:128
+msgid "Time settings"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:146
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:169
+msgid "Sunday"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:181
+msgid "Price settings"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:195
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:244
+msgid "Enter the amount of the order from which the shipping will be free (does not include virtual products). "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:76
+msgid "Inpost Parcel Locker. Allow customers to pick up orders themselves."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:210
+msgid "PWW mode"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:211
+msgid "Enabling this option allows you to create Parcel on Weekend shipments (despite the customer choosing the InPost Paczkomat 24/7 service) in the time intervals from Thursday (20:00) to Friday (18:00)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:252
+msgid "Add label '(free)' to the end of title of shipping method"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:438
+msgid "Delete"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:443
+msgid "Upload"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:521
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:555
+msgid " (free)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:830
+msgid "Paczkomat jest wymaganym polem"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:832
+msgid "Parcel locker Inpost is required field"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:975
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines_COD.php:180
+msgid "There are some errors. Please fix it:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1259
+msgid "Shipment canceled"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1396
+msgid "Track shipment"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1403
+msgid "Szybkie zwroty"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1605
+msgid "Enter a cost (excl. tax) or sum, e.g. <code>10.00 * [qty]</code>."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1605
+msgid "Use <code>[qty]</code> for the number of items, <br/><code>[cost]</code> for the total cost of items, and <code>[fee percent=\"10\" min_fee=\"20\" max_fee=\"\"]</code> for percentage based fees."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1609
+msgid "Shipping class costs"
+msgstr ""
+
+#. translators: %s: URL for link.
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1613
+msgid "These costs can optionally be added based on the <a href=\"%s\">product shipping class</a>."
+msgstr ""
+
+#. translators: %s: shipping class name
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1621
+msgid "\"%s\" shipping class cost"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1623
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1634
+msgid "N/A"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1632
+msgid "No shipping class cost"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1642
+msgid "Calculation type"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1647
+msgid "Per class: Charge shipping for each shipping class individually"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:1648
+msgid "Per order: Charge shipping for the most expensive shipping class"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines_COD.php:37
+msgid "InPost Parcel Locker COD. Allow customers to pick up orders themselves."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/costs/html-order-metabox-costs.php:43
+msgid "Shipment costs:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/costs/html-order-metabox-costs.php:47
+msgid "Calculated charge amount:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/costs/html-order-metabox-costs.php:52
+msgid "Calculated charge amount (non commission):"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/costs/html-order-metabox-costs.php:57
+msgid "COD charge amount:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/costs/html-order-metabox-costs.php:62
+msgid "Fuel charge amount:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/costs/html-order-metabox-costs.php:67
+msgid "Insurance charge amount:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/costs/html-order-metabox-costs.php:72
+msgid "Notification charge amount:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-courier-parcel-dimensions.php:43
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-courier-parcel-dimensions.php:47
+msgid "Choose template"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-courier-parcel-dimensions.php:76
+msgid "Parcel id"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-courier-parcel-dimensions.php:83
+msgid "Templates:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-courier-parcel-dimensions.php:107
+msgid "Weight:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-courier-parcel-dimensions.php:116
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:217
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:204
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:819
+msgid "no"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-courier-parcel-dimensions.php:117
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:217
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:204
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:818
+msgid "yes"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-courier-parcel-dimensions.php:122
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:217
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:204
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:816
+msgid "Non standard"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-field-commercial-product-identifier.php:13
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-field-commercial-product-identifier.php:17
+msgid "Commercial product identifier: "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-field-reference.php:15
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-field-reference.php:19
+msgid "Reference number: "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-no-funds-alert.php:11
+msgid "The package has not been created! You do not have funds in"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-no-funds-alert.php:12
+msgid "your Parcel Manager account"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-no-funds-alert.php:13
+msgid "or a contract for InPost services."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-no-funds-alert.php:18
+msgid "Re-creating a package is possible in the Package Manager after topping up funds."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:54
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:54
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:47
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:55
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:55
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:56
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:52
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:51
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:51
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c.php:54
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:55
+msgid "This shipment was created in production API. Change API environment to production to process this shipment"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:64
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:64
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:60
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:65
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:65
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:65
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:60
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:59
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:59
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c.php:63
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:64
+msgid "This shipment was created in sandbox API. Change API environment to sandbox to process this shipment"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:86
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:86
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:86
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:87
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:88
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:87
+msgid "Selected parcel locker"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:97
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:97
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:97
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:98
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:99
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:100
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:83
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:79
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:82
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c.php:83
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:84
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-view-additional-package.php:24
+msgid "Service:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:105
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:105
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:108
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:106
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:107
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:108
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:88
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:84
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:87
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c.php:90
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:91
+msgid "Status:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:116
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:116
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:123
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:117
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:118
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:120
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:97
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:93
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:96
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c.php:99
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:102
+msgid "Not created yet (new)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:123
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:123
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:130
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:124
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:125
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:127
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:106
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:102
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:105
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c.php:106
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:109
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-view-additional-package.php:41
+msgid "Tracking number:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:136
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:136
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:143
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:136
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:137
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:138
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:120
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:116
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:119
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c.php:118
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:121
+msgid "Attributes:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:153
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:179
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:153
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:170
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:179
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:166
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:167
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:177
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c.php:148
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:165
+msgid "Size"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:169
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:166
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:168
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:190
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:152
+msgid "COD amount: "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:176
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:167
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:175
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:163
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:164
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:174
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:202
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:154
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:189
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c.php:145
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:162
+msgid "Remove"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:184
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:184
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:182
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:221
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:175
+msgid "COD amount"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:201
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:190
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:200
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:186
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:187
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:198
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:240
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:185
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:225
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c.php:168
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:192
+msgid "Send parcel"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:211
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:200
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:214
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:196
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:198
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:207
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:248
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:193
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:233
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c.php:176
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:200
+msgid "Get sticker"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:293
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:276
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:301
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend.php:272
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines.php:273
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines_cod.php:287
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:440
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:269
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:420
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c.php:274
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-courier-c2c_cod.php:305
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-view-additional-package.php:55
+msgid "Get sticker for additional package"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:133
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:132
+msgid "Multi-parcel"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:157
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:156
+msgid "Send as several packages"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:167
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:131
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:166
+msgid "Length:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:174
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:138
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:173
+msgid "Width:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:181
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:145
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:180
+msgid "Height:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:211
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:159
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:198
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:792
+msgid "Length"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:213
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:161
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:200
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:798
+msgid "Width"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:215
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:163
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:202
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:804
+msgid "Height"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-cod.php:22
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier-local-super-express.php:22
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier.php:22
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-weekend.php:22
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates.php:22
+msgid "Min"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-cod.php:23
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier-local-super-express.php:23
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier.php:23
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-weekend.php:23
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates.php:23
+msgid "Max"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-cod.php:24
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier-local-super-express.php:24
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier.php:24
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-weekend.php:24
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates.php:24
+msgid "Cost"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-cod.php:25
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier-local-super-express.php:25
+msgid "%"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-cod.php:25
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier-local-super-express.php:25
+msgid "The commission is added to the shipping cost according to the formula: [value of the cart] * [%] + [shipping cost]."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-cod.php:49
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-cod.php:81
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier-local-super-express.php:49
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier-local-super-express.php:81
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier.php:45
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier.php:74
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-weekend.php:45
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-weekend.php:74
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates.php:45
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates.php:74
+msgid "Delete row"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-cod.php:59
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier-local-super-express.php:59
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier.php:55
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-weekend.php:55
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates.php:55
+msgid "Insert row"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-cod.php:102
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier-local-super-express.php:102
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-courier.php:95
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates-weekend.php:126
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-rates.php:95
+msgid "Are you sure?"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-additional-package.php:14
+msgid "Create another shipment"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-additional-package.php:43
+msgid "Add another parcel"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-insurance.php:18
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-insurance.php:25
+msgid "Insurance amount: "
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-view-additional-package.php:19
+msgid "Additional package:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-view-additional-package.php:32
+msgid "Reference number:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/courier_pickup/ShipX_Courier_Pickup_Service.php:33
+msgid "No dispatch points or wrong configuration. Add dispatch points on the InPost options page."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/courier_pickup/ShipX_Courier_Pickup_Service.php:45
+msgid "point name"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/courier_pickup/ShipX_Courier_Pickup_Service.php:55
+msgid "postal code"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/courier_pickup/ShipX_Courier_Pickup_Service.php:64
+msgid "building number"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/courier_pickup/ShipX_Courier_Pickup_Service.php:71
+msgid "city"
+msgstr ""
+
+#. translators: %1$s: Field name that is missing, %2$s: Pickup point number
+#: src/InspireLabs/WoocommerceInpost/shipx/services/courier_pickup/ShipX_Courier_Pickup_Service.php:93
+msgid "The configuration of the dispatch points is incomplete. The field %1$s is missing at pickup point #%2$s"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:703
+msgid "Parcel e-commerce InPost"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:705
+msgid "Standard parcel locker shipment"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:707
+msgid "PassThru parcel (no logistics)"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:709
+msgid "Allegro InPost Parcel Lockers shipment"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:711
+msgid "Allegro InPost Registered Mail shipment"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:713
+msgid "Allegro InPost Courier shipment"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:715
+msgid "Standard Pallet courier shipment"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:717
+msgid "Standard courier shipment"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:719
+msgid "Courier shipment with delivery to 10 a.m. on the following day"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:721
+msgid "Courier shipment with delivery to 12 p.m. on the following day"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:723
+msgid "Courier shipment with delivery to 5 p.m. on the following day"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:725
+msgid "Standard local courier service"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:727
+msgid "Express local courier service"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:729
+msgid "Super Express local courier service"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:740
+msgid "Unknown service"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Service.php:764
+msgid "Any service"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/shipx/services/shipment/ShipX_Shipment_Status_Service.php:82
+msgid "Any status"
+msgstr ""
+
+#: woocommerce-inpost.php:106
+msgid "Support InPost"
+msgstr ""
+
+#: resources/assets/js/build/inpostpl-block-frontend.js:1
+msgid "Parcel locker must be chosen."
+msgstr ""
+
+#: resources/assets/js/build/js/inpostpl-block/block.json
+msgctxt "block title"
+msgid "Inpost PL Shipping Options Block"
+msgstr ""
+
+#: resources/assets/js/build/js/inpostpl-block/block.json
+msgctxt "block description"
+msgid "Adds map button and add input to save delivery point data."
+msgstr ""

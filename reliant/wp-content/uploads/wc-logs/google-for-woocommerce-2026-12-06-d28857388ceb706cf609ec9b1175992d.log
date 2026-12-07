@@ -1,0 +1,21 @@
+2026-12-06T19:31:56+00:00 ERROR Automattic\WooCommerce\GoogleListingsAndAds\MerchantCenter\MerchantCenterService::is_ready_for_syncing Syncing is paused for 12 hours: the site URL https://izebra.pl/reliant does not match the URL claimed in Merchant Center.
+2026-12-06T19:32:11+00:00 DEBUG Automattic\WooCommerce\GoogleListingsAndAds\Jobs\Update\PluginUpdate::mark_deferred Upgrade job Automattic\WooCommerce\GoogleListingsAndAds\Jobs\UpdateAllProducts could not be scheduled yet (the store is not ready to sync, or the job is already running). It will be retried from admin pages, at most once an hour.
+2026-12-06T19:32:18+00:00 ERROR Automattic\WooCommerce\GoogleListingsAndAds\API\Google\AdsCampaign::get_campaigns {
+    "message": "The caller does not have permission",
+    "code": 7,
+    "status": "PERMISSION_DENIED",
+    "details": [
+        {
+            "@type": "type.googleapis.com\/google.ads.googleads.v23.errors.GoogleAdsFailure",
+            "errors": [
+                {
+                    "errorCode": {
+                        "authorizationError": "CUSTOMER_NOT_ENABLED"
+                    },
+                    "message": "The customer account can't be accessed because it is not yet enabled or has been deactivated."
+                }
+            ],
+            "requestId": "v7fWKNt6fmkZYdQ_7Y1I0A"
+        }
+    ]
+}

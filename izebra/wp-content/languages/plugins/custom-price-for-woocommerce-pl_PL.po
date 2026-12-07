@@ -1,0 +1,693 @@
+# Translation of Plugins - Custom Price for WooCommerce - Stable (latest release) in Polish
+# This file is distributed under the same license as the Plugins - Custom Price for WooCommerce - Stable (latest release) package.
+msgid ""
+msgstr ""
+"PO-Revision-Date: 2025-07-28 11:20:12+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1 : 2);\n"
+"X-Generator: GlotPress/4.0.1\n"
+"Language: pl\n"
+"Project-Id-Version: Plugins - Custom Price for WooCommerce - Stable (latest release)\n"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/PluginActionLinks.php:75
+msgid "Disable usage tracking"
+msgstr "Wyłącz śledzenie użytkowania"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/PluginActionLinks.php:70
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-notice.php:41
+msgid "Enable usage tracking"
+msgstr "Włącz śledzenie użytkowania"
+
+#: src/Plugin.php:68
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/SupportTab.php:31
+msgid "Start Here"
+msgstr "Zacznij Tutaj"
+
+#. translators: Docs link.
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:42
+msgid "Read more in the %1$splugin documentation →%2$s"
+msgstr "Przeczytaj więcej w %1$sdokumentacji wtyczki →%2$s"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:24
+msgid "General"
+msgstr "Ustawienia ogólne"
+
+#. translators: Upgrade to PRO link.
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:118
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:52
+msgid "%1$sUpgrade to PRO →%2$s and enable options below%3$s"
+msgstr "%1$sUlepsz do PRO →%2$s i odblokuj poniższe opcje %3$s"
+
+#: vendor_prefixed/wpdesk/ltv-dashboard-widget/src/DashboardWidget.php:296
+msgid "Download"
+msgstr "Pobierz"
+
+#: vendor_prefixed/wpdesk/ltv-dashboard-widget/src/DashboardWidget.php:293
+msgid "Learn more"
+msgstr "Dowiedz się więcej"
+
+#: src/Plugin.php:74
+msgid "Upgrade to PRO"
+msgstr "Ulepsz do PRO"
+
+#. Description of the plugin
+#: custom-price-for-woocommerce.php
+msgid "Allow customers to name product prices in WooCommerce. Receive donations and sell WooCommerce products at custom prices."
+msgstr "Pozwól klientom podawać własne ceny produktów w WooCommerce. Otrzymuj darowizny i sprzedawaj produkty po niestandardowych cenach."
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/views/tracker-connect.php:70
+msgid "Current settings and usage information of %1$s plugins"
+msgstr "Ustawienia i informacje o użytkowaniu wtyczek %1$s"
+
+#: vendor_prefixed/wpdesk/wp-basic-requirements/src/Basic_Requirement_Checker_With_Update_Disable.php:29
+msgid "The &#8220;%s&#8221; plugin is temporarily disabled since the required %s plugin is being upgraded."
+msgstr "Wtyczka &#8220;%s&#8221; została chwilowo wyłączona, ponieważ wymagana wtyczka %s jest właśnie aktualizowana."
+
+#: vendor_prefixed/wpdesk/ltv-dashboard-widget/src/DashboardWidget.php:291
+msgid "Buy now"
+msgstr "Kup teraz"
+
+#: vendor_prefixed/wpdesk/ltv-dashboard-widget/src/DashboardWidget.php:307
+msgid "More info"
+msgstr "Więcej informacji"
+
+#: vendor_prefixed/wpdesk/ltv-dashboard-widget/src/DashboardWidget.php:65
+msgid "Grow your business with WP Desk"
+msgstr "Rozwiń swój biznes dzięki WP Desk"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-opt-out-notice.php:11
+msgid "You successfully opted out of collecting usage data by WP Desk. If you change your mind, you can always opt in later in the plugin's quick links."
+msgstr "Twoja rezygnacja ze zbierania danych użytkowania wtyczek przez WP Desk została przyjęta. Jeśli zmienisz zdanie, zawsze możesz włączyć zgodę poprzez szybkie linki w menu wtyczek."
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-notice.php:22
+msgid "We need your help to improve <strong>WP Desk plugins</strong>, so they are more useful for you and the rest of <strong>30,000+ users</strong>. By collecting data on how you use our plugins, you will help us a lot. We will not collect any sensitive data, so you can feel safe."
+msgstr "Potrzebujemy Twojej pomocy, aby dalej rozwijać <strong>wtyczki WP Desk</strong> i były one jeszcze bardziej pomocne dla Ciebie i pozostałych ponad <strong>30 000 użytkowników</strong>. Zbierając dane na temat tego jak korzystasz z naszych wtyczek bardzo nam w tym pomożesz. Nie będziemy zbierać żadnych danych wrażliwych, więc możesz czuć się bezpiecznie."
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:126
+msgid "Submit &amp; Deactivate"
+msgstr "Wyślij i wyłącz"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:110
+msgid "Skip &amp; Deactivate"
+msgstr "Pomiń i wyłącz"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:107
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:98
+msgid "Kindly tell us the reason so we can improve"
+msgstr "Napisz nam powód abyśmy mogli go poprawić"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:93
+msgid "Other"
+msgstr "Inne"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:83
+msgid "It's a temporary deactivation. I'm just debugging an issue."
+msgstr "Tymczasowe wyłączenie w ramach debugowania problemu."
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:73
+msgid "I no longer need the plugin"
+msgstr "Wtyczka nie jest już mi dłużej potrzebna"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:63
+msgid "I only needed the plugin for a short period"
+msgstr "Wtyczka była potrzebna tylko na krótko"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:53
+msgid "What's the plugin's name?"
+msgstr "Jaka jest nazwa wtyczki?"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:48
+msgid "I found a better plugin"
+msgstr "Mam lepszą wtyczkę"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:38
+msgid "The plugin broke my site"
+msgstr "Wtyczka zepsuła moją stronę"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:28
+msgid "The plugin suddenly stopped working"
+msgstr "Wtyczka nagle przestała działać"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:19
+msgid " If you have a moment, please let us know why you are deactivating plugin (anonymous feedback):"
+msgstr "Jeśli masz chwilę, prosimy daj nam znać dlaczego wtyczkę została wyłączona (anonimowo):"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-deactivate.php:11
+msgid "You are deactivating %s plugin."
+msgstr "Dezaktywowałeś wtyczkę %s."
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/views/tracker-connect.php:91
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-connect.php:83
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-notice.php:27
+msgid "Find out more &raquo;"
+msgstr "Dowiedz się więcej &raquo;"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/views/tracker-connect.php:81
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-connect.php:73
+msgid "Anonymized and non-sensitive store usage information"
+msgstr "Tylko niewrażliwe i anonimowe dane o użytkowaniu sklepu"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/views/tracker-connect.php:78
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-connect.php:70
+msgid "Your Store Overview"
+msgstr "Dane sklepu"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-connect.php:62
+msgid "Current settings and usage information of WP Desk plugins"
+msgstr "Ustawienia i informacje o użytkowaniu wtyczek WP Desk"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/views/tracker-connect.php:67
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-connect.php:59
+msgid "Plugin Usage"
+msgstr "Dane użytkowania wtyczki"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/views/tracker-connect.php:59
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-connect.php:51
+msgid "WP version, PHP info"
+msgstr "Wersja WP, wersja PHP"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/views/tracker-connect.php:56
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-connect.php:48
+msgid "Your Site Overview"
+msgstr "Dane witryny"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/views/tracker-connect.php:47
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-connect.php:39
+msgid "What permissions are being granted?"
+msgstr "Jakie uprawnienia są przyznawane?"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/views/tracker-connect.php:40
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-connect.php:32
+msgid "Skip"
+msgstr "Pomiń"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/views/tracker-connect.php:35
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-connect.php:27
+msgid "Allow & Continue &rarr;"
+msgstr "Pozwól i kontynuuj &rarr;"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/views/tracker-connect.php:26
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-connect.php:18
+msgid "Please help us improve our plugins! If you opt-in, we will collect some non-sensitive data and usage information anonymously. If you skip this, that's okay! All plugins will work just fine."
+msgstr "Proszę pomóż nam udoskonalić nasze wtyczki! Jeśli się zgodzisz, będziemy zbierać niewrażliwe dane użytkowania anonimowo. Jeśli pominiesz ten krok, w porządku! Wszystkie wtyczki będą działać."
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/views/tracker-connect.php:23
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-connect.php:15
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/views/tracker-notice.php:19
+msgid "Hey %s,"
+msgstr "Hej %s,"
+
+#: vendor_prefixed/wpdesk/wp-wpdesk-tracker/src/PSR/WPDesk/Tracker/OptOut.php:41
+msgid "You successfully opted out of collecting usage data by %1$s. If you change your mind, you can always opt in later in the plugin's quick links."
+msgstr "Twoja rezygnacja ze zbierania danych użytkowania wtyczek przez %1$s została przyjęta. Jeśli zmienisz zdanie, zawsze możesz włączyć zgodę poprzez szybkie linki w menu wtyczek."
+
+#. Translators: directory.
+#: vendor_prefixed/wpdesk/wp-logs/src/WP/WPCapture.php:36
+msgid "Can not enable WP Desk Debug log! Cannot create file %s!"
+msgstr "Nie można włączyć logowania błędów za pomocą WP Desk Debug! Nie można utworzyć pliku %s!"
+
+#. Translators: directory.
+#: vendor_prefixed/wpdesk/wp-logs/src/WP/WPCapture.php:23
+msgid "Can not enable WP Desk Debug log! Cannot create directory %s or this directory is not writeable!"
+msgstr "Nie można włączyć WP Desk Debug log! Nie można utworzyć katalogu %s lub brak uprawnień do zapisu w tym katalogu!"
+
+#: vendor_prefixed/wpdesk/wp-logs/src/deprecated/wpdesk-logger.php:59
+msgid "Debug"
+msgstr "Debugowanie"
+
+#: vendor_prefixed/wpdesk/wp-logs/src/deprecated/wpdesk-logger.php:59
+msgid "Info"
+msgstr "Informacja"
+
+#: vendor_prefixed/wpdesk/wp-logs/src/deprecated/wpdesk-logger.php:59
+msgid "Notice"
+msgstr "Powiadomienie"
+
+#: vendor_prefixed/wpdesk/wp-logs/src/deprecated/wpdesk-logger.php:59
+msgid "Warning"
+msgstr "Ostrzeżenie"
+
+#: vendor_prefixed/wpdesk/wp-logs/src/deprecated/wpdesk-logger.php:59
+msgid "Error"
+msgstr "Błąd"
+
+#: vendor_prefixed/wpdesk/wp-logs/src/deprecated/wpdesk-logger.php:59
+msgid "Critical"
+msgstr "Błąd krytyczny"
+
+#: vendor_prefixed/wpdesk/wp-logs/src/deprecated/wpdesk-logger.php:59
+msgid "Alert"
+msgstr "Ostrzeżenie"
+
+#: vendor_prefixed/wpdesk/wp-logs/src/deprecated/wpdesk-logger.php:59
+msgid "Emergency"
+msgstr "Wypadek"
+
+#: vendor_prefixed/wpdesk/wp-basic-requirements/src/Basic_Requirement_Checker.php:513
+msgid "The &#8220;%s&#8221; plugin cannot run without %s PHP setting set to %s. Please contact your host and ask them to set %s."
+msgstr "Wtyczka &#8222;%s&#8221; nie może zostać włączona bez %s, aby ustawić %s. Proszę skontaktować się z administratorem, aby ustawić %s."
+
+#: vendor_prefixed/wpdesk/wp-basic-requirements/src/Basic_Requirement_Checker.php:488
+msgid "The &#8220;%s&#8221; plugin cannot run without %s PHP module installed. Please contact your host and ask them to install %s."
+msgstr "Wtyczka &#8222;%s&#8221; nie może działać bez modułu PHP: %s. Proszę skontaktować się z hostingodawcą w celu zainstalowania %s."
+
+#: vendor_prefixed/wpdesk/wp-basic-requirements/src/Basic_Requirement_Checker.php:446
+msgid "The &#8220;%s&#8221; plugin requires activating %s plugin. <a href=\"%s\">Activate %s</a>"
+msgstr "Wtyczka &#8220;%s&#8221; wymaga aktywnej wtyczki %s. <a href=\"%s\">Aktywuj %s →</a>"
+
+#: vendor_prefixed/wpdesk/wp-basic-requirements/src/Basic_Requirement_Checker.php:440
+msgid "The &#8220;%s&#8221; plugin requires free %s plugin. <a href=\"%s\">Install %s</a>"
+msgstr "Wtyczka &#8220;%s&#8221; wymaga bezpłatnej wtyczki %s. <a href=\"%s\">Zainstaluj %s →</a>"
+
+#: vendor_prefixed/wpdesk/wp-basic-requirements/src/Basic_Requirement_Checker.php:391
+msgid "The &#8220;%s&#8221; plugin cannot run without %s active. Please install and activate %s plugin."
+msgstr "Wtyczka &#8222;%s&#8221; nie może działać bez włączenia %s. Zainstaluj i włącz wtyczkę %s."
+
+#: vendor_prefixed/wpdesk/wp-basic-requirements/src/Basic_Requirement_Checker.php:285
+msgid "The &#8220;%1$s&#8221; plugin requires at least %2$s version of %3$s to work correctly. Please update it to its latest release."
+msgstr "Do poprawnego działania wtyczki &#8222;%1$s&#8221; wymagana jest wtyczka %3$s w wersji co najmniej %2$s. Proszę zaktualizować do najnowszej wersji."
+
+#: vendor_prefixed/wpdesk/wp-basic-requirements/src/Basic_Requirement_Checker.php:198
+msgid "The &#8220;%s&#8221; plugin cannot run without OpenSSL module version at least %s. Please update OpenSSL module."
+msgstr "Wtyczka &#8222;%s&#8221; nie może działać bez OpenSSL co najmniej w wersji %s. Proszę zaktualizować moduł OpenSSL."
+
+#: vendor_prefixed/wpdesk/wp-basic-requirements/src/Basic_Requirement_Checker.php:195
+msgid "The &#8220;%s&#8221; plugin cannot run on WooCommerce versions older than %s. Please update WooCommerce."
+msgstr "Wtyczka &#8222;%s&#8221; nie może działać z WooCommerce w wersji starszej niż %s. Proszę zaktualizować WooCommerce."
+
+#: vendor_prefixed/wpdesk/wp-basic-requirements/src/Basic_Requirement_Checker.php:192
+msgid "The &#8220;%s&#8221; plugin cannot run on WordPress versions older than %s. Please update WordPress."
+msgstr "Wtyczka &#8220;%s&#8221; nie może działać w wersjach WordPress starszych niż %s. Prosimy o aktualizację WordPress."
+
+#: vendor_prefixed/wpdesk/wp-basic-requirements/src/Basic_Requirement_Checker.php:189
+msgid "The &#8220;%s&#8221; plugin cannot run on PHP versions older than %s. Please contact your host and ask them to upgrade."
+msgstr "Wtyczka &#8222;%s&#8221; nie może działać w wersji PHP starszej niż %s. Skontaktuj się z administratorem hostingu i poproś o aktualizację."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:873
+msgid "&quot;%%TITLE%%&quot; cannot be purchased. Please enter less than or equal to %%MAXIMUM%%."
+msgstr "&quot;%%TITLE%%&quot; nie można kupić. Proszę wpisać wartość mniejszą lub równą %%MAXIMUM%%."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:873
+msgid "&quot;%%TITLE%%&quot; cannot be purchased. Please enter at least %%MINIMUM%%."
+msgstr "&quot;%%TITLE%%&quot; nie można kupić. Wprowadź wartość co najmniej %%MINIMUM%%."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:873
+msgid "Please enter an amount."
+msgstr "Wprowadź kwotę."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:873
+msgid "Please enter less than or equal to %%MAXIMUM%%."
+msgstr "Proszę wpisać wartość mniejszą lub równą %%MAXIMUM%%."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:873
+msgid "&quot;%%TITLE%%&quot; could not be added to the cart. Please enter less than or equal to %%MAXIMUM%%."
+msgstr "&quot;%%TITLE%%&quot; nie może zostać dodany do koszyka. Proszę wpisać wartość mniejszą lub równą %%MAXIMUM%%."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:873
+msgid "Please enter a higher amount."
+msgstr "Wprowadź wyższą kwotę."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:873
+msgid "Please enter at least %%MINIMUM%%."
+msgstr "Proszę wpisać co najmniej %%MINIMUM%%."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:873
+msgid "&quot;%%TITLE%%&quot; could not be added to the cart. Please enter a higher amount."
+msgstr "&quot;%%TITLE%%&quot; nie może zostać dodany do koszyka. Wprowadź wyższą kwotę."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:873
+msgid "&quot;%%TITLE%%&quot; could not be added to the cart. Please enter at least %%MINIMUM%%."
+msgstr "&quot;%%TITLE%%&quot; cannot be added to cart. Please enter a valid, positive number."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:873
+msgid "&quot;%%TITLE%%&quot; could not be added to the cart. Please enter a valid, positive number."
+msgstr "&quot;%%TITLE%%&quot; nie można dodać do koszyka. Wprowadź prawidłowy, dodatni numer."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:873
+msgid "This is not a valid product."
+msgstr "To nie jest prawidłowy produkt"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:782
+msgid "Due"
+msgstr "Należy"
+
+#. Translators: %s is minimum billing period.
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:776
+msgid "Due every %s"
+msgstr "Należny co %s"
+
+#. Translators: %1$s is null string because minimum price is displayed
+#. elsewhere. %2$s is minimum billing period.
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:773
+msgid "%1$s every %2$s"
+msgstr "%1$s co %2$s"
+
+#. Translators: %1$s is the label text and %2$s is the currency symbol.
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:437
+msgctxt "Custom price input label"
+msgid "%1$s <span class=\"woocommerce-Price-currencySymbol\">( %2$s )</span>"
+msgstr "%1$s <span class=\"woocommerce-Price-currencySymbol\">( %2$s )</span>"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:400
+msgctxt "Custom price default suggested text"
+msgid "Suggested price: %price%"
+msgstr "Sugerowana cena: %price%"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:372
+msgctxt "Custom price default maximum text"
+msgid "Maximum price: %price%"
+msgstr "Maksymalna cena: %price%"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:344
+msgctxt "Custom price default minimum text"
+msgid "Minimum price: %price%"
+msgstr "Minimalna cena: %price%"
+
+#. Translators: %1$s Original cart price string. %2$s URL for edit price link.
+#. %3$s text for edit price link.
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Display.php:662
+msgctxt "edit in cart text"
+msgid "%1$s<br/><a class=\"edit_price_in_cart_text edit_in_cart_text\" href=\"%2$s\"><small>%3$s</small></a>"
+msgstr "%1$s<br/><a class=\"edit_price_in_cart_text edit_in_cart_text\" href=\"%2$s\"><small>%3$s</small></a>"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Display.php:660
+msgctxt "edit in cart link text"
+msgid "Edit"
+msgstr "Edytuj"
+
+#. Translators: %1$s is minimum price html. %2$s subscription terms.
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Display.php:367
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:738
+msgid "%1$s %2$s"
+msgstr "%1$s %2$s"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Display.php:347
+msgid "Update Cart"
+msgstr "Zaktualizuj koszyk"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Display.php:119
+msgid "%price / %period"
+msgstr "%price / %period"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Compatibility/Extensions/WCSubscriptions.php:196
+msgid "You do not have permission to modify the price of this subscription."
+msgstr "Nie masz uprawnień do zmiany ceny tej subskrypcji."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Compatibility/Extensions/WCSubscriptions.php:191
+msgid "You are only allowed to change this subscription's price."
+msgstr "Możesz zmienić tylko cenę tego abonamentu."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Compatibility/Extensions/WCSubscriptions.php:162
+msgid "Please modify the price so that it is not the same as your existing subscription."
+msgstr "Należy zmodyfikować cenę tak, aby nie była taka sama, jak w przypadku dotychczasowej prenumeraty."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Compatibility/Extensions/WCSubscriptions.php:159
+msgid "Please modify the price or billing period so that it is not the same as your existing subscription."
+msgstr "Należy zmodyfikować cenę lub okres rozliczeniowy, tak aby nie były one takie same jak w przypadku istniejącej subskrypcji."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Compatibility/Extensions/WCSubscriptions.php:48
+msgid "Change Custom Price subscription amount"
+msgstr "Zmień kwotę subskrypcji ceny niestandardowej"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Cart.php:89
+msgid "Cart updated."
+msgstr "Koszyk zaktualizowany."
+
+#. Translators: %1$s: Template name, %2$s: Template version, %3$s: Core
+#. version.
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/views/html-admin-page-status-report.php:47
+msgid "%1$s version %2$s (out of date)"
+msgstr "%1$s version %2$s (out of date)"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/views/html-admin-page-status-report.php:35
+msgid "Shows any files overriding the default Custom Price templates."
+msgstr "Pokazuje wszelkie pliki nadrzędne względem domyślnych szablonów cen niestandardowych."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/views/html-admin-page-status-report.php:32
+msgid "Template overrides"
+msgstr "Nadpisywanie szablonów"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/views/html-admin-page-status-report.php:26
+msgid "Version"
+msgstr "Wersja"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:62
+msgid "This is the text that appears on the Add to Cart buttons on the Single Product Pages. Leave blank to inherit the default add to cart text."
+msgstr "Jest to tekst, który pojawia się na przyciskach Dodaj do koszyka na stronach pojedynczych produktów. Pozostaw puste, aby odziedziczyć domyślny tekst dodawania do koszyka."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:62
+msgid "Add to Cart Button Text for Single Product"
+msgstr "Tekst przycisku Dodaj do koszyka dla pojedynczego produktu"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Display.php:432
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Display.php:436
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:61
+msgid "Choose price"
+msgstr "Wybierz cenę"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:61
+msgid "This is the text that appears on the Add to Cart buttons on the Shop Pages."
+msgstr "Jest to tekst, który pojawia się na przyciskach Dodaj do koszyka na stronach sklepu."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:61
+msgid "Add to Cart Button Text for Shop"
+msgstr "Tekst przycisku Dodaj do koszyka dla sklepu"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:60
+msgid "Maximum price: %price%"
+msgstr "Cena maksymalna: %price%."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:60
+msgid "This is the text to display before the maximum accepted price. You can use the placeholder %price% to display the maximum price."
+msgstr "Jest to tekst wyświetlany przed maksymalną akceptowaną ceną. Aby wyświetlić maksymalną cenę, można użyć symbolu zastępczego %price%."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:60
+msgid "Maximum Price Text"
+msgstr "Opis ceny maksymalnej"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:59
+msgid "Minimum price: %price%"
+msgstr "Cena minimalna: %price%."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:59
+msgid "This is the text to display before the minimum accepted price. You can use the placeholder %price% to display the minimum price."
+msgstr "Jest to tekst, który ma być wyświetlany przed minimalną akceptowaną ceną. Aby wyświetlić cenę minimalną, można użyć symbolu %price%."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:59
+msgid "Minimum Price Text"
+msgstr "Opis ceny minimalnej"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:58
+msgid "Suggested price: %price%"
+msgstr "Cena sugerowana: %price%"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:58
+msgid "This is the text to display before the suggested price. You can use the placeholder %price% to display the suggested price."
+msgstr "Jest to tekst, który ma być wyświetlany przed sugerowaną ceną. Aby wyświetlić sugerowaną cenę, można użyć symbolu zastępczego %price%."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:58
+msgid "Suggested Price Text"
+msgstr "Opis sugerowanej ceny"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:47
+msgid "This is the text that appears above the Custom Price input field."
+msgstr "Jest to tekst, który pojawia się nad polem wprowadzania ceny niestandardowej."
+
+#. Translators: %d variation ID.
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/SaveProductMeta.php:165
+msgid "The maximum price must be higher than the minimum for Custom Price products. Please review your prices for variation #%d."
+msgstr "Cena maksymalna musi być wyższa niż minimalna w przypadku produktów z ceną niestandardową. Prosimy o sprawdzenie cen dla odmiany #%d."
+
+#. Translators: %d variation ID.
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/SaveProductMeta.php:160
+msgid "The suggested price must be higher than the minimum for Custom Price products. Please review your prices for variation #%d."
+msgstr "Cena sugerowana musi być wyższa niż minimalna dla produktów o cenie niestandardowej. Prosimy o sprawdzenie cen dla odmiany #%d."
+
+#. Translators: %d variation ID.
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/SaveProductMeta.php:63
+msgid "The maximum price must be higher than the minimum for Custom Price products. Please review your prices."
+msgstr "Cena maksymalna musi być wyższa niż minimalna dla produktów o cenie niestandardowej. Prosimy o sprawdzenie swoich cen."
+
+#. Translators: %d variation ID.
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/SaveProductMeta.php:54
+msgid "The suggested price must be higher than the minimum for Custom Price products. Please review your prices."
+msgstr "Cena sugerowana musi być wyższa niż minimalna dla produktów o cenie niestandardowej. Prosimy o sprawdzenie swoich cen."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:153
+msgid "Option to not show the maximum price on the front end."
+msgstr "Opcja ukrywa cenę maksymalną na stronie produktu."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:153
+msgid "Hide maximum price"
+msgstr "Ukryj cenę maksymalną"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:149
+msgid "Highest acceptable price for product. Leave blank to not enforce a maximum."
+msgstr "Najwyższa akceptowalna cena za produkt. Pozostaw puste, aby nie narzucać wartości maksymalnej."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:149
+msgid "Maximum price"
+msgstr "Cena maksymalna"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:143
+msgid "Option to not show the minimum price on the front end."
+msgstr "Opcja nie wyświetlania ceny minimalnej na stronie głównej."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:143
+msgid "Hide minimum price"
+msgstr "Ukryj cenę minimalną"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:135
+msgid "Lowest acceptable price for product. Leave blank to not enforce a minimum. Must be less than or equal to the set suggested price."
+msgstr "Najniższa akceptowalna cena za produkt. Pozostaw puste, aby nie narzucać ceny minimalnej. Musi być niższa lub równa ustalonej cenie sugerowanej."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:135
+msgid "Minimum price"
+msgstr "Cena minimalna"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:130
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:138
+msgid "per"
+msgstr "na"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:128
+msgid "Price to replace the default price string.  Leave blank to not suggest a price."
+msgstr "Cena, która ma zastąpić domyślny ciąg cen.  Pozostaw puste, aby nie sugerować ceny."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:128
+msgid "Suggested price amount"
+msgstr "Sugerowana cena"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:127
+msgid "Set amount to input as placeholder"
+msgstr "Ustaw kwotę w polu jako placeholder"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:127
+msgid "Set amount to input as value"
+msgstr "Ustaw kwotę jak wartość pola"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:127
+msgid "Show as description"
+msgstr "Pokaż jako opis"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:127
+#: vendor_prefixed/wpdesk/wp-logs/src/deprecated/wpdesk-logger.php:59
+msgid "Disabled"
+msgstr "Wyłączono"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:127
+msgid "Suggested Price"
+msgstr "Cena sugerowana"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:125
+msgid "Allow the customer to set the billing period."
+msgstr "Umożliwienie klientowi ustawienia okresu rozliczeniowego."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:125
+msgid "Variable Billing Period"
+msgstr "Zmienny okres rozliczeniowy"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:113
+msgid "Label for input price."
+msgstr "Nazwa dla pola ceny."
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:113
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:47
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:50
+msgid "Price Label"
+msgstr "Nazwa pola"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:112
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:47
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:56
+msgid "Price"
+msgstr "Cena"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:107
+msgid "Turn on custom price"
+msgstr "Włącz własną cenę"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:107
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Helper.php:433
+msgid "Custom price"
+msgstr "Własna cena"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Install.php:32
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Install.php:35
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Display.php:337
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Display.php:339
+msgid "Add to cart"
+msgstr "Dodaj do koszyka"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Install.php:29
+msgctxt "Settings string"
+msgid "Maximum price: %price%"
+msgstr "Maksymalna cena: %price%"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Install.php:26
+msgctxt "Settings string"
+msgid "Minimum price: %price%"
+msgstr "Minimalna cena: %price%"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Install.php:23
+msgctxt "Settings string"
+msgid "Suggested price: %price%"
+msgstr "Sugerowana cena: %price%"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Install.php:20
+msgctxt "Settings string"
+msgid "Price"
+msgstr "Cena"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Admin.php:115
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Product/ProductFields.php:39
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/views/html-admin-page-status-report.php:19
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/SettingsPage.php:10
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Settings/Tabs/GeneralTab.php:40
+msgid "Custom Price"
+msgstr "Własna cena"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Admin.php:73
+msgid "Enter a value (fixed or %)"
+msgstr "Wprowadź wartość (liczbową lub procentową)"
+
+#: vendor_prefixed/wpdesk/custom-price-for-woocommerce-core/src/Admin/Admin.php:73
+msgid "Enter a value"
+msgstr "Wpisz wartość"
+
+#: vendor_prefixed/wpdesk/wp-builder/src/Plugin/AbstractPlugin.php:181
+msgid "Support"
+msgstr "Wsparcie"
+
+#: vendor_prefixed/wpdesk/wp-builder/src/Plugin/AbstractPlugin.php:184
+msgid "Docs"
+msgstr "Dokumentacja"
+
+#: vendor_prefixed/wpdesk/wp-builder/src/Plugin/AbstractPlugin.php:188
+msgid "Settings"
+msgstr "Ustawienia"
+
+#. Author URI of the plugin
+#: custom-price-for-woocommerce.php
+msgid "https://www.wpdesk.net/"
+msgstr "https://www.wpdesk.pl/"
+
+#. Author of the plugin
+#: custom-price-for-woocommerce.php
+msgid "WP Desk"
+msgstr "WP Desk"
+
+#. Plugin URI of the plugin
+#: custom-price-for-woocommerce.php
+msgid "https://wpdesk.link/custom-price-pl"
+msgstr "https://wpdesk.link/wlasna-cena-pl"
+
+#. Plugin Name of the plugin
+#: custom-price-for-woocommerce.php
+msgid "Custom Price for WooCommerce"
+msgstr "Własna Cena Produktu WooCommerce"

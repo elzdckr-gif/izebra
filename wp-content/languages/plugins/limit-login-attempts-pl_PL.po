@@ -1,0 +1,266 @@
+# Translation of Plugins - Limit Login Attempts - Stable (latest release) in Polish
+# This file is distributed under the same license as the Plugins - Limit Login Attempts - Stable (latest release) package.
+msgid ""
+msgstr ""
+"PO-Revision-Date: 2026-07-16 10:15:47+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1 : 2);\n"
+"X-Generator: GlotPress/4.0.3\n"
+"Language: pl\n"
+"Project-Id-Version: Plugins - Limit Login Attempts - Stable (latest release)\n"
+
+#: limit-login-attempts.php:1070
+msgid "Yes"
+msgstr "Tak"
+
+#: limit-login-attempts.php:1070
+msgid "No"
+msgstr "Nie"
+
+#. Author URI of the plugin
+msgid "http://devel.kostdoktorn.se"
+msgstr "http://devel.kostdoktorn.se"
+
+#. Author of the plugin
+msgid "Johan Eenfeldt"
+msgstr "Johan Eenfeldt"
+
+#. Plugin URI of the plugin
+msgid "http://devel.kostdoktorn.se/limit-login-attempts"
+msgstr "http://devel.kostdoktorn.se/limit-login-attempts"
+
+#. Plugin Name of the plugin
+msgid "Limit Login Attempts"
+msgstr "Ograniczenie prób logowania"
+
+#: limit-login-attempts.php:1095
+msgid "Clear Log"
+msgstr "Wyczyść logi"
+
+#: limit-login-attempts.php:1090
+msgid "Lockout log"
+msgstr "Logi zablokowanych prób"
+
+#: limit-login-attempts.php:1082
+msgid "Change Options"
+msgstr "Zmień opcje"
+
+#: limit-login-attempts.php:1077
+msgid "Email to admin after"
+msgstr "Wyślij e-mail do administratora po "
+
+#: limit-login-attempts.php:1077
+msgid "lockouts"
+msgstr "blokadach"
+
+#: limit-login-attempts.php:1076
+msgid "Log IP"
+msgstr "Zapisuj adresy IP"
+
+#: limit-login-attempts.php:1074
+msgid "Notify on lockout"
+msgstr "Powiadomienie przy blokadzie"
+
+#: limit-login-attempts.php:1057
+msgid "Direct connection"
+msgstr "Bezpośrednie połączenie"
+
+#: limit-login-attempts.php:1051
+msgid "Site connection"
+msgstr "Połączenie witryny"
+
+#: limit-login-attempts.php:1047
+msgid "hours until retries are reset"
+msgstr "godzin do czasu zresetowania licznika błędnych prób"
+
+#: limit-login-attempts.php:1046
+msgid "hours"
+msgstr "godziny"
+
+#: limit-login-attempts.php:1046
+msgid "lockouts increase lockout time to"
+msgstr "blokady zwiększają czas odblokowania do "
+
+#: limit-login-attempts.php:1045
+msgid "minutes lockout"
+msgstr "minut blokady"
+
+#: limit-login-attempts.php:1044
+msgid "allowed retries"
+msgstr "dozwolonych prób logowania"
+
+#: limit-login-attempts.php:1042
+msgid "Lockout"
+msgstr "Blokada"
+
+#: limit-login-attempts.php:1030
+msgid "Restore Lockouts"
+msgstr "Odtwórz blokady"
+
+#: limit-login-attempts.php:1028
+msgid "Active lockouts"
+msgstr "Aktywne blokady"
+
+#: limit-login-attempts.php:1031
+msgid "%d IP is currently blocked from trying to log in"
+msgstr "Adres IP: %d jest obecnie zablokowany podczas prób logowania"
+
+#: limit-login-attempts.php:1062
+msgid "From behind a reversy proxy"
+msgstr "Zza odwróconego proxy"
+
+#: limit-login-attempts.php:1023
+msgid "No lockouts yet"
+msgstr "Brak blokad jak do tej pory"
+
+#: limit-login-attempts.php:1022
+msgid "%d lockout since last reset"
+msgid_plural "%d lockouts since last reset"
+msgstr[0] "%d blokada od czasu ostatniego resetu"
+msgstr[1] "%d blokady od czasu ostatniego resetu"
+msgstr[2] "%d blokad od czasu ostatniego resetu"
+
+#: limit-login-attempts.php:1021
+msgid "Reset Counter"
+msgstr "Resetuj licznik"
+
+#: limit-login-attempts.php:1018
+msgid "Total lockouts"
+msgstr "Całkowite blokady"
+
+#: limit-login-attempts.php:1012
+msgid "Limit Login Attempts Settings"
+msgstr "Ustawienia ograniczenia prób logowania"
+
+#: limit-login-attempts.php:1004
+msgid "<strong>Current setting appears to be invalid</strong>. Please make sure it is correct. Further information can be found <a href=\"%s\" title=\"FAQ\">here</a>"
+msgstr "<strong>Obecne ustawienia wyglądają na niepoprawne</strong>. Upewnij się, że są one poprawne. Więcej informacji możesz znaleźć <a href=\"%s\" title=\"FAQ\">tutaj</a>"
+
+#: limit-login-attempts.php:996
+msgid "It appears the site is reached through a proxy server (proxy IP: %s, your IP: %s)"
+msgstr "Wygląda na to, że dostałeś się na tę stronę poprzez serwer proxy (Adres IP serwera proxy: %s, Twój adres IP: %s)"
+
+#: limit-login-attempts.php:994
+msgid "It appears the site is reached directly (from your IP: %s)"
+msgstr "Wygląda na to, że otwierasz tę stronę bezpośrednio (Twój adres IP: %s)"
+
+#: limit-login-attempts.php:976
+msgid "Options changed"
+msgstr "Opcje zostały zmienione"
+
+#: limit-login-attempts.php:947
+msgid "Cleared current lockouts"
+msgstr "Wyczyszczono obecne blokady"
+
+#: limit-login-attempts.php:939
+msgid "Reset lockout count"
+msgstr "Resetuj licznik blokad"
+
+#: limit-login-attempts.php:931
+msgid "Cleared IP log"
+msgstr "Wyczyszczono log adresów IP"
+
+#: limit-login-attempts.php:902
+msgid "%d lockout"
+msgid_plural "%d lockouts"
+msgstr[0] "%d blokada"
+msgstr[1] "%d blokady"
+msgstr[2] "%d blokad"
+
+#: limit-login-attempts.php:897
+msgctxt "Internet address"
+msgid "IP"
+msgstr "Adres IP"
+
+#: limit-login-attempts.php:729
+msgid "<strong>ERROR</strong>: Incorrect username or password."
+msgstr "<strong>Wystąpił błąd</strong>: Niepoprawna nazwa użytkownika lub hasło."
+
+#: limit-login-attempts.php:658
+msgid "<strong>%d</strong> attempt remaining."
+msgid_plural "<strong>%d</strong> attempts remaining."
+msgstr[0] "Pozostała <strong>%d</strong> próba."
+msgstr[1] "Pozostały <strong>%d</strong> próby."
+msgstr[2] "Pozostało <strong>%d</strong> prób."
+
+#: limit-login-attempts.php:629
+msgid "Please try again in %d minute."
+msgid_plural "Please try again in %d minutes."
+msgstr[0] "Spróbuj ponownie za %d minutę."
+msgstr[1] "Spróbuj ponownie za %d minuty."
+msgstr[2] "Spróbuj ponownie za %d minut."
+
+#: limit-login-attempts.php:627
+msgid "Please try again in %d hour."
+msgid_plural "Please try again in %d hours."
+msgstr[0] "Spróbuj ponownie za %d godzinę."
+msgstr[1] "Spróbuj ponownie za %d godziny."
+msgstr[2] "Spróbuj ponownie za %d godzin."
+
+#: limit-login-attempts.php:620
+msgid "Please try again later."
+msgstr "Spróbuj ponownie później."
+
+#: limit-login-attempts.php:616
+msgid "<strong>ERROR</strong>: Too many failed login attempts."
+msgstr "<strong>Wystapił błąd</strong>: Zbyt wiele błędnych prób logowania."
+
+#: limit-login-attempts.php:554
+msgid "IP was blocked for %s"
+msgstr "Adres IP został zablokowany na %s"
+
+#: limit-login-attempts.php:552
+msgid "IP was NOT blocked because of external whitelist."
+msgstr "Adres IP NIE ZOSTAŁ zablokowany z powodu zewnętrznej białej listy."
+
+#: limit-login-attempts.php:548
+msgid "Last user attempted: %s"
+msgstr "Ostatnia próba logowania na użytkownika: %s"
+
+#: limit-login-attempts.php:544
+msgid "%d failed login attempts (%d lockout(s)) from IP: %s"
+msgstr "%d nieudanych prób logowania (%d blokad) z adresu IP: %s"
+
+#: limit-login-attempts.php:539
+msgid "[%s] Too many failed login attempts"
+msgstr "[%s] Zbyt wiele nieudanych prób logowania"
+
+#: limit-login-attempts.php:535
+msgid "[%s] Failed login attempts from whitelisted IP"
+msgstr "[%s] Nieudane próby logowania z adresu IP znajdującego się na białej liście"
+
+#: limit-login-attempts.php:529
+msgid "%d minute"
+msgid_plural "%d minutes"
+msgstr[0] "%d minuta"
+msgstr[1] "%d minuty"
+msgstr[2] "%d minut"
+
+#: limit-login-attempts.php:523
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d godzina"
+msgstr[1] "%d godziny"
+msgstr[2] "%d godzin"
+
+#: limit-login-attempts.php:1037
+msgid "Options"
+msgstr "Opcje"
+
+#: limit-login-attempts.php:897
+msgid "Tried to log in as"
+msgstr "Próba logowania jako"
+
+#: limit-login-attempts.php:1068
+msgid "Handle cookie login"
+msgstr "Obsługa logowania za pomocą pliku ciasteczka"
+
+#. Description of the plugin
+msgid "Limit rate of login attempts, including by way of cookies, for each IP."
+msgstr "Limit liczby prób logowania, w tym za pomocą pliku ciasteczka, dla każdego adresu IP."
+
+#: limit-login-attempts.php:1013
+msgid "Statistics"
+msgstr "Statystyka"
