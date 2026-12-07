@@ -705,8 +705,13 @@ function iz_related_products_heading() {
 
 add_filter( 'gettext', 'iz_translate_related_products_heading', 20, 3 );
 function iz_translate_related_products_heading( $translated_text, $text, $domain ) {
-    if ( $text === 'Related Products' && $domain === 'woocommerce' ) {
-        return 'Klienci zamawiają również';
+    if ( $domain === 'woocommerce' ) {
+        if ( $text === 'Related Products' ) {
+            return 'Klienci zamawiają również';
+        }
+        if ( $text === 'Order:' ) {
+            return 'Numer zamówienia:';
+        }
     }
     return $translated_text;
 }
@@ -748,6 +753,37 @@ function iz_enable_tm_epo_totals_box( $args ) {
         $args['hidden'] = '';
     }
     return $args;
+}
+
+if ( ! function_exists( 'iz_fix_tm_epo_variation_price' ) ) {
+    add_action( 'woocommerce_before_calculate_totals', 'iz_fix_tm_epo_variation_price', 9999 );
+    function iz_fix_tm_epo_variation_price( $cart ) {
+        if ( is_admin() && ! defined( 'DOING_AJAX' ) ) {
+            return;
+        }
+        if ( ! is_object( $cart ) || ! method_exists( $cart, 'get_cart' ) ) {
+            return;
+        }
+        foreach ( $cart->get_cart() as $cart_item ) {
+            if ( ! empty( $cart_item['tmhasepo'] ) && ! empty( $cart_item['variation_id'] ) ) {
+                $variation = wc_get_product( $cart_item['variation_id'] );
+                if ( $variation ) {
+                    $base_price    = (float) $variation->get_price();
+                    $options_price = 0;
+                    if ( ! empty( $cart_item['tmcartepo'] ) && is_array( $cart_item['tmcartepo'] ) ) {
+                        foreach ( $cart_item['tmcartepo'] as $epo ) {
+                            if ( isset( $epo['price'] ) ) {
+                                $options_price += (float) $epo['price'];
+                            }
+                        }
+                    }
+                    if ( $options_price > 0 && abs( (float) $cart_item['data']->get_price() - ( $base_price + $options_price ) ) > 0.01 ) {
+                        $cart_item['data']->set_price( $base_price + $options_price );
+                    }
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -900,7 +936,7 @@ function iz_enqueue_frontend_ui_scripts() {
 
           var parentRect = parent.getBoundingClientRect();
           var gapRight = document.documentElement.clientWidth - parentRect.right;
-          var targetRight = 12 - gapRight;
+          var targetRight = Math.round(12 - gapRight);
 
           b.style.setProperty('right', targetRight + 'px', 'important');
           b.style.setProperty('left', 'auto', 'important');
@@ -1149,10 +1185,26 @@ function iz_enqueue_frontend_ui_scripts() {
         }
       }
 
+      function expandInpostParcelRow() {
+        var parcelRows = document.querySelectorAll('table.woocommerce-checkout-review-order-table tr.easypack-parcel-machine');
+        for (var p = 0; p < parcelRows.length; p++) {
+          var row = parcelRows[p];
+          var th = row.querySelector('th.easypack-parcel-machine-label');
+          var td = row.querySelector('td.easypack-parcel-machine-select');
+          if (th && th.textContent.trim() === '') {
+            th.style.setProperty('display', 'none', 'important');
+          }
+          if (td) {
+            td.setAttribute('colspan', '2');
+          }
+        }
+      }
+
       function runCheckoutUI() {
         if (!document.body || !document.body.classList.contains('woocommerce-checkout')) return;
         initCreateAccountToggle();
         updateCheckoutLabels();
+        expandInpostParcelRow();
       }
 
       document.addEventListener('DOMContentLoaded', runCheckoutUI);
