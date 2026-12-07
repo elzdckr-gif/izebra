@@ -1,9 +1,11 @@
 <?php
 /**
-** A base module for the following types of tags:
-** 	[number] and [number*]		# Number
-** 	[range] and [range*]		# Range
-**/
+ * Number fields
+ *
+ * @link https://contactform7.com/number-fields/
+ */
+
+if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 /* form_tag handler */
 
@@ -42,10 +44,7 @@ function wpcf7_number_form_tag_handler( $tag ) {
 	$atts['max'] = $tag->get_option( 'max', 'signed_num', true );
 	$atts['step'] = $tag->get_option( 'step', 'num', true );
 	$atts['readonly'] = $tag->has_option( 'readonly' );
-
-	$atts['autocomplete'] = $tag->get_option(
-		'autocomplete', '[-0-9a-zA-Z]+', true
-	);
+	$atts['autocomplete'] = $tag->get_autocomplete_option();
 
 	if ( $tag->is_required() ) {
 		$atts['aria-required'] = 'true';
@@ -62,8 +61,7 @@ function wpcf7_number_form_tag_handler( $tag ) {
 
 	$value = (string) reset( $tag->values );
 
-	if ( $tag->has_option( 'placeholder' )
-	or $tag->has_option( 'watermark' ) ) {
+	if ( $tag->has_option( 'placeholder' ) or $tag->has_option( 'watermark' ) ) {
 		$atts['placeholder'] = $value;
 		$value = '';
 	}
@@ -119,7 +117,7 @@ function wpcf7_swv_add_number_rules( $schema, $contact_form ) {
 
 	foreach ( $tags as $tag ) {
 		if ( $tag->is_required() ) {
-			$schema->add_rule(
+			$schema->addRule(
 				wpcf7_swv_create_rule( 'required', array(
 					'field' => $tag->name,
 					'error' => wpcf7_get_message( 'invalid_required' ),
@@ -127,7 +125,7 @@ function wpcf7_swv_add_number_rules( $schema, $contact_form ) {
 			);
 		}
 
-		$schema->add_rule(
+		$schema->addRule(
 			wpcf7_swv_create_rule( 'number', array(
 				'field' => $tag->name,
 				'error' => wpcf7_get_message( 'invalid_number' ),
@@ -148,7 +146,7 @@ function wpcf7_swv_add_number_rules( $schema, $contact_form ) {
 		}
 
 		if ( wpcf7_is_number( $min ) ) {
-			$schema->add_rule(
+			$schema->addRule(
 				wpcf7_swv_create_rule( 'minnumber', array(
 					'field' => $tag->name,
 					'threshold' => $min,
@@ -158,7 +156,7 @@ function wpcf7_swv_add_number_rules( $schema, $contact_form ) {
 		}
 
 		if ( wpcf7_is_number( $max ) ) {
-			$schema->add_rule(
+			$schema->addRule(
 				wpcf7_swv_create_rule( 'maxnumber', array(
 					'field' => $tag->name,
 					'threshold' => $max,
@@ -212,7 +210,11 @@ function wpcf7_tag_generator_number( $contact_form, $options ) {
 		'number' => array(
 			'display_name' => __( 'Number field', 'contact-form-7' ),
 			'heading' => __( 'Number field form-tag generator', 'contact-form-7' ),
-			'description' => __( 'Generates a form-tag for a <a href="https://contactform7.com/number-fields/">number input field</a>.', 'contact-form-7' ),
+			'description' => sprintf(
+				/* translators: %s: URL to number field doc */
+				__( 'Generates a form-tag for a <a href="%s">number input field</a>.', 'contact-form-7' ),
+				'https://contactform7.com/number-fields/'
+			),
 		),
 	);
 

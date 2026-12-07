@@ -1184,10 +1184,19 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     max-width: 68px !important;
   }
 
+  body.single-product .tm-extra-product-options .tc-row:has(> .cpf-type-upload) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    column-gap: 10px !important;
+    row-gap: 0 !important;
+    align-items: flex-end !important;
+  }
+
   body.single-product .tm-extra-product-options .cpf-type-upload {
-    flex: 0 0 calc(50% - 8px) !important;
-    width: calc(50% - 8px) !important;
-    max-width: calc(50% - 8px) !important;
+    flex: 0 0 calc(50% - 5px) !important;
+    width: calc(50% - 5px) !important;
+    max-width: calc(50% - 5px) !important;
+    align-self: flex-end !important;
     margin: 0 0 135px 0 !important;
   }
 
@@ -1195,11 +1204,55 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     margin-left: 0 !important;
   }
 
+  body.single-product .tm-extra-product-options .cpf-type-upload .tm-epo-element-label {
+    width: calc(200% + 10px) !important;
+    max-width: calc(200% + 10px) !important;
+    margin: 0 0 8px 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    white-space: normal !important;
+    box-sizing: border-box !important;
+  }
+
   body.single-product .tm-extra-product-options .cpf-type-upload .tm-description {
-    width: calc(200% + 16px) !important;
-    max-width: calc(200% + 16px) !important;
+    width: calc(200% + 10px) !important;
+    max-width: calc(200% + 10px) !important;
     top: calc(100% + 28px) !important;
     font-size: 13px !important;
+  }
+
+  body.single-product div.product div.summary,
+  body.single-product div.product form.cart,
+  body.single-product div.product form.cart .woocommerce-variation-add-to-cart,
+  body.single-product div.product form.cart .tm-totals-form-main,
+  body.single-product div.product form.cart .tc-epo-totals,
+  body.single-product div.product form.cart .tm-epo-totals {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  body.single-product div.product form.cart .tm-totals-form-main,
+  body.single-product div.product form.cart .tc-epo-totals,
+  body.single-product div.product form.cart .tm-epo-totals,
+  body.single-product div.product form.cart .tc-epo-totals.hidden,
+  body.single-product div.product form.cart .tc-epo-totals.tm-hidden {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  body.single-product div.product .tm-extra-product-options-totals,
+  body.single-product div.product .tm-extra-product-options-totals .tm-final-totals,
+  body.single-product div.product .tm-extra-product-options-totals .price.amount.final {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  body.single-product div.product .tm-extra-product-options-totals .price.amount.final {
+    display: inline-block !important;
   }
 }
 
@@ -1553,15 +1606,20 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
   }
 }
 
-/* Koszyk Desktop (od 769px) */
+/* Koszyk Desktop (od 769px): natywny układ tabeli z wyrównanymi kolumnami 62% / 18% / 20% */
 @media (min-width: 769px) {
+  html body.woocommerce-cart #main-wrapper .main-cart-wrap {
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
   html body.woocommerce-cart #main-wrapper table.shop_table_responsive.cart,
   html body.woocommerce-cart #main-wrapper table.shop_table.cart,
   html body.woocommerce-cart table.cart {
     display: table !important;
     width: 100% !important;
     max-width: 100% !important;
-    table-layout: fixed !important;
+    table-layout: auto !important;
     border-collapse: collapse !important;
   }
 
@@ -1596,22 +1654,29 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-subtotal {
     display: table-cell !important;
     position: static !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
     float: none !important;
     flex: none !important;
     order: 0 !important;
+    transform: none !important;
     vertical-align: top !important;
     box-sizing: border-box !important;
   }
 
-  html body.woocommerce-cart #main-wrapper table.cart thead th.product-thumbnail,
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-thumbnail {
-    width: 110px !important;
+    width: 105px !important;
+    min-width: 105px !important;
+    max-width: 105px !important;
+    white-space: nowrap !important;
     padding: 16px 12px 16px 0 !important;
   }
 
   html body.woocommerce-cart #main-wrapper table.cart thead th.product-name,
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-name {
-    width: auto !important;
+    width: 62% !important;
     padding: 16px 10px !important;
     text-align: left !important;
     white-space: normal !important;
@@ -1620,15 +1685,26 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
 
   html body.woocommerce-cart #main-wrapper table.cart thead th.product-quantity,
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-quantity {
-    width: 95px !important;
+    width: 18% !important;
     text-align: center !important;
+    white-space: nowrap !important;
     padding: 16px 8px !important;
   }
 
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-quantity .quantity {
     display: inline-flex !important;
     justify-content: center !important;
+    position: static !important;
     margin: 0 auto !important;
+  }
+
+  html body.woocommerce-cart #main-wrapper table.cart td.product-quantity .quantity input.qty {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin: 0 !important;
   }
 
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-quantity::before,
@@ -1640,7 +1716,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
 
   html body.woocommerce-cart #main-wrapper table.cart thead th.product-subtotal,
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-subtotal {
-    width: 115px !important;
+    width: 20% !important;
     text-align: right !important;
     white-space: nowrap !important;
     padding: 16px 0 16px 8px !important;
@@ -1653,12 +1729,12 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
   }
 }
 
-/* Koszyk na węższym desktopie (769px–1100px): zachowanie wszystkich 3 kolumn wewnątrz tabeli */
+/* Koszyk na węższym desktopie (769px–1100px): zwężone paddingi i miniatura bez łamania kolumn */
 @media (min-width: 769px) and (max-width: 1100px) {
-  html body.woocommerce-cart #main-wrapper table.cart thead th.product-thumbnail,
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-thumbnail {
-    width: 88px !important;
-    min-width: 88px !important;
+    width: 84px !important;
+    min-width: 84px !important;
+    max-width: 84px !important;
     padding: 12px 6px 12px 0 !important;
   }
 
@@ -1667,18 +1743,18 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
   }
 
   html body.woocommerce-cart #main-wrapper table.cart td.product-thumbnail img {
-    width: 52px !important;
+    width: 50px !important;
   }
 
   html body.woocommerce-cart #main-wrapper table.cart thead th.product-name,
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-name {
-    width: auto !important;
+    width: 62% !important;
     padding: 12px 6px !important;
   }
 
   html body.woocommerce-cart #main-wrapper table.cart thead th.product-quantity,
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-quantity {
-    width: 72px !important;
+    width: 18% !important;
     padding: 12px 4px !important;
   }
 
@@ -1689,7 +1765,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
 
   html body.woocommerce-cart #main-wrapper table.cart thead th.product-subtotal,
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-subtotal {
-    width: 90px !important;
+    width: 20% !important;
     padding: 12px 0 12px 4px !important;
   }
 }

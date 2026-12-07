@@ -1,7 +1,11 @@
 <?php
 /**
-** A base module for [textarea] and [textarea*]
-**/
+ * Textarea
+ *
+ * @link https://contactform7.com/text-fields/
+ */
+
+if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 /* form_tag handler */
 
@@ -33,8 +37,10 @@ function wpcf7_textarea_form_tag_handler( $tag ) {
 	$atts['maxlength'] = $tag->get_maxlength_option( '2000' );
 	$atts['minlength'] = $tag->get_minlength_option();
 
-	if ( $atts['maxlength'] and $atts['minlength']
-	and $atts['maxlength'] < $atts['minlength'] ) {
+	if (
+		$atts['maxlength'] and $atts['minlength'] and
+		$atts['maxlength'] < $atts['minlength']
+	) {
 		unset( $atts['maxlength'], $atts['minlength'] );
 	}
 
@@ -42,10 +48,7 @@ function wpcf7_textarea_form_tag_handler( $tag ) {
 	$atts['id'] = $tag->get_id_option();
 	$atts['tabindex'] = $tag->get_option( 'tabindex', 'signed_int', true );
 	$atts['readonly'] = $tag->has_option( 'readonly' );
-
-	$atts['autocomplete'] = $tag->get_option(
-		'autocomplete', '[-0-9a-zA-Z]+', true
-	);
+	$atts['autocomplete'] = $tag->get_autocomplete_option();
 
 	if ( $tag->is_required() ) {
 		$atts['aria-required'] = 'true';
@@ -64,8 +67,7 @@ function wpcf7_textarea_form_tag_handler( $tag ) {
 		? (string) reset( $tag->values )
 		: $tag->content;
 
-	if ( $tag->has_option( 'placeholder' )
-	or $tag->has_option( 'watermark' ) ) {
+	if ( $tag->has_option( 'placeholder' ) or $tag->has_option( 'watermark' ) ) {
 		$atts['placeholder'] = $value;
 		$value = '';
 	}
@@ -101,7 +103,7 @@ function wpcf7_swv_add_textarea_rules( $schema, $contact_form ) {
 
 	foreach ( $tags as $tag ) {
 		if ( $tag->is_required() ) {
-			$schema->add_rule(
+			$schema->addRule(
 				wpcf7_swv_create_rule( 'required', array(
 					'field' => $tag->name,
 					'error' => wpcf7_get_message( 'invalid_required' ),
@@ -110,7 +112,7 @@ function wpcf7_swv_add_textarea_rules( $schema, $contact_form ) {
 		}
 
 		if ( $minlength = $tag->get_minlength_option() ) {
-			$schema->add_rule(
+			$schema->addRule(
 				wpcf7_swv_create_rule( 'minlength', array(
 					'field' => $tag->name,
 					'threshold' => absint( $minlength ),
@@ -120,7 +122,7 @@ function wpcf7_swv_add_textarea_rules( $schema, $contact_form ) {
 		}
 
 		if ( $maxlength = $tag->get_maxlength_option( '2000' ) ) {
-			$schema->add_rule(
+			$schema->addRule(
 				wpcf7_swv_create_rule( 'maxlength', array(
 					'field' => $tag->name,
 					'threshold' => absint( $maxlength ),
@@ -151,7 +153,11 @@ function wpcf7_tag_generator_textarea( $contact_form, $options ) {
 		'textarea' => array(
 			'display_name' => __( 'Text area', 'contact-form-7' ),
 			'heading' => __( 'Text area form-tag generator', 'contact-form-7' ),
-			'description' => __( 'Generates a form-tag for a <a href="https://contactform7.com/text-fields/">multi-line plain text input area</a>.', 'contact-form-7' ),
+			'description' => sprintf(
+				/* translators: %s: URL to text input area doc */
+				__( 'Generates a form-tag for a <a href="%s">multi-line plain text input area</a>.', 'contact-form-7' ),
+				'https://contactform7.com/text-fields/'
+			),
 		),
 	);
 

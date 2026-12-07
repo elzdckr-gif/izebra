@@ -744,13 +744,9 @@ function iz_fill_related_products( $related_posts, $product_id, $args ) {
 add_filter( 'wc_epo_template_args_tm_totals', 'iz_enable_tm_epo_totals_box', 20 );
 function iz_enable_tm_epo_totals_box( $args ) {
     if ( is_array( $args ) && function_exists( 'is_product' ) && is_product() ) {
-        if ( empty( $args['tm_epo_final_total_box'] ) || $args['tm_epo_final_total_box'] === 'disable' ) {
-            $args['tm_epo_final_total_box'] = 'enable';
-        }
-        if ( empty( $args['tm_epo_show_final_total'] ) || $args['tm_epo_show_final_total'] === 'hide' ) {
-            $args['tm_epo_show_final_total'] = 'show';
-        }
-        $args['hidden'] = '';
+        $args['tm_epo_final_total_box']  = 'enable';
+        $args['tm_epo_show_final_total'] = 'show';
+        $args['hidden']                  = '';
     }
     return $args;
 }
@@ -1240,12 +1236,27 @@ function iz_enqueue_frontend_ui_scripts() {
         if (!$form.length) $form = $('form.cart').first();
         if (!$form.length) return;
 
-        $form.find('.tm-totals-form-main, .tc-epo-totals, .tm-epo-totals').removeClass('hidden tm-hidden');
+        var $totals = $form.find('.tc-epo-totals, .tm-epo-totals');
+        $form.find('.tm-totals-form-main').removeClass('hidden tm-hidden');
+        $totals
+          .removeClass('hidden tm-hidden')
+          .attr('data-tm-epo-final-total-box', 'enable')
+          .attr('data-tm-epo-show-final-total', 'show')
+          .data('tm-epo-final-total-box', 'enable')
+          .data('tm-epo-show-final-total', 'show');
+
         clearTimeout(epoRecalcTimer);
         epoRecalcTimer = setTimeout(function() {
-          $form.trigger({ type: 'tm-epo-update', norules: 1 });
+          $form.trigger({ type: 'tm-epo-update' });
         }, 30);
       }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(function() { triggerEpoTotalsRecalc(); }, 200);
+      });
+      window.addEventListener('load', function() {
+        setTimeout(function() { triggerEpoTotalsRecalc(); }, 150);
+      });
 
       document.addEventListener('change', function(e) {
         if (e.target && e.target.matches('.tm-extra-product-options .tm-epo-field, form.cart .variations select, form.cart input.qty')) {

@@ -1,11 +1,11 @@
 <?php
 /**
-** A base module for the following types of tags:
-** 	[text] and [text*]		# Single-line text
-** 	[email] and [email*]	# Email address
-** 	[url] and [url*]		# URL
-** 	[tel] and [tel*]		# Telephone number
-**/
+ * Text fields
+ *
+ * @link https://contactform7.com/text-fields/
+ */
+
+if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 /* form_tag handler */
 
@@ -44,8 +44,10 @@ function wpcf7_text_form_tag_handler( $tag ) {
 	$atts['maxlength'] = $tag->get_maxlength_option( '400' );
 	$atts['minlength'] = $tag->get_minlength_option();
 
-	if ( $atts['maxlength'] and $atts['minlength']
-	and $atts['maxlength'] < $atts['minlength'] ) {
+	if (
+		$atts['maxlength'] and $atts['minlength'] and
+		$atts['maxlength'] < $atts['minlength']
+	) {
 		unset( $atts['maxlength'], $atts['minlength'] );
 	}
 
@@ -54,10 +56,7 @@ function wpcf7_text_form_tag_handler( $tag ) {
 	$atts['list'] = $tag->get_option( 'list', 'id', true );
 	$atts['tabindex'] = $tag->get_option( 'tabindex', 'signed_int', true );
 	$atts['readonly'] = $tag->has_option( 'readonly' );
-
-	$atts['autocomplete'] = $tag->get_option(
-		'autocomplete', '[-0-9a-zA-Z]+', true
-	);
+	$atts['autocomplete'] = $tag->get_autocomplete_option();
 
 	if ( $tag->is_required() ) {
 		$atts['aria-required'] = 'true';
@@ -74,8 +73,7 @@ function wpcf7_text_form_tag_handler( $tag ) {
 
 	$value = (string) reset( $tag->values );
 
-	if ( $tag->has_option( 'placeholder' )
-	or $tag->has_option( 'watermark' ) ) {
+	if ( $tag->has_option( 'placeholder' ) or $tag->has_option( 'watermark' ) ) {
 		$atts['placeholder'] = $value;
 		$value = '';
 	}
@@ -112,7 +110,7 @@ function wpcf7_swv_add_text_rules( $schema, $contact_form ) {
 
 	foreach ( $tags as $tag ) {
 		if ( $tag->is_required() ) {
-			$schema->add_rule(
+			$schema->addRule(
 				wpcf7_swv_create_rule( 'required', array(
 					'field' => $tag->name,
 					'error' => wpcf7_get_message( 'invalid_required' ),
@@ -121,7 +119,7 @@ function wpcf7_swv_add_text_rules( $schema, $contact_form ) {
 		}
 
 		if ( 'email' === $tag->basetype ) {
-			$schema->add_rule(
+			$schema->addRule(
 				wpcf7_swv_create_rule( 'email', array(
 					'field' => $tag->name,
 					'error' => wpcf7_get_message( 'invalid_email' ),
@@ -130,7 +128,7 @@ function wpcf7_swv_add_text_rules( $schema, $contact_form ) {
 		}
 
 		if ( 'url' === $tag->basetype ) {
-			$schema->add_rule(
+			$schema->addRule(
 				wpcf7_swv_create_rule( 'url', array(
 					'field' => $tag->name,
 					'error' => wpcf7_get_message( 'invalid_url' ),
@@ -139,7 +137,7 @@ function wpcf7_swv_add_text_rules( $schema, $contact_form ) {
 		}
 
 		if ( 'tel' === $tag->basetype ) {
-			$schema->add_rule(
+			$schema->addRule(
 				wpcf7_swv_create_rule( 'tel', array(
 					'field' => $tag->name,
 					'error' => wpcf7_get_message( 'invalid_tel' ),
@@ -148,7 +146,7 @@ function wpcf7_swv_add_text_rules( $schema, $contact_form ) {
 		}
 
 		if ( $minlength = $tag->get_minlength_option() ) {
-			$schema->add_rule(
+			$schema->addRule(
 				wpcf7_swv_create_rule( 'minlength', array(
 					'field' => $tag->name,
 					'threshold' => absint( $minlength ),
@@ -158,7 +156,7 @@ function wpcf7_swv_add_text_rules( $schema, $contact_form ) {
 		}
 
 		if ( $maxlength = $tag->get_maxlength_option( '400' ) ) {
-			$schema->add_rule(
+			$schema->addRule(
 				wpcf7_swv_create_rule( 'maxlength', array(
 					'field' => $tag->name,
 					'threshold' => absint( $maxlength ),
@@ -229,25 +227,41 @@ function wpcf7_tag_generator_text( $contact_form, $options ) {
 		'text' => array(
 			'display_name' => __( 'Text field', 'contact-form-7' ),
 			'heading' => __( 'Text field form-tag generator', 'contact-form-7' ),
-			'description' => __( 'Generates a form-tag for a <a href="https://contactform7.com/text-fields/">single-line plain text input field</a>.', 'contact-form-7' ),
+			'description' => sprintf(
+				/* translators: %s: URL to text fields doc */
+				__( 'Generates a form-tag for a <a href="%s">single-line plain text input field</a>.', 'contact-form-7' ),
+				'https://contactform7.com/text-fields/'
+			),
 			'maybe_purpose' => 'author_name',
 		),
 		'email' => array(
 			'display_name' => __( 'Email address field', 'contact-form-7' ),
 			'heading' => __( 'Email address field form-tag generator', 'contact-form-7' ),
-			'description' => __( 'Generates a form-tag for an <a href="https://contactform7.com/text-fields/">email address input field</a>.', 'contact-form-7' ),
+			'description' => sprintf(
+				/* translators: %s: URL to text fields doc */
+				__( 'Generates a form-tag for an <a href="%s">email address input field</a>.', 'contact-form-7' ),
+				'https://contactform7.com/text-fields/'
+			),
 			'maybe_purpose' => 'author_email',
 		),
 		'url' => array(
 			'display_name' => __( 'URL field', 'contact-form-7' ),
 			'heading' => __( 'URL field form-tag generator', 'contact-form-7' ),
-			'description' => __( 'Generates a form-tag for a <a href="https://contactform7.com/text-fields/">URL input field</a>.', 'contact-form-7' ),
+			'description' => sprintf(
+				/* translators: %s: URL to text fields doc */
+				__( 'Generates a form-tag for a <a href="%s">URL input field</a>.', 'contact-form-7' ),
+				'https://contactform7.com/text-fields/'
+			),
 			'maybe_purpose' => 'author_url',
 		),
 		'tel' => array(
 			'display_name' => __( 'Telephone number field', 'contact-form-7' ),
 			'heading' => __( 'Telephone number field form-tag generator', 'contact-form-7' ),
-			'description' => __( 'Generates a form-tag for a <a href="https://contactform7.com/text-fields/">telephone number input field</a>.', 'contact-form-7' ),
+			'description' => sprintf(
+				/* translators: %s: URL to text fields doc */
+				__( 'Generates a form-tag for a <a href="%s">telephone number input field</a>.', 'contact-form-7' ),
+				'https://contactform7.com/text-fields/'
+			),
 			'maybe_purpose' => 'author_tel',
 		),
 	);

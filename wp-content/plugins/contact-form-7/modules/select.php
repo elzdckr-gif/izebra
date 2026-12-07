@@ -1,7 +1,11 @@
 <?php
 /**
-** A base module for [select] and [select*]
-**/
+ * Drop-down menu
+ *
+ * @link https://contactform7.com/checkboxes-radio-buttons-and-menus/
+ */
+
+if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
 /* form_tag handler */
 
@@ -35,10 +39,7 @@ function wpcf7_select_form_tag_handler( $tag ) {
 	$atts['class'] = $tag->get_class_option( $class );
 	$atts['id'] = $tag->get_id_option();
 	$atts['tabindex'] = $tag->get_option( 'tabindex', 'signed_int', true );
-
-	$atts['autocomplete'] = $tag->get_option(
-		'autocomplete', '[-0-9a-zA-Z]+', true
-	);
+	$atts['autocomplete'] = $tag->get_autocomplete_option();
 
 	if ( $tag->is_required() ) {
 		$atts['aria-required'] = 'true';
@@ -81,8 +82,7 @@ function wpcf7_select_form_tag_handler( $tag ) {
 		'multiple' => $multiple,
 	) );
 
-	if ( $include_blank
-	or empty( $values ) ) {
+	if ( $include_blank or empty( $values ) ) {
 		array_unshift(
 			$labels,
 			__( '&#8212;Please choose an option&#8212;', 'contact-form-7' )
@@ -143,7 +143,7 @@ function wpcf7_swv_add_select_rules( $schema, $contact_form ) {
 	) );
 
 	foreach ( $tags as $tag ) {
-		$schema->add_rule(
+		$schema->addRule(
 			wpcf7_swv_create_rule( 'required', array(
 				'field' => $tag->name,
 				'error' => wpcf7_get_message( 'invalid_required' ),
@@ -209,7 +209,7 @@ function wpcf7_swv_add_select_enum_rules( $schema, $contact_form ) {
 			}
 		);
 
-		$schema->add_rule(
+		$schema->addRule(
 			wpcf7_swv_create_rule( 'enum', array(
 				'field' => $field,
 				'accept' => array_values( $field_values ),
@@ -240,7 +240,11 @@ function wpcf7_tag_generator_menu( $contact_form, $options ) {
 		'select' => array(
 			'display_name' => __( 'Drop-down menu', 'contact-form-7' ),
 			'heading' => __( 'Drop-down menu form-tag generator', 'contact-form-7' ),
-			'description' => __( 'Generates a form-tag for a <a href="https://contactform7.com/checkboxes-radio-buttons-and-menus/">drop-down menu</a>.', 'contact-form-7' ),
+			'description' => sprintf(
+				/* translators: %s: URL to drop-down menu doc */
+				__( 'Generates a form-tag for a <a href="%s">drop-down menu</a>.', 'contact-form-7' ),
+				'https://contactform7.com/checkboxes-radio-buttons-and-menus/'
+			),
 		),
 	);
 
