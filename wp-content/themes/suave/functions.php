@@ -643,6 +643,504 @@ function x_translated_text($translated) {
   }
   return $translated;
 }
+
+/**
+ * Enqueue consolidated iZebra custom stylesheet with high priority.
+ */
+function iz_enqueue_custom_styles() {
+    $css_path = get_template_directory() . '/custom-izebra.css';
+    if ( file_exists( $css_path ) ) {
+        $deps = wp_style_is( 'cg-responsive', 'enqueued' )
+            ? array( 'cg-style', 'cg-commercegurus', 'cg-responsive' )
+            : array( 'cg-style', 'cg-commercegurus' );
+        wp_enqueue_style(
+            'iz-custom-style',
+            get_template_directory_uri() . '/custom-izebra.css',
+            $deps,
+            (string) filemtime( $css_path )
+        );
+    }
+}
+add_action( 'wp_enqueue_scripts', 'iz_enqueue_custom_styles', 999 );
+
+/**
+ * Add remove button over product thumbnail in cart.
+ */
+add_filter( 'woocommerce_cart_item_thumbnail', 'iz_cart_item_thumbnail_remove_btn', 10, 3 );
+function iz_cart_item_thumbnail_remove_btn( $thumbnail, $cart_item, $cart_item_key ) {
+    if ( ! function_exists( 'is_cart' ) || ! is_cart() || strpos( $thumbnail, 'izebra-thumb-wrap' ) !== false ) {
+        return $thumbnail;
+    }
+    $remove_url = wc_get_cart_remove_url( $cart_item_key );
+    $remove_btn = sprintf( '<a href="%s" class="izebra-remove-item" title="Usuń z koszyka">&times;</a>', esc_url( $remove_url ) );
+    return '<div class="izebra-thumb-wrap">' . $remove_btn . $thumbnail . '</div>';
+}
+
+/**
+ * Add shared InPost / DPD SVG icon for Kurier DPD shipping method.
+ */
+add_action( 'woocommerce_after_shipping_rate', 'iz_shipping_rate_dpd_icon', 10, 2 );
+function iz_shipping_rate_dpd_icon( $method, $index ) {
+    if ( is_object( $method ) && method_exists( $method, 'get_label' ) && stripos( $method->get_label(), 'Kurier DPD' ) !== false ) {
+        echo '<span class="izebra-shipping-icon" aria-hidden="true">'
+           . '<svg viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg">'
+           . '<polygon points="0,0 120,0 0,90" fill="#FFCC00"/>'
+           . '<polygon points="120,0 120,90 0,90" fill="#FFFFFF"/>'
+           . '<line x1="0" y1="90" x2="120" y2="0" stroke="#E0E0E0" stroke-width="2"/>'
+           . '<text x="10" y="34" font-family="Arial, sans-serif" font-weight="900" font-size="22" fill="#222222">InPost</text>'
+           . '<rect x="52" y="52" width="14" height="14" rx="2" fill="#DC0032"/>'
+           . '<text x="70" y="65" font-family="Arial, sans-serif" font-weight="900" font-size="22" fill="#414042">dpd</text>'
+           . '</svg>'
+           . '</span>';
+    }
+}
+
+/**
+ * Related products: Polish heading, 4 columns, and random fallback fill (WC 11.3 / PHP 8.2).
+ */
+add_filter( 'woocommerce_product_related_products_heading', 'iz_related_products_heading' );
+function iz_related_products_heading() {
+    return 'Klienci zamawiają również';
+}
+
+add_filter( 'gettext', 'iz_translate_related_products_heading', 20, 3 );
+function iz_translate_related_products_heading( $translated_text, $text, $domain ) {
+    if ( $text === 'Related Products' && $domain === 'woocommerce' ) {
+        return 'Klienci zamawiają również';
+    }
+    return $translated_text;
+}
+
+add_filter( 'woocommerce_output_related_products_args', 'iz_related_products_args', 20 );
+function iz_related_products_args( $args ) {
+    $args['posts_per_page'] = 4;
+    $args['columns']        = 4;
+    return $args;
+}
+
+add_filter( 'woocommerce_related_products', 'iz_fill_related_products', 10, 3 );
+function iz_fill_related_products( $related_posts, $product_id, $args ) {
+    $related_posts = is_array( $related_posts ) ? $related_posts : array();
+    if ( count( $related_posts ) < 4 && function_exists( 'wc_get_products' ) ) {
+        $extra = wc_get_products( array(
+            'limit'      => 6,
+            'exclude'    => array_merge( array( (int) $product_id ), $related_posts ),
+            'visibility' => 'visible',
+            'orderby'    => 'rand',
+            'return'     => 'ids',
+        ) );
+        if ( is_array( $extra ) ) {
+            $related_posts = array_slice( array_merge( $related_posts, $extra ), 0, 4 );
+        }
+    }
+    return $related_posts;
+}
+
+/**
+ * Product SEO fixes: Rank Math JSON-LD, WC structured data, and legacy theme microdata cleanup.
+ */
+add_filter( 'rank_math/json_ld', 'iz_clean_rank_math_product_json_ld', 999, 2 );
+function iz_clean_rank_math_product_json_ld( $data, $jsonld ) {
+    if ( ! function_exists( 'is_woocommerce' ) || ! is_woocommerce() || ! is_array( $data ) ) {
+        return $data;
+    }
+
+    foreach ( $data as $key => $schema ) {
+        if ( ! is_array( $schema ) ) {
+            continue;
+        }
+        $type    = isset( $schema['@type'] ) ? $schema['@type'] : '';
+        $is_prod = ( $type === 'Product' || ( is_array( $type ) && in_array( 'Product', $type, true ) ) );
+
+        if ( $is_prod ) {
+            if ( ! is_product() || empty( $schema['name'] ) ) {
+                unset( $data[ $key ] );
+                continue;
+            }
+
+            if ( isset( $data[ $key ]['aggregateRating'] ) && ( empty( $data[ $key ]['aggregateRating']['ratingValue'] ) || (float) $data[ $key ]['aggregateRating']['ratingValue'] <= 0 ) ) {
+                unset( $data[ $key ]['aggregateRating'] );
+            }
+
+            if ( empty( $schema['image'] ) ) {
+                $img_url = get_the_post_thumbnail_url( get_the_ID(), 'full' );
+                if ( ! $img_url ) {
+                    $custom_logo_id = get_theme_mod( 'custom_logo' );
+                    $img_url        = $custom_logo_id ? wp_get_attachment_image_url( $custom_logo_id, 'full' ) : home_url( '/' );
+                }
+                $data[ $key ]['image'] = $img_url;
+            }
+        }
+    }
+
+    return $data;
+}
+
+add_filter( 'woocommerce_structured_data_product', 'iz_fix_wc_structured_data_product', 999, 2 );
+function iz_fix_wc_structured_data_product( $markup, $product ) {
+    if ( ! is_array( $markup ) ) {
+        return $markup;
+    }
+
+    if ( empty( $markup['name'] ) && is_object( $product ) && method_exists( $product, 'get_name' ) ) {
+        $markup['name'] = $product->get_name();
+    }
+
+    if ( empty( $markup['image'] ) && is_object( $product ) && method_exists( $product, 'get_image_id' ) ) {
+        $img_id          = $product->get_image_id();
+        $markup['image'] = $img_id ? wp_get_attachment_image_url( $img_id, 'full' ) : home_url( '/' );
+    }
+
+    if ( isset( $markup['aggregateRating'] ) && ( empty( $markup['aggregateRating']['ratingValue'] ) || (float) $markup['aggregateRating']['ratingValue'] <= 0 ) ) {
+        unset( $markup['aggregateRating'] );
+    }
+
+    if ( isset( $markup['offers'] ) && is_array( $markup['offers'] ) ) {
+        $format_offer_prices = function( &$offer ) {
+            if ( ! is_array( $offer ) ) {
+                return;
+            }
+            foreach ( array( 'price', 'lowPrice', 'highPrice' ) as $price_key ) {
+                if ( isset( $offer[ $price_key ] ) && is_scalar( $offer[ $price_key ] ) ) {
+                    $clean = preg_replace( '/[^0-9.,]/', '', (string) $offer[ $price_key ] );
+                    $clean = str_replace( ',', '.', $clean );
+                    if ( is_numeric( $clean ) ) {
+                        $offer[ $price_key ] = number_format( (float) $clean, 2, '.', '' );
+                    }
+                }
+            }
+        };
+
+        if ( isset( $markup['offers'][0] ) && is_array( $markup['offers'][0] ) ) {
+            foreach ( $markup['offers'] as &$single_offer ) {
+                $format_offer_prices( $single_offer );
+            }
+            unset( $single_offer );
+        } else {
+            $format_offer_prices( $markup['offers'] );
+        }
+    }
+
+    return $markup;
+}
+
+add_action( 'template_redirect', 'iz_strip_legacy_product_microdata' );
+function iz_strip_legacy_product_microdata() {
+    if ( is_admin() || ! function_exists( 'is_product' ) || ! is_product() ) {
+        return;
+    }
+    ob_start( function( $html ) {
+        $html = preg_replace( '/\s*itemtype=["\']https?:\/\/schema\.org\/(Product|AggregateRating|Rating|Review)["\']/i', '', $html );
+        $html = preg_replace( '/\s*itemprop=["\'](aggregateRating|ratingValue|reviewCount|ratingCount|bestRating|worstRating)["\']/i', '', $html );
+        return $html;
+    } );
+}
+
+/**
+ * Frontend UI scripts: mobile header cart/hamburger, shipping columns (without innerHTML wipe),
+ * checkout fields/labels, TM EPO upload indicator, and MetaSlider #90316 lightbox.
+ */
+add_action( 'wp_footer', 'iz_enqueue_frontend_ui_scripts', 99999 );
+function iz_enqueue_frontend_ui_scripts() {
+    if ( is_admin() ) {
+        return;
+    }
+    $cart_url = function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/koszyk/' );
+    $is_cart_or_checkout = ( function_exists( 'is_cart' ) && is_cart() ) || ( function_exists( 'is_checkout' ) && is_checkout() );
+    $is_checkout_page    = function_exists( 'is_checkout' ) && is_checkout();
+    $is_product_page     = function_exists( 'is_product' ) && is_product();
+    ?>
+    <script>
+    (function() {
+      function fixMobileHeaderElements() {
+        var btn = document.getElementById('iz-fixed-mobile-cart');
+        if (!btn) {
+          btn = document.createElement('a');
+          btn.id = 'iz-fixed-mobile-cart';
+          btn.href = <?php echo wp_json_encode( esc_url( $cart_url ) ); ?>;
+          btn.setAttribute('aria-label', 'Koszyk');
+          btn.innerHTML = '<svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg><span class="iz-cart-badge">0</span>';
+          document.body.appendChild(btn);
+        }
+
+        var countEl = document.querySelector('.cg-cart-count, .cart-contents-count, .cart-wrap .count');
+        var badge = btn.querySelector('.iz-cart-badge');
+        if (countEl && badge) {
+          badge.textContent = countEl.textContent.trim() || '0';
+        }
+
+        if (window.innerWidth > 1100) return;
+
+        var burgers = document.querySelectorAll('.meanmenu-reveal');
+        var visibleCount = 0;
+
+        burgers.forEach(function(b) {
+          var parent = b.offsetParent || b.parentElement;
+          if (!parent || parent.offsetWidth === 0) return;
+
+          visibleCount++;
+          if (visibleCount > 1) {
+            b.style.setProperty('display', 'none', 'important');
+            return;
+          }
+
+          var parentRect = parent.getBoundingClientRect();
+          var gapRight = document.documentElement.clientWidth - parentRect.right;
+          var targetRight = 12 - gapRight;
+
+          b.style.setProperty('right', targetRight + 'px', 'important');
+          b.style.setProperty('left', 'auto', 'important');
+          b.style.setProperty('top', '12px', 'important');
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', fixMobileHeaderElements);
+      window.addEventListener('load', fixMobileHeaderElements);
+      window.addEventListener('resize', fixMobileHeaderElements);
+      setTimeout(fixMobileHeaderElements, 300);
+      setTimeout(fixMobileHeaderElements, 800);
+
+      if (typeof jQuery !== 'undefined') {
+        jQuery(document.body).on('wc_fragments_refreshed wc_fragments_loaded added_to_cart removed_from_cart updated_wc_div', fixMobileHeaderElements);
+      }
+
+      /* MetaSlider #90316 + Lightbox */
+      if (!window._izProjektyLightboxBound) {
+        window._izProjektyLightboxBound = true;
+        var currentIdx = 0;
+        var paused = false;
+
+        function getSlides() {
+          return Array.prototype.slice.call(document.querySelectorAll('#metaslider_container_90316 ul.slides > li:not(.clone)'));
+        }
+
+        function getFullSrc(slide) {
+          var img = slide ? slide.querySelector('img') : null;
+          if (!img) return '';
+          var src = img.getAttribute('data-full-url') || img.getAttribute('data-src') || img.currentSrc || img.src || '';
+          return src.replace(/-\d+x\d+(?=\.[a-zA-Z]{3,4}(?:\?|$))/, '');
+        }
+
+        function ensureLightbox() {
+          var lb = document.getElementById('iz-lightbox');
+          if (!lb) {
+            lb = document.createElement('div');
+            lb.id = 'iz-lightbox';
+            lb.innerHTML = '<button type="button" id="iz-lb-close">&#10005;</button><button type="button" id="iz-lb-prev" class="iz-lb-nav">&#8249;</button><img id="iz-lb-img" src="" alt=""><button type="button" id="iz-lb-next" class="iz-lb-nav">&#8250;</button>';
+            document.body.appendChild(lb);
+          }
+          return lb;
+        }
+
+        function openLightbox(idx) {
+          var slides = getSlides();
+          if (!slides.length) return;
+          var lb = ensureLightbox();
+          var lbImg = document.getElementById('iz-lb-img');
+          currentIdx = (idx + slides.length) % slides.length;
+          lbImg.src = getFullSrc(slides[currentIdx]);
+          lb.classList.add('is-open');
+          paused = true;
+        }
+
+        function closeLightbox() {
+          var lb = document.getElementById('iz-lightbox');
+          if (lb) lb.classList.remove('is-open');
+          paused = false;
+        }
+
+        document.addEventListener('click', function(e) {
+          if (e.target && e.target.id === 'iz-lb-close') { closeLightbox(); return; }
+          if (e.target && e.target.id === 'iz-lb-prev') { e.stopPropagation(); openLightbox(currentIdx - 1); return; }
+          if (e.target && e.target.id === 'iz-lb-next') { e.stopPropagation(); openLightbox(currentIdx + 1); return; }
+          if (e.target && e.target.id === 'iz-lightbox') { closeLightbox(); return; }
+
+          var clickedSlide = e.target.closest ? e.target.closest('#metaslider_container_90316 ul.slides > li:not(.clone)') : null;
+          if (clickedSlide) {
+            e.preventDefault();
+            e.stopPropagation();
+            var slides = getSlides();
+            var idx = slides.indexOf(clickedSlide);
+            if (idx !== -1) openLightbox(idx);
+          }
+        }, true);
+
+        document.addEventListener('keydown', function(e) {
+          var lb = document.getElementById('iz-lightbox');
+          if (!lb || !lb.classList.contains('is-open')) return;
+          if (e.key === 'Escape') closeLightbox();
+          if (e.key === 'ArrowLeft') openLightbox(currentIdx - 1);
+          if (e.key === 'ArrowRight') openLightbox(currentIdx + 1);
+        });
+
+        function initProjektyCarousel() {
+          var box = document.getElementById('metaslider_container_90316');
+          if (!box || box.dataset.izReady === '1') return;
+          var track = box.querySelector('ul.slides');
+          if (!track) return;
+          box.dataset.izReady = '1';
+
+          var clones = track.querySelectorAll('li.clone');
+          for (var i = 0; i < clones.length; i++) { clones[i].remove(); }
+
+          function slideStep(dir) {
+            var firstSlide = track.querySelector('li');
+            var step = firstSlide ? (firstSlide.offsetWidth + 16) * (window.innerWidth <= 768 ? 2 : 4) : track.clientWidth;
+            if (dir > 0) {
+              if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 15) {
+                track.scrollTo({ left: 0, behavior: 'smooth' });
+              } else {
+                track.scrollBy({ left: step, behavior: 'smooth' });
+              }
+            } else {
+              if (track.scrollLeft <= 15) {
+                track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+              } else {
+                track.scrollBy({ left: -step, behavior: 'smooth' });
+              }
+            }
+          }
+
+          var prev = document.createElement('button');
+          prev.type = 'button';
+          prev.className = 'iz-ms-arrow iz-ms-prev';
+          prev.innerHTML = '&#8249;';
+          prev.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); slideStep(-1); });
+
+          var next = document.createElement('button');
+          next.type = 'button';
+          next.className = 'iz-ms-arrow iz-ms-next';
+          next.innerHTML = '&#8250;';
+          next.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); slideStep(1); });
+
+          box.appendChild(prev);
+          box.appendChild(next);
+
+          box.addEventListener('mouseenter', function() { paused = true; });
+          box.addEventListener('mouseleave', function() {
+            var lb = document.getElementById('iz-lightbox');
+            if (!lb || !lb.classList.contains('is-open')) paused = false;
+          });
+          setInterval(function() { if (!paused) slideStep(1); }, 3500);
+        }
+
+        document.addEventListener('DOMContentLoaded', initProjektyCarousel);
+        window.addEventListener('load', initProjektyCarousel);
+        setTimeout(initProjektyCarousel, 800);
+      }
+
+      <?php if ( $is_cart_or_checkout ) : ?>
+      /* Koszyk i Kasa: ułożenie metod wysyłki w 3 kolumnach bez kasowania pozostałych węzłów DOM */
+      function buildIdenticalShippingColumns() {
+        document.querySelectorAll('ul#shipping_method li').forEach(function(li) {
+          if (li.querySelector('.izebra-col-icon')) return;
+          var iconWrap = li.querySelector('.inpost_pl-shipping-method-meta-wrap img') || li.querySelector('.izebra-shipping-icon svg') || li.querySelector('.izebra-shipping-icon') || li.querySelector('img');
+          var radio = li.querySelector('input[type="radio"]');
+          var label = li.querySelector('label');
+          if (iconWrap && radio && label) {
+            var c1 = document.createElement('span'); c1.className = 'izebra-col-icon';
+            var c2 = document.createElement('span'); c2.className = 'izebra-col-radio';
+            var c3 = document.createElement('span'); c3.className = 'izebra-col-label';
+            var firstNode = li.firstChild;
+            li.insertBefore(c3, firstNode);
+            li.insertBefore(c2, c3);
+            li.insertBefore(c1, c2);
+            c1.appendChild(iconWrap);
+            c2.appendChild(radio);
+            c3.appendChild(label);
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', buildIdenticalShippingColumns);
+      window.addEventListener('load', buildIdenticalShippingColumns);
+      if (typeof jQuery !== 'undefined') {
+        jQuery(document.body).on('updated_checkout updated_shipping_method updated_wc_div updated_cart_totals', buildIdenticalShippingColumns);
+      }
+      <?php endif; ?>
+
+      <?php if ( $is_checkout_page ) : ?>
+      /* Strona zamówienia: etykiety, ukrycie uwag i przełącznik tworzenia konta */
+      function initCreateAccountToggle() {
+        var createAccCheckbox = document.querySelector('#createaccount');
+        var createAccBox = document.querySelector('div.create-account');
+
+        function toggleCreateAccount() {
+          if (!createAccCheckbox || !createAccBox) return;
+          createAccBox.style.setProperty('display', createAccCheckbox.checked ? 'block' : 'none', 'important');
+        }
+
+        if (createAccCheckbox && createAccBox) {
+          toggleCreateAccount();
+          createAccCheckbox.onchange = toggleCreateAccount;
+        }
+      }
+
+      function updateCheckoutLabels() {
+        var headings = document.querySelectorAll('.woocommerce-checkout h3');
+        for (var h = 0; h < headings.length; h++) {
+          var hText = headings[h].textContent.trim();
+          if (hText === 'Dane płatności' || hText === 'Dane płatnika') {
+            headings[h].textContent = 'Dane zamawiającego / adres dostawy';
+          }
+        }
+
+        var billingCompany = document.querySelector('#billing_company_field > label');
+        if (billingCompany && billingCompany.textContent.indexOf('Nazwa firmy / NIP') === -1) {
+          billingCompany.textContent = 'Nazwa firmy / NIP / dane do faktury';
+        }
+
+        var shippingLabels = document.querySelectorAll('.woocommerce-shipping-fields .form-row > label');
+        for (var i = 0; i < shippingLabels.length; i++) {
+          var lbl = shippingLabels[i];
+          var text = lbl.textContent.replace('*', '').trim();
+          var hasRequired = lbl.querySelector('.required') !== null;
+
+          if (text === 'Nazwa firmy' || text === 'Nazwa firmy (opcjonalnie)') {
+            lbl.innerHTML = 'Imię i nazwisko / Firma' + (hasRequired ? ' <span class="required">*</span>' : '');
+          } else if (text === 'NIP' || text === 'NIP (opcjonalnie)') {
+            lbl.innerHTML = 'Numer kontaktowy dla kuriera' + (hasRequired ? ' <span class="required">*</span>' : '');
+          }
+        }
+
+        var commentsField = document.querySelector('#order_comments, textarea[name="order_comments"]');
+        if (commentsField) {
+          var row = commentsField.closest('.form-row, p, .woocommerce-additional-fields');
+          if (row) {
+            row.style.setProperty('display', 'none', 'important');
+          }
+        }
+      }
+
+      function runCheckoutUI() {
+        if (!document.body || !document.body.classList.contains('woocommerce-checkout')) return;
+        initCreateAccountToggle();
+        updateCheckoutLabels();
+      }
+
+      document.addEventListener('DOMContentLoaded', runCheckoutUI);
+      window.addEventListener('load', runCheckoutUI);
+      if (typeof jQuery !== 'undefined') {
+        jQuery(document.body).on('updated_checkout init_checkout country_to_state_changed', runCheckoutUI);
+      }
+      <?php endif; ?>
+
+      <?php if ( $is_product_page ) : ?>
+      /* Karta produktu: wskaźnik "100%" po wybraniu pliku w TM EPO 7.6.2 */
+      document.addEventListener('change', function(e) {
+        if (e.target && e.target.matches('.tm-extra-product-options .cpf-type-upload input[type="file"]')) {
+          var box = e.target.closest('.cpf-type-upload');
+          if (box) {
+            box.classList.toggle('izebra-has-file', !!(e.target.files && e.target.files.length > 0));
+          }
+        }
+      });
+      <?php endif; ?>
+    })();
+    </script>
+    <?php
+}
+
   
   
 add_filter('wp_img_tag_add_auto_sizes', '__return_false');
