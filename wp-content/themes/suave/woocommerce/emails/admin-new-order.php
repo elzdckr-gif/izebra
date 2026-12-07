@@ -55,10 +55,10 @@ $plain_text    = isset( $plain_text ) ? $plain_text : false;
 	</tfoot>
 </table>
 
-<?php do_action( 'woocommerce_email_after_order_table', $order, true, false ); ?>
+<?php do_action( 'woocommerce_email_after_order_table', $order, $sent_to_admin, $plain_text, isset( $email ) ? $email : null ); ?>
 
-<?php do_action( 'woocommerce_email_order_meta', $order, true, false ); ?>
+<?php do_action( 'woocommerce_email_order_meta', $order, $sent_to_admin, $plain_text, isset( $email ) ? $email : null ); ?>
 
-<?php do_action( 'woocommerce_email_customer_details', $order, $sent_to_admin, $plain_text ); ?>
+<?php do_action( 'woocommerce_email_customer_details', $order, $sent_to_admin, $plain_text, isset( $email ) ? $email : null ); ?>
 
-<?php do_action( 'woocommerce_email_footer' ); ?>
+<?php do_action( 'woocommerce_email_footer', isset( $email ) ? $email : null ); ?>
