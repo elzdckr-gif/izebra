@@ -103,7 +103,7 @@ FileETag None
 </IfModule>
 </FilesMatch>
 # END LBCWpFastestCache
-AddType application/x-httpd-php74 .php
+AddType application/x-httpd-php82 .php
 
 # BEGIN HTTPS Redirection Plugin
 <IfModule mod_rewrite.c>
