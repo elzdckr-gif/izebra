@@ -1572,6 +1572,24 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
 }
 
 @media (max-width: 768px) {
+  .woocommerce-cart td.product-name dl.variation dt:has(+ dd img),
+  .woocommerce-cart td.product-name .tc-epo-metadata dt:has(+ dd img),
+  .woocommerce-checkout td.product-name dl.variation dt:has(+ dd img),
+  .woocommerce-checkout td.product-name .tc-epo-metadata dt:has(+ dd img),
+  .woocommerce-order-received .woocommerce-order-details td.product-name dl.variation dt:has(+ dd img),
+  .woocommerce-order-received .woocommerce-order-details td.product-name .tc-epo-metadata dt:has(+ dd img),
+  .woocommerce-cart td.product-name dl.variation dd:has(img) + dt:has(+ dd img),
+  .woocommerce-cart td.product-name .tc-epo-metadata dd:has(img) + dt:has(+ dd img),
+  .woocommerce-checkout td.product-name dl.variation dd:has(img) + dt:has(+ dd img),
+  .woocommerce-checkout td.product-name .tc-epo-metadata dd:has(img) + dt:has(+ dd img),
+  .woocommerce-order-received .woocommerce-order-details td.product-name dl.variation dd:has(img) + dt:has(+ dd img),
+  .woocommerce-order-received .woocommerce-order-details td.product-name .tc-epo-metadata dd:has(img) + dt:has(+ dd img) {
+    display: block !important;
+    width: 100% !important;
+    margin: 6px 0 6px 0 !important;
+    clear: both !important;
+  }
+
   .woocommerce-cart td.product-name dl.variation .variation__row:has(img),
   .woocommerce-checkout td.product-name dl.variation .variation__row:has(img),
   .woocommerce-order-received .woocommerce-order-details td.product-name dl.variation .variation__row:has(img),
@@ -1585,8 +1603,17 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     clear: none !important;
     vertical-align: top !important;
     width: auto !important;
-    margin: 6px 8px 6px 0 !important;
+    margin: 0 8px 6px 0 !important;
     padding: 0 !important;
+  }
+
+  .woocommerce-cart td.product-name dl.variation dd:has(img) img,
+  .woocommerce-cart td.product-name .tc-epo-metadata dd:has(img) img,
+  .woocommerce-checkout td.product-name dl.variation dd:has(img) img,
+  .woocommerce-checkout td.product-name .tc-epo-metadata dd:has(img) img,
+  .woocommerce-order-received .woocommerce-order-details td.product-name dl.variation dd:has(img) img,
+  .woocommerce-order-received .woocommerce-order-details td.product-name .tc-epo-metadata dd:has(img) img {
+    margin: 0 !important;
   }
 
   .woocommerce-cart td.product-name dl.variation .variation__row:has(img) ~ .variation__row:not(:has(img)),
