@@ -736,6 +736,20 @@ function iz_fill_related_products( $related_posts, $product_id, $args ) {
     return $related_posts;
 }
 
+add_filter( 'wc_epo_template_args_tm_totals', 'iz_enable_tm_epo_totals_box', 20 );
+function iz_enable_tm_epo_totals_box( $args ) {
+    if ( is_array( $args ) && function_exists( 'is_product' ) && is_product() ) {
+        if ( empty( $args['tm_epo_final_total_box'] ) || $args['tm_epo_final_total_box'] === 'disable' ) {
+            $args['tm_epo_final_total_box'] = 'enable';
+        }
+        if ( empty( $args['tm_epo_show_final_total'] ) || $args['tm_epo_show_final_total'] === 'hide' ) {
+            $args['tm_epo_show_final_total'] = 'show';
+        }
+        $args['hidden'] = '';
+    }
+    return $args;
+}
+
 /**
  * Product SEO fixes: Rank Math JSON-LD, WC structured data, and legacy theme microdata cleanup.
  */
@@ -1030,24 +1044,47 @@ function iz_enqueue_frontend_ui_scripts() {
       }
 
       <?php if ( $is_cart_or_checkout ) : ?>
-      /* Koszyk i Kasa: ułożenie metod wysyłki w 3 kolumnach bez kasowania pozostałych węzłów DOM */
+      /* Koszyk i Kasa: ułożenie metod wysyłki w 3 kolumnach bez kasowania kontrolek InPost */
       function buildIdenticalShippingColumns() {
         document.querySelectorAll('ul#shipping_method li').forEach(function(li) {
           if (li.querySelector('.izebra-col-icon')) return;
-          var iconWrap = li.querySelector('.inpost_pl-shipping-method-meta-wrap img') || li.querySelector('.izebra-shipping-icon svg') || li.querySelector('.izebra-shipping-icon') || li.querySelector('img');
+          var icon = li.querySelector('.izebra-shipping-icon svg') || li.querySelector('.inpost_pl-shipping-method-meta-wrap img') || li.querySelector('.izebra-shipping-icon') || li.querySelector('img');
           var radio = li.querySelector('input[type="radio"]');
           var label = li.querySelector('label');
-          if (iconWrap && radio && label) {
+          if (icon && radio && label) {
             var c1 = document.createElement('span'); c1.className = 'izebra-col-icon';
             var c2 = document.createElement('span'); c2.className = 'izebra-col-radio';
             var c3 = document.createElement('span'); c3.className = 'izebra-col-label';
-            var firstNode = li.firstChild;
-            li.insertBefore(c3, firstNode);
-            li.insertBefore(c2, c3);
-            li.insertBefore(c1, c2);
-            c1.appendChild(iconWrap);
+
+            var oldIconWrap = li.querySelector('.izebra-shipping-icon');
+            var inpostWrap = li.querySelector('.inpost_pl-shipping-method-meta-wrap');
+            var deliveryTerms = li.querySelector('.inpost_pl_shipping_meta');
+
+            c1.appendChild(icon);
             c2.appendChild(radio);
             c3.appendChild(label);
+
+            if (deliveryTerms && deliveryTerms.textContent.trim() !== '') {
+              c3.appendChild(deliveryTerms);
+            }
+
+            if (oldIconWrap && oldIconWrap.children.length === 0 && oldIconWrap.textContent.trim() === '') {
+              oldIconWrap.remove();
+            }
+            if (inpostWrap && inpostWrap.querySelectorAll('input, button, a, select').length === 0 && inpostWrap.textContent.trim() === '') {
+              inpostWrap.remove();
+            }
+
+            var extraNodes = Array.prototype.slice.call(li.children);
+            extraNodes.forEach(function(node) {
+              if (node !== c1 && node !== c2 && node !== c3) {
+                c3.appendChild(node);
+              }
+            });
+
+            li.insertBefore(c3, li.firstChild);
+            li.insertBefore(c2, c3);
+            li.insertBefore(c1, c2);
           }
         });
       }

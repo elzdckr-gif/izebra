@@ -83,8 +83,7 @@ html body .cart-wrap ul.cart_list {
     white-space: nowrap !important;
   }
 
-  html body .cg-menu-below .cart-wrap,
-  html body .cg-menu-below .cg-header-cart {
+  html body .cg-menu-below .cart-wrap {
     display: inline-flex !important;
     visibility: visible !important;
     opacity: 1 !important;
@@ -94,11 +93,27 @@ html body .cart-wrap ul.cart_list {
     right: 15px !important;
     top: 50% !important;
     transform: translateY(-50%) !important;
+    width: auto !important;
     height: 36px !important;
     line-height: 36px !important;
     margin: 0 !important;
     padding: 0 !important;
     z-index: 9999 !important;
+  }
+
+  html body .cg-menu-below .cg-header-cart {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    position: static !important;
+    transform: none !important;
+    width: auto !important;
+    height: 36px !important;
+    line-height: 36px !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   html body .cg-menu-below .cg-header-cart ul.tiny-cart,
@@ -309,14 +324,12 @@ html body .cart-wrap ul.cart_list {
     box-sizing: border-box !important;
   }
 
-  /* Jednolity przycisk hamburgera (3 białe paski <span> na czerwonym tle, bez ::before) */
+  /* Jednolity przycisk hamburgera (3 białe paski na ::before, ponieważ meanmenu zagnieżdża puste spany) */
   html body a.meanmenu-reveal,
   html body .meanmenu-reveal {
     display: flex !important;
-    flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 4px !important;
     width: 36px !important;
     height: 36px !important;
     padding: 0 !important;
@@ -328,30 +341,42 @@ html body .cart-wrap ul.cart_list {
     background-color: #e30613 !important;
     border: none !important;
     border-radius: 4px !important;
+    color: #ffffff !important;
     font-size: 0 !important;
     line-height: 1 !important;
     text-indent: 0 !important;
     z-index: 999999 !important;
   }
 
-  html body a.meanmenu-reveal::before,
-  html body .meanmenu-reveal::before,
+  html body a.meanmenu-reveal span,
+  html body .meanmenu-reveal span,
   html body a.meanmenu-reveal::after,
   html body .meanmenu-reveal::after {
-    content: none !important;
     display: none !important;
+    content: none !important;
   }
 
-  html body a.meanmenu-reveal span,
-  html body .meanmenu-reveal span {
+  html body a.meanmenu-reveal::before,
+  html body .meanmenu-reveal::before {
+    content: "" !important;
     display: block !important;
     width: 20px !important;
     height: 2px !important;
-    margin: 0 auto !important;
-    padding: 0 !important;
-    border: none !important;
     background-color: #ffffff !important;
-    float: none !important;
+    box-shadow: 0 -6px 0 #ffffff, 0 6px 0 #ffffff !important;
+  }
+
+  html body a.meanmenu-reveal.meanclose::before,
+  html body .meanmenu-reveal.meanclose::before {
+    content: "\00D7" !important;
+    width: auto !important;
+    height: auto !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
   }
 }
 
@@ -504,7 +529,9 @@ body.single-product .woocommerce-product-rating .star-rating,
 body.single-product #reviews .star-rating {
   display: inline-block !important;
   visibility: visible !important;
-  height: auto !important;
+  width: 80px !important;
+  height: 16px !important;
+  line-height: 16px !important;
 }
 
 /* === 4. KARTA PRODUKTU: ATRYBUTY, TM EXTRA PRODUCT OPTIONS 7.6.2, PRZYCISK ZAMAWIAM === */
@@ -521,6 +548,36 @@ body.single-product #reviews .star-rating {
 .single-product div.product form.cart table.variations th {
   padding-bottom: 12px !important;
   vertical-align: middle !important;
+}
+
+.single-product div.product form.cart .variations select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23ffffff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-position: right 12px center !important;
+  background-repeat: no-repeat !important;
+  background-size: 12px 8px !important;
+  padding-right: 34px !important;
+}
+
+.single-product div.product form.cart .single_variation_wrap .woocommerce-variation,
+.single-product div.product form.cart .woocommerce-variation-price {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.single-product div.product .tm-extra-product-options-totals,
+.single-product div.product .tm-extra-product-options-totals .tm-final-totals,
+.single-product div.product .tm-extra-product-options-totals .price.amount.final {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.single-product div.product .tm-extra-product-options-totals .price.amount.final {
+  display: inline-block !important;
 }
 
 @media (max-width: 600px) {
@@ -686,7 +743,7 @@ body.single-product .tm-extra-product-options .cpf-type-checkbox ul.tmcp-ul-wrap
   width: 100% !important;
   max-width: 100% !important;
   margin: 0 0 8px 0 !important;
-  padding: 0 28px 0 0 !important;
+  padding: 0 !important;
   box-sizing: border-box !important;
 }
 
@@ -805,30 +862,35 @@ body.single-product .tm-extra-product-options .cpf-type-radio li.tmcp-field-wrap
 body.single-product .tm-extra-product-options .cpf-type-checkbox li.tmcp-field-wrap .tm-tooltip,
 body.single-product .tm-extra-product-options .cpf-type-checkbox li.tmcp-field-wrap .tc-tooltip,
 body.single-product .tm-extra-product-options .cpf-type-checkbox li.tmcp-field-wrap [data-tm-tooltip-html] {
-  position: absolute !important;
-  right: 2px !important;
-  top: 3px !important;
-  margin: 0 !important;
-  z-index: 2 !important;
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  vertical-align: middle !important;
+  right: auto !important;
+  top: auto !important;
+  margin: 0 0 0 6px !important;
+  flex-shrink: 0 !important;
 }
 
-/* TM EPO 7.6.2: przyciski "Plik nr 1" i "Plik nr 2" obok siebie */
+/* TM EPO 7.6.2: przyciski "Plik nr 1" i "Plik nr 2" obok siebie bez przepełnienia kolumny */
 body.single-product .tm-extra-product-options .cpf-type-upload {
-  display: inline-block !important;
-  width: calc(50% - 6px) !important;
+  display: block !important;
+  flex: 0 0 calc(50% - 8px) !important;
+  width: calc(50% - 8px) !important;
+  max-width: calc(50% - 8px) !important;
+  align-self: flex-end !important;
   vertical-align: bottom !important;
   clear: none !important;
   float: none !important;
   box-sizing: border-box !important;
-  margin-top: 0 !important;
-  margin-bottom: 105px !important;
+  margin: 0 0 110px 0 !important;
   padding: 0 !important;
   position: relative !important;
   overflow: visible !important;
 }
 
 body.single-product .tm-extra-product-options .cpf-type-upload ~ .cpf-type-upload {
-  margin-left: 12px !important;
+  margin-left: 0 !important;
 }
 
 body.single-product .tm-extra-product-options .cpf-type-upload .tm-epo-element-label {
@@ -842,8 +904,8 @@ body.single-product .tm-extra-product-options .cpf-type-upload .tm-description {
   position: absolute !important;
   left: 0 !important;
   top: calc(100% + 26px) !important;
-  width: calc(200% + 12px) !important;
-  max-width: none !important;
+  width: calc(200% + 16px) !important;
+  max-width: calc(200% + 16px) !important;
   margin: 0 !important;
   padding: 0 !important;
   font-size: 13.5px !important;
@@ -971,16 +1033,19 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
   }
 
   body.single-product .tm-extra-product-options .cpf-type-upload {
-    width: calc(50% - 5px) !important;
-    margin-bottom: 130px !important;
+    flex: 0 0 calc(50% - 8px) !important;
+    width: calc(50% - 8px) !important;
+    max-width: calc(50% - 8px) !important;
+    margin: 0 0 135px 0 !important;
   }
 
   body.single-product .tm-extra-product-options .cpf-type-upload ~ .cpf-type-upload {
-    margin-left: 10px !important;
+    margin-left: 0 !important;
   }
 
   body.single-product .tm-extra-product-options .cpf-type-upload .tm-description {
-    width: calc(200% + 10px) !important;
+    width: calc(200% + 16px) !important;
+    max-width: calc(200% + 16px) !important;
     top: calc(100% + 26px) !important;
     font-size: 13px !important;
   }
@@ -1287,6 +1352,11 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     padding: 16px 0 16px 10px !important;
     font-weight: 600 !important;
   }
+
+  .cart_totals table.shop_table tr.shipping th {
+    width: 120px !important;
+    min-width: 120px !important;
+  }
 }
 
 /* Koszyk Mobile (do 768px) - naprawiony układ flex dla tr.cart_item */
@@ -1392,7 +1462,9 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
   }
 
   .cart_totals table.shop_table tr.shipping td::before,
-  .cart_totals table.shop_table tr.shipping td::after {
+  .cart_totals table.shop_table tr.shipping td::after,
+  .woocommerce-checkout-review-order-table tr.shipping td::before,
+  .woocommerce-checkout-review-order-table tr.shipping td::after {
     display: none !important;
     content: none !important;
   }
@@ -1401,7 +1473,10 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
   .cart_totals table.shop_table tbody,
   .cart_totals table.shop_table tr.shipping,
   .cart_totals table.shop_table tr.shipping th,
-  .cart_totals table.shop_table tr.shipping td {
+  .cart_totals table.shop_table tr.shipping td,
+  .woocommerce-checkout-review-order-table tr.shipping,
+  .woocommerce-checkout-review-order-table tr.shipping th,
+  .woocommerce-checkout-review-order-table tr.shipping td {
     display: block !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -1412,7 +1487,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
   }
 }
 
-/* Metody wysyłki w koszyku i kasie (3-kolumnowa siatka i jednolite radio) */
+/* Metody wysyłki w koszyku i kasie (3-kolumnowa siatka i natywne jednolite radio) */
 ul#shipping_method {
   padding: 0 !important;
   margin: 0 !important;
@@ -1432,7 +1507,10 @@ html body ul#shipping_method li {
 }
 
 html body ul#shipping_method li::before,
-html body ul#shipping_method li::after {
+html body ul#shipping_method li::after,
+html body ul#shipping_method li .izebra-shipping-icon:empty,
+html body ul#shipping_method li .easypack-shipping-method-logo:empty,
+html body ul#shipping_method li .inpost_pl-shipping-method-meta-wrap:empty {
   display: none !important;
   content: none !important;
 }
@@ -1475,6 +1553,7 @@ html body ul#shipping_method li > .izebra-col-radio {
 
 html body ul#shipping_method li > .izebra-col-label {
   grid-column: 3 !important;
+  min-width: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
   text-align: left !important;
@@ -1486,29 +1565,29 @@ html body ul#shipping_method li > .izebra-col-label label {
   display: block !important;
   text-align: left !important;
   line-height: 1.35 !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
 }
 
-/* Jednolity styl radio dla metod wysyłki i płatności oraz checkboxów w kasie */
+/* Jednolity styl radio dla metod wysyłki i płatności oraz układ metod płatności */
 html body ul#shipping_method li input[type="radio"],
 body.woocommerce-checkout input[type="radio"],
 body.woocommerce-checkout ul.wc_payment_methods li.wc_payment_method input.input-radio,
 body.woocommerce-checkout ul#shipping_method li input.shipping_method {
-  -webkit-appearance: none !important;
-  appearance: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  position: relative !important;
+  -webkit-appearance: radio !important;
+  appearance: radio !important;
+  display: inline-block !important;
+  position: static !important;
   float: none !important;
-  width: 17px !important;
-  height: 17px !important;
-  min-width: 17px !important;
-  min-height: 17px !important;
-  margin: 0 8px 0 0 !important;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  margin: 0 !important;
   padding: 0 !important;
-  border: 1.5px solid #767676 !important;
-  border-radius: 50% !important;
-  background-color: #ffffff !important;
+  border: none !important;
+  background: transparent !important;
+  accent-color: #e30613 !important;
   opacity: 1 !important;
   visibility: visible !important;
   vertical-align: middle !important;
@@ -1516,28 +1595,49 @@ body.woocommerce-checkout ul#shipping_method li input.shipping_method {
   flex-shrink: 0 !important;
 }
 
-html body ul#shipping_method li > .izebra-col-radio input[type="radio"] {
-  margin: 0 !important;
-}
-
-html body ul#shipping_method li input[type="radio"]:checked,
-body.woocommerce-checkout input[type="radio"]:checked,
-body.woocommerce-checkout ul.wc_payment_methods li.wc_payment_method input.input-radio:checked,
-body.woocommerce-checkout ul#shipping_method li input.shipping_method:checked {
-  border-color: #e30613 !important;
-  background-color: #ffffff !important;
-}
-
 html body ul#shipping_method li input[type="radio"]:checked::after,
 body.woocommerce-checkout input[type="radio"]:checked::after,
 body.woocommerce-checkout ul.wc_payment_methods li.wc_payment_method input.input-radio:checked::after,
 body.woocommerce-checkout ul#shipping_method li input.shipping_method:checked::after {
-  content: "" !important;
-  display: block !important;
-  width: 9px !important;
-  height: 9px !important;
-  border-radius: 50% !important;
-  background-color: #e30613 !important;
+  content: none !important;
+  display: none !important;
+}
+
+body.woocommerce-checkout ul.wc_payment_methods li.wc_payment_method {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  column-gap: 8px !important;
+  list-style: none !important;
+}
+
+body.woocommerce-checkout ul.wc_payment_methods li.wc_payment_method > label {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  flex: 1 1 calc(100% - 28px) !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.35 !important;
+  cursor: pointer !important;
+}
+
+body.woocommerce-checkout ul.wc_payment_methods li.wc_payment_method > label img,
+body.woocommerce-checkout ul.wc_payment_methods li.wc_payment_method > label svg {
+  display: inline-block !important;
+  max-height: 28px !important;
+  width: auto !important;
+  vertical-align: middle !important;
+  margin: 0 !important;
+}
+
+body.woocommerce-checkout ul.wc_payment_methods li.wc_payment_method > .payment_box {
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  margin-top: 8px !important;
+  box-sizing: border-box !important;
 }
 
 /* Checkout: checkboxy, wyrównany regulamin bez sztywnego offsetu, ukryte uwagi i hasło */
