@@ -906,6 +906,75 @@ function iz_email_addresses_buffer_end( $template_name, $template_path, $located
     echo $html;
 }
 
+if ( ! function_exists( 'iz_cf7_prefix_tel_in_mail_body' ) ) {
+    add_filter( 'wpcf7_mail_components', 'iz_cf7_prefix_tel_in_mail_body', 20, 3 );
+    function iz_cf7_prefix_tel_in_mail_body( $components, $contact_form = null, $mail = null ) {
+        if ( ! is_array( $components ) || empty( $components['body'] ) || ! is_string( $components['body'] ) ) {
+            return $components;
+        }
+        if ( ! class_exists( 'WPCF7_Submission' ) ) {
+            return $components;
+        }
+        $submission = WPCF7_Submission::get_instance();
+        if ( ! $submission || ! method_exists( $submission, 'get_posted_data' ) ) {
+            return $components;
+        }
+        $posted_data = $submission->get_posted_data();
+        if ( ! is_array( $posted_data ) || empty( $posted_data ) ) {
+            return $components;
+        }
+
+        $phones = array();
+        foreach ( $posted_data as $key => $value ) {
+            $key_str = (string) $key;
+            if ( stripos( $key_str, 'tel' ) === false && stripos( $key_str, 'phone' ) === false ) {
+                continue;
+            }
+            $values = is_array( $value ) ? $value : array( $value );
+            foreach ( $values as $item ) {
+                if ( ! is_scalar( $item ) ) {
+                    continue;
+                }
+                $raw = trim( (string) $item );
+                if ( $raw === '' || ! preg_match( '/\d/', $raw ) ) {
+                    continue;
+                }
+                $clean = trim( (string) preg_replace( '/^tel(?:efon)?\.?:?\s*/iu', '', $raw ) );
+                if ( $clean !== '' ) {
+                    $phones[ $clean ] = true;
+                }
+            }
+        }
+
+        if ( empty( $phones ) ) {
+            return $components;
+        }
+
+        $body = $components['body'];
+        foreach ( array_keys( $phones ) as $phone ) {
+            $pattern = '/<[^>]+>|(' . preg_quote( $phone, '/' ) . ')(?![\d])/u';
+            if ( preg_match_all( $pattern, $body, $matches, PREG_OFFSET_CAPTURE ) ) {
+                for ( $i = count( $matches[0] ) - 1; $i >= 0; $i-- ) {
+                    if ( empty( $matches[1][ $i ][0] ) ) {
+                        continue;
+                    }
+                    $num    = $matches[1][ $i ][0];
+                    $offset = (int) $matches[1][ $i ][1];
+                    $before = substr( $body, max( 0, $offset - 80 ), min( 80, $offset ) );
+                    $vis    = wp_strip_all_tags( $before );
+                    if ( preg_match( '/(?:\btel(?:efon)?\.?:?\s*|\d)$/iu', $vis ) ) {
+                        continue;
+                    }
+                    $body = substr_replace( $body, 'tel. ' . $num, $offset, strlen( $num ) );
+                }
+            }
+        }
+
+        $components['body'] = $body;
+        return $components;
+    }
+}
+
 /**
  * Product SEO fixes: Rank Math JSON-LD, WC structured data, and legacy theme microdata cleanup.
  */
