@@ -2173,16 +2173,42 @@ body.woocommerce-checkout input#terms {
   flex-shrink: 0 !important;
 }
 
+body.woocommerce-checkout .woocommerce-terms-and-conditions-wrapper p.form-row,
 body.woocommerce-checkout p.wc-terms-and-conditions {
+  display: block !important;
+  position: relative !important;
+  width: 100% !important;
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+body.woocommerce-checkout .woocommerce-terms-and-conditions-wrapper label.woocommerce-form__label-for-checkbox,
+body.woocommerce-checkout p.wc-terms-and-conditions label.woocommerce-form__label-for-checkbox {
   display: flex !important;
   align-items: flex-start !important;
   gap: 10px !important;
+  padding-left: 0 !important;
+  margin-left: 0 !important;
+  position: relative !important;
+  cursor: pointer !important;
 }
 
+body.woocommerce-checkout .woocommerce-terms-and-conditions-wrapper label.woocommerce-form__label-for-checkbox .woocommerce-terms-and-conditions-checkbox-text {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  line-height: 1.45 !important;
+}
+
+body.woocommerce-checkout .woocommerce-terms-and-conditions-wrapper input#terms,
 body.woocommerce-checkout input#terms,
 body.woocommerce-checkout input[name="terms"] {
   position: static !important;
-  margin: 2px 0 0 0 !important;
+  margin: 3px 0 0 0 !important;
+  flex: 0 0 16px !important;
+  width: 16px !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
   vertical-align: top !important;
 }
 

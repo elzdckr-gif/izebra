@@ -782,6 +782,25 @@ if ( ! function_exists( 'iz_fix_tm_epo_variation_price' ) ) {
     }
 }
 
+if ( ! function_exists( 'iz_customize_shipping_address_fields' ) ) {
+    add_filter( 'woocommerce_checkout_fields', 'iz_customize_shipping_address_fields', 9999 );
+    function iz_customize_shipping_address_fields( $fields ) {
+        if ( isset( $fields['shipping']['shipping_address_1'] ) && is_array( $fields['shipping']['shipping_address_1'] ) ) {
+            $fields['shipping']['shipping_address_1']['label']       = 'Adres dostawy';
+            $fields['shipping']['shipping_address_1']['placeholder'] = 'Ulica, numer domu / lokalu';
+            $fields['shipping']['shipping_address_1']['required']    = true;
+        }
+        if ( isset( $fields['shipping']['shipping_address_2'] ) && is_array( $fields['shipping']['shipping_address_2'] ) ) {
+            $fields['shipping']['shipping_address_2']['placeholder'] = 'Kod pocztowy i miejscowość (np. 00-001 Warszawa)';
+            $fields['shipping']['shipping_address_2']['required']    = true;
+            if ( isset( $fields['shipping']['shipping_address_2']['class'] ) && is_array( $fields['shipping']['shipping_address_2']['class'] ) ) {
+                $fields['shipping']['shipping_address_2']['class'][] = 'validate-required';
+            }
+        }
+        return $fields;
+    }
+}
+
 /**
  * Product SEO fixes: Rank Math JSON-LD, WC structured data, and legacy theme microdata cleanup.
  */
@@ -1185,6 +1204,25 @@ function iz_enqueue_frontend_ui_scripts() {
           if (row) {
             row.style.setProperty('display', 'none', 'important');
           }
+        }
+
+        var shipAddr1Label = document.querySelector('#shipping_address_1_field > label');
+        if (shipAddr1Label) {
+          shipAddr1Label.innerHTML = 'Adres dostawy&nbsp;<abbr class="required" title="wymagane">*</abbr>';
+        }
+        var shipAddr1 = document.querySelector('#shipping_address_1');
+        if (shipAddr1) {
+          shipAddr1.setAttribute('placeholder', 'Ulica, numer domu / lokalu');
+        }
+        var shipAddr2Field = document.querySelector('#shipping_address_2_field');
+        if (shipAddr2Field) {
+          shipAddr2Field.classList.add('validate-required');
+        }
+        var shipAddr2 = document.querySelector('#shipping_address_2');
+        if (shipAddr2) {
+          shipAddr2.setAttribute('placeholder', 'Kod pocztowy i miejscowość (np. 00-001 Warszawa)');
+          shipAddr2.setAttribute('required', 'required');
+          shipAddr2.setAttribute('aria-required', 'true');
         }
       }
 
