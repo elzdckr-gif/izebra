@@ -802,6 +802,111 @@ if ( ! function_exists( 'iz_customize_shipping_address_fields' ) ) {
 }
 
 /**
+ * Format PL addresses in orders and emails:
+ * - Remove "Polska" country line for PL
+ * - Add "NIP: " prefix if billing_company contains only digits/spaces/hyphens
+ * - Move courier phone (shipping_last_name) from top to bottom of shipping address with "tel.: " prefix
+ * - Add "tel.: " prefix before billing phone (and shipping phone if used) in email address templates
+ */
+add_filter( 'woocommerce_formatted_address_force_country_display', '__return_false', 999 );
+
+add_filter( 'woocommerce_localisation_address_formats', 'iz_pl_address_format_no_country', 999 );
+function iz_pl_address_format_no_country( $formats ) {
+    if ( is_array( $formats ) ) {
+        $formats['PL'] = "{company}\n{name}\n{address_1}\n{address_2}\n{postcode} {city}";
+    }
+    return $formats;
+}
+
+add_filter( 'woocommerce_order_formatted_billing_address', 'iz_format_order_billing_address_fields', 999, 2 );
+function iz_format_order_billing_address_fields( $address, $order ) {
+    if ( is_array( $address ) ) {
+        if ( ! empty( $address['company'] ) ) {
+            $company = trim( (string) $address['company'] );
+            if ( stripos( $company, 'NIP' ) !== 0 && preg_match( '/^[0-9\s\-]+$/', $company ) && preg_match( '/\d/', $company ) ) {
+                $address['company'] = 'NIP: ' . $company;
+            }
+        }
+        if ( isset( $address['country'] ) && $address['country'] === 'PL' ) {
+            $address['country'] = '';
+        }
+    }
+    return $address;
+}
+
+add_filter( 'woocommerce_order_formatted_shipping_address', 'iz_format_order_shipping_address_fields', 999, 2 );
+function iz_format_order_shipping_address_fields( $address, $order ) {
+    if ( is_array( $address ) ) {
+        if ( ! empty( $address['last_name'] ) ) {
+            $last_name = trim( (string) $address['last_name'] );
+            if ( preg_match( '/^[+\d][\d\s\-().]{4,}$/', $last_name ) ) {
+                $address['last_name'] = '';
+            }
+        }
+        if ( isset( $address['country'] ) && $address['country'] === 'PL' ) {
+            $address['country'] = '';
+        }
+    }
+    return $address;
+}
+
+add_filter( 'woocommerce_order_get_formatted_shipping_address', 'iz_append_shipping_courier_phone_bottom', 999, 3 );
+function iz_append_shipping_courier_phone_bottom( $formatted_address, $raw_address, $order ) {
+    if ( ! $order || ! is_object( $order ) || empty( $formatted_address ) ) {
+        return $formatted_address;
+    }
+    $courier_phone = '';
+    if ( method_exists( $order, 'get_shipping_last_name' ) ) {
+        $last_name = trim( (string) $order->get_shipping_last_name() );
+        if ( $last_name !== '' && preg_match( '/^[+\d][\d\s\-().]{4,}$/', $last_name ) ) {
+            $courier_phone = $last_name;
+        }
+    }
+    if ( $courier_phone !== '' && strpos( $formatted_address, 'tel.:' ) === false ) {
+        $formatted_address .= '<br/>tel.: ' . esc_html( $courier_phone );
+    }
+    return $formatted_address;
+}
+
+add_action( 'woocommerce_before_template_part', 'iz_email_addresses_buffer_start', 10, 4 );
+function iz_email_addresses_buffer_start( $template_name, $template_path, $located, $args ) {
+    if ( $template_name === 'emails/email-addresses.php' || $template_name === 'emails/plain/email-addresses.php' ) {
+        ob_start();
+    }
+}
+
+add_action( 'woocommerce_after_template_part', 'iz_email_addresses_buffer_end', 10, 4 );
+function iz_email_addresses_buffer_end( $template_name, $template_path, $located, $args ) {
+    if ( $template_name !== 'emails/email-addresses.php' && $template_name !== 'emails/plain/email-addresses.php' ) {
+        return;
+    }
+    $html  = ob_get_clean();
+    $order = ( is_array( $args ) && isset( $args['order'] ) && is_object( $args['order'] ) ) ? $args['order'] : null;
+    if ( $order && $html !== '' ) {
+        $billing_phone = method_exists( $order, 'get_billing_phone' ) ? trim( (string) $order->get_billing_phone() ) : '';
+        if ( $billing_phone !== '' ) {
+            $quoted = preg_quote( $billing_phone, '/' );
+            if ( $template_name === 'emails/email-addresses.php' ) {
+                $html = preg_replace(
+                    '/(<br\s*\/?>\s*)(?!tel\.:)((?:<a\b[^>]*>\s*)?' . $quoted . '(?:\s*<\/a>)?)/i',
+                    '$1tel.: $2',
+                    $html,
+                    1
+                );
+            } else {
+                $html = preg_replace(
+                    '/(^|\n)(?!tel\.:)(' . $quoted . ')(\r?\n)/m',
+                    '$1tel.: $2$3',
+                    $html,
+                    1
+                );
+            }
+        }
+    }
+    echo $html;
+}
+
+/**
  * Product SEO fixes: Rank Math JSON-LD, WC structured data, and legacy theme microdata cleanup.
  */
 add_filter( 'rank_math/json_ld', 'iz_clean_rank_math_product_json_ld', 999, 2 );

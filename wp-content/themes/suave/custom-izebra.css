@@ -2173,36 +2173,54 @@ body.woocommerce-checkout input#terms {
   flex-shrink: 0 !important;
 }
 
+body.woocommerce-checkout p.form-row.terms,
+body.woocommerce-checkout p.wc-terms-and-conditions,
 body.woocommerce-checkout .woocommerce-terms-and-conditions-wrapper p.form-row,
-body.woocommerce-checkout p.wc-terms-and-conditions {
-  display: block !important;
-  position: relative !important;
-  width: 100% !important;
-  margin-left: 0 !important;
-  padding-left: 0 !important;
-}
-
 body.woocommerce-checkout .woocommerce-terms-and-conditions-wrapper label.woocommerce-form__label-for-checkbox,
 body.woocommerce-checkout p.wc-terms-and-conditions label.woocommerce-form__label-for-checkbox {
   display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
   align-items: flex-start !important;
   gap: 10px !important;
   padding-left: 0 !important;
-  margin-left: 0 !important;
+  margin: 0 !important;
   position: relative !important;
+  width: 100% !important;
   cursor: pointer !important;
 }
 
-body.woocommerce-checkout .woocommerce-terms-and-conditions-wrapper label.woocommerce-form__label-for-checkbox .woocommerce-terms-and-conditions-checkbox-text {
-  flex: 1 1 0% !important;
+body.woocommerce-checkout p.wc-terms-and-conditions > label.checkbox,
+body.woocommerce-checkout p.terms > label[for="terms"] {
+  display: block !important;
+  flex: 1 1 auto !important;
   min-width: 0 !important;
+  width: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-weight: 400 !important;
+  line-height: 1.45 !important;
+  cursor: pointer !important;
+}
+
+body.woocommerce-checkout .woocommerce-terms-and-conditions-wrapper label.woocommerce-form__label-for-checkbox span.woocommerce-terms-and-conditions-checkbox-text,
+body.woocommerce-checkout span.woocommerce-terms-and-conditions-checkbox-text {
+  display: inline !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  padding-left: 0 !important;
+  margin: 0 !important;
   line-height: 1.45 !important;
 }
 
 body.woocommerce-checkout .woocommerce-terms-and-conditions-wrapper input#terms,
+body.woocommerce-checkout p.wc-terms-and-conditions input#terms,
 body.woocommerce-checkout input#terms,
 body.woocommerce-checkout input[name="terms"] {
   position: static !important;
+  top: auto !important;
+  left: auto !important;
   margin: 3px 0 0 0 !important;
   flex: 0 0 16px !important;
   width: 16px !important;
