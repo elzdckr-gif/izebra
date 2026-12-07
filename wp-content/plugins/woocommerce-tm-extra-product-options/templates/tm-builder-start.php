@@ -8,13 +8,16 @@
  * (the plugin or theme developer) will need to copy the new files
  * to your theme or plugin to maintain compatibility.
  *
- * @author 		themeComplete
- * @package 	WooCommerce Extra Product Options/Templates
- * @version 	4.0
+ * @author  ThemeComplete
+ * @package Extra Product Options/Templates
+ * @version 6.4
  */
-// Direct access security
-if ( !defined( 'TM_EPO_PLUGIN_SECURITY' ) ) {
-	die();
-}
-?>
-<li id="<?php echo $field_id; ?>" class="tm-extra-product-options-field nopadding">
+
+defined( 'ABSPATH' ) || exit;
+if ( isset( $field_id ) ) :
+
+	$field_id = (string) $field_id;
+	?>
+<li id="<?php echo esc_attr( $field_id ); ?>" class="tm-extra-product-options-field tc-row tc-cell tcwidth tcwidth-100">
+	<?php
+endif;

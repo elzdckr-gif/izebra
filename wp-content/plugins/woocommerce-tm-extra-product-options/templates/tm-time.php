@@ -8,87 +8,92 @@
  * (the plugin or theme developer) will need to copy the new files
  * to your theme or plugin to maintain compatibility.
  *
- * @author 		themeComplete
- * @package 	WooCommerce Extra Product Options/Templates
- * @version 	4.0
+ * @author  ThemeComplete
+ * @package Extra Product Options/Templates
+ * @version 6.4
  */
-// Direct access security
-if ( !defined( 'TM_EPO_PLUGIN_SECURITY' ) ) {
-	die();
-}
-if ( !isset( $fieldtype ) ) {
-	$fieldtype = "tmcp-field";
-}
-?>
-<li class="tmcp-field-wrap">
-	<?php include(TM_EPO_TEMPLATE_PATH .'_quantity_start.php'); ?>
-	<?php
 
-	$time_placeholder = $time_format;
-	$time_mask = $time_format;
-	if ( $custom_time_format!=='' ){
-		$time_mask = $custom_time_format;
-	}
-	$time_mask = str_replace( 'H', '0', $time_mask );
-	$time_mask = str_replace( 'h', '0', $time_mask );
-	$time_mask = str_replace( 'm', '0', $time_mask );
-	$time_mask = str_replace( 'M', '0', $time_mask );
-	$time_mask = str_replace( 's', '0', $time_mask );
-	$time_mask = str_replace( 'S', '0', $time_mask );
-
-	$time_mask = str_replace( 't', 'S', $time_mask );
-	$time_mask = str_replace( 'T', 'S', $time_mask );
-
-	if ( apply_filters( 'wc_epo_display_rtl', is_rtl() ) ) {
-		$time_mask = strrev( $time_mask );
-	}
-
-	$input_type = "text";
-
-	$mask = 'data-mask="' . $time_mask . '" data-mask-placeholder="' . $time_placeholder . '" ';
-
-	if ( isset( $textbeforeprice ) && $textbeforeprice != '' ) {
-		$textbeforeprice = '<span class="before-amount' . (!empty( $hide_amount ) ? " " . $hide_amount : "") . '">' . $textbeforeprice . '</span>';
-	}
-	if ( isset( $textafterprice ) && $textafterprice != '' ) {
-		$textafterprice = '<span class="after-amount' . (!empty( $hide_amount ) ? " " . $hide_amount : "") . '">' . $textafterprice . '</span>';
-	}
-	if ( !empty( $class ) ) {
-		$fieldtype .= " " . $class;
-	}
-
-	$get_default_value = "";
-	if ( TM_EPO()->tm_epo_global_reset_options_after_add == "no" && isset( $_POST[ $name ] ) ) {
-		$get_default_value = esc_attr( stripslashes( $_POST[ $name ] ) );
-	} elseif ( isset( $_GET[ $name ] ) ) {
-		$get_default_value = esc_attr( stripslashes( $_GET[ $name ] ) );
-	}
-	$get_default_value = apply_filters( 'wc_epo_default_value', $get_default_value, isset( $tm_element_settings ) ? $tm_element_settings : array() );
+defined( 'ABSPATH' ) || exit;
+if ( isset( $class_label, $element_id, $get_default_value, $input_type, $name, $button_style, $fieldtype, $rules, $original_rules, $time_mask, $time_placeholder, $min_time, $max_time, $time_format, $custom_time_format, $time_theme, $time_theme_size, $time_theme_position, $translation_hour, $translation_minute, $translation_second ) ) :
+	$class_label         = (string) $class_label;
+	$element_id          = (string) $element_id;
+	$get_default_value   = (string) $get_default_value;
+	$input_type          = (string) $input_type;
+	$name                = (string) $name;
+	$button_style        = (string) $button_style;
+	$fieldtype           = (string) $fieldtype;
+	$rules               = (string) $rules;
+	$original_rules      = (string) $original_rules;
+	$time_mask           = (string) $time_mask;
+	$time_placeholder    = (string) $time_placeholder;
+	$min_time            = (string) $min_time;
+	$max_time            = (string) $max_time;
+	$time_format         = (string) $time_format;
+	$custom_time_format  = (string) $custom_time_format;
+	$time_theme          = (string) $time_theme;
+	$time_theme_size     = (string) $time_theme_size;
+	$time_theme_position = (string) $time_theme_position;
+	$translation_hour    = (string) $translation_hour;
+	$translation_minute  = (string) $translation_minute;
+	$translation_second  = (string) $translation_second;
 	?>
-    <label for="<?php echo $id; ?>" class="tm-epo-timepicker-label-container">
-        <input type="<?php echo $input_type; ?>"
-               class="<?php echo $fieldtype; ?> tm-epo-field tmcp-time tm-epo-timepicker"
-			<?php echo $mask; ?>
-               data-min-time="<?php echo $min_time; ?>"
-               data-max-time="<?php echo $max_time; ?>"
-               data-time-format="<?php echo $time_format; ?>" 
-               data-custom-time-format="<?php echo $custom_time_format; ?>" 
-               data-time-theme="<?php echo $time_theme; ?>"
-               data-time-theme-size="<?php echo $time_theme_size; ?>"
-               data-time-theme-position="<?php echo $time_theme_position; ?>"
-               data-tranlation-hour="<?php echo $tranlation_hour; ?>"
-               data-tranlation-minute="<?php echo $tranlation_minute; ?>"
-               data-tranlation-second="<?php echo $tranlation_second; ?>"
-               data-price="" data-rules="<?php echo $rules; ?>" data-original-rules="<?php echo $original_rules; ?>"
-               data-rulestype="<?php echo $rules_type; ?>"
-               id="<?php echo $id; ?>" tabindex="<?php echo $tabindex; ?>"
-               value="<?php echo $get_default_value; ?>" 
-               <?php if ( !empty( $tax_obj ) ) {
-			echo 'data-tax-obj="' . $tax_obj . '" ';
-		} ?>
-               name="<?php echo $name; ?>"/>
-    </label>
-	<?php include(TM_EPO_TEMPLATE_PATH .'_price.php'); ?>
-	<?php include(TM_EPO_TEMPLATE_PATH .'_quantity_end.php'); ?>
-	<?php do_action( 'tm_after_element', isset( $tm_element_settings ) ? $tm_element_settings : array() ); ?>
-</li>
+<li class="tmcp-field-wrap"><div class="tmcp-field-wrap-inner">
+	<label for="<?php echo esc_attr( $element_id ); ?>" class="tc-col tm-epo-field-label tm-epo-timepicker-label-container<?php echo esc_attr( $class_label ); ?>">
+	<?php
+	$input_args = [
+		'nodiv'      => 1,
+		'default'    => $get_default_value,
+		'type'       => 'input',
+		'input_type' => $input_type,
+		'tags'       => [
+			'id'                       => $element_id,
+			'name'                     => $name,
+			'class'                    => $fieldtype . $button_style . ' tm-epo-field tmcp-time',
+			'data-price'               => '',
+			'data-rules'               => $rules,
+			'data-original-rules'      => $original_rules,
+			'data-mask'                => $time_mask,
+			'data-mask-placeholder'    => $time_placeholder,
+			'data-min-time'            => $min_time,
+			'data-max-time'            => $max_time,
+			'data-time-format'         => $time_format,
+			'data-custom-time-format'  => $custom_time_format,
+			'data-time-theme'          => $time_theme,
+			'data-time-theme-size'     => $time_theme_size,
+			'data-time-theme-position' => $time_theme_position,
+			'data-tranlation-hour'     => $translation_hour,
+			'data-tranlation-minute'   => $translation_minute,
+			'data-tranlation-second'   => $translation_second,
+			'inputmode'                => 'none',
+		],
+	];
+	if ( 'time' === $input_type ) {
+		unset( $input_args['tags']['data-mask'] );
+		unset( $input_args['tags']['data-mask-placeholder'] );
+	}
+	if ( isset( $required ) && ! empty( $required ) ) {
+		$input_args['tags']['required'] = true;
+	}
+	if ( ! empty( $tax_obj ) ) {
+		$input_args['tags']['data-tax-obj'] = $tax_obj;
+	}
+	if ( THEMECOMPLETE_EPO()->associated_per_product_pricing === 0 ) {
+		$input_args['tags']['data-no-price'] = true;
+	}
+
+	$input_args = apply_filters(
+		'wc_element_input_args',
+		$input_args,
+		isset( $tm_element_settings ) && isset( $tm_element_settings['type'] ) ? $tm_element_settings['type'] : '',
+		isset( $args ) ? $args : [],
+	);
+
+	THEMECOMPLETE_EPO_HTML()->create_field( $input_args, true );
+	?>
+	</label>
+	<?php require THEMECOMPLETE_EPO_TEMPLATE_PATH . '_price.php'; ?>
+	<?php require THEMECOMPLETE_EPO_TEMPLATE_PATH . '_quantity.php'; ?>
+	<?php do_action( 'tm_after_element', isset( $tm_element_settings ) ? $tm_element_settings : [] ); ?>
+</div></li>
+	<?php
+endif;

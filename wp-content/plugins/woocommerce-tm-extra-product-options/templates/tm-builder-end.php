@@ -8,13 +8,11 @@
  * (the plugin or theme developer) will need to copy the new files
  * to your theme or plugin to maintain compatibility.
  *
- * @author 		themeComplete
- * @package 	WooCommerce Extra Product Options/Templates
- * @version 	4.0
+ * @author  ThemeComplete
+ * @package Extra Product Options/Templates
+ * @version 6.0
  */
-// Direct access security
-if ( !defined( 'TM_EPO_PLUGIN_SECURITY' ) ) {
-	die();
-}
+
+defined( 'ABSPATH' ) || exit;
 ?>
 </li>

@@ -13,13 +13,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 ?>
 
-<?php do_action( 'woocommerce_email_header', $email_heading ); ?>
+<?php do_action( 'woocommerce_email_header', $email_heading, isset( $email ) ? $email : null ); ?>
 
-<p><?php printf( __( 'You have received an order from %s. The order is as follows:', 'woocommerce' ), $order->billing_first_name . ' ' . $order->billing_last_name ); ?></p>
+<p><?php printf( __( 'You have received an order from %s. The order is as follows:', 'woocommerce' ), $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ); ?></p>
 
-<?php do_action( 'woocommerce_email_before_order_table', $order, true, false ); ?>
+<?php do_action( 'woocommerce_email_before_order_table', $order, true, false, isset( $email ) ? $email : null ); ?>
 
-<h2><a href="<?php echo admin_url( 'post.php?post=' . $order->id . '&action=edit' ); ?>"><?php printf( __( 'Order #%s', 'woocommerce'), $order->get_order_number() ); ?></a> (<?php printf( '<time datetime="%s">%s</time>', date_i18n( 'c', strtotime( $order->order_date ) ), date_i18n( wc_date_format(), strtotime( $order->order_date ) ) ); ?>)</h2>
+<?php
+$order_id      = is_callable( array( $order, 'get_id' ) ) ? $order->get_id() : $order->id;
+$date_created  = is_callable( array( $order, 'get_date_created' ) ) ? $order->get_date_created() : null;
+$order_ts      = $date_created ? $date_created->getTimestamp() : ( ! empty( $order->order_date ) ? strtotime( $order->order_date ) : time() );
+$sent_to_admin = isset( $sent_to_admin ) ? $sent_to_admin : true;
+$plain_text    = isset( $plain_text ) ? $plain_text : false;
+?>
+<h2><a href="<?php echo admin_url( 'post.php?post=' . $order_id . '&action=edit' ); ?>"><?php printf( __( 'Order #%s', 'woocommerce'), $order->get_order_number() ); ?></a> (<?php printf( '<time datetime="%s">%s</time>', date_i18n( 'c', $order_ts ), date_i18n( wc_date_format(), $order_ts ) ); ?>)</h2>
 
 <table cellspacing="0" cellpadding="6" style="width: 100%; border: 1px solid #eee;" border="1" bordercolor="#eee">
 	<thead>
@@ -30,7 +37,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</tr>
 	</thead>
 	<tbody>
-		<?php echo $order->email_order_items_table( false, true ); ?>
+		<?php echo wc_get_email_order_items( $order, array( 'show_sku' => true, 'show_image' => false, 'image_size' => array( 32, 32 ), 'plain_text' => false, 'sent_to_admin' => true ) ); ?>
 	</tbody>
 	<tfoot>
 		<?php

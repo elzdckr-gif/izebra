@@ -8,486 +8,264 @@
  * (the plugin or theme developer) will need to copy the new files
  * to your theme or plugin to maintain compatibility.
  *
- * @author 		themeComplete
- * @package 	WooCommerce Extra Product Options/Templates
- * @version 	4.0
+ * @author  ThemeComplete
+ * @package Extra Product Options/Templates
+ * @version 6.4
  */
-// Direct access security
-if ( !defined( 'TM_EPO_PLUGIN_SECURITY' ) ) {
-	die();
-}
-if ( empty( $image ) ) {
-	$image = '';
-}
-if ( empty( $imagec ) ) {
-	$imagec = '';
-}
-if ( empty( $imagep ) || empty( $changes_product_image ) ) {
-	$imagep = '';
-}
-if ( empty( $imagel ) ) {
-	$imagel = '';
-}
-if ( !isset( $fieldtype ) ) {
-	$fieldtype = "tmcp-field";
-}
 
-$selected_value = '';
-
-if ( TM_EPO()->tm_epo_global_reset_options_after_add == "no" && isset( $_POST[ $name ] ) ) {
-	$selected_value = $_POST[ $name ];
-} elseif ( isset( $_GET[ $name ] ) ) {
-	$selected_value = $_GET[ $name ];
-} elseif ( empty( $_POST ) || !isset( $_POST[ $name ] ) || TM_EPO()->tm_epo_global_reset_options_after_add == "yes" ) {
-	$selected_value = -1;
-}
-
-$selected_value = apply_filters( 'wc_epo_default_value', $selected_value, isset( $tm_element_settings ) ? $tm_element_settings : array(), $value );
-
-$checked = FALSE;
-
-if ( $selected_value == -1 ) {
-	if ( (empty( $_POST ) || !isset( $_POST[ $name ] ) || TM_EPO()->tm_epo_global_reset_options_after_add == "yes") && isset( $default_value ) ) {
-		if ( $default_value && ! TM_EPO()->is_edit_mode() ) {
-			$checked = TRUE;
-		}
+defined( 'ABSPATH' ) || exit;
+if ( isset( $li_class, $label_to_display, $element_id, $replacement_mode, $border_type, $value, $name, $fieldtype, $use, $rules, $original_rules, $rules_type, $url, $image, $imagec, $imagep, $imagel, $image_variations, $checked, $swatch_position, $swatch_class ) ) :
+	$li_class         = (string) $li_class;
+	$label_to_display = (string) $label_to_display;
+	$element_id       = (string) $element_id;
+	$replacement_mode = (string) $replacement_mode;
+	$border_type      = (string) $border_type;
+	$value            = (string) $value;
+	$name             = (string) $name;
+	$fieldtype        = (string) $fieldtype;
+	$use              = (string) $use;
+	$rules            = (string) $rules;
+	$original_rules   = (string) $original_rules;
+	$rules_type       = (string) $rules_type;
+	$url              = (string) $url;
+	$image            = (string) $image;
+	$imagec           = (string) $imagec;
+	$imagep           = (string) $imagep;
+	$imagel           = (string) $imagel;
+	$image_variations = (string) $image_variations;
+	$swatch_position  = (string) $swatch_position;
+	$swatch_class     = (string) $swatch_class;
+	$class_label      = ! empty( $class_label ) ? (string) $class_label : '';
+	if ( ! isset( $is_separator ) ) {
+		$is_separator = false;
 	}
-} else {
-	if ( ! TM_EPO()->is_edit_mode() && isset( $tm_element_settings ) && !empty( $default_value ) && !empty( $tm_element_settings['default_value_override'] ) && isset( $tm_element_settings['default_value'] ) ) {
-		$checked = TRUE;
-	} elseif ( esc_attr( stripcslashes( $selected_value ) ) == esc_attr( ($value) ) ) {
-		$checked = TRUE;
+	$liclass = 'tmcp-field-wrap' . $li_class . ( ! empty( $label_mode ) ? ' tc-mode-' . $label_mode : ' tc-mode-normal' );
+
+	$liclass .= ' ' . $border_type;
+
+	if ( 'text' === $replacement_mode ) {
+		$liclass .= ' tc-epo-text-wrapper';
 	}
-}
-?>
-<?php
-if ( !isset( $border_type ) ) {
-	$border_type = "";
-}
-$use = "";
-if ( !empty( $use_images ) ) {
-	switch ( $use_images ) {
-		case "images":
-			$use = " use_images";
-			if ( empty($use_colors) && !empty( $image ) ) {
-				$swatch = "";
-				$swatch_class = "";
-				if ( $swatchmode == 'swatch' ) {
-					$swatch_class = " tm-tooltip";
-					$swatch = ' ' . 'data-tm-tooltip-swatch="on"';
-				} elseif ( $swatchmode == 'swatch_desc' ) {
-					$swatch_class = " tm-tooltip";
-					$swatch = ' ' . 'data-tm-tooltip-swatch-desc="on"';
-				} elseif ( $swatchmode == 'swatch_lbl_desc' ) {
-					$swatch_class = " tm-tooltip";
-					$swatch = ' ' . 'data-tm-tooltip-swatch-lbl-desc="on"';
-				} elseif ( $swatchmode == 'swatch_img' ) {
-					$swatch_class = " tm-tooltip";
-					$swatch = ' ' . 'data-tm-tooltip-swatch-img="on"';
-				} elseif ( $swatchmode == 'swatch_img_lbl' ) {
-					$swatch_class = " tm-tooltip";
-					$swatch = ' ' . 'data-tm-tooltip-swatch-img-lbl="on"';
-				} elseif ( $swatchmode == 'swatch_img_desc' ) {
-					$swatch_class = " tm-tooltip";
-					$swatch = ' ' . 'data-tm-tooltip-swatch-img-desc="on"';
-				} elseif ( $swatchmode == 'swatch_img_lbl_desc' ) {
-					$swatch_class = " tm-tooltip";
-					$swatch = ' ' . 'data-tm-tooltip-swatch-img-lbl-desc="on"';
-				}
-				// for variations
-				if ( !empty( $show_label ) ) {
-					switch ( $show_label ) {
-						case 'hide':
-							$swatch_class .= " tm-hide-label";
-							break;
-						case 'bottom':
-							$swatch_class .= " tm-bottom-label";
-							break;
-						case 'inside':
-							$swatch_class .= " tm-inside-label";
-							break;
-						case 'tooltip':
-							$swatch_class .= " tm-tooltip";
-							$swatch = ' ' . 'data-tm-tooltip-swatch="on"';
-							break;
-					}
-				}
-				if ( $tm_epo_no_lazy_load == 'no' ) {
-					if ( $checked && !empty( $imagec ) ) {
-						$altsrc = 'data-original="' . $imagec . '"';
-					} else {
-						$altsrc = 'data-original="' . $image . '"';
-					}
-				} else {
-					if ( $checked && !empty( $imagec ) ) {
-						$altsrc = 'src="' . $imagec . '"';
-					} else {
-						$altsrc = 'src="' . $image . '"';
-					}
-				}
-				if ( !empty( $use_lightbox ) && $use_lightbox == "lightbox" ) {
-					$swatch_class .= " tc-lightbox-image";
-				}
-				$label = '<img class="tmlazy ' . $border_type . ' radio_image' . $swatch_class . '" alt="' . esc_attr( $label ) . '" ' . $altsrc . $swatch . ' />' . '<span class="tc-label radio_image_label">' . $label . '</span>';
-			} else {
-				// check for hex color
-				$search_for_color = $label;
-				if ( isset( $color ) ) {
-					if ( ! is_array( $color ) ){
-						$search_for_color = $color;	
-					}else{
-						if ( isset( $color[ $choice_counter ] ) ){
-							$search_for_color = $color[ $choice_counter ];		
-						}
-					}
-					if ( empty( $search_for_color ) ) {
-						$search_for_color = 'transparent';
-					}
-				}
-				if ( $search_for_color == 'transparent' || preg_match( '/#([a-f]|[A-F]|[0-9]){3}(([a-f]|[A-F]|[0-9]){3})?\b/', $search_for_color ) ) { //hex color is valid
-					$swatch = "";
-					$swatch_class = "";
-					if ( $swatchmode == 'swatch' ) {
-						$swatch_class = " tm-tooltip";
-						$swatch = ' ' . 'data-tm-tooltip-swatch="on"';
-					}
-					if ( $search_for_color == 'transparent' ) {
-						$swatch_class .= " tm-transparent-swatch";
-					}
-					// for variations
-					if ( !empty( $show_label ) ) {
-						switch ( $show_label ) {
-							case 'hide':
-								$swatch_class .= " tm-hide-label";
-								break;
-							case 'bottom':
-								$swatch_class .= " tm-bottom-label";
-								break;
-							case 'inside':
-								$swatch_class .= " tm-inside-label";
-								break;
-							case 'tooltip':
-								$swatch_class .= " tm-tooltip";
-								$swatch = ' ' . 'data-tm-tooltip-swatch="on"';
-								break;
-						}
-					}
-					$label = '<span class="tmhexcolorimage ' . $border_type . ' radio_image' . $swatch_class . '" alt="' . esc_attr( (!isset( $color )) ? $search_for_color : $label ) . '" ' . $swatch . '></span>' . '<span class="tc-label radio_image_label">' . ((!isset( $color )) ? $search_for_color : $label) . '</span>';
-				}
-			}
-			break;
 
-		case "start":
-			if ( !empty( $image ) ) {
-				if ( $tm_epo_no_lazy_load == 'no' ) {
-					$altsrc = 'data-original="' . $image . '"';
-				} else {
-					$altsrc = 'src="' . $image . '"';
-				}
-				$label = '<img class="tmlazy tc-radio-image" alt="' . esc_attr( $label ) . '" ' . $altsrc . ' /><span class="tc-label">' . $label . '</span>';
-			}else {
-				// check for hex color
-				$search_for_color = $label;
-				if ( isset( $color ) ) {
-					if ( ! is_array( $color ) ){
-						$search_for_color = $color;	
-					}else{
-						if ( isset( $color[ $choice_counter ] ) ){
-							$search_for_color = $color[ $choice_counter ];		
-						}
-					}
-					if ( empty( $search_for_color ) ) {
-						$search_for_color = 'transparent';
-					}
-				}
-				if ( $search_for_color == 'transparent' || preg_match( '/#([a-f]|[A-F]|[0-9]){3}(([a-f]|[A-F]|[0-9]){3})?\b/', $search_for_color ) ) { //hex color is valid
-					$swatch = "";
-					$swatch_class = "";
-					if ( $swatchmode == 'swatch' ) {
-						$swatch_class = " tm-tooltip";
-						$swatch = ' ' . 'data-tm-tooltip-swatch="on"';
-					}
-					if ( $search_for_color == 'transparent' ) {
-						$swatch_class .= " tm-transparent-swatch";
-					}
-					// for variations
-					if ( !empty( $show_label ) ) {
-						switch ( $show_label ) {
-							case 'hide':
-								$swatch_class .= " tm-hide-label";
-								break;
-							case 'bottom':
-								$swatch_class .= " tm-bottom-label";
-								break;
-							case 'inside':
-								$swatch_class .= " tm-inside-label";
-								break;
-							case 'tooltip':
-								$swatch_class .= " tm-tooltip";
-								$swatch = ' ' . 'data-tm-tooltip-swatch="on"';
-								break;
-						}
-					}
-					$label = '<span class="tmhexcolorimage ' . $border_type . ' radio_image' . $swatch_class . '" alt="' . esc_attr( (!isset( $color )) ? $search_for_color : $label ) . '" ' . $swatch . '></span>' . '<span class="tc-label radio_image_label">' . ((!isset( $color )) ? $search_for_color : $label) . '</span>';
-				}
-			}
-			break;
+	$is_disabled = ! apply_filters( 'wc_epo_hide_radiobuttons_disabled_choices', true ) && isset( $tm_element_settings['cenabled'] ) && isset( $tm_element_settings['cenabled'][ $choice_counter ] ) && '' === $tm_element_settings['cenabled'][ $choice_counter ];
 
-		case "end":
-			if ( !empty( $image ) ) {
-				if ( $tm_epo_no_lazy_load == 'no' ) {
-					$altsrc = 'data-original="' . $image . '"';
-				} else {
-					$altsrc = 'src="' . $image . '"';
-				}
-				$label = '<span class="tc-label">' . $label . '</span><img class="tmlazy tc-radio-image" alt="' . esc_attr( $label ) . '" ' . $altsrc . ' />';
-			}else {
-				// check for hex color
-				$search_for_color = $label;
-				if ( isset( $color ) ) {
-					if ( ! is_array( $color ) ){
-						$search_for_color = $color;	
-					}else{
-						if ( isset( $color[ $choice_counter ] ) ){
-							$search_for_color = $color[ $choice_counter ];		
-						}
-					}
-					if ( empty( $search_for_color ) ) {
-						$search_for_color = 'transparent';
-					}
-				}
-				if ( $search_for_color == 'transparent' || preg_match( '/#([a-f]|[A-F]|[0-9]){3}(([a-f]|[A-F]|[0-9]){3})?\b/', $search_for_color ) ) { //hex color is valid
-					$swatch = "";
-					$swatch_class = "";
-					if ( $swatchmode == 'swatch' ) {
-						$swatch_class = " tm-tooltip";
-						$swatch = ' ' . 'data-tm-tooltip-swatch="on"';
-					}
-					if ( $search_for_color == 'transparent' ) {
-						$swatch_class .= " tm-transparent-swatch";
-					}
-					// for variations
-					if ( !empty( $show_label ) ) {
-						switch ( $show_label ) {
-							case 'hide':
-								$swatch_class .= " tm-hide-label";
-								break;
-							case 'bottom':
-								$swatch_class .= " tm-bottom-label";
-								break;
-							case 'inside':
-								$swatch_class .= " tm-inside-label";
-								break;
-							case 'tooltip':
-								$swatch_class .= " tm-tooltip";
-								$swatch = ' ' . 'data-tm-tooltip-swatch="on"';
-								break;
-						}
-					}
-					$label = '<span class="tc-label radio_image_label">' . ((!isset( $color )) ? $search_for_color : $label) . '</span>' . '<span class="tmhexcolorimage ' . $border_type . ' radio_image' . $swatch_class . '" alt="' . esc_attr( (!isset( $color )) ? $search_for_color : $label ) . '" ' . $swatch . '></span>';
-				}
-			}
-			break;
+	if ( $is_disabled ) {
+		$liclass .= ' tc-has-force-disabled';
 	}
-}
-if ( !empty( $li_class ) ) {
-	$li_class = " " . $li_class;
-} else {
-	$li_class = "";
-}
-if ( !empty( $items_per_row ) ) {
-	$li_class .= " tm-per-row";
-}
-if ( !empty( $class ) ) {
-	$fieldtype .= " " . $class;
-}
-if ( !empty( $changes_product_image ) ) {
-	$fieldtype .= " tm-product-image";
-}
-if ( !empty( $changes_product_image ) && $changes_product_image == "images" ) {
-	$imagep = '';
-}
 
-if ( !empty( $use_url ) ) {
-	switch ( $use_url ) {
-		case "url":
-			$url = ' data-url="' . esc_attr( do_shortcode( $url ) ) . '"';
-			break;
-	}
-} else {
-	$url = "";
-}
-
-
-if ( isset( $textbeforeprice ) && $textbeforeprice != '' ) {
-	$textbeforeprice = '<span class="before-amount' . (!empty( $hide_amount ) ? " " . $hide_amount : "") . '">' . $textbeforeprice . '</span>';
-} else {
-	$textbeforeprice = '';
-}
-
-if ( isset( $textafterprice ) && $textafterprice != '' ) {
-	$textafterprice = '<span class="after-amount' . (!empty( $hide_amount ) ? " " . $hide_amount : "") . '">' . $textafterprice . '</span>';
-}
-
-$element_data_attr_html = array();
-if ( !empty( $element_data_attr ) && is_array( $element_data_attr ) ) {
-	foreach ( $element_data_attr as $k => $v ) {
-		$element_data_attr_html[] = $k . '="' . esc_attr( $v ) . '"';
-	}
-}
-if ( !empty( $element_data_attr_html ) ) {
-	$element_data_attr_html = " " . implode( " ", $element_data_attr_html ) . " ";
-} else {
-	$element_data_attr_html = "";
-}
-
-if ( empty( $original_rules ) ) {
-	$original_rules = '';
-}
-
-$image_variations = array();
-if (!empty($changes_product_image)){
-	$image_link = $image;
-	$attachment_id = TM_EPO_HELPER()->get_attachment_id( $image_link );
-	$attachment_id = ($attachment_id) ? $attachment_id : 0;
-	$attachment_object = get_post( $attachment_id );
-	$full_src = wp_get_attachment_image_src( $attachment_id, 'large' );
-	$image_title = get_the_title( $attachment_id );
-	$image_alt = trim( strip_tags( get_post_meta( $attachment_id, '_wp_attachment_image_alt', TRUE ) ) );
-	$image_srcset = function_exists( 'wp_get_attachment_image_srcset' ) ? wp_get_attachment_image_srcset( $attachment_id, 'shop_single' ) : FALSE;
-	$image_sizes = function_exists( 'wp_get_attachment_image_sizes' ) ? wp_get_attachment_image_sizes( $attachment_id, 'shop_single' ) : FALSE;
-	$image_caption = $attachment_object->post_excerpt;
-	$image_variations['image'] = array(
-		'image_link'    => $image_link,
-		'image_title'   => $image_title,
-		'image_alt'     => $image_alt,
-		'image_srcset'  => $image_srcset,
-		'image_sizes'   => $image_sizes,
-		'image_caption' => $image_caption,
-		'image_id'      => $attachment_id,
-		'full_src'      => $full_src[0],
-		'full_src_w'    => $full_src[1],
-		'full_src_h'    => $full_src[2],
-	);
-
-	$image_link = $imagep;
-	$attachment_id = TM_EPO_HELPER()->get_attachment_id( $image_link );
-	$attachment_object = get_post( $attachment_id );
-	$full_src = wp_get_attachment_image_src( $attachment_id, 'large' );
-	$image_title = get_the_title( $attachment_id );
-	$image_alt = trim( strip_tags( get_post_meta( $attachment_id, '_wp_attachment_image_alt', TRUE ) ) );
-	$image_srcset = function_exists( 'wp_get_attachment_image_srcset' ) ? wp_get_attachment_image_srcset( $attachment_id, 'shop_single' ) : FALSE;
-	$image_sizes = function_exists( 'wp_get_attachment_image_sizes' ) ? wp_get_attachment_image_sizes( $attachment_id, 'shop_single' ) : FALSE;
-	$image_caption = $attachment_object->post_excerpt;
-	$image_variations['imagep'] = array(
-		'image_link'    => $image_link,
-		'image_title'   => $image_title,
-		'image_alt'     => $image_alt,
-		'image_srcset'  => $image_srcset,
-		'image_sizes'   => $image_sizes,
-		'image_caption' => $image_caption,
-		'image_id'      => $attachment_id,
-		'full_src'      => $full_src[0],
-		'full_src_w'    => $full_src[1],
-		'full_src_h'    => $full_src[2],
-	);
-}
-/*
-$image_link = $imagec;
-$attachment_id = TM_EPO_HELPER()->get_attachment_id( $image_link );
-$attachment_object = get_post( $attachment_id );
-$full_src = wp_get_attachment_image_src( $attachment_id, 'large' );
-$image_title = get_the_title( $attachment_id );
-$image_alt = trim( strip_tags( get_post_meta( $attachment_id, '_wp_attachment_image_alt', TRUE ) ) );
-$image_srcset = function_exists( 'wp_get_attachment_image_srcset' ) ? wp_get_attachment_image_srcset( $attachment_id, 'shop_single' ) : FALSE;
-$image_sizes = function_exists( 'wp_get_attachment_image_sizes' ) ? wp_get_attachment_image_sizes( $attachment_id, 'shop_single' ) : FALSE;
-$image_caption = $attachment_object->post_excerpt;
-$image_variations['imagec'] = array(
-	'image_link'    => $image_link,
-	'image_title'   => $image_title,
-	'image_alt'     => $image_alt,
-	'image_srcset'  => $image_srcset,
-	'image_sizes'   => $image_sizes,
-	'image_caption' => $image_caption,
-	'image_id'      => $attachment_id,
-	'full_src'      => $full_src[0],
-	'full_src_w'    => $full_src[1],
-	'full_src_h'    => $full_src[2],
-
-);
-
-$image_link = $imagel;
-$attachment_id = TM_EPO_HELPER()->get_attachment_id( $image_link );
-$attachment_id = ($attachment_id) ? $attachment_id : 0;
-$attachment_object = get_post( $attachment_id );
-$full_src = wp_get_attachment_image_src( $attachment_id, 'large' );
-$image_title = get_the_title( $attachment_id );
-$image_alt = trim( strip_tags( get_post_meta( $attachment_id, '_wp_attachment_image_alt', TRUE ) ) );
-$image_srcset = function_exists( 'wp_get_attachment_image_srcset' ) ? wp_get_attachment_image_srcset( $attachment_id, 'shop_single' ) : FALSE;
-$image_sizes = function_exists( 'wp_get_attachment_image_sizes' ) ? wp_get_attachment_image_sizes( $attachment_id, 'shop_single' ) : FALSE;
-$image_caption = $attachment_object->post_excerpt;
-$image_variations['imagel'] = array(
-	'image_link'    => $image_link,
-	'image_title'   => $image_title,
-	'image_alt'     => $image_alt,
-	'image_srcset'  => $image_srcset,
-	'image_sizes'   => $image_sizes,
-	'image_caption' => $image_caption,
-	'image_id'      => $attachment_id,
-	'full_src'      => $full_src[0],
-	'full_src_w'    => $full_src[1],
-	'full_src_h'    => $full_src[2],
-);*/
-
-$labelclass = '';
-$labelclass_start = '';
-$labelclass_end = '';
-if ( TM_EPO()->tm_epo_css_styles == "on" && (empty( $use_images ) || (isset( $use_images ) && $use_images != "images")) ) {
-	$labelclass = ' class="tc-label tm-epo-style ' . TM_EPO()->tm_epo_css_styles_style . '"';
-	$labelclass_start = '<span class="tm-epo-style-wrapper ' . TM_EPO()->tm_epo_css_styles_style . '">';
-	$labelclass_end = '</span>';
-}
-?>
-<li class="tmcp-field-wrap<?php echo $grid_break . $li_class; ?>">
-	<?php include(TM_EPO_TEMPLATE_PATH .'_quantity_start.php'); ?>
-	<?php
-	echo '<label for="' . $id . '">';
-	echo $labelclass_start;
 	?>
-    <input class="<?php echo $fieldtype; ?> tm-epo-field tmcp-radio<?php echo $use; ?>"
-           name="<?php echo $name; ?>"
-           data-price=""
-           data-rules="<?php echo $rules; ?>"
-           data-original-rules="<?php echo $original_rules; ?>"
-           data-rulestype="<?php echo $rules_type; ?>"
-           data-image="<?php echo $image; ?>"
-           data-imagec="<?php echo $imagec; ?>"
-           data-imagep="<?php echo $imagep; ?>"
-           data-imagel="<?php echo $imagel; ?>"
-           data-image-variations="<?php echo htmlspecialchars( json_encode( $image_variations ) ) ?>"
-           <?php if ( !empty( $tax_obj ) ) {
-			echo 'data-tax-obj="' . $tax_obj . '" ';
-		} ?>
-		<?php echo $element_data_attr_html; ?>
-           value="<?php echo $value; ?>"
-           id="<?php echo $id; ?>"
-           tabindex="<?php echo $tabindex; ?>"
-           type="radio" <?php checked( $checked, TRUE );
-	echo $url; ?> />
-	<?php
-	if ( empty( $use_images ) || (isset( $use_images ) && $use_images != "images") ) {
-		echo '<span' . $labelclass . ' for="' . $id . '"></span>';
-		echo $labelclass_end;
-		echo '<span class="tc-label tm-label">' . $label . '</span>';
-	} else {
-		if ( $label !== '' ) {
-			echo $label;
+<li class="<?php echo esc_attr( $liclass ); ?>"><div class="tmcp-field-wrap-inner">
+	<?php if ( $is_separator ) : ?>
+		<?php
+		echo '<span class="tc-label-wrap tc-separator"><span class="tc-col tc-label tc-separator-label">';
+		$separator_html = '-1' === $label_to_display || '' === $label_to_display ? '<hr>' : $label_to_display;
+		$separator_html = apply_filters( 'wc_epo_choice_separator_html', $separator_html );
+		echo '<span class="tc-label-text">';
+		echo apply_filters( 'wc_epo_kses', wp_kses_post( $separator_html ), $separator_html ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo '</span>';
+		echo '</span></span>';
+		?>
+	<?php else : ?>
+		<div class="tc-col tc-field-label-wrap">
+		<label class="tc-col tm-epo-field-label<?php echo esc_attr( $class_label ); ?>" for="<?php echo esc_attr( $element_id ); ?>">
+		<?php
+		if ( 'text' === $replacement_mode ) {
+			echo '<div class="tc-epo-text-label-wrapper">';
 		}
-		echo $labelclass_end;
-	}
-	echo '</label>';
-	?>
-	<?php include(TM_EPO_TEMPLATE_PATH .'_price.php'); ?>
-	<?php include(TM_EPO_TEMPLATE_PATH .'_quantity_end.php'); ?>
-	<?php do_action( 'tm_after_element', isset( $tm_element_settings ) ? $tm_element_settings : array() ); ?>
-</li>
+
+		echo '<span class="tc-label-wrap' . ( empty( $hexclass ) ? '' : ' ' . esc_attr( sanitize_html_class( $hexclass ) ) ) . '">';
+
+		if ( ! empty( $labelclass_start ) ) {
+			echo '<span class="tc-epo-style-wrapper tc-first ' . esc_attr( $labelclass_start ) . ' tc-radio">';
+		}
+		$input_args = [
+			'nodiv'      => 1,
+			'type'       => 'input',
+			'default'    => $value,
+			'input_type' => 'radio',
+			'tags'       => [
+				'id'                    => $element_id,
+				'name'                  => $name,
+				'class'                 => $fieldtype . ' tm-epo-field tmcp-radio' . $use,
+				'data-price'            => '',
+				'data-rules'            => $rules,
+				'data-original-rules'   => $original_rules,
+				'data-rulestype'        => $rules_type,
+				'data-url'              => $url,
+				'data-image'            => $image,
+				'data-imagec'           => $imagec,
+				'data-imagep'           => $imagep,
+				'data-imagel'           => $imagel,
+				'data-image-variations' => $image_variations,
+				'tabindex'              => 0,
+			],
+		];
+		if ( $is_disabled ) {
+			$input_args['tags']['disabled'] = true;
+			$input_args['tags']['class']    = $input_args['tags']['class'] . ' tc-force-disabled ignore';
+		}
+		if ( apply_filters( 'wc_epo_radio_print_required_attribute', true ) && 'yes' === THEMECOMPLETE_EPO_DATA_STORE()->get( 'tm_epo_global_enable_validation' ) && isset( $required ) && ! empty( $required ) ) {
+			$input_args['tags']['required'] = true;
+		}
+		if ( ! empty( $tax_obj ) ) {
+			$input_args['tags']['data-tax-obj'] = $tax_obj;
+		}
+		if ( ! empty( $changes_product_image ) ) {
+			$input_args['tags']['data-changes-product-image'] = $changes_product_image;
+		}
+		if ( '' !== $label_to_display ) {
+			$input_args['tags']['aria-describedby'] = $element_id . '_label';
+		}
+		if ( true === $checked ) {
+			$input_args['tags']['checked']      = 'checked';
+			$input_args['tags']['aria-checked'] = 'true';
+		} else {
+			$input_args['tags']['aria-checked'] = 'false';
+		}
+		if ( isset( $element_data_attr ) && is_array( $element_data_attr ) ) {
+			$input_args['tags'] = array_merge( $input_args['tags'], $element_data_attr );
+		}
+		if ( THEMECOMPLETE_EPO()->associated_per_product_pricing === 0 ) {
+			$input_args['tags']['data-no-price'] = true;
+		}
+
+		$input_args = apply_filters(
+			'wc_element_input_args',
+			$input_args,
+			isset( $tm_element_settings ) && isset( $tm_element_settings['type'] ) ? $tm_element_settings['type'] : '',
+			isset( $args ) ? $args : [],
+		);
+		echo '<span class="tc-input-wrap tc-epo-style-space">';
+		THEMECOMPLETE_EPO_HTML()->create_field( $input_args, true );
+		echo '</span>';
+		if ( ! in_array( $replacement_mode, [ 'image', 'color' ], true ) || ( in_array( $replacement_mode, [ 'image', 'color' ], true ) && 'center' !== $swatch_position ) ) {
+			if ( ! empty( $labelclass ) ) {
+				echo '<span';
+				echo ' class="tc-label tm-epo-style ' . esc_attr( $labelclass ) . '"';
+				echo ' data-for="' . esc_attr( $element_id ) . '"></span>';
+			}
+			if ( ! empty( $labelclass_end ) ) {
+				echo '</span>';
+			}
+		}
+
+		$text_label_class = 'tm-label';
+
+		if ( isset( $label_mode ) && ! empty( $label_mode ) && 'text' !== $label_mode ) {
+
+			$src = '';
+			if ( isset( $altsrc ) && is_array( $altsrc ) ) {
+				foreach ( $altsrc as $k => $v ) {
+					$src .= esc_html( sanitize_key( $k ) ) . '="' . esc_attr( $v ) . '" ';
+				}
+			}
+
+			$swatch_html = '';
+			if ( isset( $swatch ) && is_array( $swatch ) ) {
+				foreach ( $swatch as $_swatch ) {
+					foreach ( $_swatch as $k => $v ) {
+						$swatch_html .= esc_html( sanitize_key( $k ) ) . '="' . esc_attr( $v ) . '"';
+					}
+				}
+			}
+
+			$tmlazy = THEMECOMPLETE_EPO_DATA_STORE()->get( 'tm_epo_no_lazy_load' ) === 'no' ? 'tmlazy ' : '';
+
+			$text_label_class   = 'radio-image-label' . ( ( str_starts_with( $label_mode, 'start' ) || str_starts_with( $label_mode, 'end' ) ) ? '-inline' : '' );
+			$is_cbsmel_multiple = isset( $tm_element_settings ) && isset( $tm_element_settings['is_cbsmel_multiple'] ) && isset( $field_counter ) && ! empty( $tm_element_settings['is_cbsmel_multiple'][ $field_counter ] );
+			$cbsmel_button_text = apply_filters( 'wc_button_selector_text', ! empty( THEMECOMPLETE_EPO_DATA_STORE()->get( 'tm_epo_cbsmel_button_text' ) ) ? THEMECOMPLETE_EPO_DATA_STORE()->get( 'tm_epo_cbsmel_button_text' ) : esc_html__( 'Select choice', 'woocommerce-tm-extra-product-options' ) );
+			switch ( $label_mode ) {
+				case 'images':
+				case 'startimages':
+				case 'endimages':
+					if ( ! empty( $src ) ) {
+						$img_classes = [ 'tc-image', 'radio-image' ];
+						if ( 'images' === $label_mode ) {
+							$img_classes[] = 'tc-center';
+						} else {
+							$img_classes[] = 'tc-image-inline';
+						}
+						if ( 'startimages' === $label_mode ) {
+							$img_classes[] = 'tc-left';
+						}
+						if ( 'endimages' === $label_mode ) {
+							$img_classes[] = 'tc-right';
+						}
+						$img_classes = array_merge( $img_classes, array_filter( [ $border_type, $tmlazy, $swatch_class ] ) );
+						$img_classes = implode( ' ', $img_classes );
+						echo '<img class="' . esc_attr( $img_classes ) . '" '
+						. 'alt="' . esc_attr( wp_strip_all_tags( $label_to_display ) ) . '" ';
+						echo wp_kses_post( $src );
+						echo wp_kses_post( $swatch_html );
+						echo '>';
+					}
+					break;
+				case 'color':
+				case 'startcolor':
+				case 'endcolor':
+					$img_classes = [ 'tmhexcolorimage', 'radio-image' ];
+					if ( 'color' === $label_mode ) {
+						$img_classes[] = 'tc-center';
+					} else {
+						$img_classes[] = 'tmhexcolorimage-inline';
+					}
+					if ( 'startcolor' === $label_mode ) {
+						$img_classes[] = 'tc-left';
+					}
+					if ( 'endcolor' === $label_mode ) {
+						$img_classes[] = 'tc-right';
+					}
+					$img_classes = array_merge( $img_classes, array_filter( [ $border_type, $swatch_class ] ) );
+					$img_classes = implode( ' ', $img_classes );
+					echo '<span class="' . esc_attr( $img_classes ) . '" ' .
+					'alt="' . esc_attr( wp_strip_all_tags( $label_to_display ) ) . '" ' .
+					wp_kses_post( $swatch_html ) .
+					'><span class="tc-image' . ( 'color' !== $label_mode ? ' tc-image-inline' : '' ) . '"></span></span>';
+					break;
+			}
+			if ( $is_cbsmel_multiple && 'none' !== $label_mode && 'text' !== $label_mode ) {
+				echo '<button type="button" class="tc-choice-button-selector">' . esc_html( $cbsmel_button_text ) . '</button>';
+			}
+		}
+		$desc_inline          = 'yes' === THEMECOMPLETE_EPO_DATA_STORE()->get( 'tm_epo_description_inline' );
+		$tc_label_inner_class = 'tc-label-inner tcwidth tcwidth-100';
+		if ( $desc_inline ) {
+			$tc_label_inner_class .= ' desc-inline';
+		} else {
+			$has_desc = isset( $tm_element_settings ) && isset( $tm_element_settings['cdescription'] ) && isset( $field_counter ) && ! empty( $tm_element_settings['cdescription'][ $field_counter ] );
+			if ( ! $has_desc ) {
+				$tc_label_inner_class .= ' no-desc';
+			}
+		}
+		echo '<span class="tc-col tc-label ' . esc_attr( $text_label_class ) . '">';
+		echo '<span class="' . esc_attr( $tc_label_inner_class ) . '">';
+		if ( '' !== $label_to_display ) {
+			echo '<span class="tc-label-text" id ="' . esc_attr( $element_id ) . '_label">';
+			echo apply_filters( 'wc_epo_kses', wp_kses_post( $label_to_display ), $label_to_display ); // phpcs:ignore WordPress.Security.EscapeOutput
+			echo '</span>';
+		}
+		if ( ! $desc_inline ) {
+			require THEMECOMPLETE_EPO_TEMPLATE_PATH . '_choice_description.php';
+		}
+		require THEMECOMPLETE_EPO_TEMPLATE_PATH . '_price.php';
+		echo '</span>';
+		if ( $desc_inline ) {
+			require THEMECOMPLETE_EPO_TEMPLATE_PATH . '_choice_description.php';
+		}
+		echo '</span>';
+
+		echo '</span>';
+		?>
+		</label>
+		<?php
+		if ( 'text' === $replacement_mode ) {
+			echo '</div>';
+		}
+		?>
+		</div>
+		<?php require THEMECOMPLETE_EPO_TEMPLATE_PATH . '_quantity.php'; ?>
+		<?php do_action( 'tm_after_element', isset( $tm_element_settings ) ? $tm_element_settings : [] ); ?>
+	<?php endif; ?>
+</div></li>
+	<?php
+endif;

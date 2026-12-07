@@ -1,11 +1,181 @@
-(function ( $ ) {
-	"use strict";
+( function( window, document, $ ) {
+	'use strict';
 
-	$( document ).ready( function () {
+	var TMEPOADMINJS = window.TMEPOADMINJS;
+	var checkForChanges = 0;
+	var epoSortableOptions;
 
-		var _tm_check_for_changes = 0;
-		var tm_epo_sortable_options = {
-			items: '.woocommerce_tm_epo',
+	if ( ! TMEPOADMINJS ) {
+		return;
+	}
+
+	// Update option boxes
+	function epoUpdateBoxes() {
+		var productType = $( '#product-type' ).val();
+
+		$( '.tc-normal-epo' )
+			.toArray()
+			.forEach( function( element ) {
+				var div = $( element );
+				var currentAttribute = div.find( '.tmcp_attribute' ).val();
+				var attribute = div.find( 'select.tmcp_att' ).val();
+				var variation = div.find( 'select.tmcp-variation' ).val();
+				var showField = 'input.tmcp-price-input-variation-' + variation + "[data-price-input-attribute='" + attribute + "'],select.tmcp-price-input-variation-" + variation + "[data-price-input-attribute='" + attribute + "']";
+
+				if ( ! ( productType === 'variable' || productType === 'variable-subscription' ) ) {
+					div.find( '.show_if_variable' ).hide();
+				} else {
+					div.find( '.show_if_variable' ).show();
+				}
+				div.find( 'select.tmcp_att' ).hide();
+				div.find( "select.tmcp_att[data-tm-attr='" + currentAttribute + "']" ).show();
+				div.find( 'input.tmcp-price-input' ).hide();
+				div.find( 'select.tmcp-price-input-type' ).hide();
+				div.find( showField ).show();
+			} );
+	}
+
+	// Set Ordering
+	function epoRowIndex() {
+		$( '.tc-normal-epos .tc-normal-epo' )
+			.toArray()
+			.forEach( function( el ) {
+				$( '.tm_epo_menu_order', el ).val( parseInt( $( el ).index( '.tc-normal-epos .tc-normal-epo' ), 10 ) );
+			} );
+	}
+
+	// Price fields
+	function epoShowPriceField( obj, what ) {
+		var val = obj.val();
+		var div = obj.closest( '.tc-normal-epo' );
+		var loop = div.find( 'input.tmcp_loop' ).val();
+		var attribute = div.find( 'select.tmcp_att' ).val();
+		var variation = div.find( 'select.tmcp-variation' ).val();
+		var showField = '';
+		var jo;
+
+		div.find( 'input.tmcp-price-input' ).hide();
+		div.find( 'select.tmcp-price-input-type' ).hide();
+
+		switch ( what ) {
+			case 'variation':
+				variation = val;
+				showField = 'input.tmcp-price-input-variation-' + val + "[data-price-input-attribute='" + attribute + "'],select.tmcp-price-input-variation-" + val + "[data-price-input-attribute='" + attribute + "']";
+				break;
+			case 'attribute':
+				attribute = val;
+				showField = 'input.tmcp-price-input-variation-' + variation + "[data-price-input-attribute='" + val + "'],select.tmcp-price-input-variation-" + variation + "[data-price-input-attribute='" + val + "']";
+				break;
+		}
+		if ( div.find( showField ).length <= 0 ) {
+			jo = div.find( '.tmcp-pricing' );
+			jo.append(
+				'<input type="text" name="tmcp_regular_price[' +
+					loop +
+					'][' +
+					attribute +
+					'][' +
+					variation +
+					']" value="" class="wc_input_price tmcp-price-input tmcp-price-input-variation-' +
+					variation +
+					'" data-price-input-attribute="' +
+					attribute +
+					'">'
+			);
+			jo.append(
+				'<select class="tmcp-price-input-type tmcp-price-input tmcp-price-input-variation-' +
+					variation +
+					'" data-price-input-attribute="' +
+					attribute +
+					'" name="tmcp_regular_price_type[' +
+					loop +
+					'][' +
+					attribute +
+					'][' +
+					variation +
+					']"><option value="">' +
+					TMEPOADMINJS.i18n_fixed_type +
+					'</option><option value="percent">' +
+					TMEPOADMINJS.i18n_percent_type +
+					'</option></select>'
+			);
+		}
+
+		div.find( showField ).show();
+	}
+
+	// Check for changes that affect the options
+	function epoCheck() {
+		var data;
+
+		if ( checkForChanges === 1 ) {
+			$( '#tc-admin-extra-product-options' ).block( {
+				message: null
+			} );
+			data = {
+				action: 'woocommerce_tm_load_epos',
+				post_id: TMEPOADMINJS.post_id,
+				security: TMEPOADMINJS.load_tm_epo_nonce
+			};
+			$.post( TMEPOADMINJS.ajax_url, data, function( response ) {
+				$( '.tm-mode-local' ).html( response );
+				$( '#tc-admin-extra-product-options' ).unblock();
+				$( '#tc-admin-extra-product-options' ).trigger( 'tc_normal_epos_loaded' );
+				checkForChanges = 0;
+				epoUpdateBoxes();
+			} );
+		}
+	}
+
+	// Mode Selector
+	function setMode( mode ) {
+		if ( ! mode ) {
+			return;
+		}
+
+		$( '#tm-meta-cpf-mode' ).val( mode );
+		$( '.tm-mode-selector' ).addClass( 'tc-active' );
+		$( '.tm-mode-builder,.tm-mode-local,.tm-mode-settings' ).hide();
+		$( '.tm-mode-' + mode ).show();
+		$( '.tc-builder-select,.tc-local-select,.tc-settings-select' ).removeClass( 'button-primary' );
+		$( '.tc-' + mode + '-select' ).addClass( 'button-primary' );
+	}
+
+	// Price display mode
+	function priceDisplayMode( mode ) {
+		var checked = mode.filter( ':checked' );
+		checked.closest( '.price-display-mode-wrap' ).removeClass( function( index, className ) {
+			return ( className.match( /(^|\s)mode-\S+/g ) || [] ).join( ' ' );
+		} ).addClass( 'mode-' + checked.val() );
+	}
+
+	// document ready
+	$( function() {
+		var bulkActionSelectorTop = $( '#bulk-action-selector-top' );
+		var found = false;
+
+		if ( bulkActionSelectorTop.length > 0 ) {
+			bulkActionSelectorTop.children( 'option' ).toArray().forEach( function( o ) {
+				o = $( o );
+				if ( o.val() === 'tcline' ) {
+					found = true;
+					o.replaceWith( $( '<optgroup class="tc-bulk-opt" label="' + o.text() + '">' ) );
+				} else if ( o.val() === 'tcline3' ) {
+					found = true;
+					o.replaceWith( $( '<optgroup class="tc-bulk-opt-remove" label="' + o.text() + '">' ) );
+				} else if ( found && o.val().startsWith( 'tc_' ) ) {
+					o.appendTo( $( '.tc-bulk-opt' ) );
+				} else if ( found && o.val().startsWith( 'tcremove_' ) ) {
+					o.appendTo( $( '.tc-bulk-opt-remove' ) );
+				}
+				if ( o.val() === 'tcline2' || o.val() === 'tcline4' ) {
+					o.remove();
+				}
+			} );
+		}
+
+		epoSortableOptions = {
+			items: '.tc-normal-epo',
 			cursor: 'move',
 			axis: 'y',
 			handle: 'h3 .move',
@@ -14,277 +184,167 @@
 			helper: 'clone',
 			opacity: 0.65,
 			placeholder: 'wc-metabox-sortable-placeholder',
-			start: function ( event, ui ) {
-				ui.item.css( 'background-color', '#f6f6f6' );
+			start: function( event, ui ) {
+				if ( event ) {
+					ui.item.css( 'background-color', '#f6f6f6' );
+				}
 			},
-			stop: function ( event, ui ) {
-				ui.item.removeAttr( 'style' );
-				tm_epo_row_indexes();
+			stop: function( event, ui ) {
+				if ( event ) {
+					ui.item.removeAttr( 'style' );
+				}
+				epoRowIndex();
 			}
 		};
 
-		/**
-		 * Update boxes
-		 */
-		function tm_epo_update_boxes() {
-			jQuery( '.woocommerce_tm_epo' ).each( function ( index, element ) {
-				var _root = jQuery( element );
-				var _current_att = _root.find( '.tmcp_attribute' ).val();
-				_root.find( 'select.tmcp_att' ).hide();
-				_root.find( "select.tmcp_att[data-tm-attr='" + _current_att + "']" ).show();
+		epoUpdateBoxes();
 
-				var attribute = _root.find( 'select.tmcp_att' ).val();
-				var variation = _root.find( 'select.tmcp-variation' ).val();
-				var show_field = "input.tmcp-price-input-variation-" + variation + "[data-price-input-attribute='" + attribute + "'],select.tmcp-price-input-variation-" + variation + "[data-price-input-attribute='" + attribute + "']";
-				_root.find( "input.tmcp-price-input" ).hide();
-				_root.find( "select.tmcp-price-input-type" ).hide();
-				_root.find( show_field ).show();
-				tm_epo_show_price_field( _root.find( 'select.tmcp-variation' ), "variation" );
-			} );
-			// trigger woocommerce hide classes function
-			jQuery( 'input#_downloadable' ).trigger( 'change' );
-		}
-
-		tm_epo_update_boxes();
-
-		function tm_epo_show_price_field( obj, what ) {
-			var val = obj.val();
-			var _root = obj.closest( '.woocommerce_tm_epo' );
-			_root.find( "input.tmcp-price-input" ).hide();
-			_root.find( "select.tmcp-price-input-type" ).hide();
-			var loop = _root.find( 'input.tmcp_loop' ).val();
-			var attribute = _root.find( 'select.tmcp_att' ).val();
-			var variation = _root.find( 'select.tmcp-variation' ).val();
-			var show_field = "";
-			switch ( what ) {
-				case "variation":
-					variation = val;
-					show_field = "input.tmcp-price-input-variation-" + val + "[data-price-input-attribute='" + attribute + "'],select.tmcp-price-input-variation-" + val + "[data-price-input-attribute='" + attribute + "']";
-					break;
-				case "attribute":
-					attribute = val;
-					show_field = "input.tmcp-price-input-variation-" + variation + "[data-price-input-attribute='" + val + "'],select.tmcp-price-input-variation-" + variation + "[data-price-input-attribute='" + val + "']";
-					break;
-			}
-			if ( _root.find( show_field ).length <= 0 ) {
-				_root.find( ".tmcp_pricing" ).append( '<input type="text" size="5" name="tmcp_regular_price[' + loop + '][' + attribute + '][' + variation + ']" value="" class="wc_input_price tmcp-price-input tmcp-price-input-variation-' + variation + '" data-price-input-attribute="' + attribute + '" />' );
-				_root.find( ".tmcp_pricing" ).append( '<select class="tmcp-price-input-type tmcp-price-input tmcp-price-input-variation-' + variation + '" data-price-input-attribute="' + attribute + '" name="tmcp_regular_price_type[' + loop + '][' + attribute + '][' + variation + ']"><option value="">' + tm_epo_admin_meta_boxes.i18n_fixed_type + '</option><option value="percent">' + tm_epo_admin_meta_boxes.i18n_percent_type + '</option></select>' );
-			}
-			_root.find( show_field ).show();
-		}
-
-		$( '#tm_extra_product_options' ).on( 'change', 'select.tmcp-variation', function ( e ) {
-			tm_epo_show_price_field( $( this ), "variation" );
+		$( '#tc-admin-extra-product-options' ).on( 'change', 'select.tmcp-variation', function() {
+			epoShowPriceField( $( this ), 'variation' );
 		} );
-		$( '#tm_extra_product_options' ).on( 'change', 'select.tmcp_att', function ( e ) {
-			tm_epo_show_price_field( $( this ), "attribute" );
+		$( '#tc-admin-extra-product-options' ).on( 'change', 'select.tmcp_att', function() {
+			epoShowPriceField( $( this ), 'attribute' );
 		} );
 
-		/**
-		 * Set Ordering
-		 */
-		$( '#tm_extra_product_options' ).on( 'woocommerce_tm_epo_added', function () {
-			$( '.woocommerce_tm_epos' ).sortable( tm_epo_sortable_options );
+		$( '#tc-admin-extra-product-options' ).on( 'tc_normal_epo_added', function() {
+			$( '.tc-normal-epos' ).sortable( epoSortableOptions );
 		} );
-		$( '#tm_extra_product_options' ).on( 'woocommerce_tm_epos_loaded', function () {
-			$( '.woocommerce_tm_epos' ).sortable( tm_epo_sortable_options );
+		$( '#tc-admin-extra-product-options' ).on( 'tc_normal_epos_loaded', function() {
+			$( '.tc-normal-epos' ).sortable( epoSortableOptions );
 		} );
 
-		function tm_epo_row_indexes() {
-			$( '.woocommerce_tm_epos .woocommerce_tm_epo' ).each( function ( index, el ) {
-				$( '.tm_epo_menu_order', el ).val( parseInt( $( el ).index( '.woocommerce_tm_epos .woocommerce_tm_epo' ), 10 ) );
-			} );
-		}
+		$( '.tc-normal-epos' ).sortable( epoSortableOptions );
 
-		$( '.woocommerce_tm_epos' ).sortable( tm_epo_sortable_options );
-
-		/*
-		 * Add custom check handlers
-		 */
-		function tm_epo_check() {
-
-			if ( _tm_check_for_changes == 1 ) {
-				$( '#tm_extra_product_options' ).block( {
-					message: null,
-					overlayCSS: {
-						background: '#fff url(' + tm_epo_admin_meta_boxes.plugin_url + '/assets/images/ajax-loader.gif) no-repeat center',
-						opacity: 0.6
-					}
-				} );
-				var data = {
-					action: 'woocommerce_tm_load_epos',
-					post_id: tm_epo_admin_meta_boxes.post_id,
-					security: tm_epo_admin_meta_boxes.load_tm_epo_nonce
-				};
-				$.post( tm_epo_admin_meta_boxes.ajax_url, data, function ( response ) {
-					$( '.tm_mode_local' ).html( response );
-					$( '#tm_extra_product_options' ).unblock();
-					$( '#tm_extra_product_options' ).trigger( 'woocommerce_tm_epos_loaded' );
-					_tm_check_for_changes = 0;
-					tm_epo_update_boxes();
-				} );
-			}
-
-		}
-
-
-		$( '#variable_product_options' ).on( 'click', 'button.remove_variation', function ( e ) {
-			_tm_check_for_changes = 1;
+		$( '#variable_product_options' ).on( 'click', 'button.remove_variation', function() {
+			checkForChanges = 1;
 		} );
-		$( '#variable_product_options' ).on( 'woocommerce_variations_added', function () {
-			_tm_check_for_changes = 1;
+		$( '#variable_product_options' ).on( 'woocommerce_variations_added', function() {
+			checkForChanges = 1;
 		} );
-		$( '.product_attributes' ).on( 'click', 'button.add_new_attribute', function () {
-			_tm_check_for_changes = 1;
+		$( '.product_attributes' ).on( 'click', 'button.add_new_attribute', function() {
+			checkForChanges = 1;
 		} );
-		$( '.save_attributes' ).on( 'click', function () {
-			_tm_check_for_changes = 1;
-		} );
-		$( '.tm_epo_class a' ).on( 'click', function () {
-			tm_epo_check();
+		$( '.save_attributes' ).on( 'click', function() {
+			checkForChanges = 1;
 		} );
 
-		/*
-		 * Add extra option
-		 */
-		$( '#tm_extra_product_options' ).on( 'click', 'button.tm_add_epo', function () {
-			var attribute_type = $( 'select.tmcp_attr_list' ).val(),
-				thisrow;
-			try {
-				thisrow = $( ".woocommerce_tm_epos .woocommerce_tm_epo[data-epo-attr='" + attribute_type + "']" );
-			} catch ( err ) {
-				thisrow = $();
-			}
-			if ( thisrow.length > 0 ) {
-				thisrow.find( '.woocommerce_tmcp_attributes' ).show();
-				return;
-			}
-			$( '.tm_mode_local' ).block( {
-				message: null,
-				overlayCSS: {
-					background: '#fff url(' + tm_epo_admin_meta_boxes.plugin_url + '/assets/images/ajax-loader.gif) no-repeat center',
-					opacity: 0.6
-				}
-			} );
-			var loop = $( '.woocommerce_tm_epo' ).length;
+		$( '.tc-epo-woocommerce-tab a' ).on( 'click', function() {
+			epoCheck();
+		} );
+
+		// Add extra option
+		$( '#tc-admin-extra-product-options' ).on( 'click', 'button.tm_add_epo', function() {
+			var attributeType = $( 'select.tmcp-attr-list' ).val();
+			var thisRow = $( ".tc-normal-epos .tc-normal-epo[data-epo-attr='" + attributeType + "']" );
+			var loop = $( '.tc-normal-epo' ).length;
 			var data = {
 				action: 'woocommerce_tm_add_epo',
-				post_id: tm_epo_admin_meta_boxes.post_id,
-				att_id: attribute_type,
+				post_id: TMEPOADMINJS.post_id,
+				att_id: attributeType,
 				loop: loop,
-				security: tm_epo_admin_meta_boxes.add_tm_epo_nonce
+				security: TMEPOADMINJS.add_tm_epo_nonce
 			};
-			$.post( tm_epo_admin_meta_boxes.ajax_url, data, function ( response ) {
-				if ( response == 'max' ) {
-					alert( tm_epo_admin_meta_boxes.i18n_max_tmcp );
-					$( '.tm_mode_local' ).unblock();
-				} else {
-					if ( response == 0 ) {
 
-					} else {
-						$( '.woocommerce_tm_epos' ).append( response );
+			if ( thisRow.length > 0 ) {
+				thisRow.find( '.woocommerce-tmcp-attributes' ).show();
+				return;
+			}
+			$( '.tm-mode-local' ).block( {
+				message: null
+			} );
 
-						$( '#tm_extra_product_options' ).trigger( 'woocommerce_tm_epo_added' );
-						tm_epo_update_boxes();
-					}
+			$.post( TMEPOADMINJS.ajax_url, data, function( response ) {
+				if ( response === 'max' ) {
+					window.alert( TMEPOADMINJS.i18n_max_tmcp );
+					$( '.tm-mode-local' ).unblock();
+				} else if ( response ) {
+					$( '.tc-normal-epos' ).append( response );
+
+					$( '#tc-admin-extra-product-options' ).trigger( 'tc_normal_epo_added' );
+					epoUpdateBoxes();
 				}
-			} )
-				.always( function ( response ) {
-					$( '.tm_mode_local' ).unblock();
-				} );
+			} ).always( function() {
+				$( '.tm-mode-local' ).unblock();
+			} );
 			return false;
 		} );
 
-		/*
-		 * Remove extra option
-		 */
-		$( '#tm_extra_product_options' ).on( 'click', '.remove_tm_epo', function ( e ) {
+		// Remove extra option
+		$( '#tc-admin-extra-product-options' ).on( 'click', '.remove_tm_epo', function( e ) {
+			var answer = window.confirm( TMEPOADMINJS.i18n_remove_tmcp );
+			var element;
+			var variation;
+			var data;
+
 			e.preventDefault();
-			var answer = window.confirm( tm_epo_admin_meta_boxes.i18n_remove_tmcp );
+
 			if ( answer ) {
-				var el = $( this ).parent().parent();
-				var variation = $( this ).attr( 'rel' );
+				element = $( this ).parent().parent();
+				variation = $( this ).attr( 'rel' );
 				if ( variation > 0 ) {
-					$( el ).block( {
-						message: null,
-						overlayCSS: {
-							background: '#fff url(' + tm_epo_admin_meta_boxes.plugin_url + '/assets/images/ajax-loader.gif) no-repeat center',
-							opacity: 0.6
-						}
+					element.block( {
+						message: null
 					} );
-					var data = {
+					data = {
 						action: 'woocommerce_tm_remove_epo',
 						tmcpid: variation,
-						security: tm_epo_admin_meta_boxes.delete_tm_epo_nonce
+						security: TMEPOADMINJS.delete_tm_epo_nonce
 					};
-					$.post( tm_epo_admin_meta_boxes.ajax_url, data, function ( response ) {
-						// Success
-						$( el ).fadeOut( '300', function () {
-							$( el ).remove();
+					$.post( TMEPOADMINJS.ajax_url, data, function() {
+						element.fadeOut( '300', function() {
+							element.remove();
 						} );
 					} );
 				} else {
-					$( el ).fadeOut( '300', function () {
-						$( el ).remove();
+					element.fadeOut( '300', function() {
+						element.remove();
 					} );
 				}
 			}
 			return false;
 		} );
 
-		$( '#tm_extra_product_options' ).on( 'change', '.tm-type', function ( e ) {
-			var t = $( this ), 
-				c = t.closest( '.data' ).find( '.tmcp_choices' );
-			if ( t.val() == "checkbox" ) {
-				c.removeClass( "tm-hidden" );
+		$( '#tc-admin-extra-product-options' ).on( 'change', '.tm-type', function() {
+			var element = $( this );
+			var choices = element.closest( '.data' ).find( '.tmcp_choices' );
+
+			if ( element.val() === 'checkbox' ) {
+				choices.removeClass( 'tm-hidden' );
 			} else {
-				c.addClass( "tm-hidden" );
+				choices.addClass( 'tm-hidden' );
 			}
 		} );
 
-		/*
-		 * Mode Selector
-		 */
-		function tm_set_mode( mode ) {
-			if ( ! mode ) {
-				return;
-			}
-			$( '#tm_meta_cpf_mode' ).val( mode )
-			$( ".tm_mode_selector" ).addClass( "tm_hidden" );
-			$( ".tm_mode_builder,.tm_mode_local,.tm_mode_settings" ).hide();
-			$( ".tm_mode_" + mode ).show();
-			$( ".tm_builder_select,.tm_local_select,.tm_settings_select" ).removeClass( "button-primary" );
-			$( ".tm_" + mode + "_select" ).addClass( "button-primary" );
-		}
+		$( '#tc-admin-extra-product-options' ).on( 'click', '.tc-select-mode', function( e ) {
+			var mode = 'local';
 
-		$( '#tm_extra_product_options' ).on( 'click', '.tm_select_mode', function ( e ) {
 			e.preventDefault();
-			var mode = "local";
-			if ( $( this ).is( ".tm_builder_select" ) ) {
-				mode = "builder";
+
+			if ( $( this ).is( '.tc-builder-select' ) ) {
+				mode = 'builder';
 			}
-			if ( $( this ).is( ".tm_settings_select" ) ) {
-				mode = "settings";
+			if ( $( this ).is( '.tc-settings-select' ) ) {
+				mode = 'settings';
 			}
-			tm_set_mode( mode );
+			setMode( mode );
 		} );
-		if ( ! $( '#tm_meta_cpf_mode' ).val() ) {
-			$( '#tm_meta_cpf_mode' ).val( 'builder' );
+
+		// Price display mode
+		$( '#tc-admin-extra-product-options' ).on( 'change', '.price-display-mode', function() {
+			priceDisplayMode( $( this ) );
+		} );
+		priceDisplayMode( $( '.price-display-mode' ) );
+
+		if ( ! $( '#tm-meta-cpf-mode' ).val() ) {
+			$( '#tm-meta-cpf-mode' ).val( 'builder' );
 		}
-		tm_set_mode( $( '#tm_meta_cpf_mode' ).val() );
+		setMode( $( '#tm-meta-cpf-mode' ).val() );
 
-		//Order page
-		$( '#woocommerce-order-items' ).on( 'click.tc', 'a.tm-delete-order-item', function ( e ) {
-			e.preventDefault();
-			var $item = $( this ).closest( 'tr.item, tr.fee, tr.shipping' ),
-				item_id = $item.attr( 'data-tm_item_id' ),
-				key = $item.attr( 'data-tm_key_id' );
-
-			item_id = $( "<input type='hidden' class='tm_meta_serialized' name='tm_item_id' />" ).val( item_id );
-			key = $( "<input type='hidden' class='tm_meta_serialized' name='tm_key' />" ).val( key );
-			$item.prepend( item_id ).prepend( key );
-			$( '.button.calculate-action' ).trigger( 'click' );
-		} );
-
+		if ( $.tmEPOAdmin ) {
+			$.tmEPOAdmin.create_normal_dropdown( $( '.tm-mode-settings' ) );
+		}
+		if ( $.fn.tmcheckboxes ) {
+			$( '.tm-mode-settings' ).tmcheckboxes();
+		}
 	} );
-})( jQuery );
+}( window, document, window.jQuery ) );

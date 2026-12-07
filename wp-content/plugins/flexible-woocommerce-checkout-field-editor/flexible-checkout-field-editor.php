@@ -42,9 +42,13 @@ class FWCFE_Checkout_Fields_Manager {
     }
 
     static function show_editor_value($order, $descriptionFields) {
+        if (!is_array($descriptionFields)) {
+            return;
+        }
+        $order_id = is_callable(array($order, 'get_id')) ? $order->get_id() : $order->id;
         foreach ($descriptionFields as $itemField) {
-            if ($itemField["standartField"] === false && $itemField["showForAdmin"]) {
-                echo '<p><strong>' . __($itemField["label"]) . ':</strong><br/>' . get_post_meta($order->id, $itemField["name"], true) . '</p>';
+            if (isset($itemField["standartField"]) && $itemField["standartField"] === false && !empty($itemField["showForAdmin"])) {
+                echo '<p><strong>' . __($itemField["label"]) . ':</strong><br/>' . get_post_meta($order_id, $itemField["name"], true) . '</p>';
             }
         }
     }
@@ -77,8 +81,11 @@ class FWCFE_Checkout_Fields_Manager {
     }
 
     static function update_order_metadata($order_id, $descriptionFields) {
+        if (!is_array($descriptionFields)) {
+            return;
+        }
         foreach ($descriptionFields as $itemField) {
-            if ($itemField["standartField"] === false) {
+            if (isset($itemField["standartField"]) && $itemField["standartField"] === false) {
                 if (!empty($_POST[$itemField["name"]])) {
                     $value = $_POST[$itemField["name"]];
 
@@ -91,14 +98,14 @@ class FWCFE_Checkout_Fields_Manager {
                     if ($itemField["typeField"] === 5) {
                         $value = '';
                         foreach ($_POST as $key => $valuePost) {
-                            if ($key === $itemField["name"]) {
+                            if ($key === $itemField["name"] && is_array($valuePost)) {
                                 foreach ($valuePost as $k1 => $v1)
                                     $value = $value . $v1 . '; ';
                             }
                         }
                     }
 
-                    update_post_meta($order_id, $itemField["name"], sanitize_text_field($value));
+                    update_post_meta($order_id, $itemField["name"], sanitize_text_field(is_array($value) ? implode('; ', $value) : $value));
                 } else if ($itemField["typeField"] === 3) {
 
                     if (!empty($itemField["textFalse"]))
@@ -138,8 +145,15 @@ class FWCFE_Checkout_Fields_Manager {
     }
 
     static function set_order_fields(&$standartFields, $savedFields) {
+        if (!is_array($savedFields) || !is_array($standartFields)) {
+            return;
+        }
         $resultArray = array();
-        for ($indexSavedField = 0; $indexSavedField <= count($savedFields); $indexSavedField++) {
+        $savedCount = count($savedFields);
+        for ($indexSavedField = 0; $indexSavedField < $savedCount; $indexSavedField++) {
+            if (!isset($savedFields[$indexSavedField]["name"])) {
+                continue;
+            }
             $nameCurrentField = $savedFields[$indexSavedField]["name"];
             foreach ($standartFields as $key => $value) {
                 if ($key === $nameCurrentField)
@@ -150,12 +164,15 @@ class FWCFE_Checkout_Fields_Manager {
     }
 
     static function set_place_field(&$classes, $place) {
-        if ($classes === null)
+        if (!is_array($classes))
             return;
 
-        unset($classes[array_search("form-row-first", $classes)]);
-        unset($classes[array_search("form-row-last", $classes)]);
-        unset($classes[array_search("form-row-wide", $classes)]);
+        foreach (array("form-row-first", "form-row-last", "form-row-wide") as $cls) {
+            $pos = array_search($cls, $classes, true);
+            if ($pos !== false) {
+                unset($classes[$pos]);
+            }
+        }
 
         $classColumn = '';
         switch ($place) {
@@ -320,9 +337,11 @@ class FWCFE_Checkout_Fields_Manager {
     }
 
     static function modify_fields($descriptionFields, &$wooFields) {
-
+        if (!is_array($descriptionFields) || !is_array($wooFields)) {
+            return;
+        }
         foreach ($descriptionFields as $itemField) {
-            if ($wooFields[$itemField["name"]] === null) {
+            if (!isset($wooFields[$itemField["name"]]) || $wooFields[$itemField["name"]] === null) {
                 FWCFE_Checkout_Fields_Manager::add_custom_field($wooFields, $itemField);
                 continue;
             }
@@ -458,11 +477,15 @@ class FWCFE_Email_Provider {
     }
 
     static function add_editor_value($order, $descriptionFields, &$fields) {
+        if (!is_array($descriptionFields)) {
+            return;
+        }
+        $order_id = is_callable(array($order, 'get_id')) ? $order->get_id() : $order->id;
         foreach ($descriptionFields as $itemField) {
-            if ($itemField["standartField"] === false && $itemField["showForEmail"]) {
+            if (isset($itemField["standartField"]) && $itemField["standartField"] === false && !empty($itemField["showForEmail"])) {
                 $fields[$itemField["name"]] = array();
                 $fields[$itemField["name"]]["label"] = $itemField["label"];
-                $fields[$itemField["name"]]["value"] = get_post_meta($order->id, $itemField["name"], true);
+                $fields[$itemField["name"]]["value"] = get_post_meta($order_id, $itemField["name"], true);
             }
         }
     }

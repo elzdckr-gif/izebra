@@ -1,28 +1,42 @@
 <?php
-// Direct access security
-if ( !defined( 'TM_EPO_PLUGIN_SECURITY' ) ) {
-	die();
+/**
+ * The template for displaying the price of an option
+ *
+ * This template can be overridden by copying it to yourtheme/tm-extra-product-options/tm-element-price.php
+ *
+ * NOTE that we may need to update template files and you
+ * (the plugin or theme developer) will need to copy the new files
+ * to your theme or plugin to maintain compatibility.
+ *
+ * @author  ThemeComplete
+ * @package Extra Product Options/Templates
+ * @version 6.4
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+if ( ! isset( $hide_amount ) || ! isset( $amount ) || ! isset( $original_amount ) ) {
+	return;
 }
 
-if ( isset( $textbeforeprice ) && isset( $textafterprice ) && isset( $hide_amount ) && isset( $amount ) && isset( $original_amount ) ) {
-
-	echo $textbeforeprice;
-
-	echo '<span class="price tc-price';
-	if ( !empty( $hide_amount ) ) {
-		echo " " . $hide_amount;
-	}
-	echo '"><span class="amount">' . $amount . '</span></span>';
-	echo $textafterprice;
-
-	if ( isset( $tm_element_settings ) && isset( $field_counter ) ) {
-		if ( !empty( $tm_element_settings['cdescription'][ $field_counter ] ) || (isset( $tm_element_settings['cdescription'] ) && is_array( $tm_element_settings['cdescription'] ) && count( $tm_element_settings['cdescription'] ) > 1 && $tm_element_settings['type'] == 'select') ) {
-			if ( TM_EPO()->tm_epo_description_inline == 'yes'){
-				echo '<div class="tc-inline-description">'.esc_html( do_shortcode( $tm_element_settings['cdescription'][ $field_counter ] ) ).'</div>';
-			}else{
-				echo '<i data-tm-tooltip-html="' . esc_attr( do_shortcode( $tm_element_settings['cdescription'][ $field_counter ] ) ) . '" class="tm-tooltip tc-tooltip tcfa tcfa-question-circle"></i>';
-			}			
-		}
-	}
-
+if ( ! isset( $textbeforeprice ) ) {
+	$textbeforeprice = '';
 }
+if ( ! isset( $textafterprice ) ) {
+	$textafterprice = '';
+}
+$fullwidth_mode = 'yes' === THEMECOMPLETE_EPO_DATA_STORE()->get( 'tm_epo_select_fullwidth' );
+?>
+<?php if ( empty( $hide_amount ) || 'no' === THEMECOMPLETE_EPO_DATA_STORE()->get( 'tm_epo_hide_price_html' ) ) : ?>
+<span class="tc-epo-style-space tc-price-wrap<?php echo ( ! empty( $fullwidth_mode ) ) ? ' tc-col-auto' : ''; ?><?php echo ( ! empty( $hide_amount ) ) ? ' tc-hidden' : ''; ?>">
+	<?php if ( '' !== $textbeforeprice ) : ?>
+	<span class="before-amount"><?php echo apply_filters( 'wc_epo_kses', esc_html( $textbeforeprice ), $textbeforeprice ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+	<?php endif; ?>
+	<span class="price tc-price">
+		<span class="amount"><?php echo esc_html( $amount ); ?></span>
+	</span>
+	<?php if ( '' !== $textafterprice ) : ?>
+		<span class="after-amount"><?php echo apply_filters( 'wc_epo_kses', esc_html( $textafterprice ), $textafterprice ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+	<?php endif; ?>
+</span>
+<?php endif; ?>

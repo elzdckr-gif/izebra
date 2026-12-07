@@ -8,67 +8,75 @@
  * (the plugin or theme developer) will need to copy the new files
  * to your theme or plugin to maintain compatibility.
  *
- * @author 		themeComplete
- * @package 	WooCommerce Extra Product Options/Templates
- * @version 	4.0
+ * @author  ThemeComplete
+ * @package Extra Product Options/Templates
+ * @version 6.4
  */
-// Direct access security
-if ( !defined( 'TM_EPO_PLUGIN_SECURITY' ) ) {
-	die();
-}
-if ( !isset( $fieldtype ) ) {
-	$fieldtype = "tmcp-field";
-}
-if ( isset( $textbeforeprice ) && $textbeforeprice != '' ) {
-	$textbeforeprice = '<span class="before-amount' . (!empty( $hide_amount ) ? " " . $hide_amount : "") . '">' . $textbeforeprice . '</span>';
-}
-if ( isset( $textafterprice ) && $textafterprice != '' ) {
-	$textafterprice = '<span class="after-amount' . (!empty( $hide_amount ) ? " " . $hide_amount : "") . '">' . $textafterprice . '</span>';
-}
-if ( !empty( $class ) ) {
-	$fieldtype .= " " . $class;
-}
-if ( !isset( $default_value ) ) {
-	$default_value = "";
-}
-$get_default_value = "";
-if ( TM_EPO()->tm_epo_global_reset_options_after_add == "no" && isset( $_POST[ $name ] ) ) {
-	$get_default_value = stripslashes( $_POST[ $name ] );
-} elseif ( isset( $_GET[ $name ] ) ) {
-	$get_default_value = esc_attr( stripslashes( $_GET[ $name ] ) );
-} else {
-	$get_default_value = $default_value;
-}
-$get_default_value = apply_filters( 'wc_epo_default_value', $get_default_value, isset( $tm_element_settings ) ? $tm_element_settings : array() );
-?>
-<li class="tmcp-field-wrap">
-	<?php include(TM_EPO_TEMPLATE_PATH .'_quantity_start.php'); ?>
-    <label for="<?php echo $id; ?>">
-    <textarea<?php
-	if ( isset( $placeholder ) ) {
-		echo ' placeholder="' . $placeholder . '"';
+
+defined( 'ABSPATH' ) || exit;
+if ( isset( $class_label, $element_id, $get_default_value, $name, $fieldtype, $rules, $original_rules, $rules_type, $freechars ) ) :
+	$class_label       = (string) $class_label;
+	$element_id        = (string) $element_id;
+	$get_default_value = (string) $get_default_value;
+	$name              = (string) $name;
+	$fieldtype         = (string) $fieldtype;
+	$rules             = (string) $rules;
+	$original_rules    = (string) $original_rules;
+	$rules_type        = (string) $rules_type;
+	$freechars         = (string) $freechars;
+	?>
+<li class="tmcp-field-wrap"><div class="tmcp-field-wrap-inner">
+	<label class="tc-col tm-epo-field-label<?php echo esc_attr( $class_label ); ?>" for="<?php echo esc_attr( $element_id ); ?>">
+	<?php
+	$input_args = [
+		'nodiv'   => 1,
+		'default' => $get_default_value,
+		'type'    => 'textarea',
+		'tags'    => [
+			'id'                  => $element_id,
+			'name'                => $name,
+			'class'               => $fieldtype . ' tm-epo-field tmcp-textarea',
+			'data-price'          => '',
+			'data-rules'          => $rules,
+			'data-original-rules' => $original_rules,
+			'data-rulestype'      => $rules_type,
+			'data-freechars'      => $freechars,
+			'rows'                => 5,
+			'cols'                => 20,
+		],
+	];
+	if ( isset( $placeholder ) && '' !== $placeholder ) {
+		$input_args['tags']['placeholder'] = $placeholder;
 	}
-	if ( isset( $min_chars ) && $min_chars != '' ) {
-		echo ' minlength="' . $min_chars . '"';
+	if ( isset( $min_chars ) && '' !== $min_chars ) {
+		$input_args['tags']['minlength'] = $min_chars;
 	}
-	if ( isset( $max_chars ) && $max_chars != '' ) {
-		echo ' maxlength="' . $max_chars . '"';
+	if ( isset( $max_chars ) && '' !== $max_chars ) {
+		$input_args['tags']['maxlength'] = $max_chars;
 	}
-	?> class="<?php echo $fieldtype; ?> tm-epo-field tmcp-textarea"
-       name="<?php echo $name; ?>"
-       data-price=""
-       data-rules="<?php echo $rules; ?>"
-       data-original-rules="<?php echo $original_rules; ?>"
-       data-rulestype="<?php echo $rules_type; ?>"
-       data-freechars="<?php echo $freechars; ?>"
-       id="<?php echo $id; ?>"
-       tabindex="<?php echo $tabindex; ?>"
-       rows="5" 
-       <?php if ( !empty( $tax_obj ) ) {
-			echo 'data-tax-obj="' . $tax_obj . '" ';
-		} ?>
-       cols="20"><?php echo $get_default_value; ?></textarea></label>
-	<?php include(TM_EPO_TEMPLATE_PATH .'_price.php'); ?>
-	<?php include(TM_EPO_TEMPLATE_PATH .'_quantity_end.php'); ?>
-	<?php do_action( 'tm_after_element', isset( $tm_element_settings ) ? $tm_element_settings : array() ); ?>
-</li>
+	if ( isset( $required ) && ! empty( $required ) ) {
+		$input_args['tags']['required'] = true;
+	}
+	if ( ! empty( $tax_obj ) ) {
+		$input_args['tags']['data-tax-obj'] = $tax_obj;
+	}
+	if ( THEMECOMPLETE_EPO()->associated_per_product_pricing === 0 ) {
+		$input_args['tags']['data-no-price'] = true;
+	}
+
+	$input_args = apply_filters(
+		'wc_element_input_args',
+		$input_args,
+		isset( $tm_element_settings ) && isset( $tm_element_settings['type'] ) ? $tm_element_settings['type'] : '',
+		isset( $args ) ? $args : [],
+	);
+
+	THEMECOMPLETE_EPO_HTML()->create_field( $input_args, true );
+	?>
+	</label>
+	<?php require THEMECOMPLETE_EPO_TEMPLATE_PATH . '_price.php'; ?>
+	<?php require THEMECOMPLETE_EPO_TEMPLATE_PATH . '_quantity.php'; ?>
+	<?php do_action( 'tm_after_element', isset( $tm_element_settings ) ? $tm_element_settings : [] ); ?>
+</div></li>
+	<?php
+endif;

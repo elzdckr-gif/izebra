@@ -1,533 +1,1308 @@
-(function ( $ ) {
-	"use strict";
+( function( window, document, $ ) {
+	'use strict';
 
-	var global_variation_object = false;
+	var wp = window.wp;
+	var TMEPOADMINJS = window.TMEPOADMINJS;
+	var TMEPOGLOBALADMINJS = window.TMEPOGLOBALADMINJS;
+	var TMEPOOPTIONSJS;
+	var woocommerceAdmin;
+	var tinyMCEPreInit;
+	var QTags;
+	var quicktags;
+	var tinyMCE;
+	var toastr = window.toastr;
+	var _ = window._;
+	var plupload = window.plupload;
+	var globalVariationObject = false;
+	var templateEngine = {
+		tc_builder_elements: wp.template( 'tc-builder-elements' ),
+		tc_builder_section: wp.template( 'tc-builder-section' )
+	};
+	var JSON = window.JSON;
+	var TCBUILDER;
+	var wcEnhancedSelectParams;
+	var emptyImage = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=';
+	var limitedContextMenu = true;
+	var canContextMenu = true;
+
+	function tcArrayValues( input ) {
+		var tmpArr = [];
+		Object.keys( input ).forEach( function( key ) {
+			if ( Object.prototype.hasOwnProperty.call( input, key ) ) {
+				tmpArr[ tmpArr.length ] = input[ key ];
+			}
+		} );
+		return tmpArr;
+	}
 
 	$.tmEPOAdmin = {
+		addEventsDone: 0,
+		variationsCheckForChanges: 0,
+		elementLogicObject: {},
+		sectionLogicObject: {},
+		elementShippingLogicObject: {},
+		logicOperators: {
+			is: TMEPOGLOBALADMINJS.i18n_is,
+			isnot: TMEPOGLOBALADMINJS.i18n_is_not,
+			isempty: TMEPOGLOBALADMINJS.i18n_is_empty,
+			isnotempty: TMEPOGLOBALADMINJS.i18n_is_not_empty,
+			startswith: TMEPOGLOBALADMINJS.i18n_starts_with,
+			endswith: TMEPOGLOBALADMINJS.i18n_ends_with,
+			greaterthan: TMEPOGLOBALADMINJS.i18n_greater_than,
+			lessthan: TMEPOGLOBALADMINJS.i18n_less_than,
+			greaterthanequal: TMEPOGLOBALADMINJS.i18n_greater_than_equal,
+			lessthanequal: TMEPOGLOBALADMINJS.i18n_less_than_equal
+		},
+		builderItemsSortableObj: {
+			start: {},
+			end: {}
+		},
+		builderSectionsSortableObj: {
+			start: {},
+			end: {}
+		},
+		// Helper : Holds element and sections available sizes
+		builderSize: {
+		},
+		isElementDragged: false,
 
-		add_events: function () {
+		variationSection: false,
+		variationSectionIndex: false,
+		variationFieldIndex: false,
+
+		checkboxStates: {},
+
+		canTakeLogic: [ 'product', 'color', 'range', 'radiobuttons', 'checkboxes', 'selectbox', 'selectboxmultiple', 'textfield', 'textarea', 'variations' ],
+		cannotTakeSectionRepeater: [ 'product', 'multiple_file_upload', 'template', 'dynamic' ],
+
+		currentElement: null,
+		currentMenuElement: null,
+		copyElement: null,
+		contextMenuOpen: null,
+		noMouseDownCheck: null,
+
+		addSortables: function() {
+			if ( $.tmEPOAdmin.is_original ) {
+				// Sections sortable
+				$( '.builder-layout' ).sortablejs( {
+					handle: '.move',
+					draggable: '.builder-wrapper:not(.tma-nomove)',
+					onStart: function( evt ) {
+						var ui = $( evt.item );
+						var builderWrapper;
+						var sectionIndex;
+
+						$( '.builder-layout' ).addClass( 'dropzone has-drag' );
+						builderWrapper = ui.closest( '.builder-wrapper' );
+						sectionIndex = builderWrapper.index();
+						$.tmEPOAdmin.builderSectionsSortableObj.start.section = sectionIndex;
+					},
+					onEnd: function( evt ) {
+						var ui = $( evt.item );
+						var builderWrapper;
+						var sectionIndex;
+
+						$( '.builder-layout' ).removeClass( 'dropzone has-drag' );
+						builderWrapper = ui.closest( '.builder-wrapper' );
+						sectionIndex = builderWrapper.index();
+						$.tmEPOAdmin.builderSectionsSortableObj.end.section = sectionIndex;
+
+						TCBUILDER.splice( sectionIndex, 0, TCBUILDER.splice( $.tmEPOAdmin.builderSectionsSortableObj.start.section, 1 )[ 0 ] );
+
+						$.tmEPOAdmin.builder_reorder_multiple();
+						$.tmEPOAdmin.builderSectionsSortableObj = {
+							start: {},
+							end: {}
+						};
+					},
+					fallbackClass: 'sortable-fallback',
+					animation: 100,
+					group: 'uidrag'
+				} );
+
+				$( '.builder-drag-elements' ).sortablejs( {
+					draggable: '.ditem',
+					setData: function( dataTransfer ) {
+						dataTransfer.dropEffect = 'copy';
+						dataTransfer.effectAllowed = 'copy';
+					},
+
+					onStart: function() {
+						$( '.bitem-wrapper' ).addClass( 'dropzone' );
+					},
+					onEnd: function( evt ) {
+						var ui = $( evt.item );
+						var builderWrapper;
+
+						$( '.bitem-wrapper' ).removeClass( 'dropzone' );
+
+						builderWrapper = ui.closest( '.builder-wrapper' );
+						$.tmEPOAdmin.builder_clone_element( ui.attr( 'data-element' ), builderWrapper, 'drag' );
+						$.tmEPOAdmin.logic_reindex();
+					},
+					fallbackClass: 'sortable-fallback',
+					sort: false,
+					group: {
+						name: 'bitem',
+						pull: 'clone',
+						put: false // Do not allow items to be put into this list
+					}
+				} );
+
+				$( document ).on( 'dragover', '.tm-slider-wizard-header', function() {
+					$( this ).trigger( 'click' );
+				} );
+
+				// Elements sortable
+				$.tmEPOAdmin.builder_items_sortable( $( '.builder-wrapper .bitem-wrapper' ) );
+			}
+		},
+
+		getBuilder: function() {
+			return TCBUILDER;
+		},
+
+		getBuilderJSON: function() {
+			return JSON.stringify( TCBUILDER );
+		},
+
+		setBuilder: function( builder ) {
+			TCBUILDER = $.epoAPI.util.deepCopyArray( $.epoAPI.util.parseJSON( builder ) );
+		},
+
+		addEvents: function() {
+			var $waiting;
+			var tcuploader;
+			var popup;
+			var uploadmeta;
+			var tagchecklist = $( '.tagchecklist' );
+
+			if ( $.tmEPOAdmin.addEventsDone === 1 ) {
+				return;
+			}
+
+			$.tmEPOAdmin.addSortables();
+
+			// Import CSV
+			$waiting = $( '#builder_import_file' );
+
+			tcuploader = new plupload.Uploader( {
+				url: TMEPOGLOBALADMINJS.import_url,
+				browse_button: $waiting[ 0 ],
+				file_data_name: 'builder_import_file',
+				multi_selection: false
+			} );
+
+			tcuploader.init();
+
+			tcuploader.bind( 'FilesAdded', function( uploader ) {
+				var $_html = $.tmEPOAdmin.builder_floatbox_template_import( {
+					id: 'tc-floatbox-content',
+					html: '<div class="tm-inner">' + TMEPOGLOBALADMINJS.i18n_confirm_import_message + '</div>',
+					title: TMEPOGLOBALADMINJS.i18n_import_title
+				} );
+				var $progress = $( '<div class="tc-progress-bar tc-notice"><span class="tc-percent"></span></div><div class="tc-progress-info"><span class="tc-progress-info-content"></span></div>' );
+				var $selection = $(
+					'<button type="button" class="tc tc-button details-override">' +
+						TMEPOGLOBALADMINJS.i18n_overwrite_existing_elements +
+						'</button><button type="button" class="tc tc-button details-append">' +
+						TMEPOGLOBALADMINJS.i18n_append_new_elements +
+						'</button>'
+				);
+				var uploaderStart = function( importOverride, tmuploadmeta ) {
+					var data = {
+						action: 'import',
+						import_override: importOverride,
+						post_id: TMEPOGLOBALADMINJS.post_id,
+						security: TMEPOGLOBALADMINJS.import_nonce,
+						is_original_post: TMEPOGLOBALADMINJS.is_original_post
+					};
+					if ( uploadmeta ) {
+						data.tm_uploadmeta = tmuploadmeta;
+					}
+					$( '.flasho' ).find( '.tm-inner, .details-override, .details-append' ).remove();
+					$progress.appendTo( '#tc-floatbox-content' );
+					$( '.tc-progress-info-content' ).html( TMEPOGLOBALADMINJS.i18n_importing );
+					uploader.setOption( 'multipart_params', data );
+					uploader.start();
+					$( '.flasho' ).addClass( 'tc-color-notice' );
+				};
+
+				popup = $.tcFloatBox( {
+					closefadeouttime: 0,
+					animateOut: '',
+					ismodal: true,
+					width: '600px',
+					classname: 'flasho tc-wrapper',
+					data: $_html
+				} );
+
+				$selection.prependTo( '.flasho .footer .inner' );
+
+				TCBUILDER = $.tmEPOAdmin.checkSections( TCBUILDER );
+
+				uploadmeta = $.tmEPOAdmin.tm_escape( JSON.stringify( $.tmEPOAdmin.prepareForJson( $.tmEPOAdmin.tcSerializeJsOptionsObject( TCBUILDER ) ) ) );
+
+				if ( TMEPOGLOBALADMINJS.is_original_post ) {
+					$( '.details-override' ).on( 'click', function() {
+						uploaderStart( 1 );
+					} );
+
+					$( '.details-append' ).on( 'click', function() {
+						uploaderStart( 0, uploadmeta );
+					} );
+				} else {
+					uploaderStart( 1, uploadmeta );
+				}
+			} );
+
+			tcuploader.bind( 'FileUploaded', function( uploader, file, response ) {
+				var data = $.epoAPI.util.parseJSON( response.response );
+
+				if ( data && data.result !== undefined && data.message ) {
+					$( '.tc-progress-info-content' ).html( data.message );
+				}
+				if ( data && data.error && data.message ) {
+					$( '.tc-progress-info-content' ).html( data.message );
+				}
+				if ( data && data.result !== undefined && $.epoAPI.math.toFloat( data.result ) === 1 ) {
+					$( '.tc-progress-bar' ).removeClass( 'tc-notice' ).addClass( 'tc-success' );
+					$( '.tc-progress-info-content' ).removeClass( 'tc-color-error' ).addClass( 'tc-color-success' );
+					$( '.flasho' ).removeClass( 'tc-color-notice tc-color-error' ).addClass( 'tc-color-success' );
+					$( '.floatbox-cancel' ).remove();
+					$( '.tc-progress-info-content' ).html( TMEPOGLOBALADMINJS.i18n_saving );
+					$( window ).off( 'beforeunload.edit-post' );
+					if ( data.options ) {
+						if ( Array.isArray( data.jsobject ) ) {
+							$( '.builder-layout' ).html( data.options );
+							TCBUILDER = data.jsobject;
+							$.tmEPOAdmin.setGlobalVariationObject( 'initialitize_on_after' );
+							toastr.success( data.message, TMEPOGLOBALADMINJS.i18n_epo );
+						} else {
+							toastr.error( TMEPOGLOBALADMINJS.i18n_invalid_request, TMEPOGLOBALADMINJS.i18n_epo );
+						}
+					}
+					popup.destroy();
+				} else {
+					$( '.tc-progress-bar' ).removeClass( 'tc-notice' ).addClass( 'tc-error' );
+					$( '.tc-progress-info-content' ).removeClass( 'tc-color-success' ).addClass( 'tc-color-error' );
+					$( '.flasho' ).removeClass( 'tc-color-notice tc-color-success' ).addClass( 'tc-color-error' );
+					if ( ! data && response && response.response ) {
+						$( '.tc-progress-info-content' ).addClass( 'tc-normal-font' ).html( response.response );
+					}
+					toastr.error( TMEPOGLOBALADMINJS.i18n_invalid_request, TMEPOGLOBALADMINJS.i18n_epo );
+				}
+			} );
+
+			tcuploader.bind( 'UploadProgress', function( uploader, file ) {
+				var progress = parseInt( file.percent, 10 );
+				$( '.tc-progress-bar' ).css( 'width', progress + '%' );
+				$( '.tc-percent' ).html( progress + '%' );
+			} );
+
+			tcuploader.bind( 'Error', function( uploader, error ) {
+				if ( error && error.message ) {
+					$( '.tc-progress-info-content' )
+						.removeClass( 'tc-color-success' )
+						.addClass( 'tc-color-error' )
+						.html( '\nError #' + error.code + ': ' + error.message );
+				}
+				$( '.tc-progress-bar' ).removeClass( 'tc-notice' ).addClass( 'tc-error' );
+				$( '.flasho' ).removeClass( 'tc-color-notice tc-color-success' ).addClass( 'tc-color-error' );
+			} );
+
+			tcuploader.bind( 'UploadComplete', function() {
+				$( 'body' ).removeClass( 'overflow' );
+			} );
+
 			// Export button
-			$( document ).on( "click.cpf", "#builder_export", function ( e ) {
-				e.preventDefault();
+			$( document ).on( 'click.cpf', '#builder_export', function( e ) {
 				var $this = $( this );
+				var tm_meta;
+				var data;
+
+				e.preventDefault();
+
 				if ( $this.data( 'doing_export' ) ) {
 					return;
 				}
-				$this.data( 'doing_export', 1 ).prepend( '<i class="tm-icon tcfa tcfa-refresh tcfa-spin"></i>' );
-				var tm_meta, data;//,frame;
-				// disable variations customization.
-				//$(".tma-variations-wrap :input").prop("disabled", true);
-				tm_meta = $.tmEPOAdmin.prepare_for_json( $( "#post" ).tm_serializeObject() );
-				tm_meta = $.toJSON( tm_meta );
-				// enable variations customization.
-				//$(".tma-variations-wrap :input").removeProp("disabled");
+
+				$this.data( 'doing_export', 1 );
+				$this.find( '.tcfa' )
+					.removeClass( 'tcfa-file-export' )
+					.addClass( 'tcfa-spin tcfa-spinner' );
+
+				TCBUILDER = $.tmEPOAdmin.checkSections( TCBUILDER );
+
+				tm_meta = $.tmEPOAdmin.prepareForJson( $.tmEPOAdmin.tcSerializeJsOptionsObject( TCBUILDER ) );
+
+				tm_meta = JSON.stringify( tm_meta );
+
 				data = {
 					action: 'tm_export',
 					metaserialized: tm_meta,
-					security: tm_epo_admin.export_nonce
+					is_original_post: TMEPOGLOBALADMINJS.is_original_post,
+					security: TMEPOGLOBALADMINJS.export_nonce
 				};
 
-				$.post( tm_epo_admin.ajax_url, data, function ( response ) {
-					if ( response && response.result && response.result != '' ) {
-						window.location = response.result;
-					} else {
-						if ( response && response.error && response.message ) {
-							var $_html = $.tmEPOAdmin.builder_floatbox_template_import( {
-								"id": "temp_for_floatbox_insert",
-								"html": '<div class="tm-inner">' + response.message + '</div>',
-								"title": tm_epo_admin.i18n_error_title
+				$.post(
+					TMEPOGLOBALADMINJS.ajax_url,
+					data,
+					function( response ) {
+						var $_html;
+
+						if ( response && response.result && response.result !== '' ) {
+							window.location = response.result;
+						} else if ( response && response.error && response.message ) {
+							$_html = $.tmEPOAdmin.builder_floatbox_template_import( {
+								id: 'tc-floatbox-content',
+								html: '<div class="tm-inner">' + response.message + '</div>',
+								title: TMEPOGLOBALADMINJS.i18n_error_title
 							} );
-							var temp_floatbox = $( "body" ).tm_floatbox( {
-								"fps": 1,
-								"ismodal": true,
-								"refresh": "fixed",
-								"width": "50%",
-								"height": "300px",
-								"classname": "flasho tm_wrapper tm-error",
-								"data": $_html
-							} );
-							$( ".details_cancel" ).click( function () {
-								if ( temp_floatbox ) temp_floatbox.cancelfunc();
+							$.tcFloatBox( {
+								closefadeouttime: 0,
+								animateOut: '',
+								ismodal: true,
+								maxWidth: '400px',
+								classname: 'flasho tc-wrapper tm-error',
+								data: $_html
 							} );
 						}
-					}
-				}, 'json' )
-					.always( function ( response ) {
-						$this.data( 'doing_export', 0 ).find( '.tm-icon' ).remove();
-					} );
+					},
+					'json'
+				).always( function() {
+					$this.data( 'doing_export', 0 );
+					$this.find( '.tcfa' ).removeClass( 'tcfa-spin tcfa-spinner' ).addClass( 'tcfa-file-export' );
+				} );
 			} );
 
-			// Import button
-			$( '#builder_import_file' ).fileupload( {
-				dataType: 'json',
-				global: false,
-				url: tm_epo_admin.import_url,
-				dropZone: null,
+			// Save button
+			$( document ).on( 'click.cpf', '#builder_save', function( e ) {
+				var data;
+				var $this = $( this );
+				var request;
+				var requestpopup;
 
-				add: function ( e, data ) {
-					var $_html = $.tmEPOAdmin.builder_floatbox_template_import( {
-						"id": "temp_for_floatbox_insert",
-						"html": "",
-						"title": tm_epo_admin.i18n_import_title
-					} );
-
-					data._to = $( "body" ).tm_floatbox( {
-						"fps": 1,
-						"ismodal": true,
-						"refresh": "fixed",
-						"width": "50%",
-						"height": "300px",
-						"classname": "flasho tm_wrapper",
-						"data": $_html
-					} );
-					var $progress = $( '<div class="tm_progress_bar tm_orange"><span class="tm_percent"></span></div><div class="tm_progress_info"><span class="tm_info"></span></div>' );
-
-
-					var $selection = $( '<div class="override-selection"><button type="button" class="tc tc-button details_override">' + tm_epo_admin.i18n_overwrite_existing_elements + '</button><button type="button" class="tc tc-button details_append">' + tm_epo_admin.i18n_append_new_elements + '</button></div>' );
-					$selection.appendTo( "#temp_for_floatbox_insert" );
-
-					$( ".details_cancel" ).click( function () {
-						data.abort();
-						if ( data._to ) data._to.cancelfunc();
-					} );
-
-					if ( data.autoUpload || (data.autoUpload !== false && $( this ).fileupload( 'option', 'autoUpload' )) ) {
-						data.process().done( function () {
-
-							$( ".details_override" ).click( function () {
-								$( "#temp_for_floatbox_insert" ).find( '.override-selection' ).remove();
-								$progress.appendTo( "#temp_for_floatbox_insert" );
-								$( '.tm_info' ).html( tm_epo_admin.i18n_importing );
-								data.formData = { 'action': 'import', 'import_override': 1 };
-								data.submit();
-								$( '.flasho' ).addClass( 'tm_color_orange' );
-							} );
-
-							$( ".details_append" ).click( function () {
-								$( "#temp_for_floatbox_insert" ).find( '.override-selection' ).remove();
-								$progress.appendTo( "#temp_for_floatbox_insert" );
-								$( '.tm_info' ).html( tm_epo_admin.i18n_importing );
-								data.formData = { 'action': 'import', 'import_override': 0 };
-								data.submit();
-								$( '.flasho' ).addClass( 'tm_color_orange' );
-							} );
-
-						} );
-					}
-
-				},
-				done: function ( e, data ) {
-					if ( data.result && data.result.message ) {
-						$( '.tm_info' ).html( data.result.message );
-					}
-					if ( data.result && data.result.result == 1 ) {
-						$( '.tm_progress_bar' ).removeClass( 'tm_orange' ).addClass( 'tm_turquoise' );
-						$( '.tm_info' ).removeClass( 'tm_color_pomegranate' ).addClass( 'tm_color_turquoise' );
-						$( '.flasho' ).removeClass( 'tm_color_orange tm_color_pomegranate' ).addClass( 'tm_color_turquoise' );
-						$( ".details_cancel" ).remove();
-						$( '.tm_info' ).html( tm_epo_admin.i18n_saving );
-						$( window ).off( 'beforeunload.edit-post' );
-						$( "#post" ).submit();
-					} else {
-						$( '.tm_progress_bar' ).removeClass( 'tm_orange' ).addClass( 'tm_pomegranate' );
-						$( '.tm_info' ).removeClass( 'tm_color_turquoise' ).addClass( 'tm_color_pomegranate' );
-						$( '.flasho' ).removeClass( 'tm_color_orange tm_color_turquoise' ).addClass( 'tm_color_pomegranate' );
-					}
-				},
-				fail: function ( e, data ) {
-					if ( data.result && data.result.message ) {
-						$( '.tm_info' ).removeClass( 'tm_color_turquoise' ).addClass( 'tm_color_pomegranate' ).html( data.result.message );
-					}
-					$( '.tm_progress_bar' ).removeClass( 'tm_orange' ).addClass( 'tm_pomegranate' );
-					$( '.flasho' ).removeClass( 'tm_color_orange tm_color_turquoise' ).addClass( 'tm_color_pomegranate' );
-				},
-				progressall: function ( e, data ) {
-					var progress = parseInt( data.loaded / data.total * 100, 10 );
-					$( '.tm_progress_bar' ).css( 'width', progress + '%' );
-					$( '.tm_percent' ).html( progress + '%' );
-				},
-				always: function ( e, data ) {
-					$( "body" ).removeClass( "overflow" );
+				if ( $this.data( 'doing_export' ) ) {
+					return;
 				}
-			} );
-			$( document ).on( "click.cpf", "#builder_import,.tc-add-import-csv", function ( e ) {
+
+				$this.data( 'doing_export', 1 );
+				$this.find( '.tcfa' )
+					.removeClass( 'tcfa-save' )
+					.addClass( 'tcfa-spin tcfa-spinner' );
+
+				TCBUILDER = $.tmEPOAdmin.checkSections( TCBUILDER );
+
+				data = {
+					action: 'tm_save',
+					tm_uploadmeta: $.tmEPOAdmin.tm_escape( JSON.stringify( $.tmEPOAdmin.prepareForJson( $.tmEPOAdmin.tcSerializeJsOptionsObject( TCBUILDER ) ) ) ),
+					post_id: TMEPOGLOBALADMINJS.post_id,
+					security: TMEPOGLOBALADMINJS.save_nonce
+				};
+
+				$( '#tmformfieldsbuilderwrap' ).addClass( 'disabled' );
+				requestpopup = $.tmEPOAdmin.doConfirm(
+					{
+						title: TMEPOGLOBALADMINJS.i18n_saving,
+						template: 'tc-floatbox-import',
+						cancel: TMEPOGLOBALADMINJS.i18n_close
+					},
+					function() {
+						request.abort();
+					},
+					this,
+					[ $( this ) ],
+					true
+				);
 				e.preventDefault();
-				$( '#builder_import_file' ).click();
+				request = $.ajax( {
+					url: TMEPOGLOBALADMINJS.ajax_url,
+					type: 'POST',
+					data: data,
+					dataType: 'json',
+					success: function( response ) {
+						if ( response && response.result && response.result === 1 ) {
+							toastr.success( response.message, TMEPOGLOBALADMINJS.i18n_epo );
+						} else {
+							toastr.error( response.message, TMEPOGLOBALADMINJS.i18n_epo );
+						}
+					},
+					error: function( xhr, status, error ) {
+						if ( status !== 'abort' ) {
+							toastr.error( TMEPOGLOBALADMINJS.i18n_error_saving + '<p>' + error + '</p>', TMEPOGLOBALADMINJS.i18n_epo );
+						}
+					}
+				} ).always( function( response ) {
+					$( '#tmformfieldsbuilderwrap' ).removeClass( 'disabled' );
+					if ( response.responseText === '-1' ) {
+						toastr.error( TMEPOGLOBALADMINJS.i18n_invalid_request, TMEPOGLOBALADMINJS.i18n_epo );
+					}
+					$this.data( 'doing_export', 0 );
+					$this.find( '.tcfa' ).removeClass( 'tcfa-spin tcfa-spinner' ).addClass( 'tcfa-save' );
+					requestpopup.destroy();
+				} );
+			} );
+
+			$( document ).on( 'click.cpf', '#builder_import,.tc-add-import-csv', function( e ) {
+				e.preventDefault();
+				$( '#builder_import_file' ).trigger( 'click' );
+			} );
+
+			// Import original template
+			function importWpmlOriginalTemplate( $this ) {
+				var data;
+				var request;
+				var requestpopup;
+
+				if ( $this.data( 'doing_import' ) ) {
+					return;
+				}
+				$this.data( 'doing_import', 1 );
+				$this.find( '.tcfa' )
+					.removeClass( 'file-import' )
+					.addClass( 'tcfa-spin tcfa-spinner' );
+
+				TCBUILDER = $.tmEPOAdmin.checkSections( TCBUILDER );
+
+				data = {
+					action: 'tm_wpml_import_original_template',
+					post_id: TMEPOGLOBALADMINJS.post_id,
+					security: TMEPOGLOBALADMINJS.import_nonce
+				};
+
+				$( '#tmformfieldsbuilderwrap' ).addClass( 'disabled' );
+				requestpopup = $.tmEPOAdmin.doConfirm(
+					{
+						title: TMEPOGLOBALADMINJS.i18n_saving,
+						template: 'tc-floatbox-import',
+						cancel: TMEPOGLOBALADMINJS.i18n_close
+					},
+					function() {
+						request.abort();
+					},
+					this,
+					[ $( this ) ],
+					true
+				);
+				request = $.ajax( {
+					url: TMEPOGLOBALADMINJS.ajax_url,
+					type: 'POST',
+					data: data,
+					dataType: 'json',
+					success: function( response ) {
+						if ( response && response.result && response.result === 1 && response.options ) {
+							if ( Array.isArray( response.jsobject ) ) {
+								$( '.builder-layout' ).html( response.options );
+								TCBUILDER = response.jsobject;
+								$.tmEPOAdmin.setGlobalVariationObject( 'initialitize_on_after' );
+								toastr.success( response.message, TMEPOGLOBALADMINJS.i18n_epo );
+							} else {
+								toastr.error( TMEPOGLOBALADMINJS.i18n_invalid_request, TMEPOGLOBALADMINJS.i18n_epo );
+							}
+						} else {
+							toastr.error( response.message, TMEPOGLOBALADMINJS.i18n_epo );
+						}
+					},
+					error: function( xhr, status, error ) {
+						if ( status !== 'abort' ) {
+							toastr.error( TMEPOGLOBALADMINJS.i18n_error_saving + '<p>' + error + '</p>', TMEPOGLOBALADMINJS.i18n_epo );
+						}
+					}
+				} ).always( function( response ) {
+					$( '#tmformfieldsbuilderwrap' ).removeClass( 'disabled' );
+					if ( response.responseText === '-1' ) {
+						toastr.error( TMEPOGLOBALADMINJS.i18n_invalid_request, TMEPOGLOBALADMINJS.i18n_epo );
+					}
+					$this.data( 'doing_import', 0 );
+					$this.find( '.tcfa' ).removeClass( 'tcfa-spin tcfa-spinner' ).addClass( 'file-import' );
+					requestpopup.destroy();
+				} );
+			}
+			$( document ).on( 'click.cpf', '.tc-add-import-wpml-lang', function( e ) {
+				var $this = $( this );
+				var $_html = $.tmEPOAdmin.builder_floatbox_template_import( {
+					id: 'tc-floatbox-content',
+					html: '<div class="tm-inner">' + TMEPOGLOBALADMINJS.i18n_confirm_template_import_original_message + '</div>',
+					title: TMEPOGLOBALADMINJS.i18n_import_title
+				} );
+
+				var $selection = $(
+					'<button type="button" class="tc tc-button details-override">' +
+						TMEPOGLOBALADMINJS.i18n_overwrite_existing_element +
+						'</button>'
+				);
+				e.preventDefault();
+				popup = $.tcFloatBox( {
+					closefadeouttime: 0,
+					animateOut: '',
+					ismodal: true,
+					width: '600px',
+					classname: 'flasho tc-wrapper',
+					data: $_html
+				} );
+				$selection.appendTo( '.flasho .footer .inner' );
+				$( '.details-override' ).on( 'click', function() {
+					popup.destroy();
+					importWpmlOriginalTemplate( $this );
+				} );
 			} );
 
 			// Fullsize button
-			$( document ).on( "click.cpf", "#builder_fullsize", function ( e ) {
+			$( document ).on( 'click.cpf', '#builder-fullsize', function( e ) {
 				e.preventDefault();
-				$( "body" ).addClass( "overflow" );
-				var _fullsize = $( ".tm_mode_builder" );
-				if ( ! _fullsize.length ) {
-					_fullsize = $( '.builder_selector' ).closest( '.postbox' );
-				}
-				_fullsize.css( {
-					opacity: 0
-				} ).addClass( "fullsize" );
-				$( '<div class="fl-overlay forfullsize"></div>' ).css( {
-					zIndex: 10000000,
-					opacity: 1,
-					height: 0
-				} ).appendTo( "body" ).animate( {
-					opacity: 1,
-					height: "100%"
-				}, 500, "easeOutExpo", function () {
-					_fullsize.css( {
-						opacity: 1
-					} );
-					$( ".forfullsize" ).animate( {
-						opacity: 0
-					}, 300, "easeInExpo", function () {
-						$( ".forfullsize" ).remove();
-					} );
-				} );
+				$( 'body' ).addClass( 'overflow fullsize' );
 			} );
 
 			// Close Fullsize button
-			$( document ).on( "click.cpf", "#builder_fullsize_close", function ( e ) {
+			$( document ).on( 'click.cpf', '#builder-fullsize-close', function( e ) {
 				e.preventDefault();
-				var _fullsize = $( ".tm_mode_builder" );
-				if ( ! _fullsize.length ) {
-					_fullsize = $( '.builder_selector' ).closest( '.postbox' );
-				}
-				$( '<div class="fl-overlay forfullsize"></div>' ).css( {
-					zIndex: 10000000,
-					opacity: 1,
-					height: 0
-				} ).appendTo( "body" ).animate( {
-					opacity: 1,
-					height: "100%"
-				}, 500, "easeOutExpo", function () {
-					_fullsize.removeClass( "fullsize" );
-					$( "body" ).removeClass( "overflow" );
-					$( ".forfullsize" ).animate( {
-						opacity: 0
-					}, 300, "easeInExpo", function () {
-						$( ".forfullsize" ).remove();
-					} );
-				} );
+				$( 'body' ).removeClass( 'overflow fullsize' );
 			} );
 
 			// Add Element button
-			$( document ).on( "click.cpf", ".builder-add-element", $.tmEPOAdmin.builder_add_element_onClick );
+			$( document ).on( 'click.cpf', '.builder-add-element', $.tmEPOAdmin.builder_add_element_onClick );
+			if ( canContextMenu && limitedContextMenu ) {
+				$( document ).on( 'contextmenu', '.builder-add-element', $.tmEPOAdmin.builder_add_element_onContextmenu );
+			}
+
 			// Section add button
-			$( document ).on( "click.cpf", ".builder_add_section,.tc-add-section ", $.tmEPOAdmin.builder_add_section_onClick );
-			$( document ).on( "click.cpf", ".builder-add-section-and-element,.tc-add-element", $.tmEPOAdmin.builder_add_section_and_element_onClick );
+			$( document ).on( 'click.cpf', '.builder_add_section,.tc-add-section ', $.tmEPOAdmin.builder_add_section_onClick );
+			$( document ).on( 'click.cpf', '.builder-add-section-and-element,.tc-add-element', $.tmEPOAdmin.builder_add_section_and_element_onClick );
 			// Variation button
-			$( document ).on( "click.cpf", ".builder_add_variation", $.tmEPOAdmin.builder_add_variation_onClick );
+			$( document ).on( 'click.cpf', '.builder_add_variation', $.tmEPOAdmin.builder_add_variation_onClick );
 
 			// Section edit button
-			$( document ).on( "click.cpf", ".builder_wrapper .btitle .edit", $.tmEPOAdmin.builder_section_item_onClick );
+			$( document ).on( 'click.cpf', '.builder-wrapper .section-settings .edit', $.tmEPOAdmin.builder_section_item_onClick );
 			// Section clone button
-			$( document ).on( "click.cpf", ".builder_wrapper .btitle .clone", $.tmEPOAdmin.builder_section_clone_onClick );
+			$( document ).on( 'click.cpf', '.builder-wrapper .section-settings .clone', $.tmEPOAdmin.builder_section_clone_onClick );
 			// Section plus button
-			$( document ).on( "click.cpf", ".builder_wrapper .btitle .plus", $.tmEPOAdmin.builder_section_plus_onClick );
+			$( document ).on( 'click.cpf', '.builder-wrapper .section-settings .plus', $.tmEPOAdmin.builder_section_plus_onClick );
 			// Section minus button
-			$( document ).on( "click.cpf", ".builder_wrapper .btitle .minus", $.tmEPOAdmin.builder_section_minus_onClick );
+			$( document ).on( 'click.cpf', '.builder-wrapper .section-settings .minus', $.tmEPOAdmin.builder_section_minus_onClick );
 			// Section delete button
-			$( document ).on( "click.cpf", ".builder_wrapper .btitle .delete", $.tmEPOAdmin.builder_section_delete_onClick );
+			$( document ).on( 'click.cpf', '.builder-wrapper .btitle .delete:not(.builder-wrapper.tma-variations-wrap .btitle .delete)', $.tmEPOAdmin.builder_section_delete_onClick );
 			// Section fold button
-			$( document ).on( "click.cpf", ".builder_wrapper .btitle .fold", $.tmEPOAdmin.builder_section_fold_onClick );
+			$( document ).on( 'click.cpf', '.builder-wrapper .btitle .fold', $.tmEPOAdmin.builder_section_fold_onClick );
+
+			// Variation delete button
+			$( document ).on( 'click', '.builder-wrapper.tma-variations-wrap .btitle .delete', $.tmEPOAdmin.builder_variation_delete_onClick );
 
 			// Element edit button
-			$( document ).on( "click.cpf", ".bitem .edit", $.tmEPOAdmin.builder_item_onClick );
+			$( document ).on( 'click.cpf', '.bitem .bitem-settings .edit', $.tmEPOAdmin.builder_item_onClick );
 			// Element clone button
-			$( document ).on( "click.cpf", ".bitem .clone", $.tmEPOAdmin.builder_clone_onClick );
+			$( document ).on( 'click.cpf', '.bitem .bitem-settings .clone', $.tmEPOAdmin.builder_clone_onClick );
+			// Element change button
+			$( document ).on( 'click.cpf', '.bitem .bitem-settings .change', $.tmEPOAdmin.builder_change_onClick );
 			// Element plus button
-			$( document ).on( "click.cpf", ".bitem .plus", $.tmEPOAdmin.builder_plus_onClick );
+			$( document ).on( 'click.cpf', '.bitem .bitem-settings .plus', $.tmEPOAdmin.builder_plus_onClick );
 			// Element minus button
-			$( document ).on( "click.cpf", ".bitem .minus", $.tmEPOAdmin.builder_minus_onClick );
-			// Element delete button
-			$( document ).on( "click", ".bitem .delete", $.tmEPOAdmin.builder_delete_onClick );
+			$( document ).on( 'click.cpf', '.bitem .bitem-settings .minus', $.tmEPOAdmin.builder_minus_onClick );
+			// Element actions button
+			$( document ).on( 'click', '.tc-actions-menu [data-action]', $.tmEPOAdmin.builder_actions_menu_onClick );
 
+			if ( canContextMenu ) {
+				// Element actions button
+				$( document ).on( 'click', '.bitem .actions', $.tmEPOAdmin.builder_actions_onClick );
+				$( document ).on( 'contextmenu', '.bitem', $.tmEPOAdmin.builder_actions_onClick );
+				$( document ).on( 'click', '.tc-actions-menu', function( e ) {
+					e.stopPropagation();
+				} );
+				$( document ).on( 'mousedown', function( e ) {
+					if ( $.tmEPOAdmin.noMouseDownCheck ) {
+						return;
+					}
+					if ( ! $( e.target ).closest( '.tc-actions-menu, button.actions' ).length ) {
+						$.tmEPOAdmin.closeContextMenu( true, true );
+					}
+					if ( limitedContextMenu ) {
+						if ( ! $.tmEPOAdmin.contextMenuOpen && ! $( e.target ).closest( '.bitem' ).length ) {
+							$( '.bitem.selected' ).removeClass( 'selected' );
+							$.tmEPOAdmin.currentElement = null;
+							$.tmEPOAdmin.currentMenuElement = null;
+						}
+					}
+				} );
+				$( document ).on( 'keydown', function( e ) {
+					var obj = $.tmEPOAdmin.currentElement;
+					if ( Array.isArray( obj ) ) {
+						obj = $.tmEPOAdmin.currentMenuElement;
+					}
+					if ( e.key === 'Escape' ) {
+						if ( $( '.tc-actions-menu' ).length ) {
+							$.tmEPOAdmin.closeContextMenu();
+						}
+						if ( $.tmEPOAdmin.copyElement ) {
+							$( '.is-copy' ).removeClass( 'is-copy' );
+							$.tmEPOAdmin.copyElement = null;
+						}
+						if ( $.tmEPOAdmin.currentElement ) {
+							$( '.bitem.selected' ).removeClass( 'selected' );
+							$.tmEPOAdmin.currentElement = null;
+							$.tmEPOAdmin.currentMenuElement = null;
+						}
+						$.tmEPOAdmin.noMouseDownCheck = null;
+					}
+					if ( $.tmEPOAdmin.currentElement ) {
+						if ( ( e.ctrlKey || e.metaKey ) && ( e.key === 'e' || e.key === 'E' ) ) {
+							e.preventDefault();
+							$.tmEPOAdmin.noMouseDownCheck = true;
+							$.tmEPOAdmin.builder_item_onClick( e, obj );
+							$.tmEPOAdmin.closeContextMenu( true );
+						}
+						if ( ( e.ctrlKey || e.metaKey ) && e.key === 'Delete' ) {
+							e.preventDefault();
+							$.tmEPOAdmin.noMouseDownCheck = true;
+							$.tmEPOAdmin.builder_delete_onClick( e, obj );
+							$.tmEPOAdmin.closeContextMenu( true );
+						}
+						if ( limitedContextMenu ) {
+							if ( ( e.ctrlKey || e.metaKey ) && ( e.key === 'd' || e.key === 'D' ) ) {
+								e.preventDefault();
+								$.tmEPOAdmin.noMouseDownCheck = true;
+								$.tmEPOAdmin.builder_clone_onClick( e, obj );
+								$.tmEPOAdmin.closeContextMenu( true );
+							}
+							if ( ( e.ctrlKey || e.metaKey ) && ( e.key === 'c' || e.key === 'C' ) ) {
+								e.preventDefault();
+								$.tmEPOAdmin.noMouseDownCheck = true;
+								$.tmEPOAdmin.builder_copy_element( e );
+								$.tmEPOAdmin.closeContextMenu( true );
+							}
+							if ( ( e.ctrlKey || e.metaKey ) && ( e.key === 'v' || e.key === 'V' ) ) {
+								e.preventDefault();
+								$.tmEPOAdmin.noMouseDownCheck = true;
+								$.tmEPOAdmin.builder_paste_element( e );
+								$.tmEPOAdmin.closeContextMenu( true );
+							}
+						}
+					} else {
+						$.tmEPOAdmin.noMouseDownCheck = null;
+					}
+				} );
+				if ( limitedContextMenu ) {
+					$( document ).on( 'click', '.bitem', function( e ) {
+						var $this = $( this );
+						if ( e.ctrlKey || e.metaKey ) {
+							if ( $.tmEPOAdmin.currentElement ) {
+								if ( ! Array.isArray( $.tmEPOAdmin.currentElement ) ) {
+									$.tmEPOAdmin.currentElement = [ $.tmEPOAdmin.currentElement ];
+								}
+								$.tmEPOAdmin.currentElement.push( $this );
+							} else {
+								$.tmEPOAdmin.currentElement = $this;
+							}
+						} else {
+							$.tmEPOAdmin.currentElement = $this;
+							$( '.bitem.selected' ).removeClass( 'selected' );
+						}
+						$.tmEPOAdmin.currentMenuElement = $this;
+						$this.addClass( 'selected' );
+						e.stopPropagation();
+					} );
+				}
+			}
+
+			// Change Element uniqid
+			$( document ).on( 'click', '.edit-element .tm-element-uniqid', $.tmEPOAdmin.builder_uniqid_onClick );
+
+			// EDIT panel events
 			// Add options button
-			$( document ).on( "click.cpf", ".builder-panel-add", $.tmEPOAdmin.builder_panel_add_onClick );
+			$( document ).on( 'click.cpf', '.builder-panel-add', $.tmEPOAdmin.builder_panel_add_onClick );
+			// Add separator button
+			$( document ).on( 'click.cpf', '.builder-panel-add-separator', $.tmEPOAdmin.builder_panel_add_separator_onClick );
 			// Mass add options button
-			$( document ).on( "click.cpf", ".builder-panel-mass-add", $.tmEPOAdmin.builder_panel_mass_add_onClick );
+			$( document ).on( 'click.cpf', '.builder-panel-mass-add', $.tmEPOAdmin.builder_panel_mass_add_onClick );
 			// Populate options button
-			$( document ).on( "click.cpf", ".builder-panel-populate", $.tmEPOAdmin.builder_panel_populate_onClick );
+			$( document ).on( 'click.cpf', '.builder-panel-populate', $.tmEPOAdmin.builder_panel_populate_onClick );
+			// Remove image
+			$( document ).on( 'click.cpf', '.builder-image-delete', $.tmEPOAdmin.builder_image_delete_onClick );
 			// Delete options button
-			$( document ).on( "click.cpf", ".builder_panel_delete", $.tmEPOAdmin.builder_panel_delete_onClick );
-			$( ".builder_panel_delete" ).on( "click.cpf", $.tmEPOAdmin.builder_panel_delete_onClick ); //sortable bug
-			$( document ).on( "click.cpf", ".builder_panel_delete_all", $.tmEPOAdmin.builder_panel_delete_all_onClick );
-			$( document ).on( "click.cpf", ".builder_panel_up", function () {
-				var t = $( this ),
-					options_wrap = t.closest( ".options_wrap" ),
-					prev = options_wrap.prev();
+			$( document ).on( 'click.cpf', '.builder_panel_delete', $.tmEPOAdmin.builder_panel_delete_onClick );
+			$( '.builder_panel_delete' ).on( 'click.cpf', $.tmEPOAdmin.builder_panel_delete_onClick ); //sortable bug
+			$( document ).on( 'click.cpf', '.builder_panel_delete_all', $.tmEPOAdmin.builder_panel_delete_all_onClick );
+			// Move panel up
+			$( document ).on( 'click.cpf', '.builder_panel_up', function() {
+				var t = $( this );
+				var options_wrap = t.closest( '.options-wrap' );
+				var prev = options_wrap.prev();
 
 				prev.before( options_wrap );
-				$.tmEPOAdmin.panels_reorder( t.closest( ".panels_wrap" ) );
-				$.tmEPOAdmin.paginattion_init( "current" );
+				$.tmEPOAdmin.panelsReorder( t.closest( '.panels_wrap' ) );
+				$.tmEPOAdmin.paginattion_init( 'current' );
 			} );
-			$( document ).on( "click.cpf", ".builder_panel_down", function () {
-				var t = $( this ),
-					options_wrap = t.closest( ".options_wrap" ),
-					next = options_wrap.next();
+			// Move panel downn
+			$( document ).on( 'click.cpf', '.builder_panel_down', function() {
+				var t = $( this );
+				var options_wrap = t.closest( '.options-wrap' );
+				var next = options_wrap.next();
 
 				next.after( options_wrap );
-				$.tmEPOAdmin.panels_reorder( t.closest( ".panels_wrap" ) );
-				$.tmEPOAdmin.paginattion_init( "current" );
+				$.tmEPOAdmin.panelsReorder( t.closest( '.panels_wrap' ) );
+				$.tmEPOAdmin.paginattion_init( 'current' );
 			} );
 
 			// Auto generate option value
-			$( document ).on( "keyup.cpf change.cpf", ".tm_option_title", function () {
-				$( this ).closest( '.options_wrap' ).find( '.tm_option_value' ).val( $( this ).val() );
+			$( document ).on( 'keyup.cpf change.cpf', '.tm_option_title', function() {
+				$( this ).closest( '.options-wrap' ).find( '.tm_option_value' ).val( $( '<div/>' ).html( $( this ).val() ).text() );
 			} );
-			// Upload button
-			$( document ).on( "click.cpf", ".tm_upload_button", $.tmEPOAdmin.upload );
-			$( document ).on( "change.cpf", ".use_images,.tm-use-lightbox,.use_colors", $.tmEPOAdmin.tm_upload );
-			$( document ).on( "change.cpf", ".use_url", $.tmEPOAdmin.tm_url );
 
-			$( document ).on( "change.cpf", ".tm-qty-selector", $.tmEPOAdmin.tm_qty_selector );
-			$( document ).on( "change.cpf", ".tm-pricetype-selector", $.tmEPOAdmin.tm_pricetype_selector );
-
-			$( document ).on( "change.cpf", ".variations-display-as", $.tmEPOAdmin.variations_display_as );
-			$( document ).on( "change.cpf", ".tm-attribute .tm-changes-product-image", $.tmEPOAdmin.variations_display_as );
-			$( document ).on( "click.cpf", ".tm-upload-button-remove", $.tmEPOAdmin.tm_upload_button_remove_onClick );
-
-			$( document ).on( "change.cpf", ".tm-weekday-picker", $.tmEPOAdmin.tm_weekday_picker );
-
-			$( document ).on( "click.cpf", ".tm-tags-container .tab-header", function () {
-
-				var $this = $( this ),
-					tm_tags_container = $this.closest( '.tm-tags-container' ),
-					tm_elements_container = tm_tags_container.find( '.tm-elements-container' ),
-					elements = tm_elements_container.find( "li.tm-element-button" ),
-					headers = tm_tags_container.find( '.tab-header' ),
-					tag_to_show = $this.attr( "data-tm-tag" );
-
-				headers.removeClass( "open" ).addClass( "closed" );
-				$this.removeClass( "closed" ).addClass( "open" );
-
-				if ( tag_to_show == "all" ) {
-					elements.removeClass( "tm-hidden" );
+			$( document ).on( 'change.cpf changechoice', '.tc-option-enabled', function() {
+				var t = $( this );
+				if ( t.is( ':checked' ) ) {
+					t.closest( '.options-wrap' ).removeClass( 'choice-is-disabled' );
 				} else {
-					elements.addClass( "tm-hidden" );
-					elements.filter( "." + tag_to_show ).removeClass( "tm-hidden" );
+					t.closest( '.options-wrap' ).addClass( 'choice-is-disabled' );
+				}
+			} );
+
+			$( document ).on( 'change.cpf changednmpbq', '.tc-cell-dnmpbq .c', function() {
+				var t = $( this );
+				var cellFee = t.closest( '.options-wrap' ).find( '.tc-cell-fee' );
+				if ( t.is( ':checked' ) ) {
+					cellFee.find( '.c' ).prop( 'checked', false );
+					cellFee.hide();
+				} else {
+					cellFee.show();
+				}
+			} );
+
+			$( document ).on( 'change.cpf changefee', '.tc-cell-fee .c', function() {
+				var t = $( this );
+				var celldnmpbq = t.closest( '.options-wrap' ).find( '.tc-cell-dnmpbq' );
+				if ( t.is( ':checked' ) ) {
+					celldnmpbq.find( '.c' ).prop( 'checked', false );
+					celldnmpbq.hide();
+				} else {
+					celldnmpbq.show();
+				}
+			} );
+
+			// Price
+			$( document ).on( 'click.cpf', '.tc-element-setting-price, .tc-element-setting-sale-price, .tm_option_price, .tm_option_sale_price', function() {
+				var $_html;
+				var val;
+				var $this = $( this );
+				var pricetypeSelector;
+				var checkFormula;
+				var areBracketsClosed;
+				var isDynnamicPrice = $this.is( '.dynamic-product-price' ) || $this.is( '.change-product-weight' );
+				var isOverridePrice = $this.is( '.override-product-price' ) || $this.is( '.change-product-weight' );
+				var popLeger;
+
+				if ( $this.is( '.tc-element-setting-price, .tc-element-setting-sale-price' ) ) {
+					pricetypeSelector = $( '.tm-pricetype-selector' );
+				} else {
+					pricetypeSelector = $this.closest( '.options-wrap' ).find( '.tm_option_price_type' );
 				}
 
+				if ( pricetypeSelector.val() === 'math' ) {
+					areBracketsClosed = function( input ) {
+						const stack = [];
+						const quotes = [ "'", '"' ];
+						var i;
+						var char;
+						var quoteType;
+						var j;
+						var lastOpened;
+						for ( i = 0; i < input.length; i++ ) {
+							char = input[ i ];
+							if ( quotes.includes( char ) ) {
+								quoteType = char;
+								j = i + 1;
+								while ( j < input.length && input[ j ] !== quoteType ) {
+									j++;
+								}
+								i = j;
+							} else if ( char === '[' || char === '{' ) {
+								stack.push( char );
+							} else if ( char === ']' || char === '}' ) {
+								lastOpened = stack.pop();
+								if ( ! lastOpened || ( char === ']' && lastOpened !== '[' ) || ( char === '}' && lastOpened !== '{' ) ) {
+									return false;
+								}
+							}
+						}
+						return stack.length === 0;
+					};
+					checkFormula = function() {
+						var tcmexp = window.tcmexp;
+						var formula = $( '.tc-element-setting-edit-price' ).val();
+						var parsed;
+						var result = true;
+						if ( tcmexp ) {
+							parsed = formula.replace( /\{[^}]+\}|\[[^\]]+\]/g, '(0)' );
+							result = tcmexp.parse( parsed );
+							if ( result !== false && areBracketsClosed( formula ) ) {
+								$( '.tc-element-setting-edit-price' ).removeClass( 'formula-error' ).addClass( 'formula-correct' );
+							} else {
+								$( '.tc-element-setting-edit-price' ).removeClass( 'formula-correct' ).addClass( 'formula-error' );
+							}
+						}
+						return result;
+					};
+					val = $this.val();
+
+					$_html = $.tmEPOAdmin.builder_floatbox_template(
+						{
+							id: 'tc-floatbox-content-pop',
+							update: TMEPOGLOBALADMINJS.i18n_save,
+							html: '<div class="tm-inner">' + '<textarea class="tc-element-setting-edit-price"></textarea></div>',
+							title: TMEPOGLOBALADMINJS.i18n_math_formula_popup_title
+						},
+						'tc-floatbox-edit'
+					);
+					$.tcFloatBox( {
+						closefadeouttime: 0,
+						animateOut: '',
+						ismodal: false,
+						width: '50%',
+						height: '80%',
+						classname: 'flasho tc-wrapper tc-math-popup',
+						data: $_html,
+						cancelClass: '.floatbox-edit-cancel',
+						cancelEvent: function( inst ) {
+							popLeger.destroy();
+							inst.destroy();
+						},
+						updateClass: '.floatbox-edit-update',
+						updateEvent: function( inst ) {
+							var formula = $( '.tc-element-setting-edit-price' ).val();
+							checkFormula();
+							$this.val( formula );
+							popLeger.destroy();
+							inst.destroy();
+						},
+						unique: true
+					} );
+
+					$_html = $.tmEPOAdmin.builder_floatbox_template(
+						{
+							update: '',
+							html: '<div class="tm-inner">' + '<div class="tc-price-variables"></div>' + '</div>',
+							title: ''
+						},
+						'tc-floatbox-edit'
+					);
+					popLeger = $.tcFloatBox( {
+						classnameMain: 'floatbox leger',
+						leger: true,
+						closefadeouttime: 0,
+						animateOut: '',
+						ismodal: true,
+						width: '30%',
+						height: '80%',
+						classname: 'flasho tc-wrapper tc-math-popup-leger',
+						data: $_html,
+						cancelClass: '.floatbox-edit-cancel',
+						unique: true,
+						showoverlay: false
+					} );
+					$( '.tc-math-popup-leger .header, .tc-math-popup-leger .footer' ).remove();
+
+					$.tmEPOAdmin.populatePriceVariables( $( '.tc-price-variables' ), isDynnamicPrice, isOverridePrice );
+
+					$( '.tc-element-setting-edit-price' ).val( val );
+
+					checkFormula();
+
+					$( '.tc-var-field' ).on( 'click.cpf', function( ev ) {
+						var $txt = $( '.tc-element-setting-edit-price' );
+						var textAreaTxt = $txt.val();
+						var txtarea = $txt[ 0 ];
+						var caretPos = txtarea.selectionStart;
+						var scrollPos = txtarea.scrollTop;
+						var front = textAreaTxt.substring( 0, caretPos );
+						var back = textAreaTxt.substring( txtarea.selectionEnd, textAreaTxt.length );
+						var txtToAdd = $( this ).attr( 'data-value' );
+
+						ev.preventDefault();
+
+						$txt.val( front + txtToAdd + back );
+						caretPos = caretPos + txtToAdd.length;
+						txtarea.selectionStart = caretPos;
+						txtarea.selectionEnd = caretPos;
+						$txt.trigger( ' focus' );
+						txtarea.scrollTop = scrollPos;
+						checkFormula();
+					} );
+
+					$( '.formula-field-mode' ).on( 'change.cpf', function() {
+						var mode = $( this ).val();
+						var list = $( '.tc-var-list.other .tc-var-field' );
+
+						list.toArray().forEach( function( el ) {
+							$( el ).attr( 'data-value', '{field.' + $( el ).attr( 'title' ) + '.' + mode + '}' );
+						} );
+					} );
+
+					$( '.tc-element-setting-edit-price' ).on( 'input.cpf', function() {
+						checkFormula();
+					} );
+				}
+			} );
+
+			// Upload button
+			$( document ).on( 'click.cpf', '.tc-upload-button', $.tmEPOAdmin.upload );
+			$( document ).on( 'change.cpf', '.changes-product-image,.tm-use-lightbox,.replacement-mode', $.tmEPOAdmin.floatbox_content_js );
+			$( document ).on( 'change.cpf', '.use_url', $.tmEPOAdmin.tm_url );
+
+			$( document ).on( 'change.cpf', '.tm-pricetype-selector', $.tmEPOAdmin.tm_pricetype_selector );
+			$( document ).on( 'change.cpf', '.tm_option_price_type', $.tmEPOAdmin.tm_option_price_type );
+
+			$( document ).on( 'change.cpf', '.dynamic-mode', $.tmEPOAdmin.dynamicMode );
+			$( document ).on( 'change.cpf', '.variations-display-as', $.tmEPOAdmin.variations_display_as );
+			$( document ).on( 'change.cpf', '.tm-attribute .tm-changes-product-image', $.tmEPOAdmin.variations_display_as );
+
+			$( document ).on( 'change.cpf', '.tm-weekday-picker', $.tmEPOAdmin.tm_weekday_picker );
+			$( document ).on( 'change.cpf', '.tm-month-picker', $.tmEPOAdmin.tm_month_picker );
+
+			$( document ).on( 'click.cpf', '.tm-tags-container .tab-header', function() {
+				var $this = $( this );
+				var tm_tags_container = $this.closest( '.tm-tags-container' );
+				var tm_elements_container = tm_tags_container.find( '.tm-elements-container' );
+				var elements = tm_elements_container.find( 'li.tm-element-button' );
+				var headers = tm_tags_container.find( '.tab-header' );
+				var tag_to_show = $this.attr( 'data-tm-tag' );
+
+				headers.removeClass( 'open' ).addClass( 'closed' );
+				$this.removeClass( 'closed' ).addClass( 'open' );
+
+				if ( tag_to_show === 'all' ) {
+					elements.removeClass( 'tm-hidden' );
+				} else {
+					elements.addClass( 'tm-hidden' );
+					elements.filter( '.' + tag_to_show ).removeClass( 'tm-hidden' );
+				}
 			} );
 
 			// popup editor identification
-			$( document ).on( "click.cpf", ".tm_editor_wrap", function () {
+			$( document ).on( 'click.cpf', '.tm_editor_wrap', function() {
 				var t = $( this ).find( 'textarea' );
 				if ( t.attr( 'id' ) ) {
 					window.wpActiveEditor = t.attr( 'id' );
 				}
 			} );
 
-			$( document ).on( "change.cpf", ".cpf-logic-element", $.tmEPOAdmin.cpf_logic_element_onchange );
-			$( document ).on( "change.cpf", ".cpf-logic-operator", $.tmEPOAdmin.cpf_logic_operator_onchange );
+			$( document ).on( 'change.cpf', '.cpf-logic-element', $.tmEPOAdmin.cpf_logic_element_onchange );
+			$( document ).on( 'change.cpf', '.cpf-logic-operator', $.tmEPOAdmin.cpf_logic_operator_onchange );
 
-
-			$( document ).on( "change.cpf", ".activate-sections-logic, .activate-element-logic", function () {
-				var value = parseInt( $( this ).val() );
-				if ( value == 1 ) {
-					$( this ).parent().find( ".builder-logic-div" ).show();
+			$( document ).on( 'change.cpf', '.activate-sections-logic, .activate-element-logic', function() {
+				if ( $( this ).is( ':checked' ) ) {
+					$( this ).closest( '.message0x0' ).find( '.builder-logic-div' ).show();
 				} else {
-					$( this ).parent().find( ".builder-logic-div" ).hide();
-				}
-			} );
-			$( document ).on( "dblclick.cpf", ".tm-default-radio", function () {
-				$( this ).removeAttr( "checked" ).prop( "checked", false );
-			} );
-
-			$( document ).on( "click", ".tm-element-label,.tm-internal-label", function () {
-				var t = $( this );
-				$.tmEPOAdmin.current_edit_label = t;
-				t.addClass( 'tm-hidden' ).closest( ".tm-label-desc" ).addClass( 'tm-hidden' ).next( ".tm-label-desc-edit" ).removeClass( 'tm-hidden' ).find( ".tm-internal-name" ).focus();
-			} );
-			$( document ).mouseup( function ( e ) {
-				if ( ! $.tmEPOAdmin.current_edit_label ) {
-					return;
-				}
-				var container = $.tmEPOAdmin.current_edit_label;
-
-				if ( ! container.is( e.target ) // if the target of the click isn't the container...
-					&& container.has( e.target ).length === 0 // ... nor a descendant of the container
-					&& ! $( e.target ).is( ".tm-internal-name" )
-				) {
-					var input = container.closest( ".tm-label-desc" ).next( ".tm-label-desc-edit" ).find( ".tm-internal-name" );
-					input.change();
-
-					if ( container.is( ".tm-internal-label" ) ) {
-						container.html( input.val() ).removeClass( 'tm-hidden' );
-					}
-					if ( container.is( ".tm-element-label" ) ) {
-						container.removeClass( 'tm-hidden' ).closest( ".tm-label-desc" ).find( ".tm-internal-label" ).html( input.val() );
-					}
-
-					container.closest( ".tm-label-desc" ).removeClass( 'tm-hidden' ).next( ".tm-label-desc-edit" ).addClass( 'tm-hidden' );
-
-					if ( input.val() === '' ) {
-						container.closest( ".tm-label-desc" ).removeClass( 'tc-has-value' ).addClass( 'tc-empty-value' );
-					} else {
-						container.closest( ".tm-label-desc" ).removeClass( 'tc-empty-value' ).addClass( 'tc-has-value' );
-					}
-					$.tmEPOAdmin.current_edit_label = false;
+					$( this ).closest( '.message0x0' ).find( '.builder-logic-div' ).hide();
 				}
 			} );
 
-			$( document ).on( "change.cpf", ".multiple_radiobuttons_options", function () {
-				var panels_wrap = $( this ).closest( '.panels_wrap' );
+			$( document ).on( 'dblclick.cpf', '.tm-default-radio', function() {
+				$( this ).prop( 'checked', false );
+			} );
 
-				if ( $( this ).val() == "fee" ) {
-					panels_wrap.find( '.multiple_radiobuttons_options' ).val( 'fee' );
+			$( document ).on( 'keypress', '.tm-internal-label', function( e ) {
+				if ( e.which === 13 ) {
+					e.preventDefault();
+					$( this ).trigger( 'blur' );
+				}
+			} );
+
+			$( document ).on( 'blur', '.tm-internal-label', function() {
+				var input = $( this );
+				var sectionIndex = input.closest( '.builder-wrapper' ).index();
+				var fieldIndex;
+				var labelDesc = input.closest( '.tm-label-desc' );
+
+				if ( labelDesc.is( '.tm-for-bitem' ) ) {
+					fieldIndex = $.tmEPOAdmin.find_index( TCBUILDER[ sectionIndex ].section.is_slider, input.closest( '.bitem' ) );
+					$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'internal_name', input.text(), true );
+				} else if ( labelDesc.is( '.tm-for-section' ) ) {
+					TCBUILDER[ sectionIndex ].section.sections_internal_name.default = input.text();
+					TCBUILDER[ sectionIndex ].sections_internal_name = input.text();
+				}
+				if ( input.text() === '' ) {
+					labelDesc.removeClass( 'tc-has-value' ).addClass( 'tc-empty-value' );
+					input.html( input.attr( 'data-value' ) );
 				} else {
-					panels_wrap.find( ".multiple_radiobuttons_options" ).filter( function () {
-						return this.value == 'fee'
-					} ).val( $( this ).val() );
+					labelDesc.removeClass( 'tc-empty-value' ).addClass( 'tc-has-value' );
 				}
 			} );
 
-			$( document ).on( "change.cpf", ".tm_select_price_type", function () {
-				var panels_wrap = $( this ).closest( '.builder_element_wrap' ).find(".panels_wrap");console.log(panels_wrap);
+			$( document ).on( 'click.cpf', '.cpf-add-rule', $.tmEPOAdmin.cpf_add_rule );
+			$( document ).on( 'click.cpf', '.cpf-delete-rule', $.tmEPOAdmin.cpf_delete_rule );
+			$( document ).on( 'click.cpf', '.tm-logic-add-rule-set', $.tmEPOAdmin.cpf_add_rule_set );
 
-				if ( $( this ).val() == "fee" ) {
-					panels_wrap.find( '.multiple_selectbox_options' ).children('option[value="percentcurrenttotal"]').hide();
-					panels_wrap.find( ".multiple_selectbox_options" ).filter( function () {
-						return this.value == 'percentcurrenttotal'
-					} ).val( "" );
-				} else {
-					panels_wrap.find( '.multiple_selectbox_options' ).children('option[value="percentcurrenttotal"]').show();					
-				}
-			} );
+			// Variation attribute terms fold button
+			$( document ).on( 'click.cpf', '.tma-handle-wrap .tma-handle', $.tmEPOAdmin.builder_fold_onClick );
 
+			$( document ).on( 'keyup change', '#tc-floatbox-content .n[type=text]', function() {
+				var $this = $( this );
+				var value = $this.val();
+				var regex;
+				var newvalue;
+				var offset;
 
-			$( document ).on( "click.cpf", ".cpf-add-rule", $.tmEPOAdmin.cpf_add_rule );
-			$( document ).on( "click.cpf", ".cpf-delete-rule", $.tmEPOAdmin.cpf_delete_rule );
-
-			// General fold button
-			$( document ).on( "click.cpf", ".tma-handle-wrap .tma-handle", $.tmEPOAdmin.builder_fold_onClick );
-
-			$( document ).on( 'keyup change', '#temp_for_floatbox_insert .n[type=text]', function () {
-				var value = $( this ).val(),
-					regex = new RegExp( "[^\-0-9\%.\\" + woocommerce_admin.mon_decimal_point + "]+", "gi" ),
+				if ( woocommerceAdmin && value !== newvalue ) {
+					regex = new RegExp( '[^-0-9%.\\' + woocommerceAdmin.mon_decimal_point + ']+', 'gi' );
 					newvalue = value.replace( regex, '' );
-
-				if ( value !== newvalue ) {
-					$( this ).val( newvalue );
-					if ( $( this ).parent().find( '.wc_error_tip' ).length == 0 ) {
-						var offset = $( this ).position();
-						$( this ).after( '<div class="wc_error_tip">' + woocommerce_admin.i18n_mon_decimal_error + '</div>' );
+					$this.val( newvalue );
+					if ( $this.parent().find( '.wc_error_tip' ).length === 0 ) {
+						offset = $this.position();
+						$this.after( '<div class="wc_error_tip">' + woocommerceAdmin.i18n_mon_decimal_error + '</div>' );
 						$( '.wc_error_tip' )
-							.css( 'left', offset.left + $( this ).width() - ( $( this ).width() / 2 ) - ( $( '.wc_error_tip' ).width() / 2 ) )
-							.css( 'top', offset.top + $( this ).height() )
+							.css( 'left', offset.left + $this.width() - ( $this.width() / 2 ) - ( $( '.wc_error_tip' ).width() / 2 ) )
+							.css( 'top', offset.top + $this.height() )
 							.fadeIn( '100' );
 					}
 				}
+
 				return this;
 			} );
 
-			$( document ).on( 'click', '.builder_elements .tc-handle', function () {
+			$( document ).on( 'click', '.tc-enable-responsive', function() {
 				var $this = $( this );
-
-				var handle_wrapper = $this.closest( ".builder_elements" );
-				if ( ! $this.data( "folded" ) && $this.data( "folded" ) != undefined ) {
-					$this.data( "folded", true );
-					$this.removeClass( "tcfa-caret-down" ).addClass( "tcfa-caret-up" );
-					handle_wrapper.addClass( 'closed' );
-				} else {
-					$this.data( "folded", false );
-					$this.removeClass( "tcfa-caret-up" ).addClass( "tcfa-caret-down" );
-					handle_wrapper.removeClass( 'closed' );
-				}
-
-				$.tmEPOAdmin.fix_content_float();
-			} );
-
-			$( document ).on( 'click', '.tc-enable-responsive', function () {
-				var $this = $( this ),
-					on = $this.find( ".on" ),
-					off = $this.find( ".off" ),
-					divs = $( "#temp_for_floatbox_insert" ).find( ".builder_responsive_div" );
+				var on = $this.find( '.on' );
+				var off = $this.find( '.off' );
+				var divs = $( '#tc-floatbox-content' ).find( '.builder_responsive_div' );
 
 				if ( $this.is( '.active' ) ) {
 					$this.removeClass( 'active' );
-					on.addClass( 'tm-hidden' );
-					;
-					off.removeClass( 'tm-hidden' );
-					divs.hide();
+					on.addClass( 'tc-hidden' );
+					off.removeClass( 'tc-hidden' );
+					divs.addClass( 'tc-hidden' );
 				} else {
 					$this.addClass( 'active' );
-					on.removeClass( 'tm-hidden' );
-					off.addClass( 'tm-hidden' );
-					;
-					divs.show();
+					on.removeClass( 'tc-hidden' );
+					off.addClass( 'tc-hidden' );
+					divs.removeClass( 'tc-hidden' );
 				}
 			} );
 
+			$( document ).on( 'change.cpf', '.product-mode', function() {
+				var $temp_for_floatbox_insert = $( '#tc-floatbox-content' );
+				var mode = $( this ).val();
+				var productDefaultValue = $( '.product-default-value-search' );
+				var productProductsSelector = $( '.product-products-selector' );
 
-			$( document ).on( 'change.cpf', '.tma-variations-section .sections_style', function () {
-				var $this = $( this ), v = $this.val();
-				if ( v == 'collapse' || v == 'accordion' || v == 'collapseclosed' ) {
-					$( '#temp_for_floatbox_insert .tma-tab-title' ).show();
-					$( '#temp_for_floatbox_insert .tm-tab' ).find( '.builder_hide_for_variation' ).show();
-				} else {
-					$( '#temp_for_floatbox_insert .tma-tab-title' ).hide();
-					$( '#temp_for_floatbox_insert .tm-tab' ).find( '.builder_hide_for_variation' ).hide();
-				}
-				$( '#temp_for_floatbox_insert' ).find( '.builder_hide_for_variations' ).hide();
-			} );
-
-			if ( $().ajaxChosen ) {
-				$( "select.ajax_chosen_select_tm_product_ids" ).ajaxChosen( {
-					method: 'GET',
-					url: tm_epo_admin.ajax_url,
-					dataType: 'json',
-					afterTypeDelay: 100,
-					data: {
-						action: 'woocommerce_json_search_products',
-						security: tm_epo_admin.search_products_nonce
+				if ( mode === 'product' ) {
+					mode = 'products';
+					if ( productProductsSelector.is( '.enhanced' ) && productProductsSelector.prop( 'multiple' ) ) {
+						productProductsSelector.selectWoo( 'destroy' ).removeClass( 'enhanced' );
+						productProductsSelector.prop( 'multiple', false );
+						$.tmEPOAdmin.create_products_search( $temp_for_floatbox_insert );
 					}
-				}, function ( data ) {
-
-					var terms = {};
-
-					$.each( data, function ( i, val ) {
-						terms[ i ] = val;
-					} );
-
-					return terms;
-				} );
-			}
-
-			$( "body" ).on( "woocommerce-product-type-change", function () {
-				$.tmEPOAdmin.init_sections_check();
-				$.tmEPOAdmin.fix_content_float();
-
-				var product_type = $( "#product-type" );
-				if ( ! product_type.length ) {
-					return;
-				} else {
-					if ( product_type.val() == "variable" || product_type.val() == "variable-subscription" ) {
-
+					productProductsSelector.prop( 'multiple', false );
+				} else if ( mode === 'products' ) {
+					if ( productProductsSelector.is( '.enhanced' ) && ! productProductsSelector.prop( 'multiple' ) ) {
+						productProductsSelector.selectWoo( 'destroy' ).removeClass( 'enhanced' );
+						productProductsSelector.prop( 'multiple', true );
+						$.tmEPOAdmin.create_products_search( $temp_for_floatbox_insert );
+					}
+					productProductsSelector.prop( 'multiple', true );
+				}
+				if ( productDefaultValue.is( '.enhanced' ) ) {
+					productDefaultValue.selectWoo( 'destroy' ).removeClass( 'enhanced' );
+					if ( mode === 'products' ) {
+						productDefaultValue.removeData( 'action' );
+						productDefaultValue.addClass( 'enhanced-dropdown' );
+						productProductsSelector.triggerHandler( 'change.cpf' );
+						$.tmEPOAdmin.create_enhanced_dropdown( $temp_for_floatbox_insert );
 					} else {
-						var variation_element = $( ".builder_layout .element-variations" );
-						if ( variation_element.length ) {
-							variation_element.closest( ".builder_wrapper" ).remove();
-							$.tmEPOAdmin.builder_reorder_multiple();
-							$( ".builder_layout .builder_wrapper" ).each( function ( i, el ) {
-								$.tmEPOAdmin.logic_init( $( el ) );
-							} );
-							$.tmEPOAdmin.init_sections_check();
-							$.tmEPOAdmin.fix_content_float();
+						productDefaultValue.data( 'action', 'wc_epo_search_products_in_categories' );
+						productDefaultValue.addClass( 'wc-product-search' );
+						$.tmEPOAdmin.create_products_search( $temp_for_floatbox_insert );
+					}
+				}
+				$( '.product-' + mode + '-selector' ).trigger( 'change.cpf' );
+			} );
 
-							$.tmEPOAdmin.toggle_variation_button();
-							$.tmEPOAdmin.var_remove( "tm-style-variation-added" );
+			$( document ).on( 'change.cpf', '.product-default-value-search', function() {
+				var $this = $( this );
+				var productId = $this.val();
+				var mode = $( '.product-mode' );
+				var catArray;
+				var data = {
+					action: 'wc_epo_get_product_categories',
+					product_id: productId,
+					security: TMEPOGLOBALADMINJS.get_products_categories_nonce
+				};
+				var valid;
+
+				if ( ! productId ) {
+					return;
+				}
+
+				$.post( TMEPOGLOBALADMINJS.ajax_url, data, function( response ) {
+					$this.data( 'categoryIds', 'success' === response.result ? response.category_ids : [] );
+
+					if ( ! $this.data( 'categoryIds' ) ) {
+						return;
+					}
+
+					if ( mode.val() === 'categories' && productId !== $this.attr( 'data-current-selected' ) ) {
+						catArray = $( '.product-categories-selector' )
+							.find( ':selected' )
+							.toArray()
+							.map( function( x ) {
+								return parseInt( $( x ).val(), 10 );
+							} );
+						valid = false;
+						$.each( $this.data( 'categoryIds' ), function( i, id ) {
+							if ( $.inArray( parseInt( id, 10 ), catArray ) !== -1 ) {
+								valid = true;
+								return false;
+							}
+						} );
+						if ( ! valid ) {
+							$this.find( 'option' ).remove();
+							this.removeAttr( 'data-current-selected' );
+							this.removeData( 'current-selected-text' );
+							this.removeData( 'categoryIds' );
+							this.removeData( 'include' );
+						} else {
+							$this.attr( 'data-current-selected', productId );
+							$this.data( 'current-selected-text', $this.find( ':selected' ).text() );
+						}
+					} else {
+						$this.attr( 'data-current-selected', productId );
+						$this.data( 'current-selected-text', $this.find( ':selected' ).text() );
+					}
+				} );
+			} );
+
+			$( document ).on( 'change.cpf', '.product-products-selector', function() {
+				var element = $( this );
+				var productDefaultValue = $( '.product-default-value-search' );
+				var temp = element.find( ':selected' ).clone().prop( 'selected', false ).removeAttr( 'data-select2-id' );
+
+				productDefaultValue.removeData( 'action' );
+				productDefaultValue.find( 'option' ).remove();
+				productDefaultValue.append( temp );
+				productDefaultValue.val( productDefaultValue.attr( 'data-current-selected' ) ).trigger( 'change.cpf' );
+			} );
+
+			$( document ).on( 'change.cpf', '.product-categories-selector', function() {
+				var element = $( this );
+				var catArray = element
+					.find( ':selected' )
+					.toArray()
+					.map( function( x ) {
+						return parseInt( $( x ).val(), 10 );
+					} );
+				var productDefaultValue = $( '.product-default-value-search' );
+				var valid;
+
+				productDefaultValue.data( 'include', catArray );
+				productDefaultValue.data( 'action', 'wc_epo_search_products_in_categories' );
+
+				if ( productDefaultValue.data( 'categoryIds' ) ) {
+					valid = false;
+					$.each( productDefaultValue.data( 'categoryIds' ), function( i, id ) {
+						if ( $.inArray( parseInt( id, 10 ), catArray ) !== -1 ) {
+							valid = true;
+							return false;
+						}
+					} );
+					if ( ! valid ) {
+						productDefaultValue.find( 'option' ).remove();
+						productDefaultValue.removeAttr( 'data-current-selected' );
+						productDefaultValue.removeData( 'current-selected-text' );
+						productDefaultValue.removeData( 'categoryIds' );
+					}
+				}
+			} );
+
+			$( 'body' ).on( 'woocommerce-product-type-change', function() {
+				var productType = $( '#product-type' );
+				var variationElement;
+
+				$.tmEPOAdmin.initSectionsCheck();
+
+				if ( productType.length ) {
+					if ( ! ( productType.val() === 'variable' || productType.val() === 'variable-subscription' ) ) {
+						variationElement = $( '.builder-layout .element-variations' );
+						if ( variationElement.length ) {
+							variationElement.closest( '.builder-wrapper' ).remove();
+							$.tmEPOAdmin.builder_reorder_multiple();
+							$.tmEPOAdmin.section_logic_init();
+							$.tmEPOAdmin.initSectionsCheck();
+							$.tmEPOAdmin.toggleVariationButton();
+							$.tmEPOAdmin.var_remove( 'tm-style-variation-added' );
 						}
 					}
-					$.tmEPOAdmin.toggle_variation_button();
+					$.tmEPOAdmin.toggleVariationButton();
 				}
 			} );
 
+			$( document ).on(
+				'change.cpf',
+				'.apply-mode, .product_page_tm-global-epo #product_catdiv input:checkbox, .product_page_tm-global-epo #tm-product-ids, .product_page_tm-global-epo #tc-enabled-options, .product_page_tm-global-epo #tc-disabled-options',
+				function() {
+					setTimeout( function() {
+						$.tmEPOAdmin.checkIfApplied();
+					}, 100 );
+				}
+			);
+
+			$( document ).on(
+				'change.cpf',
+				'.apply-mode',
+				function() {
+					$.tmEPOAdmin.applyMode( $( this ) );
+				}
+			);
+
+			$( '#product_catchecklist input[type="checkbox"]' ).on( 'change', function() {
+				$.tmEPOAdmin.checkboxStates[ this.id ] = $( this ).prop( 'checked' );
+				setTimeout( function() {
+					$.tmEPOAdmin.applyMode( $( '.apply-mode:checked' ) );
+				}, 100 );
+			} );
+
+			if ( tagchecklist.length ) {
+				tagchecklist.toArray().forEach( function( list ) {
+					var observer;
+					observer = new MutationObserver( function() {
+						$.tmEPOAdmin.checkIfApplied();
+					} );
+					observer.observe( list, { attributes: true, childList: true, subtree: true } );
+				} );
+			}
+			$.tmEPOAdmin.addEventsDone = 1;
 		},
-		initialitize: function () {
-			$.tmEPOAdmin.set_global_variation_object( "initialitize_on" );
+
+		closeContextMenu: function( nodel, noanimation ) {
+			if ( ! nodel ) {
+				$( '.bitem.selected' ).removeClass( 'selected' );
+				$.tmEPOAdmin.currentElement = null;
+				$.tmEPOAdmin.currentMenuElement = null;
+				$.tmEPOAdmin.noMouseDownCheck = null;
+			}
+			if ( noanimation ) {
+				$( '.menu-active' ).removeClass( 'menu-active' );
+				$( '.tc-actions-menu' ).remove();
+			} else {
+				$( '.tc-actions-menu' )
+					.removeClass( 'tm-animated fadein' )
+					.stop().animate(
+						{
+							opacity: 0
+						},
+						150,
+						'easeOutExpo',
+						function() {
+							$( '.menu-active' ).removeClass( 'menu-active' );
+							$( '.tc-actions-menu' ).remove();
+						}
+					);
+			}
+			$.tmEPOAdmin.contextMenuOpen = null;
 		},
-		initialitize_on: function () {
+
+		initialitize: function() {
+			$.tmEPOAdmin.setGlobalVariationObject( 'initialitize_on' );
+		},
+
+		initialitize_on: function() {
 			$.tmEPOAdmin.isinit = true;
 			$.tmEPOAdmin.pre_element_logic_init_obj = {};
 			$.tmEPOAdmin.pre_element_logic_init_obj_options = {};
@@ -535,1060 +1310,2028 @@
 			$.tmEPOAdmin.pre_element_logic_init( true );
 			$.tmEPOAdmin.pre_element_logic_init_done = true;
 
-			$.tmEPOAdmin.is_original = ($( '.tm-wmpl-disabled' ).length == 0);
-			$.tmEPOAdmin.current_edit_label = false;
+			$.tmEPOAdmin.is_original = TMEPOGLOBALADMINJS.is_original_post;
 
-			$.tmEPOAdmin.toggle_variation_button();
+			$.tmEPOAdmin.toggleVariationButton();
 
-			if ( $.tmEPOAdmin.is_original ) {
-				// Sections sortable
-				$( ".builder_layout" ).sortable( {
-					handle: ".move",
-					cursor: "move",
-					items: ".builder_wrapper:not(.tma-nomove)",
-					start: function ( e, ui ) {
-						ui.placeholder.height( ui.helper.outerHeight() );
-						ui.placeholder.width( ui.helper.outerWidth() );
-					},
-					stop: function ( e, ui ) {
-						$.tmEPOAdmin.builder_reorder_multiple();
-					},
-					cancel: '.tma-nomove',
-					forcePlaceholderSize: true,
-					placeholder: 'bitem pl2',
-
-					forceHelperSize: true,
-					helper: 'clone',
-
-					tolerance: 'pointer'
-				} );
-
-				// Elements sortable
-				$.tmEPOAdmin.builder_items_sortable( $( ".builder_wrapper .bitem_wrapper" ) );
-
-				// Elements draggable
-				$( ".builder_elements .ditem" ).draggable( {
-					zIndex: 5000,
-					scroll: true,
-					helper: "clone",
-					start: function ( event, ui ) {
-						var current = $( event.target );
-						current.css( {
-							opacity: 0.3
-						} );
-						$( ".builder_layout .bitem_wrapper" ).not( ".tma-variations-wrap .bitem_wrapper" ).addClass( "highlight" );
-					},
-					stop: function ( event, ui ) {
-						$( ".builder_layout .bitem_wrapper" ).removeClass( "highlight" );
-						$( event.target ).css( {
-							opacity: 1
-						} );
-					},
-					connectToSortable: ".builder_layout .bitem_wrapper:not(.tma-nomove .bitem_wrapper)"
-				} );
-			}
-
-			$.tmEPOAdmin.add_events();
+			$.tmEPOAdmin.addEvents();
 
 			// Check section logic
 			$.tmEPOAdmin.check_section_logic();
 			// Check element logic
 			$.tmEPOAdmin.check_element_logic();
 			// Start logic
-			$.tmEPOAdmin.section_logic_start();
-			$.tmEPOAdmin.element_logic_start();
+			$.tmEPOAdmin.sectionLogicStart();
+			$.tmEPOAdmin.elementLogicStart();
 
-			// Prevent refresh page changes to hidden elements
-			$.tmEPOAdmin.set_hidden();
-
-			$.tmEPOAdmin.set_fields_change();
-			$( document ).on( "change.cpf", ".builder_textfield_price_type", function () {
-				$.tmEPOAdmin.set_fields_change( $( this ) );
-			} );
-
-			$.tmEPOAdmin.set_field_title();
-			$( document ).on( "changetitle.cpf", ".tm-header-title", function () {
-				$.tmEPOAdmin.set_field_title( $( this ) );
-			} );
-
-			$( document ).on( "sections_type_onChange.cpf", ".builder_wrapper", function () {
-				$.tmEPOAdmin.sections_type_onChange( $( this ) );
-			} );
-
-			$( ".builder_wrapper.tm-slider-wizard" ).each( function () {
+			$( '.builder-wrapper.tm-slider-wizard' ).each( function() {
 				var bw = $( this );
-				$.tmEPOAdmin.create_slider( bw );
+				$.tmEPOAdmin.createSlider( bw );
 			} );
 
-			// Move disabled categories checkbox
-			$( "#taxonomy-product_cat" ).before( $( "#tc_disabled_categories" ).removeClass( "hidden" ) );
-			$.tmEPOAdmin.disable_categories();
-			$( document ).on( "click.cpf", ".meta-disable-categories", function () {
-				$.tmEPOAdmin.disable_categories();
+			if ( ! TMEPOADMINJS ) {
+				$( '#side-sortables' ).prepend( $( '<div class="tc-info-box hidden"></div>' ) );
+			}
+
+			$( function() {
+				$.tmEPOAdmin.checkIfApplied();
+				$.tmEPOAdmin.applyModeInit();
+				$.tmEPOAdmin.checkboxStates = {};
+				$( '#product_catchecklist input[type="checkbox"]' ).each( function() {
+					$.tmEPOAdmin.checkboxStates[ this.id ] = $( this ).prop( 'checked' );
+				} );
 			} );
 
-			$( '#product_catdiv' ).before( $( '<div class="tc-info-box hidden"></div>' ) );
-			$( document ).on( "change.cpf", ".product_page_tm-global-epo #product_catdiv input:checkbox, .product_page_tm-global-epo #tm_product_ids, .product_page_tm-global-epo #tm_enabled_options, .product_page_tm-global-epo #tm_disabled_options", function () {
-				$.tmEPOAdmin.check_if_applied();
+			$.tmEPOAdmin.initSectionsCheck();
+
+			$.tmEPOAdmin.fixFormSubmit();
+
+			$.tmEPOAdmin.pre_element_logic_init_done = false;
+			$.tmEPOAdmin.isinit = false;
+			$( '.builder-layout' ).removeClass( 'tm-hidden' );
+			$.tmEPOAdmin.makeResizables( $( '.builder-wrapper' ) );
+			$.tmEPOAdmin.makeResizables( $( '.bitem' ) );
+		},
+
+		initialitize_on_after: function() {
+			$.tmEPOAdmin.isinit = true;
+			$.tmEPOAdmin.pre_element_logic_init_obj = {};
+			$.tmEPOAdmin.pre_element_logic_init_obj_options = {};
+
+			$.tmEPOAdmin.pre_element_logic_init( true );
+			$.tmEPOAdmin.pre_element_logic_init_done = true;
+
+			$.tmEPOAdmin.is_original = TMEPOGLOBALADMINJS.is_original_post;
+
+			$.tmEPOAdmin.var_remove( 'tm-style-variation-added' );
+			$.tmEPOAdmin.toggleVariationButton();
+
+			$.tmEPOAdmin.addSortables();
+
+			// Check section logic
+			$.tmEPOAdmin.check_section_logic();
+			// Check element logic
+			$.tmEPOAdmin.check_element_logic();
+			// Start logic
+			$.tmEPOAdmin.sectionLogicStart();
+			$.tmEPOAdmin.elementLogicStart();
+
+			$( '.builder-wrapper.tm-slider-wizard' ).each( function() {
+				var bw = $( this );
+				$.tmEPOAdmin.createSlider( bw );
 			} );
-			$.tmEPOAdmin.check_if_applied();
 
-			$.tmEPOAdmin.init_sections_check();
-			$.tmEPOAdmin.fix_content_float();
+			$.tmEPOAdmin.initSectionsCheck();
 
-			$.tmEPOAdmin.fix_form_submit();
+			$.tmEPOAdmin.fixFormSubmit();
+
+			$.tmEPOAdmin.makeResizables( $( '.builder-wrapper' ) );
+			$.tmEPOAdmin.makeResizables( $( '.bitem' ) );
 
 			$.tmEPOAdmin.pre_element_logic_init_done = false;
 			$.tmEPOAdmin.isinit = false;
 		},
 
-		cpf_logic_element_onchange: function ( e, ison ) {
+		makeResizables: function( obj ) {
+			var keys = Object.keys( $.tmEPOAdmin.builderSize );
+			var widthStops = [];
+			var startLimit;
+			var builderLayout;
+
+			obj = $( obj );
+			if ( obj.length === 0 ) {
+				return;
+			}
+
+			obj.toArray()
+				.forEach( function( el ) {
+					el = $( el );
+					el.css( '--flex-width', el.attr( 'data-size' ) );
+				} );
+
+			if ( ! TMEPOGLOBALADMINJS.is_original_post ) {
+				return;
+			}
+
+			builderLayout = obj.closest( '.builder-layout' );
+
+			if ( builderLayout.is( '.builder-template' ) ) {
+				return;
+			}
+
+			keys.forEach( function( i ) {
+				widthStops.push( parseFloat( $.tmEPOAdmin.builderSize[ i ].replace( '%', '' ), 10 ) );
+			} );
+
+			obj.not( '.tma-nomove' )
+				.toArray()
+				.forEach( function( el ) {
+					var bitemContainer;
+					el = $( el );
+					if ( el.is( '.bitem' ) ) {
+						bitemContainer = el.closest( '.bitem-wrapper' ).first();
+					} else {
+						bitemContainer = el.closest( '.builder-layout' );
+					}
+
+					if ( el.is( '.ui-resizable' ) ) {
+						el.resizable().resizable( 'destroy' );
+					}
+					el.resizable( {
+						maxWidth: bitemContainer.width(),
+						minWidth: bitemContainer.width() / 8,
+						start: function( event, ui ) {
+							startLimit = parseFloat(
+								$.tmEPOAdmin.builderSize[
+									ui.originalElement
+										.attr( 'class' )
+										.split( ' ' )
+										.filter( function( x ) {
+											return x.indexOf( 'w' ) === 0;
+										} )[ 0 ]
+								].replace( '%', '' ),
+								10
+							);
+							ui.originalElement.addClass( 'flex-reset' );
+						},
+						stop: function( event, ui ) {
+							var percentage = ( 100 * ui.size.width ) / bitemContainer.width();
+							var limit1 = widthStops.filter( function( x ) {
+								return x <= percentage;
+							} );
+							var limit2 = widthStops.filter( function( x ) {
+								return x >= percentage;
+							} );
+							var half;
+							var bitem = ui.originalElement;
+							var currentSize;
+							var size;
+							var text;
+							var sectionIndex;
+							var fieldIndex;
+							var attrSize;
+
+							bitem.removeClass( 'ui-highlight' );
+
+							limit1 = limit1[ limit1.length - 1 ];
+							limit2 = limit2[ 0 ];
+							if ( limit2 === undefined ) {
+								limit2 = widthStops[ widthStops.length - 1 ];
+							}
+
+							if ( limit1 === undefined ) {
+								if ( startLimit >= limit2 ) {
+									limit1 = widthStops[ widthStops.length - 1 ];
+								} else {
+									limit1 = widthStops[ 1 ];
+								}
+							}
+
+							half = ( limit2 - limit1 ) / 2;
+
+							if ( percentage - limit1 > half ) {
+								size = 'w' + limit2.toString().replace( '.', '-' );
+								bitem.css( 'width', limit2 + '%' );
+								attrSize = limit2;
+							} else {
+								size = 'w' + limit1.toString().replace( '.', '-' );
+								bitem.css( 'width', limit1 + '%' );
+								attrSize = limit1;
+							}
+
+							currentSize = bitem
+								.attr( 'class' )
+								.split( ' ' )
+								.filter( function( x ) {
+									return x.indexOf( 'w' ) === 0;
+								} )[ 0 ];
+							text = $.tmEPOAdmin.builderSize[ size ];
+
+							if ( size !== currentSize ) {
+								bitem.removeClass( String( currentSize ) );
+								bitem.addClass( String( size ) );
+								bitem.removeClass( 'flex-reset' );
+								bitem.css( '--flex-width', String( attrSize ) );
+								bitem.attr( 'data-size', attrSize );
+								if ( el.is( '.bitem' ) ) {
+									bitem.find( '.bitem-inner .size' ).text( text );
+								} else {
+									bitem.find( '.section-inner .size' ).text( text );
+								}
+								sectionIndex = bitem.closest( '.builder-wrapper' ).index();
+								fieldIndex = $.tmEPOAdmin.find_index( TCBUILDER[ sectionIndex ].section.is_slider, bitem );
+								if ( el.is( '.bitem' ) ) {
+									$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'div_size', size );
+								} else {
+									TCBUILDER[ sectionIndex ].section.sections_size.default = size;
+									TCBUILDER[ sectionIndex ].size = text;
+								}
+							}
+
+							if ( el.is( '.builder-wrapper' ) ) {
+								$.tmEPOAdmin.makeResizables( el.find( '.bitem' ) );
+							}
+							if ( bitem.is( '.bitem' ) ) {
+								bitem.find( '.bitem-settings' ).removeClass( 'show' );
+							} else {
+								bitem.find( '.section-settings' ).removeClass( 'show' );
+							}
+						},
+						resize: function( event, ui ) {
+							var percentage = ( 100 * ui.size.width ) / bitemContainer.width();
+							var limit1 = widthStops.filter( function( x ) {
+								return x <= percentage;
+							} );
+							var bitem = ui.originalElement;
+
+							limit1 = limit1[ limit1.length - 1 ];
+							if ( limit1 === undefined ) {
+								limit1 = widthStops[ widthStops.length - 1 ];
+							}
+
+							bitem.addClass( 'ui-highlight' );
+
+							if ( bitem.is( '.bitem' ) ) {
+								bitem.find( '.bitem-settings' ).addClass( 'show' ).find( '.bitem-setting.size' ).html( limit1 + '%' );
+							} else {
+								bitem.find( '.section-settings' ).addClass( 'show' ).find( '.section-setting.size' ).html( limit1 + '%' );
+							}
+
+							ui.size.height = ui.originalSize.height;
+						}
+					} );
+				} );
+		},
+
+		cpf_logic_element_onchange: function( e, ison ) {
 			var $this = $( this );
-			if ( e instanceof jQuery ) {
+			var logic;
+			var element;
+			var section;
+			var type;
+			var cpfLogicValue;
+			var select;
+			var selectoperator;
+			var value;
+			var hideValues;
+			var hideValuesSection;
+			var hideQuantityValues;
+			var hideProductValues;
+			var disabledClass = 'tc-hidden-no-events';
+
+			if ( e instanceof $ ) {
 				$this = e;
 			}
 			if ( ison === undefined ) {
-				ison = $( this ).closest( ".section_elements, .builder_wrapper, .bitem, .builder_element_wrap" );
-				if ( ison.is( ".section_elements" ) || ison.is( ".builder_wrapper" ) ) {
+				ison = $( this ).closest( '.section_elements, .builder-wrapper, .bitem, .builder-element-wrap' );
+				if ( ison.is( '.section_elements' ) || ison.is( '.builder-wrapper' ) ) {
 					ison = false;
 				} else {
 					ison = true;
 				}
 			}
-			var logic;
+
 			if ( ! ison ) {
-				logic = $.tmEPOAdmin.logic_object;
+				logic = $.tmEPOAdmin.sectionLogicObject;
+			} else if ( 2 === ison ) {
+				logic = $.tmEPOAdmin.elementShippingLogicObject;
 			} else {
-				logic = $.tmEPOAdmin.element_logic_object;
+				logic = $.tmEPOAdmin.elementLogicObject;
 			}
-			var element = $this.val();
-			var section = $this.children( 'option:selected' ).attr( 'data-section' );
-			var type = $this.children( 'option:selected' ).attr( 'data-type' );
-			var cpf_logic_value = logic;
-			if ( section in cpf_logic_value ) {
-				cpf_logic_value = logic[ section ].values;
-				if ( element in cpf_logic_value ) {
-					cpf_logic_value = logic[ section ].values[ element ];
+
+			element = $this.val();
+			section = $this.find( 'option:selected' ).attr( 'data-section' );
+			type = $this.find( 'option:selected' ).attr( 'data-type' );
+			cpfLogicValue = logic;
+
+			if ( cpfLogicValue[ section ] !== undefined ) {
+				cpfLogicValue = logic[ section ].values;
+				if ( cpfLogicValue[ element ] !== undefined ) {
+					cpfLogicValue = logic[ section ].values[ element ];
 				} else {
-					cpf_logic_value = false;
+					cpfLogicValue = false;
 				}
 			} else {
-				cpf_logic_value = false;
+				cpfLogicValue = false;
 			}
-			var select = $this.closest( '.tm-logic-rule' ).find( '.tm-logic-value' );
-			var selectoperator = $this.closest( '.tm-logic-rule' ).find( '.cpf-logic-operator' );
 
-			if ( cpf_logic_value ) {
-				cpf_logic_value = $( cpf_logic_value );
-				var value = selectoperator.val();
+			select = $this.closest( '.tm-logic-rule' ).find( '.tm-logic-value' );
+			selectoperator = $this.closest( '.tm-logic-rule' ).find( '.cpf-logic-operator' );
+			value = selectoperator.val();
+			hideQuantityValues = [ 'startswith', 'endswith', 'isempty', 'isnotempty' ];
+			hideProductValues = [ 'startswith', 'endswith', 'greaterthan', 'lessthan', 'greaterthanequal', 'lessthanequal', 'isempty', 'isnotempty' ];
+			hideValues = [ 'startswith', 'endswith', 'greaterthan', 'lessthan', 'greaterthanequal', 'lessthanequal' ];
+			hideValuesSection = hideValues.concat( 'is', 'isnot' );
 
-				select.empty().append( cpf_logic_value );
+			if ( cpfLogicValue ) {
+				cpfLogicValue = $( cpfLogicValue );
 
-				selectoperator.find( "[value='is']" ).show();
-				selectoperator.find( "[value='isnot']" ).show();
-				if ( type == "variation" || type == "multiple" ) {
-					var value = selectoperator.val();
-					if ( value == 'startswith' || value == 'endswith' || value == 'greaterthan' || value == 'lessthan' ) {
-						selectoperator.val( "isempty" );
+				select.empty().append( cpfLogicValue );
+
+				selectoperator.children().removeClass( disabledClass );
+
+				if ( type === 'quantity' ) {
+					if ( -1 !== $.inArray( value, hideQuantityValues ) ) {
+						selectoperator.val( 'is' );
 					}
-					selectoperator.find( "[value='startswith']" ).hide();
-					selectoperator.find( "[value='endswith']" ).hide();
-					selectoperator.find( "[value='greaterthan']" ).hide();
-					selectoperator.find( "[value='lessthan']" ).hide();
-					selectoperator.trigger( "change.cpf" );
+					selectoperator.children().filter( function( a, b ) {
+						return -1 !== $.inArray( $( b ).val(), hideQuantityValues );
+					} ).addClass( disabledClass );
+					selectoperator.trigger( 'change.cpf' );
+				} else if ( type === 'productid' ) {
+					if ( -1 !== $.inArray( value, hideProductValues ) ) {
+						selectoperator.val( 'is' );
+					}
+					selectoperator.children().filter( function( a, b ) {
+						return -1 !== $.inArray( $( b ).val(), hideProductValues );
+					} ).addClass( disabledClass );
+					selectoperator.trigger( 'change.cpf' );
+				} else if ( type === 'variation' || type === 'variationattributes' || type === 'multiple' ) {
+					if ( -1 !== $.inArray( value, hideValues ) ) {
+						selectoperator.val( 'isempty' );
+					}
+					selectoperator.children().filter( function( a, b ) {
+						return -1 !== $.inArray( $( b ).val(), hideValues );
+					} ).addClass( disabledClass );
+					selectoperator.trigger( 'change.cpf' );
 				} else {
-					selectoperator.find( "[value='startswith']" ).show();
-					selectoperator.find( "[value='endswith']" ).show();
-					selectoperator.find( "[value='greaterthan']" ).show();
-					selectoperator.find( "[value='lessthan']" ).show();
+					selectoperator.children().filter( function( a, b ) {
+						return -1 !== $.inArray( $( b ).val(), hideValues );
+					} ).removeClass( disabledClass );
 				}
+			} else if ( element === section ) {
+				if ( -1 !== $.inArray( value, hideValuesSection ) ) {
+					selectoperator.val( 'isempty' );
+				}
+				selectoperator.children().filter( function( a, b ) {
+					return -1 !== $.inArray( $( b ).val(), hideValuesSection );
+				} ).addClass( disabledClass );
+				selectoperator.trigger( 'change.cpf' );
 			} else {
-				if ( element == section ) {
-					var value = selectoperator.val();
-					if ( value == 'is' || value == 'isnot' || value == 'startswith' || value == 'endswith' || value == 'greaterthan' || value == 'lessthan' ) {
-						selectoperator.val( "isempty" );
-					}
-					selectoperator.find( "[value='is']" ).hide();
-					selectoperator.find( "[value='isnot']" ).hide();
-					selectoperator.find( "[value='startswith']" ).hide();
-					selectoperator.find( "[value='endswith']" ).hide();
-					selectoperator.find( "[value='greaterthan']" ).hide();
-					selectoperator.find( "[value='lessthan']" ).hide();
-					selectoperator.trigger( "change.cpf" );
-				} else {
-					selectoperator.find( "[value='is']" ).show();
-					selectoperator.find( "[value='isnot']" ).show();
-					selectoperator.find( "[value='startswith']" ).show();
-					selectoperator.find( "[value='endswith']" ).show();
-					selectoperator.find( "[value='greaterthan']" ).show();
-					selectoperator.find( "[value='lessthan']" ).show();
-				}
+				selectoperator.children().filter( function( a, b ) {
+					return -1 !== $.inArray( $( b ).val(), hideValuesSection );
+				} ).removeClass( disabledClass );
 			}
 		},
 
-		cpf_logic_operator_onchange: function ( e, ison ) {
+		cpf_logic_operator_onchange: function( e ) {
 			var $this = $( this );
-			if ( e instanceof jQuery ) {
+			var value;
+			var select;
+
+			if ( e instanceof $ ) {
 				$this = e;
 			}
-			var value = $this.val();
-			var select = $this.closest( '.tm-logic-rule' ).find( '.tm-logic-value' );
-			if ( value == 'isempty' || value == 'isnotempty' ) {
-				select.hide();
+
+			value = $this.val();
+			select = $this.closest( '.tm-logic-rule' ).find( '.tm-logic-value' );
+
+			if ( value === 'isempty' || value === 'isnotempty' ) {
+				select.addClass( 'tm-hidden-inline' );
 			} else {
-				select.show();
+				select.removeClass( 'tm-hidden-inline' );
 			}
 		},
-		create_slider: function ( bw ) {
+
+		createSlider: function( bw ) {
 			bw.tmtabs( {
-				headers: ".tm-slider-wizard-headers",
-				header: ".tm-slider-wizard-header",
+				headers: 'tm-slider-wizard-headers',
+				header: 'tm-slider-wizard-header',
 				selectedtab: 0,
-				showonhover: function () {
-					return $.tmEPOAdmin.is_element_dragged;
+				showonhover: function() {
+					return $.tmEPOAdmin.isElementDragged;
 				},
 				useclasstohide: true,
-				afteraddtab: function ( h, t ) {
+
+				afteraddtab: function( h, t ) {
+					var slides;
+					var tabs;
+					var bwindex = bw.index();
 					$.tmEPOAdmin.builder_items_sortable( t );
-					bw.find( ".tm_builder_section_slides" ).val( function ( i, oldval ) {
-						if ( ! bw.is( ".tm-slider-wizard" ) ) {
-							return "";
-						}
-						return bw.find( '.bitem_wrapper' )
-							.map( function ( i, e ) {
+
+					if ( ! bw.is( '.tm-slider-wizard' ) ) {
+						slides = '';
+						tabs = [];
+						tabs.push( $( h ).text() );
+					} else {
+						slides = bw
+							.find( '.bitem-wrapper' )
+							.map( function( i, e ) {
 								return $( e ).children( '.bitem' ).not( '.pl2' ).length;
-							} ).get().join( "," );
-					} );
+							} )
+							.get()
+							.join( ',' );
+
+						tabs = TCBUILDER[ bwindex ].section.sections_tabs_labels.default || 'null';
+						tabs = $.epoAPI.util.parseJSON( tabs );
+						if ( ! tabs ) {
+							tabs = [];
+						}
+						tabs.push( $( h ).text() );
+						tabs = JSON.stringify( tabs );
+					}
+					TCBUILDER[ bwindex ].section.sections_slides.default = slides;
+					TCBUILDER[ bwindex ].section.sections_tabs_labels.default = tabs;
 				},
+
 				deletebutton: true,
 				deleteconfirm: true,
-				afterdeletetab: function () {
-					bw.find( ".tm_builder_section_slides" ).val( function ( i, oldval ) {
-						if ( ! bw.is( ".tm-slider-wizard" ) ) {
-							return "";
-						}
-						return bw.find( '.bitem_wrapper' )
-							.map( function ( i, e ) {
+				beforedeletetab: function( $header, $tab ) {
+					var bwindex = bw.index();
+					var length = $tab.find( '.bitem' ).length;
+					var index = $.tmEPOAdmin.find_index( true, $tab.find( '.bitem' ).first() );
+					var tabs;
+
+					$.tmEPOAdmin.sliderTabDeleteBefore = [];
+					$tab.find( '.bitem' ).toArray().forEach( function( el ) {
+						$.tmEPOAdmin.sliderTabDeleteBefore.push( {
+							field_index: $.tmEPOAdmin.find_index( true, $( el ) ),
+							disabledFieldIndex: $.tmEPOAdmin.find_index( true, $( el ), '.bitem', '.element-is-disabled' )
+						} );
+					} );
+
+					TCBUILDER[ bwindex ].fields.splice( index, length );
+					TCBUILDER[ bwindex ].section.sections.default = parseInt( TCBUILDER[ bwindex ].section.sections.default, 10 ) - length;
+					TCBUILDER[ bwindex ].section.sections.default = TCBUILDER[ bwindex ].section.sections.default.toString();
+					tabs = TCBUILDER[ bwindex ].section.sections_tabs_labels.default || 'null';
+					tabs = $.epoAPI.util.parseJSON( tabs );
+					if ( ! tabs ) {
+						tabs = [];
+					}
+					index = $header.closest( '.tm-box' ).index();
+					tabs.splice( index, 1 );
+					tabs = JSON.stringify( tabs );
+					TCBUILDER[ bwindex ].section.sections_tabs_labels.default = tabs;
+				},
+				afterdeletetab: function() {
+					var slides;
+					var bwindex = bw.index();
+					var tabs;
+					var disabledElements = 0;
+					if ( ! bw.is( '.tm-slider-wizard' ) ) {
+						slides = '';
+					} else {
+						slides = bw
+							.find( '.bitem-wrapper' )
+							.map( function( i, e ) {
 								return $( e ).children( '.bitem' ).not( '.pl2' ).length;
-							} ).get().join( "," );
+							} )
+							.get()
+							.join( ',' );
+					}
+					if ( bw.is( '.is-slider' ) ) {
+						tabs = [];
+						bw.find( '.tm-slider-wizard-header' ).toArray().forEach( function( el ) {
+							$( el ).find( '.tab-text' ).html( $( el ).closest( '.tm-box' ).index() + 1 );
+						} );
+						tabs = JSON.stringify( tabs );
+						TCBUILDER[ bwindex ].section.sections_tabs_labels.default = tabs;
+					}
+					TCBUILDER[ bwindex ].section.sections_slides.default = slides;
+
+					$.tmEPOAdmin.sliderTabDeleteBefore.forEach( function( el, i ) {
+						$.tmEPOAdmin.builderItemsSortableObj.start.section = TCBUILDER[ bwindex ].section.sections_uniqid.default;
+						$.tmEPOAdmin.builderItemsSortableObj.start.section_eq = bwindex.toString();
+						$.tmEPOAdmin.builderItemsSortableObj.start.element = $.tmEPOAdmin.sliderTabDeleteBefore[ i ].disabledFieldIndex === -1 ? '-1' : parseInt( $.tmEPOAdmin.sliderTabDeleteBefore[ i ].disabledFieldIndex, 10 ) - i + disabledElements;
+						if ( $.tmEPOAdmin.sliderTabDeleteBefore[ i ].disabledFieldIndex === -1 ) {
+							$.tmEPOAdmin.builderItemsSortableObj.start.disabled = true;
+							$.tmEPOAdmin.builderItemsSortableObj.start.disabledFieldIndex = -1;
+							disabledElements = disabledElements + 1;
+						}
+
+						$.tmEPOAdmin.builderItemsSortableObj.end.section = 'delete';
+						$.tmEPOAdmin.builderItemsSortableObj.end.section_eq = 'delete';
+						$.tmEPOAdmin.builderItemsSortableObj.end.element = 'delete';
+						$.tmEPOAdmin.builderItemsSortableObj.end.novalidate = 'delete';
+
+						$.tmEPOAdmin.logic_reindex();
 					} );
 					$.tmEPOAdmin.builder_reorder_multiple();
-					$( ".builder_layout .builder_wrapper" ).each( function ( i, el ) {
-						$.tmEPOAdmin.logic_init( $( el ) );
+					$.tmEPOAdmin.section_logic_init();
+					$.tmEPOAdmin.initSectionsCheck();
+				},
+
+				aftermovetab: function( newIndex, oldIndex ) {
+					var bwindex = bw.index();
+					var tabs;
+					var element;
+
+					TCBUILDER[ bwindex ].section.sections_slides.default = $( '.builder-wrapper' ).eq( bwindex )
+						.find( '.bitem-wrapper' )
+						.map( function( i, e ) {
+							return $( e ).children( '.bitem' ).not( '.pl2' ).length;
+						} )
+						.get()
+						.join( ',' );
+
+					tabs = TCBUILDER[ bwindex ].section.sections_tabs_labels.default || 'null';
+					tabs = $.epoAPI.util.parseJSON( tabs );
+					if ( ! tabs ) {
+						tabs = [];
+					}
+					element = tabs.splice( oldIndex, 1 )[ 0 ];
+					tabs.splice( newIndex, 0, element );
+					tabs = JSON.stringify( tabs );
+					TCBUILDER[ bwindex ].section.sections_tabs_labels.default = tabs;
+
+					$.tmEPOAdmin.section_logic_init();
+					$.tmEPOAdmin.initSectionsCheck();
+
+					if ( bw.is( '.is-slider' ) ) {
+						tabs = [];
+						bw.find( '.tm-slider-wizard-header' ).toArray().forEach( function( el ) {
+							var currentIndex = $( el ).closest( '.tm-box' ).index() + 1;
+							$( el ).find( '.tab-text' ).html( currentIndex );
+							tabs.push( currentIndex );
+						} );
+						tabs = JSON.stringify( tabs );
+						TCBUILDER[ bwindex ].section.sections_tabs_labels.default = tabs;
+					}
+				},
+
+				beforemovebitem: function( newIndex, oldIndex, $tab, initialIndex, el ) {
+					var bwindex = bw.index();
+					$.tmEPOAdmin.builderItemsSortableObj.start.section = TCBUILDER[ bwindex ].section.sections_uniqid.default;
+					$.tmEPOAdmin.builderItemsSortableObj.start.section_eq = bwindex.toString();
+					$.tmEPOAdmin.builderItemsSortableObj.start.element = $.tmEPOAdmin.find_index( true, el ).toString();
+					$.tmEPOAdmin.builderItemsSortableObj.start.disabledFieldIndex = $.tmEPOAdmin.find_index( true, el, '.bitem', '.element-is-disabled' );
+				},
+				aftermovebitem: function( newIndex, oldIndex, $tab, initialIndex, el ) {
+					var bwindex = bw.index();
+					var field_index = $.tmEPOAdmin.find_index( true, el );
+
+					$.tmEPOAdmin.builderItemsSortableObj.end.section = TCBUILDER[ bwindex ].section.sections_uniqid.default;
+					$.tmEPOAdmin.builderItemsSortableObj.end.section_eq = bwindex.toString();
+					$.tmEPOAdmin.builderItemsSortableObj.end.element = $.tmEPOAdmin.find_index( true, el ).toString();
+					$.tmEPOAdmin.builderItemsSortableObj.end.disabledFieldIndex = $.tmEPOAdmin.find_index( true, el, '.bitem', '.element-is-disabled' );
+
+					TCBUILDER[ bwindex ].fields.splice( field_index, 0, TCBUILDER[ $.tmEPOAdmin.builderItemsSortableObj.start.section_eq ].fields.splice( $.tmEPOAdmin.builderItemsSortableObj.start.element, 1 )[ 0 ] );
+
+					$.tmEPOAdmin.builder_reorder_multiple();
+					$.tmEPOAdmin.logic_reindex();
+				},
+
+				editbutton: bw.is( '.is-tabs' ),
+				oneditbutton: function( $editbutton ) {
+					var bwindex = bw.index();
+					var tabs = TCBUILDER[ bwindex ].section.sections_tabs_labels.default || 'null';
+					var tabIndex = $editbutton.closest( '.tm-box' ).index();
+					var $_html = $.tmEPOAdmin.builder_floatbox_template(
+						{
+							id: 'tc-floatbox-content-pop',
+							update: TMEPOGLOBALADMINJS.i18n_save,
+							html: '<div class="tm-inner"><input type="text" class="tc-element-setting-edit-tab"></div>',
+							title: TMEPOGLOBALADMINJS.i18n_edit_tab
+						},
+						'tc-floatbox-edit'
+					);
+					var thisPopup = $.tcFloatBox( {
+						closefadeouttime: 0,
+						animateOut: '',
+						ismodal: true,
+						minWidth: '400px',
+						classname: 'flasho tc-wrapper',
+						data: $_html,
+						cancelClass: '.floatbox-edit-cancel',
+						unique: true
 					} );
-					$.tmEPOAdmin.init_sections_check();
-					$.tmEPOAdmin.fix_content_float();
+					var ithis = this;
+
+					tabs = $.epoAPI.util.parseJSON( tabs );
+					if ( ! tabs ) {
+						tabs = [];
+					}
+
+					$( '.tc-element-setting-edit-tab' ).val( tabs[ tabIndex ] );
+
+					$( '.floatbox-edit-update' ).on( 'click.cpf', function( ev ) {
+						ev.preventDefault();
+
+						tabs[ tabIndex ] = $( '.tc-element-setting-edit-tab' ).val();
+						$editbutton.closest( '.tm-slider-wizard-header' ).find( '.tab-text' ).html( tabs[ tabIndex ] );
+						tabs = JSON.stringify( tabs );
+						TCBUILDER[ bwindex ].section.sections_tabs_labels.default = tabs;
+						thisPopup.destroy();
+						ithis.trigger( 'refresh' );
+					} );
+				},
+
+				addbutton: $.tmEPOAdmin.is_original ? true : false
+			} );
+
+			TCBUILDER[ bw.index() ].section.is_slider = true;
+		},
+
+		sections_type_onChange: function( sectionIndex ) {
+			var bitem_wrapper;
+			var style = TCBUILDER[ sectionIndex ].section.sections_type.default;
+			var tab1;
+			var add;
+			var builderWrapper = $( '.builder-wrapper' ).eq( sectionIndex );
+			var btitle;
+
+			if ( ( style === 'slider' || style === 'tabs' ) && builderWrapper.hasClass( 'tm-slider-wizard' ) ) {
+				if ( builderWrapper.is( '.is-slider' ) && style === 'tabs' ) {
+					add = [];
+					builderWrapper.find( '.tc-scroll-left-arrow, .tc-scroll-right-arrow, .tm-add-tab' ).remove();
+					builderWrapper.find( '.tm-slider-wizard-header' ).toArray().forEach( function( el ) {
+						var $el = $( el );
+						var $tabtext = $el.find( '.tab-text' );
+						if ( $tabtext.data( 'tabtext' ) !== undefined ) {
+							$tabtext.html( $tabtext.data( 'tabtext' ) );
+						}
+						add.push( $tabtext.text() );
+					} );
+					add = JSON.stringify( add );
+					builderWrapper.find( '.tm-slider-wizard-headers' ).unwrap();
+					builderWrapper.removeClass( 'is-slider' ).addClass( 'is-tabs' ).tcTabs( 'set', { editbutton: true } );
+					TCBUILDER[ sectionIndex ].section.sections_tabs_labels.default = add;
+				} else if ( builderWrapper.is( '.is-tabs' ) && style === 'slider' ) {
+					builderWrapper.find( '.tc-scroll-left-arrow, .tc-scroll-right-arrow, .tm-add-tab' ).remove();
+					builderWrapper.find( '.tm-slider-wizard-headers' ).unwrap();
+					builderWrapper.removeClass( 'is-tabs has-add-button' ).addClass( 'is-slider' ).tcTabs( 'set', { editbutton: false } );
+					builderWrapper.find( '.tm-slider-wizard-header' ).toArray().forEach( function( el ) {
+						var $el = $( el );
+						var $tabtext = $el.find( '.tab-text' );
+						var $tmbox = $el.closest( '.tm-box' );
+						var index = $tmbox.index() + 1;
+						$tabtext.data( 'tabtext', $tabtext.text() );
+						$tabtext.html( index );
+					} );
+					TCBUILDER[ sectionIndex ].section.sections_tabs_labels.default = '';
+				}
+			} else if ( ( style === 'slider' || style === 'tabs' ) && ! builderWrapper.hasClass( 'tm-slider-wizard' ) ) {
+				bitem_wrapper = builderWrapper.find( '.bitem-wrapper' );
+				btitle = builderWrapper.find( '.btitle' );
+
+				builderWrapper.addClass( 'tm-slider-wizard is-' + style );
+				tab1 = '<div class="tm-box"><h4 class="tm-slider-wizard-header" data-id="tc-tab-slide0"><span class="tab-text">1</span></h4></div>';
+				btitle.after( '<div class="transition tm-slider-wizard-headers"><div class="transition tm-slider-wizard-headers-inner">' + tab1 + '</div></div>' );
+				bitem_wrapper.addClass( 'tc-tab-slide tc-tab-slide0' );
+
+				$.tmEPOAdmin.createSlider( builderWrapper );
+
+				TCBUILDER[ sectionIndex ].section.sections_slides.default = builderWrapper
+					.find( '.bitem-wrapper' )
+					.map( function( i, e ) {
+						return $( e ).children( '.bitem' ).not( '.pl2' ).length;
+					} )
+					.get()
+					.join( ',' );
+
+				TCBUILDER[ sectionIndex ].section.is_slider = true;
+				TCBUILDER[ sectionIndex ].section.sections_tabs_labels.default = JSON.stringify( [ '1' ] );
+			} else if ( ( style !== 'slider' && style !== 'tabs' ) && builderWrapper.hasClass( 'tm-slider-wizard' ) ) {
+				builderWrapper.find( '.bitem-wrapper' ).wrapAll( '<div class="tmtemp"></div>' );
+				builderWrapper.find( '.bitem-wrapper .bitem' ).appendTo( builderWrapper.find( '.tmtemp' ) );
+				builderWrapper.find( '.bitem-wrapper' ).remove();
+				builderWrapper.find( '.tmtemp' ).addClass( 'bitem-wrapper' ).removeClass( 'tmtemp' );
+				$.tmEPOAdmin.builder_items_sortable( builderWrapper.find( '.bitem-wrapper' ) );
+				builderWrapper.find( '.tm-slider-wizard-headers' ).remove();
+				builderWrapper.find( '.tc-tab-headers-wrap' ).remove();
+				builderWrapper.removeClass( 'tm-slider-wizard is-tabs is-slider has-add-button' );
+
+				builderWrapper.removeData( 'tctabs' ).removeData( 'tmHasTmtabs' );
+
+				TCBUILDER[ sectionIndex ].section.sections_slides.default = '';
+				TCBUILDER[ sectionIndex ].section.sections_tabs_labels.default = '';
+				TCBUILDER[ sectionIndex ].section.is_slider = false;
+			}
+
+			Object.keys( TCBUILDER[ sectionIndex ].fields ).forEach( function( fieldIndex ) {
+				var field = TCBUILDER[ sectionIndex ].fields[ fieldIndex ];
+				var elementType = $.tmEPOAdmin.getFieldValue( field, 'element_type' );
+				var new_logic;
+				var is_slider;
+				var current_enabled;
+				var shadow_enabled;
+				var new_enabled;
+				var bitem;
+
+				if ( $.inArray( elementType, $.tmEPOAdmin.cannotTakeSectionRepeater ) !== -1 ) {
+					shadow_enabled = $.tmEPOAdmin.getFieldValue( field, 'shadow_enabled', elementType );
+					if ( undefined === shadow_enabled ) {
+						shadow_enabled = '2';
+					}
+					new_logic = $.tmEPOAdmin.getFieldValue( field, 'logic', elementType );
+					is_slider = TCBUILDER[ sectionIndex ].section.is_slider;
+					current_enabled = $.tmEPOAdmin.getFieldValue( field, 'enabled', elementType );
+					new_enabled = '';
+					bitem = builderWrapper.find( '.bitem' ).eq( fieldIndex );
+					if ( TCBUILDER[ sectionIndex ].section.sections_repeater.default ) {
+						$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'enabled', new_enabled, elementType );
+						$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'shadow_enabled', current_enabled, elementType );
+
+						if ( current_enabled !== new_enabled ) {
+							bitem.addClass( 'element-is-disabled' );
+							$.tmEPOAdmin.after_element_enabled_change( new_enabled, new_logic, sectionIndex, fieldIndex, bitem, is_slider );
+						}
+					} else if ( shadow_enabled !== '2' && shadow_enabled !== current_enabled ) {
+						$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'enabled', shadow_enabled, elementType );
+						$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'shadow_enabled', '2', elementType );
+						if ( shadow_enabled === '0' ) {
+							bitem.addClass( 'element-is-disabled' );
+						} else {
+							bitem.removeClass( 'element-is-disabled' );
+						}
+						$.tmEPOAdmin.after_element_enabled_change( shadow_enabled, new_logic, sectionIndex, fieldIndex, bitem, is_slider );
+					}
 				}
 			} );
 		},
-		sections_type_onChange: function ( bw ) {
-			var bitem_wrapper = bw.find( ".bitem_wrapper" ),
-				style = bw.find( ".section_elements .sections_type" ).val();
 
-			if ( style == "slider" && ! bw.hasClass( "tm-slider-wizard" ) ) {
-				bw.addClass( "tm-slider-wizard" );
-				var tab1 = '<div class="tm-box"><h4 class="tm-slider-wizard-header" data-id="tm-slide0">1</h4></div>',
-					add = '<div class="tm-box tm-add-box"><h4 class="tm-add-tab"><span class="tcfa tcfa-plus"></span></h4></div>';
-				bitem_wrapper.before( '<div class="transition tm-slider-wizard-headers">' + tab1 + add + '</div>' );
-				bitem_wrapper.addClass( "tm-slider-wizard-tab tm-slide0" );
-
-				$.tmEPOAdmin.create_slider( bw );
-
-				bw.find( ".tm_builder_section_slides" ).val( function ( i, oldval ) {
-					if ( ! bw.is( ".tm-slider-wizard" ) ) {
-						return "";
-					}
-					return bw.find( '.bitem_wrapper' )
-						.map( function ( i, e ) {
-							return $( e ).children( '.bitem' ).not( '.pl2' ).length;
-						} ).get().join( "," );
-				} );
-			} else if ( style != "slider" && bw.hasClass( "tm-slider-wizard" ) ) {
-				bw.find( '.bitem_wrapper' ).wrapAll( '<div class="tmtemp"></div>' );
-
-				bw.find( '.bitem_wrapper .bitem' ).appendTo( bw.find( ".tmtemp" ) );
-				bw.find( '.bitem_wrapper' ).remove();
-
-				bw.find( ".tmtemp" ).addClass( "bitem_wrapper" ).removeClass( "tmtemp" );
-				$.tmEPOAdmin.builder_items_sortable( bw.find( ".bitem_wrapper" ) );
-				bw.find( ".tm-slider-wizard-headers" ).remove();
-				bw.removeClass( "tm-slider-wizard" );
-				bw.find( ".tm_builder_section_slides" ).val( "" );
-			}
-		},
-
-		variation_events_success: function ( event, xhr, settings ) {
-			setTimeout( function () {
-				$.tmEPOAdmin.set_global_variation_object( "reindex" );
+		variationEventsSuccess: function() {
+			setTimeout( function() {
+				$.tmEPOAdmin.setGlobalVariationObject( 'reindex' );
 			}, 600 );
-			$( document ).unbind( "ajaxSuccess", $.tmEPOAdmin.variation_events_success );
-			$.tmEPOAdmin.var_remove( "tma-remove_variation-added" );
+			$( document ).unbind( 'ajaxSuccess', $.tmEPOAdmin.variationEventsSuccess );
+			$.tmEPOAdmin.var_remove( 'tma-remove_variation-added' );
 		},
 
-		tm_variations_check_events_success: function ( event, xhr, settings ) {
-			setTimeout( function () {
-				$.tmEPOAdmin.tm_variations_check_for_changes = 1;
+		variationsCheckEventsSuccess: function() {
+			setTimeout( function() {
+				$.tmEPOAdmin.variationsCheckForChanges = 1;
 				$.tmEPOAdmin.tm_variations_check();
 			}, 600 );
-			$( document ).unbind( "ajaxSuccess", $.tmEPOAdmin.tm_variations_check_events_success );
-			$.tmEPOAdmin.var_remove( "tma-remove_variation-added" );
+			$( document ).unbind( 'ajaxSuccess', $.tmEPOAdmin.variationsCheckEventsSuccess );
+			$.tmEPOAdmin.var_remove( 'tma-remove_variation-added' );
 		},
 
-		add_variation_events: function () {
-			if ( $.tmEPOAdmin.var_is( "tma-variation-events-added" ) === true ) {
+		addVariationEvents: function() {
+			if ( $.tmEPOAdmin.var_is( 'tma-variation-events-added' ) === true ) {
 				return;
 			}
-			if ( $.tmEPOAdmin.var_is( "tma-remove_variation-added" ) !== true ) {
-				$( '#variable_product_options' ).on( 'click.tma', '.remove_variation', function ( e ) {
-					$( document ).ajaxSuccess( $.tmEPOAdmin.variation_events_success );
-					$.tmEPOAdmin.var_is( "tma-remove_variation-added", true );
+			if ( $.tmEPOAdmin.var_is( 'tma-remove_variation-added' ) !== true ) {
+				$( '#variable_product_options' ).on( 'click.tma', '.remove_variation', function() {
+					$( document ).ajaxSuccess( $.tmEPOAdmin.variationEventsSuccess );
+					$.tmEPOAdmin.var_is( 'tma-remove_variation-added', true );
 
-					$( document ).ajaxSuccess( $.tmEPOAdmin.tm_variations_check_events_success );
+					$( document ).ajaxSuccess( $.tmEPOAdmin.variationsCheckEventsSuccess );
 				} );
 			}
-			if ( $.tmEPOAdmin.var_is( "tma-remove_variation-added" ) !== true ) {
-				$( '.wc-metaboxes-wrapper' ).on( 'click', 'a.bulk_edit', function ( event ) {
+			if ( $.tmEPOAdmin.var_is( 'tma-remove_variation-added' ) !== true ) {
+				$( '.wc-metaboxes-wrapper' ).on( 'click', 'a.bulk_edit', function() {
 					var bulk_edit = $( 'select#field_to_edit' ).val();
-					if ( bulk_edit == "delete_all" ) {
-						$( document ).ajaxSuccess( $.tmEPOAdmin.variation_events_success );
-						$.tmEPOAdmin.var_is( "tma-remove_variation-added", true );
+					if ( bulk_edit === 'delete_all' ) {
+						$( document ).ajaxSuccess( $.tmEPOAdmin.variationEventsSuccess );
+						$.tmEPOAdmin.var_is( 'tma-remove_variation-added', true );
 
-						$( document ).ajaxSuccess( $.tmEPOAdmin.tm_variations_check_events_success );
+						$( document ).ajaxSuccess( $.tmEPOAdmin.variationsCheckEventsSuccess );
 					}
 				} );
 			}
-			$( '#variable_product_options' ).on( 'woocommerce_variations_added', function () {
-				$.tmEPOAdmin.set_global_variation_object( "reindex" );
-				$( document ).ajaxSuccess( $.tmEPOAdmin.tm_variations_check_events_success );
+			$( '#variable_product_options' ).on( 'woocommerce_variations_added', function() {
+				$.tmEPOAdmin.setGlobalVariationObject( 'reindex' );
+				$( document ).ajaxSuccess( $.tmEPOAdmin.variationsCheckEventsSuccess );
 			} );
 
-			$( '#woocommerce-product-data' ).on( 'woocommerce_variations_saved', function () {
-				$.tmEPOAdmin.set_global_variation_object( "reindex" );
-				$( document ).ajaxSuccess( $.tmEPOAdmin.tm_variations_check_events_success );
+			$( '#woocommerce-product-data' ).on( 'woocommerce_variations_saved', function() {
+				$.tmEPOAdmin.setGlobalVariationObject( 'reindex' );
+				$( document ).ajaxSuccess( $.tmEPOAdmin.variationsCheckEventsSuccess );
 			} );
 
-			$( document ).on( "click.cpf", ".save_attributes", function ( e ) {
-				$( document ).ajaxSuccess( $.tmEPOAdmin.tm_variations_check_events_success );
+			$( document ).on( 'click.cpf', '.save_attributes', function() {
+				$( document ).ajaxSuccess( $.tmEPOAdmin.variationsCheckEventsSuccess );
 			} );
 
-			$.tmEPOAdmin.var_is( "tma-variation-events-added", true );
+			$.tmEPOAdmin.var_is( 'tma-variation-events-added', true );
 		},
 
-		toggle_variation_button: function () {
-			var product_type = $( "#product-type" );
-			if ( ! product_type.length ) {
-				return;
-			} else {
-				if ( product_type.val() == "variable" || product_type.val() == "variable-subscription" ) {
-					$( ".builder_add_section" ).addClass( "inline" );
-					$( ".builder_add_variation" ).addClass( "inline" ).removeClass( "tm-hidden" );
-					$.tmEPOAdmin.add_variation_events();
-					var variation_element = $( ".builder_layout .element-variations" );
-					if ( variation_element.length ) {
-						var variation_element_builder_wrapper = variation_element.closest( ".builder_wrapper" );
-						variation_element_builder_wrapper
-							.find( ".tm-add-element-action,.tmicon.clone,.tmicon.size,.tmicon.move,.tmicon.plus,.tmicon.minus" ).remove();
-						variation_element_builder_wrapper.addClass( "tma-nomove tma-variations-wrap" );
-						variation_element_builder_wrapper
-							.find( ".builder_hide_for_variation" ).hide();
-						var _rlogictab = variation_element_builder_wrapper.find( ".tma-tab-title,.tma-tab-logic,.tma-tab-css,.tma-tab-woocommerce" );
-						_rlogictab.hide();
+		toggleVariationButton: function() {
+			var productType = $( '#product-type' );
+			var variationElement;
+			var isForced;
+			var variationElementBuilderWrapper;
 
-						$.tmEPOAdmin.var_is( "tm-style-variation-added", true );
+			if ( productType.length ) {
+				if ( productType.val() === 'variable' || productType.val() === 'variable-subscription' ) {
+					$( '.builder_add_section' ).addClass( 'inline' );
+					$( '.builder_add_variation' ).addClass( 'inline' ).removeClass( 'tm-hidden' );
+					$( '.tma-variations-wrap' ).removeClass( 'tm-hidden' );
+					$.tmEPOAdmin.addVariationEvents();
+					variationElement = $( '.builder-layout .element-variations' );
 
-						variation_element.addClass( "tma-nomove" );
-						variation_element.find( ".tmicon.size,.tmicon.clone,.tmicon.move,.tmicon.plus,.tmicon.minus,.tmicon.delete" ).remove();
-						_rlogictab = variation_element.find( ".tma-tab-title,.tma-tab-logic,.tma-tab-css,.tma-tab-woocommerce" );
-						_rlogictab.remove();
+					isForced = false;
+					if ( ! variationElement.length ) {
+						$.tmEPOAdmin.var_is( 'tm-style-variation-forced', true );
+						$.tmEPOAdmin.builder_add_variation_onClick();
+						isForced = true;
+						variationElement = $( '.builder-layout .element-variations' );
+					} else if ( $.tmEPOAdmin.getFieldValue( $.tmEPOAdmin.variationSection, 'variations_disabled' ) === '1' ) {
+						isForced = true;
+						variationElement = $( '.builder-layout .element-variations' );
+						$.tmEPOAdmin.var_is( 'tm-style-variation-forced', true );
+					}
+					if ( variationElement.length ) {
+						variationElementBuilderWrapper = variationElement.closest( '.builder-wrapper' );
+						variationElementBuilderWrapper.find( '.tm-add-element-action,.tmicon.clone,.tmicon.size,.tmicon.move,.tmicon.plus,.tmicon.minus' ).remove();
 
-						$( ".builder_add_section" ).removeClass( "inline" );
-						$( ".builder_add_variation" ).removeClass( "inline" ).addClass( "tm-hidden" );
+						variationElementBuilderWrapper.addClass( 'tma-nomove tma-variations-wrap' );
+
+						$.tmEPOAdmin.var_is( 'tm-style-variation-added', true );
+
+						variationElement.addClass( 'tma-nomove' );
+						variationElement.find( '.bitem-settings .size,.bitem-settings .clone,.tm-label-move,.bitem-settings .plus,.change,.bitem-settings .minus,.tm-label-actions' ).remove();
+
+						if ( isForced ) {
+							$.tmEPOAdmin.setFieldValue( $.tmEPOAdmin.variationSectionIndex, $.tmEPOAdmin.variationFieldIndex, 'variations_disabled', '1' );
+							$( '.builder_add_section' ).addClass( 'inline' );
+							$( '.builder_add_variation' ).addClass( 'inline' ).removeClass( 'tm-hidden' );
+							$( '.tma-variations-wrap' ).addClass( 'tm-hidden' );
+						} else {
+							$.tmEPOAdmin.setFieldValue( $.tmEPOAdmin.variationSectionIndex, $.tmEPOAdmin.variationFieldIndex, 'variations_disabled', '' );
+							$( '.builder_add_section' ).removeClass( 'inline' );
+							$( '.builder_add_variation' ).removeClass( 'inline' ).addClass( 'tm-hidden' );
+							$( '.tma-variations-wrap' ).removeClass( 'tm-hidden' );
+						}
+
+						$.tmEPOAdmin.variationsCheckForChanges = 1;
+						$.tmEPOAdmin.tm_variations_check();
+					}
+					// remove cases where for any reason double variation sections appear
+					if ( $( '.tma-variations-wrap' ).length > 1 ) {
+						$( '.tma-variations-wrap' ).not( ':first' ).each( function() {
+							var $this = $( this );
+							var sectionIndex;
+							var builderWrapper;
+							builderWrapper = $this.closest( '.builder-wrapper' );
+							sectionIndex = builderWrapper.index();
+							builderWrapper.remove();
+							TCBUILDER.splice( sectionIndex, 1 );
+							$.tmEPOAdmin.builder_reorder_multiple();
+							$.tmEPOAdmin.section_logic_init();
+							$.tmEPOAdmin.initSectionsCheck();
+						} );
 					}
 				} else {
-					$( ".builder_add_section" ).removeClass( "inline" );
-					$( ".builder_add_variation" ).removeClass( "inline" ).addClass( "tm-hidden" );
+					$( '.builder_add_section' ).removeClass( 'inline' );
+					$( '.builder_add_variation' ).removeClass( 'inline' ).addClass( 'tm-hidden' );
 				}
 			}
 		},
 
-		can_take_logic: function () {
-			return ".element-color,.element-range,.element-radiobuttons,.element-checkboxes,.element-selectbox,.element-textfield,.element-textarea,.element-variations";
+		// Encode the JS Options array as an array of names and values.
+		tcSerializeJsOptionsArray: function( options ) {
+			var sections = [].concat.apply(
+				[],
+				options.map( function( x ) {
+					return Object.keys( x.section )
+						.map( function( key ) {
+							if ( x && typeof x.section[ key ] === 'object' ) {
+								return x.section[ key ];
+							}
+							return null;
+						} )
+						.filter( function( el ) {
+							return el !== null && el !== undefined;
+						} );
+				} )
+			);
+
+			var fields = [].concat.apply(
+				[],
+				options.map( function( x ) {
+					return [].concat.apply(
+						[],
+						x.fields.map( function( y ) {
+							return [].concat.apply(
+								[],
+								y
+									.filter( function( el ) {
+										return el !== null;
+									} )
+									.map( function( z ) {
+										if ( z && z.id === 'multiple' ) {
+											return [].concat.apply( [], z.multiple );
+										}
+										return z;
+									} )
+							);
+						} )
+					);
+				} )
+			);
+
+			options = [].concat.apply( [], [ sections, fields ] );
+
+			options = options
+				.map( function( y ) {
+					if ( y ) {
+						if ( y.checked !== undefined ) {
+							if ( y.checked === true ) {
+								return { name: y.tags.name, value: y.default };
+							}
+							return { name: y.tags.name, value: '' };
+						}
+						return { name: y.tags.name, value: y.default };
+					}
+					return {};
+				} )
+				.filter( function( el ) {
+					return el !== null && el !== undefined;
+				} );
+
+			return options;
 		},
 
-		prepare_for_json: function ( data ) {
-			var result = {}, arr,
-				value, must_be_array;
-			for ( var i in data ) {
-				if ( i.indexOf( "tm_meta[" ) == 0 ) {
+		// convert element to a valid JSON object
+		tcSerializeJsOptionsObject: function( options ) {
+			var o = {};
+			var a = $.tmEPOAdmin.tcSerializeJsOptionsArray( options );
+
+			if ( $( '#tm_meta_priority' ).length ) {
+				a.push( { name: 'tm_meta[priority]', value: $( '#tm_meta_priority' ).val() } );
+			}
+
+			$.each( a, function() {
+				if ( o[ this.name ] !== undefined ) {
+					if ( this.name.slice( -2 ) === '[]' ) {
+						if ( ! o[ this.name ].push ) {
+							o[ this.name ] = [ o[ this.name ] ];
+						}
+						o[ this.name ].push( $.epoAPI.util.clenValue( this.value ) );
+					} else if ( o[ this.name ] === '' ) {
+						o[ this.name ] = $.epoAPI.util.clenValue( this.value );
+					}
+				} else if ( this.value !== null && this.value !== undefined && this.value.push ) {
+					o[ this.name ] = [ this.value ];
+				} else {
+					o[ this.name ] = $.epoAPI.util.clenValue( this.value );
+				}
+			} );
+
+			return o;
+		},
+
+		checkSections: function( data ) {
+			Object.keys( data ).forEach( function( i ) {
+				data[ i ].section.sections.default = data[ i ].fields.length || 0;
+			} );
+
+			return data;
+		},
+
+		prepareForJson: function( data ) {
+			var result = {};
+			var arr;
+			var value;
+			var mustBeArray;
+
+			Object.keys( data ).forEach( function( i ) {
+				if ( i.indexOf( 'tm_meta[' ) === 0 ) {
 					arr = i.split( /[[\]]{1,2}/ );
 					arr.pop();
-					arr = arr.map( function ( item ) {
-						return item === '' ? null : item
+					arr = arr.map( function( item ) {
+						return item === '' ? null : item;
 					} );
-					if ( arr.length > 0 && arr[ arr.length - 1 ] == null ) {
-						must_be_array = true;
+					if ( arr.length > 0 && arr[ arr.length - 1 ] === null ) {
+						mustBeArray = true;
 					} else {
-						must_be_array = false;
+						mustBeArray = false;
 					}
-					arr = arr.filter( function ( v, k, el ) {
+					arr = arr.filter( function( v ) {
 						if ( v !== null && v !== undefined ) {
 							return v;
 						}
+						return null;
 					} );
-					if ( typeof data[ i ] != "object" && must_be_array ) {
+					if ( typeof data[ i ] !== 'object' && mustBeArray ) {
 						value = [ data[ i ] ];
 					} else {
 						value = data[ i ];
 					}
 					result = $.tmEPOAdmin.constructObject( arr, value, result );
 				}
-			}
+			} );
+
 			return result;
 		},
 
-		constructObject: function ( a, final_value, obj ) {
+		constructObject: function( a, final_value, obj ) {
 			var val = a.shift();
+
 			if ( a.length > 0 ) {
-				if ( ! obj.hasOwnProperty( val ) ) {
+				if ( ! Object.prototype.hasOwnProperty.call( obj, val ) ) {
 					obj[ val ] = {};
 				}
 				obj[ val ] = $.tmEPOAdmin.constructObject( a, final_value, obj[ val ] );
 			} else {
 				obj[ val ] = final_value;
 			}
+
 			return obj;
 		},
 
-		fix_form_submit: function () {
+		createTmMetaSerialized: function() {
+			var data;
+			var name;
+			var tmMetaSerialized;
+			var previewField = $( 'input#wp-preview' );
+			var $tcForm = $( '#tmformfieldsbuilderwrap' );
 
-			$( "#post" ).submit( function () {
-				var tm_meta, 
-					data, 
-					data_wpml, 
-					tm_meta_serialized, 
-					previewField = $( 'input#wp-preview' );
-				
-				tm_meta = $( this ).find( '[name^="tm_meta["]' );
+			$( '.tm_meta_serialized' ).remove();
+			$( '.tm_meta_serialized_wpml' ).remove();
 
+			if ( ! $.tmEPOAdmin.is_original ) {
+				name = 'tm_meta_serialized_wpml';
+			} else {
+				name = 'tm_meta_serialized';
+			}
+
+			TCBUILDER = $.tmEPOAdmin.checkSections( TCBUILDER );
+
+			data = $.tmEPOAdmin.tm_escape( JSON.stringify( $.tmEPOAdmin.prepareForJson( $.tmEPOAdmin.tcSerializeJsOptionsObject( TCBUILDER ) ) ) );
+
+			tmMetaSerialized = $( "<textarea class='tm_meta_serialized tm-hidden' name='" + name + "'></textarea>" ).val( data );
+			$tcForm.prepend( tmMetaSerialized );
+
+			if ( previewField.length > 0 && previewField.val() !== '' ) {
 				$( '.tm_meta_serialized' ).remove();
-				$( '.tm_meta_serialized_wpml' ).remove();
-
-				tm_meta.attr( "disabled", false );
-
-				if ( ! $.tmEPOAdmin.is_original ) {
-					data_wpml = $.tmEPOAdmin.prepare_for_json( $( this ).tm_serializeObject() );
-					data_wpml = $.tmEPOAdmin.tm_escape( $.toJSON( data_wpml ) );
-					tm_meta_serialized = $( "<textarea class='tm_meta_serialized tm-hidden' name='tm_meta_serialized_wpml'></textarea>" ).val( data_wpml );
-					$( this ).prepend( tm_meta_serialized );
-				} else {
-					data = $.tmEPOAdmin.prepare_for_json( $( this ).tm_serializeObject() );
-					data = $.tmEPOAdmin.tm_escape( $.toJSON( data ) );
-					tm_meta_serialized = $( "<textarea class='tm_meta_serialized tm-hidden' name='tm_meta_serialized'></textarea>" ).val( data );
-					$( this ).prepend( tm_meta_serialized );
-				}
-				tm_meta.attr( "disabled", "disabled" );
-				if ( previewField.length > 0 && previewField.val() != "" ) {
-					tm_meta.not( '.tm-wmpl-disabled' ).attr( "disabled", false );
-					$( '.tm_meta_serialized' ).remove();
-				}
-				return true; // ensure form still submits
-			} );
-
+			}
 		},
 
-		init_sections_check: function () {
-			var length = $( ".builder_wrapper" ).length;
+		fixFormSubmit: function() {
+			var $post = $( '#post' );
+			var found;
+			var subscribe;
+			var sub;
+
+			if ( $post.length === 1 ) {
+				$post.on( 'submit', function() {
+					$.tmEPOAdmin.createTmMetaSerialized();
+					return true; // ensure form still submits
+				} );
+			} else if ( wp.data && wp.data.subscribe !== undefined ) {
+				found = false;
+				subscribe = wp.data.subscribe;
+
+				if ( typeof subscribe === 'function' ) {
+					sub = function() {
+						var isSavingPost;
+						var didPostSaveRequestSucceed;
+						var didPostSaveRequestFail;
+
+						if ( ! wp.data.select( 'core/editor' ) ) {
+							return;
+						}
+						didPostSaveRequestSucceed = wp.data.select( 'core/editor' ).didPostSaveRequestSucceed();
+						didPostSaveRequestFail = wp.data.select( 'core/editor' ).didPostSaveRequestFail();
+
+						if ( wp && wp.data && wp.data.select( 'core/editor' ) ) {
+							isSavingPost = wp.data.select( 'core/editor' ).isSavingPost();
+						}
+						if ( ! found && isSavingPost ) {
+							found = true;
+							$.tmEPOAdmin.createTmMetaSerialized();
+						}
+						if ( found && ( didPostSaveRequestSucceed || didPostSaveRequestFail ) ) {
+							found = false;
+							setTimeout( function() {
+								$( '.tm_meta_serialized' ).remove();
+								$( '.tm_meta_serialized_wpml' ).remove();
+							}, 600 );
+						}
+					};
+
+					subscribe( sub );
+				}
+			}
+		},
+
+		initSectionsCheck: function() {
+			var length = $( '.builder-wrapper' ).length;
+
+			if ( length === 1 ) {
+				if ( $( '.builder-wrapper.tma-variations-wrap.tm-hidden' ).length ) {
+					length = 0;
+				}
+			}
+
 			if ( ! length ) {
-				$( '.builder_elements' ).hide();
 				$( '.builder-add-section-action' ).hide();
-				$( '.builder_selector' ).hide();
+				$( '.builder-selector' ).hide();
 				$( '.tc-welcome' ).show();
+				$( '.builder-layout-wrapper' ).addClass( 'tm-hidden' );
 			} else {
-				$( '.builder_elements' ).show();
 				$( '.builder-add-section-action' ).show();
-				$( '.builder_selector' ).show();
+				$( '.builder-selector' ).show();
 				$( '.tc-welcome' ).hide();
+				$( '.builder-layout-wrapper' ).removeClass( 'tm-hidden' );
 			}
 		},
 
-		fix_content_float: function () {
-			var height;
-			if ( $( '.builder_elements' ).is( ':hidden' ) ) {
-				height = 0;
+		applyModeInit: function() {
+			setTimeout( function() {
+				$.tmEPOAdmin.applyMode( $( '.apply-mode:checked' ) );
+			}, 100 );
+		},
+
+		applyMode: function( obj ) {
+			var $this = obj;
+			var value = $this.val();
+			var check = value === 'disable-form' || ( value === 'customize-selection' && ! $( '#product_catchecklist :checkbox:checked' ).length ) ? 1 : 0;
+			var id;
+			var $include = $( '#tm-product-ids' );
+			var $exclude = $( '#tm-product-exclude-ids' );
+			var $enabled = $( '#tc-enabled-options' );
+			var $disabled = $( '#tc-disabled-options' );
+			var savedOptions;
+
+			if ( value === 'apply-to-all-products' ) {
+				$( '#product_catchecklist' ).find( ':checkbox' ).prop( 'checked', false );
 			} else {
-				height = $( '.builder_elements' ).outerHeight();
-
+				for ( id in $.tmEPOAdmin.checkboxStates ) {
+					$( '#' + id ).prop( 'checked', $.tmEPOAdmin.checkboxStates[ id ] );
+				}
 			}
-			$( "#wpcontent" ).css( "margin-bottom", height + "px" );
+
+			if ( value === 'apply-to-all-products' || value === 'customize-selection' ) {
+				savedOptions = $exclude.data( 'saved-exclude-ids' );
+				if ( savedOptions && savedOptions.length ) {
+					$exclude.html( $.map( savedOptions, function( optionData ) {
+						return optionData.html;
+					} ).join( '' ) );
+					$exclude.find( 'option' ).each( function( i ) {
+						if ( savedOptions[ i ].checked ) {
+							$( this ).prop( 'selected', true );
+						}
+					} );
+					$exclude.removeData( 'saved-exclude-ids' );
+				}
+
+				savedOptions = $enabled.data( 'saved-enabled-roles' );
+				if ( savedOptions && savedOptions.length ) {
+					$enabled.html( $.map( savedOptions, function( optionData ) {
+						return optionData.html;
+					} ).join( '' ) );
+					$enabled.find( 'option' ).each( function( i ) {
+						if ( savedOptions[ i ].checked ) {
+							$( this ).prop( 'selected', true );
+						}
+					} );
+					$enabled.removeData( 'saved-enabled-roles' );
+				}
+
+				savedOptions = $disabled.data( 'saved-disabled-roles' );
+				if ( savedOptions && savedOptions.length ) {
+					$disabled.html( $.map( savedOptions, function( optionData ) {
+						return optionData.html;
+					} ).join( '' ) );
+					$disabled.find( 'option' ).each( function( i ) {
+						if ( savedOptions[ i ].checked ) {
+							$( this ).prop( 'selected', true );
+						}
+					} );
+					$disabled.removeData( 'saved-disabled-roles' );
+				}
+			} else if ( value === 'disable-form' ) {
+				savedOptions = $exclude.find( 'option' ).map( function() {
+					return {
+						html: $( this ).prop( 'outerHTML' ),
+						checked: $( this ).prop( 'selected' )
+					};
+				} ).get();
+				$exclude.data( 'saved-exclude-ids', savedOptions );
+				$exclude.html( '' );
+
+				savedOptions = $enabled.find( 'option' ).map( function() {
+					return {
+						html: $( this ).prop( 'outerHTML' ),
+						checked: $( this ).prop( 'selected' )
+					};
+				} ).get();
+				$enabled.data( 'saved-enabled-roles', savedOptions );
+				$enabled.html( '' );
+
+				savedOptions = $disabled.find( 'option' ).map( function() {
+					return {
+						html: $( this ).prop( 'outerHTML' ),
+						checked: $( this ).prop( 'selected' )
+					};
+				} ).get();
+				$disabled.data( 'saved-disabled-roles', savedOptions );
+				$disabled.html( '' );
+			}
+
+			if ( value === 'customize-selection' ) {
+				savedOptions = $include.data( 'saved-include-ids' );
+				if ( savedOptions && savedOptions.length ) {
+					$include.html( $.map( savedOptions, function( optionData ) {
+						return optionData.html;
+					} ).join( '' ) );
+					$include.find( 'option' ).each( function( i ) {
+						if ( savedOptions[ i ].checked ) {
+							$( this ).prop( 'selected', true );
+						}
+					} );
+					$include.removeData( 'saved-include-ids' );
+				}
+			} else if ( value === 'apply-to-all-products' || value === 'disable-form' ) {
+				savedOptions = $include.data( 'saved-include-ids' );
+				if ( ! ( savedOptions && savedOptions.length ) ) {
+					savedOptions = $include.find( 'option' ).map( function() {
+						return {
+							html: $( this ).prop( 'outerHTML' ),
+							checked: $( this ).prop( 'selected' )
+						};
+					} ).get();
+					$include.data( 'saved-include-ids', savedOptions );
+					$include.html( '' );
+				}
+			}
+
+			if ( value === 'apply-to-all-products' ) {
+				$( '#product_catdiv' ).hide();
+				$( '.postbox[id^="tagsdiv-"]' ).hide();
+				$( '#tc-product-search' ).hide();
+				$( '#tc-product-exclude' ).show();
+				$( '#tc-product-roles' ).show();
+			} else if ( value === 'customize-selection' ) {
+				$( '#product_catdiv' ).show();
+				$( '.postbox[id^="tagsdiv-"]' ).show();
+				$( '#tc-product-search' ).show();
+				$( '#tc-product-exclude' ).show();
+				$( '#tc-product-roles' ).show();
+			} else if ( value === 'disable-form' ) {
+				$( '#product_catdiv' ).hide();
+				$( '.postbox[id^="tagsdiv-"]' ).hide();
+				$( '#tc-product-search' ).hide();
+				$( '#tc-product-exclude' ).hide();
+				$( '#tc-product-roles' ).hide();
+			}
+			$( '#tm_meta_disable_categories' ).val( check );
 		},
 
-		disable_categories: function ( e ) {
-			if ( $( ".meta-disable-categories" ).is( ":checked" ) ) {
-				$( "#taxonomy-product_cat" ).slideUp();
-			} else {
-				$( "#taxonomy-product_cat" ).slideDown();
-			}
-		},
+		checkIfApplied: function() {
+			var applyMode;
+			var cat;
+			var tmProductIds;
+			var tmEnabledOptions;
+			var tagCheckList;
 
-		check_if_applied: function ( e ) {
-			if ( ! $( "body" ).is( '.product_page_tm-global-epo' ) ) {
+			if ( ! $( 'body' ).is( '.product_page_tm-global-epo' ) ) {
 				return;
 			}
-			var nocat = $( '#tm_meta_disable_categories:checked' ).length > 0,
-				cat = $( '#product_catdiv input:checkbox' ).not( $( '#tm_meta_disable_categories' ) ).filter( ':checked' ).length > 0,
-				tm_product_ids = $( '#tm_product_ids' ).val(),
-				tm_enabled_options = $( '#tm_enabled_options' ).val(),
-				tm_disabled_options = $( '#tm_disabled_options' ).val();
-			tm_product_ids = tm_product_ids && tm_product_ids !== null ? tm_product_ids.length > 0 : false;
-			tm_enabled_options = tm_enabled_options && tm_enabled_options !== null ? tm_enabled_options.length > 0 : false;
-			tm_disabled_options = tm_disabled_options && tm_disabled_options !== null ? tm_disabled_options.length > 0 : false;
-			if ( nocat ) {
-				if ( tm_product_ids || tm_enabled_options || tm_disabled_options ) {
-					$( '.tc-info-box' ).removeClass( 'tc-error tc-all-products' ).addClass( 'hidden' ).html( '' );
-				} else {
-					$( '.tc-info-box' ).removeClass( 'hidden tc-all-products' ).addClass( 'tc-error' ).html( tm_epo_admin.i18n_form_not_applied_to_all );
-				}
+
+			applyMode = $( '.apply-mode:checked' ).val();
+
+			cat = $( '#product_catdiv input:checkbox' ).filter( ':checked' ).length > 0;
+			tagCheckList = $( '.tagchecklist' ).children( 'li' ).length > 0;
+			tmProductIds = $( '#tm-product-ids' ).val();
+			tmEnabledOptions = $( '#tc-enabled-options' ).val();
+			tmProductIds = tmProductIds && tmProductIds !== null ? tmProductIds.length > 0 : false;
+			tmEnabledOptions = tmEnabledOptions && tmEnabledOptions !== null ? tmEnabledOptions.length > 0 : false;
+
+			if ( applyMode === 'apply-to-all-products' ) {
+				$( '.tc-info-box' ).removeClass( 'hidden error' ).addClass( 'tc-all-products' ).html( TMEPOGLOBALADMINJS.i18n_form_is_applied_to_all );
+			} else if ( applyMode === 'customize-selection' && ( cat || tagCheckList || tmProductIds || tmEnabledOptions ) ) {
+				$( '.tc-info-box' ).removeClass( 'tc-error tc-all-products' ).addClass( 'hidden' ).html( '' );
 			} else {
-				if ( cat ) {
-					$( '.tc-info-box' ).removeClass( 'tc-error tc-all-products' ).addClass( 'hidden' ).html( '' );
-				} else {
-					$( '.tc-info-box' ).removeClass( 'hidden error' ).addClass( 'tc-all-products' ).html( tm_epo_admin.i18n_form_is_applied_to_all );
-				}
+				$( '.tc-info-box' ).removeClass( 'hidden tc-all-products' ).addClass( 'tc-error' ).html( TMEPOGLOBALADMINJS.i18n_form_not_applied_to_all );
 			}
 		},
 
-		check_section_logic: function ( section ) {
-			if ( ! section && $.tmEPOAdmin.isinit && $.tmEPOAdmin.done_check_section_logic ) {
+		check_section_logic: function( section ) {
+			var sections;
+
+			if ( ! ( Number.isFinite( section ) || section instanceof $ ) && $.tmEPOAdmin.isinit && $.tmEPOAdmin.done_check_section_logic ) {
 				return;
 			}
-			if ( ! section ) {
-				section = $( '#tmformfieldsbuilderwrap' ).find( "div.builder_wrapper" );
+
+			if ( section instanceof $ ) {
+				section = parseInt( section.index(), 10 );
 			}
-			section.each( function ( i, el ) {
-				var current_section = $( el );
-				var this_section_id = current_section.find( '.tm-builder-sections-uniqid' ).val();
-				if ( ! this_section_id || this_section_id === '' || this_section_id === undefined || this_section_id === false ) {
-					current_section.find( '.tm-builder-sections-uniqid' ).val( $.tm_uniqid( "", true ) );
-				}
-				var this_section_activate_sections_logic = parseInt( current_section.find( '.activate-sections-logic' ).val() );
-				if ( this_section_activate_sections_logic == 1 ) {
-					current_section.find( '.builder-logic-div' ).show();
-				} else {
-					current_section.find( '.builder-logic-div' ).hide();
+
+			if ( section === undefined ) {
+				sections = TCBUILDER;
+			} else {
+				sections = [];
+				section = $.epoAPI.math.toFloat( section );
+				sections[ section ] = TCBUILDER[ section ];
+			}
+
+			Object.keys( sections ).forEach( function( i ) {
+				var current_section = sections[ i ];
+				var this_section_id;
+				if ( current_section.section !== undefined ) {
+					this_section_id = current_section.section.sections_uniqid.default;
+					if ( ! this_section_id || this_section_id === '' || this_section_id === undefined || this_section_id === false ) {
+						TCBUILDER[ i ].section.sections_uniqid.default = $.epoAPI.math.uniqueid( '', true );
+					}
 				}
 			} );
+
 			$.tmEPOAdmin.done_check_section_logic = true;
 		},
 
-		check_element_logic: function ( element ) {
-			if ( ! element && $.tmEPOAdmin.isinit && $.tmEPOAdmin.done_check_section_logic ) {
+		check_element_logic: function( element, section ) {
+			var uniqids = [];
+			var all = false;
+			var sections;
+			var fields;
+			var field;
+			var elementType;
+
+			if ( ! ( Number.isFinite( element ) || element instanceof $ ) && $.tmEPOAdmin.isinit && $.tmEPOAdmin.done_check_element_logic ) {
 				return;
 			}
-			var uniqids = [],
-				all = false;
-			if ( ! element ) {
-				element = $( '#tmformfieldsbuilderwrap' ).find( "div.bitem" );
+
+			if ( element instanceof $ && element.length ) {
+				section = element.closest( '.builder-wrapper' ).index();
+				if ( TCBUILDER[ section ] && TCBUILDER[ section ].section ) {
+					element = $.tmEPOAdmin.find_index( TCBUILDER[ section ].section.is_slider, element );
+				}
+			}
+
+			if ( section === undefined && element !== undefined ) {
+				return;
+			}
+
+			if ( element === undefined ) {
+				sections = TCBUILDER;
 				all = true;
+			} else {
+				sections = [];
+				section = $.epoAPI.math.toFloat( section );
+				element = $.epoAPI.math.toFloat( element );
+				sections[ section ] = $.extend( true, {}, TCBUILDER[ section ] );
+				field = sections[ section ].fields[ element ];
+				sections[ section ].fields = [];
+				sections[ section ].fields[ element ] = field;
 			}
-			element.each( function ( i, el ) {
-				el = $( el );
-				var this_element_id = el.find( '.tm-builder-element-uniqid' ).val();
-				if ( (all && uniqids.indexOf( this_element_id ) !== - 1 ) || ! this_element_id || this_element_id === '' || this_element_id === undefined || this_element_id === false ) {
-					el.find( '.tm-builder-element-uniqid' ).val( $.tm_uniqid( "", true ) );
-				}
-				if ( all ) {
-					uniqids.push( el.find( '.tm-builder-element-uniqid' ).val() );
-				}
-				var this_element_activate_element_logic = parseInt( el.find( '.activate-element-logic' ).val() );
-				if ( this_element_activate_element_logic == 1 ) {
-					el.find( '.builder-logic-div' ).show();
-				} else {
-					el.find( '.builder-logic-div' ).hide();
-				}
+
+			Object.keys( sections ).forEach( function( i ) {
+				fields = sections[ i ].fields;
+
+				Object.keys( fields ).forEach( function( ii ) {
+					var this_element_id;
+
+					field = fields[ ii ];
+
+					elementType = $.tmEPOAdmin.getFieldValue( field, 'element_type' );
+					this_element_id = $.tmEPOAdmin.getFieldValue( field, 'uniqid', elementType );
+
+					if ( ( all && uniqids.indexOf( this_element_id ) !== -1 ) || ! this_element_id || this_element_id === '' || this_element_id === undefined || this_element_id === false ) {
+						$.tmEPOAdmin.setFieldValue( i, ii, 'uniqid', $.epoAPI.math.uniqueid( '', true ), elementType );
+					}
+					if ( all ) {
+						uniqids.push( $.tmEPOAdmin.getFieldValue( TCBUILDER[ i ].fields[ ii ], 'uniqid', elementType ) );
+					}
+				} );
 			} );
-			$.tmEPOAdmin.done_check_section_logic = true;
+
+			$.tmEPOAdmin.done_check_element_logic = true;
 		},
 
-		section_logic_start: function ( section ) {
-			if ( ! section ) {
-				section = $( ".builder_layout .builder_wrapper" );
+		sectionLogicStart: function( section ) {
+			var sections;
+			var rules;
+
+			if ( section === undefined ) {
+				sections = TCBUILDER;
+			} else {
+				sections = [];
+				section = $.epoAPI.math.toFloat( section );
+				sections[ section ] = $.extend( true, {}, TCBUILDER[ section ] );
 			}
-			section.each( function ( i, el ) {
-				el = $( el );
-				$.tmEPOAdmin.logic_init( el );
+
+			Object.keys( sections ).forEach( function( i ) {
+				$.tmEPOAdmin.section_logic_init( i );
 				try {
-					var rules = el.find( ".section_elements .tm-builder-clogic" ).val() || "null";
-					rules = rules.tmparseJSON();
+					rules = sections[ i ].section.sections_logicrules.default || 'null';
+					rules = $.epoAPI.util.parseJSON( rules );
 					rules = $.tmEPOAdmin.logic_check_section_rules( rules );
-					el.find( ".section_elements .tm-builder-clogic" ).val( JSON.stringify( rules ) );
-					el.find( ".section_elements .epo-rule-toggle" ).val( rules.toggle );
-					el.find( ".section_elements .epo-rule-what" ).val( rules.what );
+
+					TCBUILDER[ i ].section.sections_logicrules.default = JSON.stringify( rules );
+
+					TCBUILDER[ i ].section.rules_toggle = rules.toggle;
 				} catch ( err ) {
+
 				}
 			} );
 		},
 
-		element_logic_start: function ( element ) {
-			if ( ! element ) {
-				element = $( ".builder_layout .builder_wrapper .bitem" );
+		elementLogicStart: function( element, section ) {
+			var rules;
+			var logic;
+			var sections;
+			var fields;
+			var field;
+			var elementType;
+
+			if ( element === undefined ) {
+				sections = TCBUILDER;
+			} else {
+				sections = [];
+				section = $.epoAPI.math.toFloat( section );
+				element = $.epoAPI.math.toFloat( element );
+				sections[ section ] = $.extend( true, {}, TCBUILDER[ section ] );
+				field = sections[ section ].fields[ element ];
+				sections[ section ].fields = [];
+				sections[ section ].fields[ element ] = field;
 			}
-			element.each( function ( i, el ) {
-				el = $( el );
-				$.tmEPOAdmin.element_logic_init( el );
-				try {
-					var rules = el.find( ".tm-builder-clogic" ).val() || "null";
-					rules = rules.tmparseJSON();
-					rules = $.tmEPOAdmin.logic_check_element_rules( rules );
-					el.find( ".tm-builder-clogic" ).val( JSON.stringify( rules ) );
-					el.find( ".epo-rule-toggle" ).val( rules.toggle );
-					el.find( ".epo-rule-what" ).val( rules.what );
-				} catch ( err ) {
+
+			Object.keys( sections ).forEach( function( i ) {
+				fields = sections[ i ].fields;
+				if ( fields !== undefined ) {
+					Object.keys( fields ).forEach( function( ii ) {
+						field = fields[ ii ];
+
+						$.tmEPOAdmin.element_logic_init( ii, i );
+
+						try {
+							elementType = $.tmEPOAdmin.getFieldValue( field, 'element_type' );
+							logic = $.tmEPOAdmin.getFieldValue( field, 'logic', elementType ) || 'null';
+							rules = $.tmEPOAdmin.getFieldValue( field, 'logicrules', elementType ) || 'null';
+							rules = $.epoAPI.util.parseJSON( rules );
+
+							// This check is to not print wrong rules when not required.
+							if ( logic && logic !== 'null' ) {
+								rules = $.tmEPOAdmin.logic_check_element_rules( rules, i, ii );
+							}
+							$.tmEPOAdmin.setFieldValue( i, ii, 'logicrules', JSON.stringify( rules ), elementType );
+						} catch ( err ) {
+
+						}
+					} );
 				}
 			} );
 		},
 
-		panels_reorder: function ( obj ) {
-			var panels = $( obj );
-			panels.children( ".options_wrap" ).each( function ( i, el ) {
-				var tm_default_radio = $( el ).find( ".tm-default-radio,.tm-default-checkbox" );
-				tm_default_radio.val( i );
-			} );
+		panelsReorder: function( obj ) {
+			$( obj )
+				.children( '.options-wrap' )
+				.each( function( i, el ) {
+					$( el ).find( '.tm-default-radio,.tm-default-checkbox' ).val( i );
+				} );
 		},
 
 		// Options sortable
-		panels_sortable: function ( obj ) {
-			if ( $( obj ).length == 0 || ! $.tmEPOAdmin.is_original ) {
+		panelsSortable: function( obj ) {
+			if ( $( obj ).length === 0 || ! $.tmEPOAdmin.is_original ) {
 				return;
 			}
-			obj.not( $( ".builder_elements .panels_wrap" ) ).sortable( {
-				cursor: "move",
-				tolerance: 'pointer',
-				forcePlaceholderSize: true,
-				placeholder: 'panel_wrap pl',
-				stop: function ( e, ui ) {
-					$.tmEPOAdmin.panels_reorder( $( ui.item ).closest( ".panels_wrap" ) );
+
+			obj.sortablejs( {
+				handle: '.move',
+				fallbackClass: 'sortable-fallback',
+				onStart: function( evt ) {
+					$.tmEPOAdmin.panelsReorder( $( evt.item ).closest( '.panels_wrap' ) );
 				}
 			} );
 		},
 
 		// Delete all options button
-		builder_panel_delete_all_onClick: function ( e ) {
+		builder_panel_delete_all_onClick: function( e ) {
+			var tcpagination = $( this ).closest( '.onerow' ).find( '.tcpagination' );
+			var panels_wrap = $( '.flasho.tc-wrapper' ).find( '.panels_wrap' );
+			var options_wrap;
+
 			e.preventDefault();
-			$( this ).trigger( "hideTtooltip" );
-			var _panels_wrap = $( this ).closest( ".panels_wrap" );
-			var panels_wrap = $( '.flasho.tm_wrapper' ).find( '.panels_wrap' );
+			$( this ).trigger( 'tmhidetooltip' );
+
+			tcpagination.tcPagination( 'destroy' );
+
 			if ( panels_wrap.children().length > 1 ) {
-				var options_wrap = panels_wrap.find( '.options_wrap' );
-				options_wrap.each( function ( i ) {
-					if ( i == 0 ) {
+				options_wrap = panels_wrap.find( '.options-wrap' );
+				options_wrap.each( function( i ) {
+					if ( i === 0 ) {
 						return true;
 					}
 					$( this ).remove();
-					panels_wrap.find( ".numorder" ).each( function ( i2, el2 ) {
-						$( this ).html( i2 + 1 );
+					panels_wrap.find( '.numorder' ).each( function( i2 ) {
+						$( this ).html( parseInt( i2, 10 ) + 1 );
 					} );
 				} );
 				options_wrap.find( 'input' ).val( '' );
-				$.tmEPOAdmin.panels_reorder( _panels_wrap );
+				$.tmEPOAdmin.panelsReorder( panels_wrap );
 			}
 		},
 
-		// Delete options button
-		builder_panel_delete_onClick: function ( e ) {
+		// Remove image
+		builder_image_delete_onClick: function( e ) {
+			var $this = $( this );
 			e.preventDefault();
-			$( this ).trigger( "hideTtooltip" );
-			var _panels_wrap = $( this ).closest( ".panels_wrap" );
+			$this.trigger( 'tmhidetooltip' );
+			$this
+				.closest( '.tc-upload-image-wrap' )
+				.removeClass( 'has-image' )
+				.find( 'input.tm_option_image' )
+				.val( '' )
+				.removeClass( 'has-image' );
+			$this.closest( '.tm_upload_image' ).find( 'img' ).attr( 'src', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=' );
+		},
+
+		// Delete options button
+		builder_panel_delete_onClick: function( e ) {
+			var _panels_wrap = $( this ).closest( '.panels_wrap' );
+
+			e.preventDefault();
+			$( this ).trigger( 'tmhidetooltip' );
+
 			if ( _panels_wrap.children().length > 1 ) {
-				$( this ).closest( ".options_wrap" ).css( {
-					margin: "0 auto"
-				} ).animate( {
-					opacity: 0,
-					height: 0,
-					width: 0
-				}, 300, function () {
-					$( this ).remove();
-					_panels_wrap.find( ".numorder" ).each( function ( i2, el2 ) {
-						$( this ).html( i2 + 1 );
-					} );
-					_panels_wrap.children( ".options_wrap" ).each( function ( k, v ) {
-						$( this ).find( "[id]" ).each( function ( k2, v2 ) {
-							var _name = $( this ).attr( "name" ).replace( /[\[\]]/g, "" );
-							$( this ).attr( "id", _name + "_" + k );
-						} );
-					} );
-					$.tmEPOAdmin.panels_reorder( _panels_wrap );
-				} );
+				$( this )
+					.closest( '.options-wrap' )
+					.css( {
+						margin: '0 auto'
+					} )
+					.animate(
+						{
+							opacity: 0,
+							height: 0,
+							width: 0
+						},
+						300,
+						function() {
+							$( this ).remove();
+							_panels_wrap.find( '.numorder' ).each( function( i2 ) {
+								$( this ).html( parseInt( i2, 10 ) + 1 );
+							} );
+							_panels_wrap.children( '.options-wrap' ).each( function( k ) {
+								$( this )
+									.find( '[id]' )
+									.each( function() {
+										var _name = $( this ).attr( 'name' ).replace( /[[\]]/g, '' );
+										$( this ).attr( 'id', _name + '_' + k );
+									} );
+							} );
+							$.tmEPOAdmin.panelsReorder( _panels_wrap );
+						}
+					);
 			}
 		},
 
 		// Mass add options button
-		builder_panel_mass_add_onClick: function ( e ) {
+		builder_panel_mass_add_onClick: function( e ) {
+			var html;
+			var element = $( this );
+
 			e.preventDefault();
-			if ( $( this ).is( '.disabled' ) ) {
+			if ( element.is( '.disabled' ) ) {
 				return;
 			}
-			$( this ).addClass( 'disabled' );
-			var $html = '<div class="tm-panel-populate-wrapper">' +
+			element.addClass( 'disabled' );
+			html =
+				'<div class="tm-panel-populate-wrapper">' +
 				'<textarea class="tm-panel-populate"></textarea>' +
-				'<button type="button" class="tc tc-button builder-panel-populate">' + tm_epo_admin.i18n_populate + '</button>' +
+				'<button type="button" class="tc tc-button builder-panel-populate">' +
+				TMEPOGLOBALADMINJS.i18n_populate +
+				'</button>' +
 				'</div>';
-			$( this ).after( $html );
+			element.after( html );
 		},
 
 		// Populate options button
-		builder_panel_populate_onClick: function ( e ) {
+		builder_panel_populate_onClick: function( e ) {
+			var panels_wrap = $( '.flasho.tc-wrapper' ).find( '.panels_wrap' );
+			var _last = panels_wrap.children();
+			var full_element = $( '' );
+			var lines = $( '.tm-panel-populate' ).val().split( /\n/ );
+			var texts = [];
+
 			e.preventDefault();
 			$( this ).remove();
 
-			var panels_wrap = $( '.flasho.tm_wrapper' ).find( '.panels_wrap' ),
-				_last = panels_wrap.children(),
-				full_element = $( '' ),
-				lines = $( '.tm-panel-populate' ).val().split( /\n/ ),
-				texts = [];
-
-			for ( var i = 0; i < lines.length; i ++ ) {
-				// only push this line if it contains a non whitespace character.
-				if ( /\S/.test( lines[ i ] ) ) {
-					texts.push( $.trim( lines[ i ] ) );
+			lines.forEach( function( value ) {
+				if ( /\S/.test( value ) ) {
+					texts.push( $.epoAPI.util.trim( value ) );
 				}
-			}
-			for ( var i = 0; i < texts.length; i ++ ) {
-				var line = texts[ i ].split( '|' );
+			} );
+
+			texts.forEach( function( value ) {
+				var line = value.split( '|' );
 				var len = line.length;
-				if ( len == 0 ) {
-					continue;
-				}
-				if ( len == 1 ) {
-					line[ 1 ] = 0;
-				}
-				line[ 0 ] = $.trim( line[ 0 ] );
-				line[ 1 ] = parseFloat( $.trim( line[ 1 ] ) );
-				if ( isNaN( line[ 1 ] ) ) {
-					line[ 1 ] = '';
-				}
-				var toadd = $.tmEPOAdmin.add_panel_row( line, panels_wrap, _last );
+				var toadd;
 
-				full_element = full_element.add( toadd );
-			}
+				if ( len !== 0 ) {
+					if ( len === 1 ) {
+						line[ 1 ] = '';
+					}
+					line[ 0 ] = $.epoAPI.util.trim( line[ 0 ] );
+					if ( line[ 1 ] !== undefined && line[ 1 ] !== '' ) {
+						line[ 1 ] = parseFloat( $.epoAPI.util.trim( line[ 1 ] ) );
+					} else {
+						line[ 1 ] = '';
+					}
+					if ( ! Number.isFinite( line[ 1 ] ) ) {
+						line[ 1 ] = '';
+					}
+					toadd = $.tmEPOAdmin.add_panel_row( line, panels_wrap, _last );
+
+					full_element = full_element.add( toadd );
+				}
+			} );
 			if ( full_element.length ) {
 				panels_wrap.append( full_element );
-				$.tm_tooltip( full_element.find( '.tm-tooltip' ) );
+				full_element.find( '.tc-option-enabled' ).prop( 'checked', true ).val( '1' ).trigger( 'changechoice' );
+				full_element.find( '.tc-cell-dnmpbq .c' ).trigger( 'changednmpbq' );
+				full_element.find( '.tc-cell-fee .c' ).trigger( 'changefee' );
+				$.tcToolTip( full_element.find( '.tm-tooltip' ) );
 			}
 			$( '.builder-panel-mass-add' ).removeClass( 'disabled' );
 			$( '.tm-panel-populate-wrapper' ).remove();
-			$.tmEPOAdmin.paginattion_init( "last" );
+			$.tmEPOAdmin.paginattion_init( 'last' );
+			$.tmEPOAdmin.floatbox_content_js();
 		},
 
-		add_panel_row: function ( line, panels_wrap, _last ) {
-			var _clone = _last.last().tm_clone();
+		add_panel_row: function( line, panels_wrap, _last ) {
+			var _clone = _last.last().tcClone();
+
 			if ( _clone ) {
-				$.tmEPOAdmin.builder_clone_after_events( _clone );
-				$.tmEPOAdmin.gen_events( _clone );
-				_clone.find( "[name]" ).val( "" );
-				_clone.find( "[id]" ).each( function ( k, v ) {
-					var _name = $( this ).attr( "name" ).replace( /[\[\]]/g, "" );
-					var _l = _last.length;
-					$( this ).attr( "id", _name + "_" + _l );
-				} );
-				_clone.find( ".tm_option_title" ).val( line[ 0 ] );
-				_clone.find( ".tm_option_value" ).val( line[ 0 ] );
-				_clone.find( ".tm_option_price" ).val( line[ 1 ] );
+				$.tmEPOAdmin.builder_clone_elements_after_events( _clone );
+				_clone.find( '[name]' ).val( '' );
+				_clone.find( '.tm_option_title' ).val( line[ 0 ] );
+				_clone.find( '.tm_option_value' ).val( $( '<div/>' ).html( line[ 0 ] ).text() );
+				_clone.find( '.tm_option_price' ).val( line[ 1 ] );
 				if ( line[ 2 ] ) {
-					_clone.find( ".tm_option_price_type" ).val( line[ 2 ] );
-					if ( _clone.find( ".tm_option_price_type" ).val() == null ) {
-						_clone.find( ".tm_option_price_type" ).val( "" );
+					_clone.find( '.tm_option_price_type' ).val( line[ 2 ] );
+					if ( _clone.find( '.tm_option_price_type' ).val() === false ) {
+						_clone.find( '.tm_option_price_type' ).val( '' );
 					}
 				}
 				if ( line[ 3 ] ) {
-					_clone.find( ".tm_option_description" ).val( line[ 3 ] );
-					if ( _clone.find( ".tm_option_description" ).val() == null ) {
-						_clone.find( ".tm_option_description" ).val( "" );
+					_clone.find( '.tm_option_description' ).val( line[ 3 ] );
+					if ( _clone.find( '.tm_option_description' ).val() === false ) {
+						_clone.find( '.tm_option_description' ).val( '' );
 					}
 				}
-				_clone.find( ".numorder" ).html( parseInt( parseInt( _last.length ) + 1 ) );
-				_clone.find( ".tm_upload_image img" ).attr( "src", "" );
-				_clone.find( "input.tm_option_image" ).val( "" );
-				_clone.find( ".tm-default-radio,.tm-default-checkbox" ).removeAttr( "checked" ).prop( "checked", false ).val( _last.length );
+				_clone.find( '.tm_upload_image img' ).attr( 'src', '' );
+				_clone.find( 'input.tm_option_image' ).val( '' );
+				_clone.find( '.tm-default-radio,.tm-default-checkbox' ).prop( 'checked', false ).val( _last.length );
 
 				return _clone;
 			}
+
 			return $( '' );
 		},
 
-		// Add options button
-		builder_panel_add_onClick: function ( e ) {
-			e.preventDefault();
-			var _last = $( this ).prev( ".panels_wrap" ).children();
-			var _clone = _last.last().tm_clone();
-			if ( _clone ) {
-				$.tmEPOAdmin.builder_clone_after_events( _clone );
-				$.tmEPOAdmin.gen_events( _clone );
-				_clone.find( "[name]" ).val( "" );
-				_clone.find( "[id]" ).each( function ( k, v ) {
-					var _name = $( this ).attr( "name" ).replace( /[\[\]]/g, "" );
-					var _l = _last.length;
-					$( this ).attr( "id", _name + "_" + _l );
-				} );
-				_clone.find( ".numorder" ).html( parseInt( parseInt( _last.length ) + 1 ) );
-				_clone.find( ".tm_upload_image img" ).attr( "src", "" );
-				_clone.find( "input.tm_option_image" ).val( "" );
-				_clone.find( ".tm-default-radio,.tm-default-checkbox" ).removeAttr( "checked" ).prop( "checked", false ).val( _last.length );
+		// Add separator button
+		builder_panel_add_separator_onClick: function( e ) {
+			var panels_wrap = $( this ).prevUntil( '.panels_wrap' ).prev();
+			var _last = panels_wrap.children();
+			var _clone = _last.last().tcClone();
 
-				$( this ).prev( ".panels_wrap" ).append( _clone );
-				$.tm_tooltip( _clone.find( '.tm-tooltip' ) );
-				$.tmEPOAdmin.paginattion_init( "last" );
-				$.tmEPOAdmin.tm_upload();
+			e.preventDefault();
+			if ( _clone ) {
+				_clone.addClass( 'separator' );
+				_clone.find( '.tc-cell:not(.tc-cell-control,.tc-cell-title,.tc-cell-description)' ).addClass( 'tm-hidden' );
+				_clone.find( '[name]' ).val( '' );
+				_clone.find( '.tc-cell-value input' ).removeClass( 'tm_option_value' ).val( '-1' );
+				_clone.find( '.tm_upload_image img' ).attr( 'src', '' );
+				_clone.find( 'input.tm_option_image' ).val( '' );
+				_clone.find( '.tm-default-radio,.tm-default-checkbox' ).prop( 'checked', false ).val( _last.length );
+
+				$.tmEPOAdmin.builder_clone_elements_after_events( _clone );
+
+				panels_wrap.append( _clone );
+				_clone.find( 'input:checkbox' ).toArray().forEach( function( checkbox ) {
+					checkbox = $( checkbox );
+					checkbox.val( checkbox.data( 'builder' ).tags.value );
+					if ( checkbox.is( '.tc-option-enabled' ) ) {
+						checkbox.prop( 'checked', true ).trigger( 'changechoice' );
+					}
+				} );
+
+				$.tcToolTip( _clone.find( '.tm-tooltip' ) );
+				$.tmEPOAdmin.paginattion_init( 'last' );
+				$.tmEPOAdmin.floatbox_content_js();
+			}
+		},
+
+		// Add options button
+		builder_panel_add_onClick: function( e ) {
+			var panels_wrap = $( this ).prevUntil( '.panels_wrap' ).prev();
+			var _last = panels_wrap.children().not( '.separator' );
+			var _clone = _last.last().tcClone();
+
+			e.preventDefault();
+			if ( _clone ) {
+				_clone.find( '[name]' ).val( '' );
+				_clone.find( '.tm_upload_image img' ).attr( 'src', '' );
+				_clone.find( 'input.tm_option_image' ).val( '' );
+				_clone.find( '.tm-default-radio,.tm-default-checkbox' ).prop( 'checked', false ).val( _last.length );
+
+				$.tmEPOAdmin.builder_clone_elements_after_events( _clone );
+
+				panels_wrap.append( _clone );
+				_clone.find( 'input:checkbox' ).toArray().forEach( function( checkbox ) {
+					checkbox = $( checkbox );
+					checkbox.val( checkbox.data( 'builder' ).tags.value );
+					if ( checkbox.is( '.tc-option-enabled' ) ) {
+						checkbox.prop( 'checked', true ).trigger( 'changechoice' );
+					}
+				} );
+
+				$.tcToolTip( _clone.find( '.tm-tooltip' ) );
+				$.tmEPOAdmin.paginattion_init( 'last' );
+				$.tmEPOAdmin.floatbox_content_js();
 			}
 		},
 
 		// Section add button
-		builder_add_section_onClick: function ( e, ap ) {
+		builder_add_section_onClick: function( e, ap, nt ) {
+			var _template = $.epoAPI.template.html( templateEngine.tc_builder_section, {} );
+			var _clone;
+			var fieldObject;
+			var sectionObject;
+			var sectionField;
+
 			if ( e ) {
 				e.preventDefault();
 			}
-			var _template = $( '.builder_hidden_section' ).data( 'template' );
+
 			if ( _template ) {
-				var _clone = $( _template[ 'html' ] );
+				_clone = $( _template );
 				if ( _clone ) {
-					_clone.addClass( "w100" );
-					_clone.addClass( "appear" );
-					_clone.find( '.tm-builder-sections-uniqid' ).val( $.tm_uniqid( "", true ) );
-					console.log(ap);
-					if (ap){
-						_clone.appendTo( ".builder_layout" );	
-					}else{
-						_clone.prependTo( ".builder_layout" );
-					}					
-					
-					
-					$.tmEPOAdmin.gen_events( _clone );
-					_clone.find( ".tm-tabs" ).tmtabs();
-					$.tmEPOAdmin.check_section_logic( _clone );
-					$.tmEPOAdmin.logic_init( _clone );
-					$.tmEPOAdmin.builder_items_sortable( _clone.find( ".bitem_wrapper" ) );
-					$.tmEPOAdmin.builder_reorder_multiple();
-					if ( $( this ).is( "a" ) ) {
-						$( window ).tc_scrollTo( _clone );
+					_clone.addClass( 'w100' );
+					//_clone.addClass("appear");
+					_clone.find( '.tm-builder-sections-uniqid' ).val( $.epoAPI.math.uniqueid( '', true ) );
+
+					fieldObject = $.tmEPOAdmin.getFieldObject( _clone );
+					sectionField = {};
+					Object.keys( fieldObject ).forEach( function( i ) {
+						sectionField[ fieldObject[ i ].id ] = fieldObject[ i ];
+					} );
+					sectionObject = {
+						fields: [],
+						section: sectionField,
+						size: $.tmEPOAdmin.builderSize[ sectionField.sections_size.default ],
+						sections_internal_name: sectionField.sections_internal_name.default
+					};
+					_clone.find( '.section_elements' ).empty();
+					if ( ap ) {
+						_clone.appendTo( '.builder-layout' );
+						TCBUILDER.push( sectionObject );
+					} else if ( $( '.builder-layout .tma-variations-wrap' ).length > 0 ) {
+						$( '.builder-layout .tma-variations-wrap' ).after( _clone );
+						TCBUILDER.splice( 1, 0, sectionObject );
+					} else {
+						_clone.prependTo( '.builder-layout' );
+						TCBUILDER.unshift( sectionObject );
 					}
 
-					$.tmEPOAdmin.init_sections_check();
-					$.tmEPOAdmin.fix_content_float();
+					$.tmEPOAdmin.check_section_logic( _clone );
+					$.tmEPOAdmin.section_logic_init( _clone );
+
+					if ( ! nt ) {
+						$.tmEPOAdmin.builder_items_sortable( _clone.find( '.bitem-wrapper' ) );
+						$.tmEPOAdmin.builder_reorder_multiple();
+						if ( $( this ).is( 'a' ) ) {
+							$( window ).tcScrollTo( _clone );
+						}
+					}
+
+					$.tmEPOAdmin.initSectionsCheck();
+
+					$.tmEPOAdmin.makeResizables( _clone );
 
 					return _clone;
 				}
 			}
 
 			return false;
-
 		},
 
-		builder_add_element_onClick: function ( e ) {
+		builder_add_element_onClick: function( e ) {
+			var $this = $( this );
+			var $_html = $.tmEPOAdmin.builder_floatbox_template_import( {
+				id: 'tc-floatbox-content',
+				html: '<div class="tm-inner">' + TMEPOGLOBALADMINJS.element_data + '</div>',
+				title: TMEPOGLOBALADMINJS.i18n_add_element
+			} );
+			var popup = $.tcFloatBox( {
+				closefadeouttime: 0,
+				animateOut: '',
+				ismodal: false,
+				width: '70%',
+				height: '70%',
+				classname: 'flasho tc-wrapper tc-builder-add-element',
+				cancelEvent: function( inst ) {
+					inst.destroy();
+					$( 'body' ).removeClass( 'floatbox-open' );
+				},
+				cancelClass: '.floatbox-cancel',
+				data: $_html
+			} );
+
 			if ( e ) {
 				e.preventDefault();
 			}
-			var $this = $( this );
-			var $_html = $.tmEPOAdmin.builder_floatbox_template_import( {
-				"id": "temp_for_floatbox_insert",
-				"html": '<div class="tm-inner">' + tm_epo_admin.element_data + '</div>',
-				"title": tm_epo_admin.i18n_add_element
-			} );
-			var temp_floatbox = $( "body" ).tm_floatbox( {
-				"fps": 1,
-				"ismodal": false,
-				"refresh": "fixed",
-				"width": "70%",
-				"height": "70%",
-				"top": "15%",
-				"left": "15%",
-				"classname": "flasho tm_wrapper tc-builder-add-element",
-				"data": $_html
-			} );
 
-			$( "#flasho .details_cancel" ).click( function () {
-				if ( temp_floatbox ) temp_floatbox.cancelfunc();
-			} );
+			$( '.tc-builder-add-element .tc-element-button' ).on( 'click.cpf', function( ev ) {
+				var new_section = $this.closest( '.builder-wrapper' );
+				var el = $( this ).attr( 'data-element' );
 
-			$( ".tc-builder-add-element .tc-element-button" ).on( "click.cpf", function ( ev ) {
 				ev.preventDefault();
-				var new_section = $this.closest( ".builder_wrapper" ),
-					el = $( this ).attr( "data-element" );
 
-				if ( $this.is( ".tc-prepend" ) ) {
-					$.tmEPOAdmin.builder_clone_element( el, new_section, "prepend" );
+				if ( $this.is( '.tc-prepend' ) ) {
+					$.tmEPOAdmin.builder_clone_element( el, new_section, 'prepend' );
 				} else {
 					$.tmEPOAdmin.builder_clone_element( el, new_section );
 				}
 
 				$.tmEPOAdmin.logic_reindex();
-				$( "#flasho .details_cancel" ).trigger( "click" );
+				popup.destroy();
+				$( 'body' ).removeClass( 'floatbox-open' );
 			} );
+			$( 'body' ).addClass( 'floatbox-open' );
 		},
 
-		builder_add_section_and_element_onClick: function ( e ) {
+		builder_add_section_and_element_onClick: function( e ) {
+			var $_html = $.tmEPOAdmin.builder_floatbox_template_import( {
+				id: 'tc-floatbox-content',
+				html: '<div class="tm-inner">' + TMEPOGLOBALADMINJS.element_data + '</div>',
+				title: TMEPOGLOBALADMINJS.i18n_add_element
+			} );
+			var popup = $.tcFloatBox( {
+				closefadeouttime: 0,
+				animateOut: '',
+				ismodal: false,
+				width: '70%',
+				height: '70%',
+				classname: 'flasho tc-wrapper tc-builder-add-section-and-element',
+				cancelEvent: function( inst ) {
+					inst.destroy();
+					$( 'body' ).removeClass( 'floatbox-open' );
+				},
+				cancelClass: '.floatbox-cancel',
+				data: $_html
+			} );
+
 			if ( e ) {
 				e.preventDefault();
 			}
 
-			var $_html = $.tmEPOAdmin.builder_floatbox_template_import( {
-				"id": "temp_for_floatbox_insert",
-				"html": '<div class="tm-inner">' + tm_epo_admin.element_data + '</div>',
-				"title": tm_epo_admin.i18n_add_element
-			} );
-			var temp_floatbox = $( "body" ).tm_floatbox( {
-				"fps": 1,
-				"ismodal": false,
-				"refresh": "fixed",
-				"width": "70%",
-				"height": "70%",
-				"top": "15%",
-				"left": "15%",
-				"classname": "flasho tm_wrapper tc-builder-add-section-and-element",
-				"data": $_html
-			} );
+			$( '.tc-builder-add-section-and-element .tc-element-button' ).on( 'click.cpf', function( ev ) {
+				var new_section = $.tmEPOAdmin.builder_add_section_onClick( false, true );
+				var el;
 
-			$( "#flasho .details_cancel" ).click( function () {
-				if ( temp_floatbox ) temp_floatbox.cancelfunc();
-			} );
-
-			$( ".tc-builder-add-section-and-element .tc-element-button" ).on( "click.cpf", function ( ev ) {
 				ev.preventDefault();
 
-				var new_section = $.tmEPOAdmin.builder_add_section_onClick(false,true);
-
 				if ( new_section ) {
-					var el = $( this ).attr( "data-element" );
+					el = $( this ).attr( 'data-element' );
 					$.tmEPOAdmin.builder_clone_element( el, new_section );
 					$.tmEPOAdmin.logic_reindex();
-					$( "#flasho .details_cancel" ).trigger( "click" );
+					popup.destroy();
 				}
+				$( 'body' ).removeClass( 'floatbox-open' );
 			} );
-
+			$( 'body' ).addClass( 'floatbox-open' );
 		},
 
-		tm_variations_check_for_changes: 0,
+		tm_variations_check: function() {
+			var variationElement = $( '.builder-layout .element-variations' );
+			var data;
+			var foundIndex;
 
-		tm_variations_check: function () {
-
-			var variation_element = $( ".builder_layout .element-variations" );
-			if ( ! variation_element.length ) {
+			if ( ! variationElement.length ) {
 				return;
 			}
 
-			if ( typeof(tm_global_epo_admin) == "undefined" && typeof(tm_epo_admin_meta_boxes) != "undefined" ) {
-				var tm_global_epo_admin = tm_epo_admin_meta_boxes;
-			}
-			if ( $.tmEPOAdmin.tm_variations_check_for_changes == 1 && typeof(tm_global_epo_admin) != "undefined" ) {
-				$( '#tm_extra_product_options' ).block( {
-					message: null,
-					overlayCSS: {
-						background: '#fff url(' + tm_global_epo_admin.plugin_url + '/assets/images/ajax-loader.gif) no-repeat center',
-						opacity: 0.6
-					}
+			if ( $.tmEPOAdmin.variationsCheckForChanges === 1 && TMEPOADMINJS ) {
+				$( '#tc-admin-extra-product-options' ).block( {
+					message: null
 				} );
-				var data = {
+				data = {
 					action: 'woocommerce_tm_variations_check',
-					post_id: tm_global_epo_admin.post_id,
-					security: tm_global_epo_admin.check_attributes_nonce
+					post_id: TMEPOADMINJS.post_id,
+					security: TMEPOADMINJS.check_attributes_nonce
 				};
-				$.post( tm_global_epo_admin.ajax_url, data, function ( response ) {
-					$( '.tma-variations-wrap .tm-all-attributes' ).html( response );
-					$( '#tm_extra_product_options' ).unblock();
-					$( '#tm_extra_product_options' ).trigger( 'woocommerce_tm_variations_check_loaded' );
-					$.tmEPOAdmin.tm_variations_check_for_changes = 0;
+				$.post(
+					TMEPOADMINJS.ajax_url,
+					data,
+					function( response ) {
+						TCBUILDER[ 0 ].variations_html = response.html;
+						$( '.tma-variations-wrap .tm-all-attributes' ).html( response.html );
+						if ( response.jsobject ) {
+							TCBUILDER[ 0 ].jsobject = response.jsobject;
+							TCBUILDER[ 0 ].fields[ 0 ].find( function( y, index ) {
+								if ( y.id === 'multiple' ) {
+									foundIndex = index;
+								}
+								return y.id === 'multiple';
+							} );
+							if ( foundIndex !== undefined ) {
+								TCBUILDER[ 0 ].fields[ 0 ][ foundIndex ] = response.jsobject;
+							} else {
+								TCBUILDER[ 0 ].fields[ 0 ].push( response.jsobject );
+							}
+						}
+						$( '#tc-admin-extra-product-options' ).unblock();
+						$( '#tc-admin-extra-product-options' ).trigger( 'woocommerce_tm_variations_check_loaded' );
+						$.tmEPOAdmin.variationsCheckForChanges = 0;
+						$.tmEPOAdmin.builder_reorder_multiple();
+					},
+					'json'
+				);
+			}
+		},
+
+		// Variation delete button
+		builder_variation_delete_onClick: function() {
+			$.tmEPOAdmin.var_is( 'tm-style-variation-forced', true );
+			$( '.builder_add_section' ).addClass( 'inline' );
+			$( '.builder_add_variation' ).addClass( 'inline' ).removeClass( 'tm-hidden' );
+			if ( $( '.tma-variations-wrap' ).length > 1 ) {
+				$( '.tma-variations-wrap' ).not( ':first' ).each( function() {
+					var $this = $( this );
+					var sectionIndex;
+					var builderWrapper;
+
+					builderWrapper = $this.closest( '.builder-wrapper' );
+					sectionIndex = builderWrapper.index();
+					builderWrapper.remove();
+					TCBUILDER.splice( sectionIndex, 1 );
 					$.tmEPOAdmin.builder_reorder_multiple();
+
+					$.tmEPOAdmin.section_logic_init();
+					$.tmEPOAdmin.initSectionsCheck();
 				} );
 			}
-
+			$( '.tma-variations-wrap' ).addClass( 'tm-hidden' );
+			$.tmEPOAdmin.setFieldValue( $.tmEPOAdmin.variationSectionIndex, $.tmEPOAdmin.variationFieldIndex, 'variations_disabled', '1' );
+			$.tmEPOAdmin.initSectionsCheck();
 		},
 
 		// Variation button
-		builder_add_variation_onClick: function ( e ) {
+		builder_add_variation_onClick: function( e ) {
+			var _clone;
+			var _clone2;
+
 			if ( e ) {
 				e.preventDefault();
 			}
-			if ( $.tmEPOAdmin.var_is( "tm-style-variation-added" ) === true ) {
-				return;
-			}
-			var _template = $( '.builder_hidden_section' ).data( 'template' );
-			if ( _template ) {
-				var _clone = $( _template[ 'html' ] );
-				if ( _clone ) {
-					_clone.addClass( "w100" );
-					_clone.addClass( "appear" );
-					_clone.find( '.tm-builder-sections-uniqid' ).val( $.tm_uniqid( "", true ) );
 
-					_clone.find( ".tm-add-element-action,.tmicon.clone,.tmicon.size,.tmicon.move,.tmicon.plus,.tmicon.minus" ).remove();
-					_clone.addClass( "tma-nomove tma-variations-wrap" );
-					_clone.find( ".builder_hide_for_variation" ).hide();
-
-					var _rlogictab = _clone.find( ".tma-tab-title,.tma-tab-logic,.tma-tab-css,.tma-tab-woocommerce" );
-					_rlogictab.hide();
-
-					_clone.prependTo( ".builder_layout" );
-					$.tmEPOAdmin.gen_events( _clone );
-					_clone.find( ".tm-tabs" ).tmtabs();
-					$.tmEPOAdmin.check_section_logic( _clone );
-					$.tmEPOAdmin.logic_init( _clone );
-
-					$.tmEPOAdmin.init_sections_check();
-					$.tmEPOAdmin.fix_content_float();
-					$.tmEPOAdmin.var_is( "tm-style-variation-added", true );
-					$( ".builder_add_variation" ).addClass( "tm-hidden" );
-					$( ".builder_add_section" ).removeClass( "inline" );
-
-					var _clone2 = $.tmEPOAdmin.builder_clone_element( "variations", $( ".builder_layout" ).find( ".builder_wrapper" ).first() );
-					_clone2.find( ".tmicon.size,.tmicon.clone,.tmicon.move,.tmicon.plus,.tmicon.minus,.tmicon.delete" ).remove();
-					_rlogictab = _clone2.find( ".tma-tab-title,.tma-tab-logic,.tma-tab-css,.tma-tab-woocommerce" );
-					_clone2.addClass( "tma-nomove" );
-					_clone2.find( ".builder_hide_for_variation" ).hide();
-					_rlogictab.hide();
-					$.tmEPOAdmin.logic_reindex_force();
-
-					$.tmEPOAdmin.tm_variations_check_for_changes = 1;
-					$.tmEPOAdmin.tm_variations_check();
+			if ( $.tmEPOAdmin.var_is( 'tm-style-variation-added' ) === true ) {
+				if ( $.tmEPOAdmin.var_is( 'tm-style-variation-forced' ) === true ) {
+					$.tmEPOAdmin.var_is( 'tm-style-variation-forced', false );
+					$( '.builder_add_variation' ).addClass( 'tm-hidden' );
+					$( '.builder_add_section' ).removeClass( 'inline' );
+					$( '.tma-variations-wrap' ).find( '.section-setting.clone,.section-setting.size,.section-setting.move,.section-setting.plus,.section-setting.minus' ).remove();
+					$( '.tma-variations-wrap' ).removeClass( 'tm-hidden' );
+					$.tmEPOAdmin.setFieldValue( $.tmEPOAdmin.variationSectionIndex, $.tmEPOAdmin.variationFieldIndex, 'variations_disabled', '' );
+					$.tmEPOAdmin.initSectionsCheck();
 				}
-			}
-		},
-
-		var_is: function ( v, d ) {
-			if ( ! d ) {
-				return $( "body" ).data( v );
-			} else {
-				$( "body" ).data( v, d );
 				return;
 			}
-		},
+			_clone = $.tmEPOAdmin.builder_add_section_onClick( false, false, true );
+			if ( _clone ) {
+				_clone.find( '.tm-add-element-action,.tmicon.clone,.tmicon.size,.tmicon.move,.tmicon.plus,.tmicon.minus' ).remove();
+				_clone.addClass( 'tma-nomove tma-variations-wrap' );
+				$.tmEPOAdmin.var_is( 'tm-style-variation-added', true );
 
-		var_remove: function ( v ) {
-			if ( v ) {
-				$( "body" ).removeData( v );
+				_clone2 = $.tmEPOAdmin.builder_clone_element( 'variations', $( '.builder-layout' ).find( '.builder-wrapper' ).first() );
+				$.tmEPOAdmin.setVariationSection();
+				if ( $.tmEPOAdmin.var_is( 'tm-style-variation-forced' ) === true ) {
+					$( '.builder_add_section' ).addClass( 'inline' );
+					$( '.builder_add_variation' ).addClass( 'inline' ).removeClass( 'tm-hidden' );
+					$( '.tma-variations-wrap' ).addClass( 'tm-hidden' );
+					$.tmEPOAdmin.setFieldValue( $.tmEPOAdmin.variationSectionIndex, $.tmEPOAdmin.variationFieldIndex, 'variations_disabled', '1' );
+				} else {
+					$( '.builder_add_variation' ).addClass( 'tm-hidden' );
+					$( '.builder_add_section' ).removeClass( 'inline' );
+					$( '.tma-variations-wrap' ).removeClass( 'tm-hidden' );
+					$.tmEPOAdmin.var_is( 'tm-style-variation-forced', false );
+					$.tmEPOAdmin.setFieldValue( $.tmEPOAdmin.variationSectionIndex, $.tmEPOAdmin.variationFieldIndex, 'variations_disabled', '' );
+				}
+
+				_clone2.find( '.bitem-settings .size,.bitem-settings .clone,.tm-label-move,.bitem-settings .plus,.bitem-settings .minus,.tm-label-actions' ).remove();
+
+				_clone2.addClass( 'tma-nomove' );
+				_clone2.find( '.builder-remove-for-variations' ).remove();
+				_clone2.find( '.builder_hide_for_variation' ).hide();
+
+				$.tmEPOAdmin.pre_element_logic_init_set();
+
+				$.tmEPOAdmin.logic_reindex_force();
+
+				$.tmEPOAdmin.variationsCheckForChanges = 1;
+				$.tmEPOAdmin.tm_variations_check();
 			}
 		},
 
-		element_logic_object: {},
-
-		logic_object: {},
-
-		logic_operators: {
-			'is': tm_epo_admin.i18n_is,
-			'isnot': tm_epo_admin.i18n_is_not,
-			'isempty': tm_epo_admin.i18n_is_empty,
-			'isnotempty': tm_epo_admin.i18n_is_not_empty,
-			'startswith': tm_epo_admin.i18n_starts_with,
-			'endswith': tm_epo_admin.i18n_ends_with,
-			'greaterthan': tm_epo_admin.i18n_greater_than,
-			'lessthan': tm_epo_admin.i18n_less_than
+		var_is: function( v, d ) {
+			if ( ! d ) {
+				return $( 'body' ).data( v );
+			}
+			$( 'body' ).data( v, d );
 		},
 
-		tm_escape: function ( val ) {
+		var_remove: function( v ) {
+			if ( v ) {
+				$( 'body' ).removeData( v );
+			}
+		},
+
+		tm_escape: function( val ) {
 			return encodeURIComponent( val );
 		},
 
-		tm_unescape: function ( val ) {
+		tm_unescape: function( val ) {
 			return decodeURIComponent( val );
 		},
 
-		get_element_logic_init: function ( do_section ) {
+		get_element_logic_init: function( do_section ) {
 			if ( ! $.tmEPOAdmin.pre_element_logic_init_done ) {
 				$.tmEPOAdmin.pre_element_logic_init( do_section );
 			}
@@ -1599,7 +3342,8 @@
 			}
 			return $.tmEPOAdmin.pre_element_logic_init_obj;
 		},
-		get_element_logic_options_init: function ( do_section ) {
+
+		get_element_logic_options_init: function( do_section ) {
 			if ( ! $.tmEPOAdmin.pre_element_logic_init_done ) {
 				$.tmEPOAdmin.pre_element_logic_init( do_section );
 			}
@@ -1610,378 +3354,926 @@
 			}
 			return $.tmEPOAdmin.pre_element_logic_init_obj_options;
 		},
-		find_index: function ( is_slider, field ) {
+
+		find_index: function( is_slider, field, include, exlcude ) {
 			var sib = 0;
+			var $lis;
+
 			if ( is_slider ) {
-				sib = field.closest( '.bitem_wrapper' ).prevAll( '.bitem_wrapper' ).find( '.bitem' ).length;
-			}
-			return sib + field.index();
-		},
-		set_global_variation_object: function ( logic, do_section ) {
-			if ( typeof(tm_global_epo_admin) == "undefined" && typeof(tm_epo_admin_meta_boxes) != "undefined" ) {
-				var tm_global_epo_admin = tm_epo_admin_meta_boxes;
-			}
-			if ( tm_global_epo_admin ) {
-				$( '#tm_extra_product_options' ).block( {
-					message: null,
-					overlayCSS: {
-						background: '#fff url(' + tm_global_epo_admin.plugin_url + '/assets/images/ajax-loader.gif) no-repeat center',
-						opacity: 0.6
-					}
-				} );
-				var data = {
-					action: 'woocommerce_tm_get_variations_array',
-					post_id: tm_global_epo_admin.post_id,
-					security: tm_global_epo_admin.check_attributes_nonce
-				};
-				var c_ajaxurl = window.ajaxurl || tm_global_epo_admin.ajax_url;
-
-				$.post( c_ajaxurl, data, function ( response ) {
-
-					if ( response ) {
-						global_variation_object = response;
-						if ( logic === true ) {
-							$.tmEPOAdmin.pre_element_logic_init_set( do_section );
-						} else if ( logic == "reindex" ) {
-							$.tmEPOAdmin.logic_reindex_force();
-						} else if ( logic == "initialitize_on" ) {
-							$.tmEPOAdmin.initialitize_on();
-						}
-					}
-				}, 'json' )
-					.always( function ( response ) {
-						$( '#tm_extra_product_options' ).unblock();
-					} );
-			} else {
-				if ( logic == "initialitize_on" ) {
-					if ( ! global_variation_object ) {
-						global_variation_object = {};
-					}
-					;
-					$.tmEPOAdmin.initialitize_on();
+				sib = field.closest( '.bitem-wrapper' ).prevAll( '.bitem-wrapper' ).find( '.bitem' );
+				if ( exlcude ) {
+					sib = sib.not( exlcude );
 				}
+				sib = sib.length;
+			}
+			if ( include && exlcude ) {
+				$lis = field.parent().find( include ).not( exlcude );
+				$lis = parseInt( $lis.index( field ), 10 );
+				if ( $lis !== -1 ) {
+					$lis = parseInt( sib, 10 ) + $lis;
+				}
+				return $lis;
+			}
+
+			return parseInt( sib, 10 ) + parseInt( field.index(), 10 );
+		},
+
+		setGlobalVariationObject: function( logic, do_section ) {
+			var data;
+			var cajaxurl;
+
+			if ( TMEPOADMINJS ) {
+				$( '#tc-admin-extra-product-options' ).block( {
+					message: null
+				} );
+				data = {
+					action: 'woocommerce_tm_get_variations_array',
+					post_id: TMEPOADMINJS.post_id,
+					security: TMEPOADMINJS.check_attributes_nonce
+				};
+				cajaxurl = window.ajaxurl || TMEPOADMINJS.ajax_url;
+
+				$.post(
+					cajaxurl,
+					data,
+					function( response ) {
+						if ( response ) {
+							globalVariationObject = response;
+							if ( logic === true ) {
+								$.tmEPOAdmin.pre_element_logic_init_set( do_section );
+							} else if ( logic === 'reindex' ) {
+								$.tmEPOAdmin.logic_reindex_force();
+							} else if ( logic === 'initialitize_on' ) {
+								$.tmEPOAdmin.initialitize_on();
+							} else if ( logic === 'initialitize_on_after' ) {
+								$.tmEPOAdmin.initialitize_on_after();
+							}
+						}
+					},
+					'json'
+				).always( function() {
+					$( '#tc-admin-extra-product-options' ).unblock();
+				} );
+			} else if ( logic === 'initialitize_on' ) {
+				if ( ! globalVariationObject ) {
+					globalVariationObject = {};
+				}
+				$.tmEPOAdmin.initialitize_on();
+			} else if ( logic === 'initialitize_on_after' ) {
+				if ( ! globalVariationObject ) {
+					globalVariationObject = {};
+				}
+				$.tmEPOAdmin.initialitize_on_after();
 			}
 		},
 
-		pre_element_logic_init: function ( do_section ) {
-			if ( ! global_variation_object ) {
-				$.tmEPOAdmin.set_global_variation_object( true, do_section );
+		pre_element_logic_init: function( do_section ) {
+			if ( ! globalVariationObject ) {
+				$.tmEPOAdmin.setGlobalVariationObject( true, do_section );
 			} else {
 				$.tmEPOAdmin.pre_element_logic_init_set( do_section );
 			}
 		},
 
-		pre_element_logic_init_set: function ( do_section ) {
-			if ( ! global_variation_object ) {
+		getFieldValue: function( field, type, elementType ) {
+			var value;
+
+			if ( elementType && elementType !== true ) {
+				type = elementType + '_' + type;
+			} else if ( elementType === true ) {
+				elementType = $.tmEPOAdmin.getFieldValue( field, 'element_type' );
+				if ( elementType ) {
+					type = elementType + '_' + type;
+				}
+			}
+
+			value = field.find( function( y ) {
+				return y.id === type;
+			} );
+
+			if ( value !== undefined && typeof value === 'object' ) {
+				return value.default;
+			}
+
+			return undefined;
+		},
+
+		getFieldMultiple: function( field, type, elementType ) {
+			var foundIndex;
+			var multiple;
+			var value;
+
+			type = 'options_' + type;
+			if ( elementType && elementType !== true ) {
+				type = elementType + '_' + type;
+			} else if ( elementType === true ) {
+				elementType = $.tmEPOAdmin.getFieldValue( field, 'element_type' );
+				if ( elementType ) {
+					type = elementType + '_' + type;
+				}
+			}
+			type = 'multiple_' + type;
+			field.find( function( y, index ) {
+				if ( y.id === 'multiple' ) {
+					foundIndex = index;
+				}
+				return y.id === 'multiple';
+			} );
+			if ( foundIndex !== undefined ) {
+				multiple = field[ foundIndex ].multiple;
+				value = multiple
+					.map( function( x ) {
+						return x.find( function( y ) {
+							return y.id === type;
+						} );
+					} )
+					.filter( function( el ) {
+						return el !== null && el !== undefined;
+					} );
+				if ( value && typeof value === 'object' ) {
+					return value;
+				}
+			}
+
+			return undefined;
+		},
+
+		setFieldValue: function( sectionIndex, fieldIndex, type, value, elementType ) {
+			var field;
+			var foundIndex;
+			if ( elementType && elementType !== true ) {
+				type = elementType + '_' + type;
+			} else if ( elementType === true ) {
+				elementType = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'element_type' );
+				if ( elementType ) {
+					type = elementType + '_' + type;
+				}
+			}
+			field = TCBUILDER[ sectionIndex ].fields[ fieldIndex ];
+			if ( Array.isArray( field ) ) {
+				field.find( function( y, index ) {
+					if ( y.id === type ) {
+						foundIndex = index;
+					}
+					return y.id === type;
+				} );
+			}
+
+			if ( foundIndex !== undefined ) {
+				TCBUILDER[ sectionIndex ].fields[ fieldIndex ][ foundIndex ].default = value;
+				if ( TCBUILDER[ sectionIndex ].fields[ fieldIndex ][ foundIndex ].checked !== undefined && TCBUILDER[ sectionIndex ].fields[ fieldIndex ][ foundIndex ].tags !== undefined ) {
+					TCBUILDER[ sectionIndex ].fields[ fieldIndex ][ foundIndex ].checked = value === TCBUILDER[ sectionIndex ].fields[ fieldIndex ][ foundIndex ].tags.value;
+				}
+			} else {
+				TCBUILDER[ sectionIndex ].fields[ fieldIndex ].push( {
+					id: type,
+					default: value,
+					type: 'input',
+					tags: {
+						value: '1',
+						name: 'tm_meta[tmfbuilder][' + type + '][]',
+						id: 'tm_metatmfbuilder' + type
+					}
+				} );
+			}
+		},
+
+		setFieldValueMultiple: function( sectionIndex, fieldIndex, type, value, elementType ) {
+			var field;
+			var foundIndex;
+			var multiple;
+			var multipleIndex;
+
+			if ( type.toString.isNumeric() ) {
+				multipleIndex = type;
+			} else {
+				type = 'options_' + type;
+				if ( elementType && elementType !== true ) {
+					type = elementType + '_' + type;
+				} else if ( elementType === true ) {
+					elementType = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'element_type' );
+					if ( elementType ) {
+						type = elementType + '_' + type;
+					}
+				}
+				type = 'multiple_' + type;
+			}
+
+			field = TCBUILDER[ sectionIndex ].fields[ fieldIndex ];
+
+			field.find( function( y, index ) {
+				if ( y.id === 'multiple' ) {
+					foundIndex = index;
+				}
+				return y.id === 'multiple';
+			} );
+
+			if ( foundIndex !== undefined ) {
+				multiple = TCBUILDER[ sectionIndex ].fields[ fieldIndex ][ foundIndex ].multiple;
+				if ( multipleIndex === undefined ) {
+					multiple.find( function( y, index ) {
+						if ( y.id === type ) {
+							multipleIndex = index;
+						}
+						return y.id === type;
+					} );
+				} else {
+					TCBUILDER[ sectionIndex ].fields[ fieldIndex ][ foundIndex ].multiple[ multipleIndex ].default = value;
+				}
+			}
+		},
+
+		setVariationSection: function() {
+			TCBUILDER.find( function( y, index ) {
+				var variationFieldIndex;
+				var found;
+				if ( y !== undefined && y.fields !== undefined ) {
+					found = y.fields.find( function( x, index2 ) {
+						var found2;
+						found2 = x.find( function( z ) {
+							return z.id === 'element_type' && z.default === 'variations';
+						} );
+						if ( found2 !== undefined ) {
+							variationFieldIndex = index2;
+						}
+						return found2;
+					} );
+				}
+				if ( found !== undefined ) {
+					$.tmEPOAdmin.variationSectionIndex = index;
+					$.tmEPOAdmin.variationFieldIndex = variationFieldIndex;
+					$.tmEPOAdmin.variationSection = TCBUILDER[ $.tmEPOAdmin.variationSectionIndex ].fields[ $.tmEPOAdmin.variationFieldIndex ];
+					TCBUILDER[ $.tmEPOAdmin.variationSectionIndex ].section.tma_variations_wrap = true;
+				}
+				return found !== undefined;
+			} );
+		},
+
+		pre_element_logic_init_set: function( do_section ) {
+			var options;
+			var logicobj;
+			var log_section_id;
+			var section_id;
+			var fields;
+			var fieldsNoDisabled;
+			var values;
+			var field_values;
+			var name;
+			var field_index;
+			var has_enabled;
+			var is_enabled;
+			var value;
+			var internal_name;
+			var field_type;
+			var tm_title;
+			var tm_title_label;
+			var tm_option_titles;
+			var tm_option_values;
+			var _section_name;
+			var elementType;
+			var section;
+			var field;
+			var uniqid;
+
+			if ( ! globalVariationObject ) {
 				return;
 			}
 			$.tmEPOAdmin.pre_element_logic_init_obj = {};
 			$.tmEPOAdmin.pre_element_logic_init_obj_options = {};
 
-			var options = {},
-				logicobj = {},
-				sections = $( ".builder_layout .builder_wrapper" ),
-				log_section_id = [];
+			options = {};
+			logicobj = {};
+			log_section_id = [];
 
-			sections.each( function ( i, section ) {
-				section = $( section );
-				var section_id = section.find( '.tm-builder-sections-uniqid' ).val();
+			options.productgroup_start = [];
+			options.productgroup_start[ 0 ] = '<optgroup label="Product properties">';
+			section_id = 'product-properties';
+			options[ section_id ] = [];
+			values = [];
 
-				//check if section id exists
-				if ( (log_section_id.indexOf( section_id ) != - 1) ) {
-					section.find( '.tm-builder-sections-uniqid' ).val( $.tm_uniqid( "", true ) );
-					section_id = section.find( '.tm-builder-sections-uniqid' ).val();
-				}
-				log_section_id.push( section_id );
+			// Quantity.
+			field_index = 0;
+			field_type = 'quantity';
+			value = TMEPOGLOBALADMINJS.i18n_quantity;
+			options[ section_id ][ field_index + 1 ] = '<option data-type="' + field_type + '" data-section="' + section_id + '" value="' + field_index + '">' + value + '</option>';
+			values[ field_index ] = '<input data-element="' + field_index + '" data-section="' + section_id + '" class="cpf-logic-value" type="text" value="">';
 
-				options[ section_id ] = [];
-				if ( do_section ) {
-					$.tmEPOAdmin.check_section_logic( section );
-				}
-				var _section_name = section.find( '.tm-internal-name' ).val() || "Section";
-				if ( ! section.is( ".tma-variations-wrap" ) ) {
-					options[ section_id ][ 0 ] = '<option data-type="section" data-section="' + section_id + '" value="' + section_id + '">' + _section_name + ' (' + section_id + ')</option>';
-				}
+			// Product ID.
+			field_index = 1;
+			field_type = 'productid';
+			value = TMEPOGLOBALADMINJS.i18n_product_id;
+			options[ section_id ][ field_index + 1 ] = '<option data-type="' + field_type + '" data-section="' + section_id + '" value="' + field_index + '">' + value + '</option>';
+			values[ field_index ] = '<input data-element="' + field_index + '" data-section="' + section_id + '" class="cpf-logic-value" type="text" value="">';
 
-				var fields = section.find( $.tmEPOAdmin.can_take_logic() );
-				var values = [];
-				var is_slider = section.is( ".tm-slider-wizard" );
+			// Variations.
+			field_index = 2;
+			field_type = 'variation';
+			value = TMEPOGLOBALADMINJS.i18n_variations;
+			options[ section_id ][ field_index + 1 ] = '<option data-type="' + field_type + '" data-section="' + section_id + '" value="' + field_index + '">' + value + '</option>';
+			values[ field_index ] = '<input data-element="' + field_index + '" data-section="' + section_id + '" class="cpf-logic-value" type="text" value="">';
 
-				// all the fields of current section that can be used as selector in logic
-				fields.each( function ( ii, field ) {
-					var field = $( field ),
-						name = field.find( '[name^="tm_meta\\[tmfbuilder\\]\\["][name$="_header_title\\]\\[\\]"]' ),
-						field_index = $.tmEPOAdmin.find_index( is_slider, field );
+			// Variation attributes.
+			field_index = 3;
+			field_type = 'variationattributes';
+			value = TMEPOGLOBALADMINJS.i18n_variation_attribute;
+			options[ section_id ][ field_index + 1 ] = '<option data-type="' + field_type + '" data-section="' + section_id + '" value="' + field_index + '">' + value + '</option>';
+			values[ field_index ] = TMEPOGLOBALADMINJS.productAttributes.replace( '%field_index%', field_index ).replace( '%section_id%', section_id );
 
-					if ( name.length == 1 ) {
-						var value = name.val();
-						if ( value.length == 0 ) {
-							value = name.closest( ".bitem" ).find( '.tm-label' ).text();
-						}
-						var internal_name = name.closest( ".bitem" ).find( '.tm-internal-name' ).val();
-						if ( internal_name != value ) {
-							value = value + " (" + internal_name + ")";
-						}
+			logicobj[ section_id ] = {
+				values: values
+			};
+			options.productgroup_end = [];
+			options.productgroup_end[ 0 ] = '</optgroup>';
 
-						var field_type = field.is( ".element-variations" ) ? "variation" : (field.is( ".element-radiobuttons,.element-checkboxes,.element-selectbox" )) ? "multiple" : "text";
-						options[ section_id ][ field_index + 1 ] = '<option data-type="' + field_type + '" data-section="' + section_id + '" value="' + field_index + '">' + value + '</option>';
+			$.tmEPOAdmin.setVariationSection();
 
-						if ( field.is( ".element-variations" ) ) {
-							var tm_title,
-								field_values = [];
-							$( global_variation_object[ "variations" ] ).each( function ( index, variation ) {
-								tm_title = [];
-								$( variation[ "attributes" ] ).each( function ( i, sel ) {
-									var arr = $.map( sel, function ( el ) {
-										return el;
-									} );
+			options.addons_start = [];
+			options.addons_start[ 0 ] = '<optgroup label="Addons">';
+			Object.keys( TCBUILDER ).forEach( function( i ) {
+				section = TCBUILDER[ i ].section;
 
-									$( arr ).each( function ( i2, sel2 ) {
-										tm_title.push( sel2 );
-									} );
+				if ( section !== undefined ) {
+					section_id = section.sections_uniqid.default;
 
-								} );
-								tm_title = tm_title.join( ' - ' );
-								var tm_title_label = tm_title;
-								try{
-									tm_title_label = $.tmEPOAdmin.tm_unescape( tm_title );
-								}catch(err){
-
-								}
-								field_values.push( '<option value="' + $.tmEPOAdmin.tm_escape( variation.variation_id ) + '">' + tm_title_label + '</option>' );
-							} );
-
-							values[ field_index ] = '<select data-element="' + field_index + '" data-section="' + section_id + '" class="cpf-logic-value">' + field_values.join( '' ) + '</select>';
-						}
-						else if ( field.is( ".element-radiobuttons,.element-checkboxes,.element-selectbox" ) ) {
-
-							var tm_option_titles = field.find( '.tm_option_title' );
-							var tm_option_values = field.find( '.tm_option_value' );
-							var field_values = [];
-
-							tm_option_titles.each( function ( index, title ) {
-								field_values.push( '<option value="' + $.tmEPOAdmin.tm_escape( $( tm_option_values[ index ] ).val() ) + '">' + $( title ).val() + '</option>' );
-							} );
-
-							values[ field_index ] = '<select data-element="' + field_index + '" data-section="' + section_id + '" class="cpf-logic-value">' + field_values.join( '' ) + '</select>';
-
-						} else {
-
-							values[ field_index ] = '<input data-element="' + field_index + '" data-section="' + section_id + '" class="cpf-logic-value" type="text" value="">';
-
-						}
+					// Check if section id exists
+					if ( log_section_id.indexOf( section_id ) !== -1 ) {
+						TCBUILDER[ i ].section.sections_uniqid.default = $.epoAPI.math.uniqueid( '', true );
+						section_id = TCBUILDER[ i ].section.sections_uniqid.default;
 					}
-				} );
+					log_section_id.push( section_id );
 
-				logicobj[ section_id ] = {
-					'values': values
+					options[ section_id ] = [];
+					if ( do_section ) {
+						$.tmEPOAdmin.check_section_logic( i );
+					}
+					_section_name = section.sections_internal_name.default || 'Section';
+					if ( ! section.tma_variations_wrap ) {
+						options[ section_id ][ 0 ] = '<option data-type="section" data-section="' + section_id + '" value="' + section_id + '">' + _section_name + ' (' + section_id + ')</option>';
+					}
+
+					fields = TCBUILDER[ i ].fields.filter( function( x ) {
+						var type = $.tmEPOAdmin.getFieldValue( x, 'element_type' );
+						return type === 'variations' || ( $.inArray( type, $.tmEPOAdmin.canTakeLogic ) !== -1 && $.tmEPOAdmin.getFieldValue( x, 'enabled', type ) === '1' );
+					} );
+
+					fieldsNoDisabled = TCBUILDER[ i ].fields.filter( function( x ) {
+						var type = $.tmEPOAdmin.getFieldValue( x, 'element_type' );
+						return $.tmEPOAdmin.getFieldValue( x, 'enabled', type ) === '1' || $.tmEPOAdmin.getFieldValue( x, 'enabled', type ) === undefined;
+					} );
+
+					values = [];
+					field_values = [];
+
+					// All the fields of current section that can be used as selector in logic
+					Object.keys( fields ).forEach( function( ii ) {
+						field = fields[ ii ];
+
+						elementType = $.tmEPOAdmin.getFieldValue( field, 'element_type' );
+
+						name = $.tmEPOAdmin.getFieldValue( field, 'header_title', elementType );
+
+						uniqid = $.tmEPOAdmin.getFieldValue( field, 'uniqid', elementType );
+
+						field_index = fieldsNoDisabled.findIndex( function( x ) {
+							var type = $.tmEPOAdmin.getFieldValue( x, 'element_type' );
+							return uniqid === $.tmEPOAdmin.getFieldValue( x, 'uniqid', type ) && ( type === 'variations' || ( $.inArray( type, $.tmEPOAdmin.canTakeLogic ) !== -1 && $.tmEPOAdmin.getFieldValue( x, 'enabled', true ) === '1' ) );
+						} );
+
+						has_enabled = $.tmEPOAdmin.getFieldValue( field, 'enabled', elementType );
+						is_enabled = $.tmEPOAdmin.getFieldValue( field, 'enabled', elementType ) === '1';
+
+						if ( has_enabled && ! is_enabled ) {
+							return true;
+						}
+
+						if ( name !== undefined ) {
+							value = name;
+							if ( value === undefined || value.length === 0 ) {
+								value = '';
+							}
+							internal_name = $.tmEPOAdmin.getFieldValue( field, 'internal_name', elementType );
+							if ( internal_name !== value ) {
+								value = value + ' (' + internal_name + ')';
+							}
+
+							field_type = elementType === 'variations'
+								? 'variation'
+								: $.inArray( elementType, [ 'radiobuttons', 'checkboxes', 'product', 'selectbox', 'selectboxmultiple' ] ) !== -1
+									? 'multiple'
+									: 'text';
+
+							options[ section_id ][ field_index + 1 ] = '<option data-type="' + field_type + '" data-section="' + section_id + '" value="' + field_index + '">' + value + '</option>';
+
+							if ( elementType === 'variations' ) {
+								field_values = [];
+								$( globalVariationObject.variations ).each( function( index, variation ) {
+									var variationStatus = variation.status || 'invalid';
+									if ( variationStatus === 'publish' ) {
+										variationStatus = '';
+									} else {
+										variationStatus = ' (' + variationStatus + ')';
+									}
+									tm_title = [];
+									$( variation.attributes ).each( function( iii, sel ) {
+										var arr = $.map( sel, function( el ) {
+											return el;
+										} );
+
+										$( arr ).each( function( iiii, sel2 ) {
+											tm_title.push( sel2 );
+										} );
+									} );
+									tm_title = tm_title.join( ' - ' );
+									tm_title_label = tm_title;
+									try {
+										tm_title_label = $.tmEPOAdmin.tm_unescape( tm_title );
+									} catch ( err ) {
+										tm_title_label = tm_title;
+									}
+									field_values.push( '<option value="' + $.tmEPOAdmin.tm_escape( variation.variation_id ) + '">' + tm_title_label + variationStatus + '</option>' );
+								} );
+
+								values[ field_index ] = '<select data-element="' + field_index + '" data-section="' + section_id + '" class="cpf-logic-value">' + field_values.join( '' ) + '</select>';
+							} else if ( $.inArray( elementType, [ 'radiobuttons', 'checkboxes', 'selectbox', 'selectboxmultiple' ] ) !== -1 ) {
+								tm_option_titles = $.tmEPOAdmin.getFieldMultiple( field, 'title', elementType );
+								tm_option_values = $.tmEPOAdmin.getFieldMultiple( field, 'value', elementType );
+								field_values = [];
+
+								Object.keys( tm_option_titles ).forEach( function( index ) {
+									field_values.push( '<option value="' + $.tmEPOAdmin.tm_escape( tm_option_values[ index ].default ) + '">' + tm_option_titles[ index ].default + '</option>' );
+								} );
+
+								values[ field_index ] = '<select data-element="' + field_index + '" data-section="' + section_id + '" class="cpf-logic-value">' + field_values.join( '' ) + '</select>';
+							} else {
+								values[ field_index ] = '<input data-element="' + field_index + '" data-section="' + section_id + '" class="cpf-logic-value" type="text" value="">';
+							}
+						}
+					} );
+
+					logicobj[ section_id ] = {
+						values: values
+					};
 				}
-
 			} );
+			options.addons_end = [];
+			options.addons_end[ 0 ] = '</optgroup>';
+
 			$.tmEPOAdmin.pre_element_logic_init_obj = logicobj;
 			$.tmEPOAdmin.pre_element_logic_init_obj_options = options;
-
 		},
 
-		element_logic_init: function ( el ) {
-			var _el = $( el ),
-				is_slider = _el.closest( ".builder_wrapper" ).is( ".tm-slider-wizard" ),
-				field_index = $.tmEPOAdmin.find_index( is_slider, _el );
-			$.tmEPOAdmin.check_section_logic();
-			$.tmEPOAdmin.check_element_logic( _el );
-			var logicobj = $.extend( true, {}, $.tmEPOAdmin.get_element_logic_init() );
-			var options_pre = $.extend( true, {}, $.tmEPOAdmin.get_element_logic_options_init() ),
-				options = [];
-			var section_to_find = _el.closest( ".builder_layout .builder_wrapper" );
-			var section_id = section_to_find.find( '.tm-builder-sections-uniqid' ).val();
+		element_logic_init: function( element, section, append ) {
+			var field_index;
+			var fieldsNoDisabled;
+			var options_this = [];
+			var options = [];
+			var section_id;
+			var logicobj;
+			var shippinglogicobj = {};
+			var options_pre_this;
+			var options_pre;
+			var elementIndex;
+			var uniqid;
 
-			if ( section_to_find && section_id && logicobj[ section_id ] && logicobj[ section_id ].values[ field_index ] ) {
+			if ( element instanceof $ ) {
+				section = element.closest( '.builder-wrapper' ).index();
+				element = $.tmEPOAdmin.find_index( TCBUILDER[ section ].section.is_slider, element );
+			}
+
+			section = $.epoAPI.math.toFloat( section );
+			elementIndex = $.epoAPI.math.toFloat( element );
+
+			uniqid = $.tmEPOAdmin.getFieldValue( TCBUILDER[ section ].fields[ elementIndex ], 'uniqid', true );
+
+			fieldsNoDisabled = TCBUILDER[ section ].fields.filter( function( x ) {
+				var type = $.tmEPOAdmin.getFieldValue( x, 'element_type' );
+				return $.tmEPOAdmin.getFieldValue( x, 'enabled', type ) === '1' || $.tmEPOAdmin.getFieldValue( x, 'enabled', type ) === undefined;
+			} );
+
+			field_index = fieldsNoDisabled.findIndex( function( x ) {
+				var type = $.tmEPOAdmin.getFieldValue( x, 'element_type' );
+				return uniqid === $.tmEPOAdmin.getFieldValue( x, 'uniqid', type ) && $.inArray( type, $.tmEPOAdmin.canTakeLogic ) !== -1 && $.tmEPOAdmin.getFieldValue( x, 'enabled', true ) === '1';
+			} );
+
+			$.tmEPOAdmin.check_section_logic();
+			$.tmEPOAdmin.check_element_logic( elementIndex, section );
+
+			logicobj = $.extend( true, {}, $.tmEPOAdmin.get_element_logic_init() );
+			shippinglogicobj = $.extend( true, {}, logicobj );
+			options_pre = $.extend( true, {}, $.tmEPOAdmin.get_element_logic_options_init() );
+			options_pre_this = $.extend( true, {}, $.tmEPOAdmin.get_element_logic_options_init() );
+
+			section_id = TCBUILDER[ section ].section.sections_uniqid.default;
+
+			if ( section_id && logicobj[ section_id ] && logicobj[ section_id ].values[ field_index ] ) {
+				shippinglogicobj[ section_id ] = {
+					values: shippinglogicobj[ section_id ].values
+				};
+				shippinglogicobj[ section_id ].values.forEach(
+					function( e, i ) {
+						if ( field_index !== i ) {
+							delete shippinglogicobj[ section_id ].values[ i ];
+						}
+					}
+				);
 				delete logicobj[ section_id ].values[ field_index ];
 				delete options_pre[ section_id ][ field_index + 1 ];
 				delete options_pre[ section_id ][ 0 ];
-			} else if ( section_to_find && section_id && options_pre[ section_id ] && options_pre[ section_id ][ 0 ] ) {
+			} else if ( section_id && options_pre[ section_id ] && options_pre[ section_id ][ 0 ] ) {
 				delete options_pre[ section_id ][ 0 ];
 			}
-			$.each( options_pre, function ( i, c ) {
+			$.each( options_pre, function( i, c ) {
 				if ( c ) {
-					$.each( c, function ( i, d ) {
+					$.each( c, function( ii, d ) {
 						if ( d ) {
 							options.push( d );
 						}
 					} );
 				}
 			} );
-			if ( ! $.tmEPOAdmin.element_logic_object.init ) {
-				$.tmEPOAdmin.element_logic_object.init = true;
-			}
-			$.tmEPOAdmin.element_logic_object = $.extend( $.tmEPOAdmin.element_logic_object, logicobj );
-			$.tmEPOAdmin.logic_append( el, options );
-
-		},
-
-		logic_init: function ( el ) {
-			el = $( el );
-			$.tmEPOAdmin.check_section_logic( el );
-			var options = [],
-				logicobj = {};
-
-			var logicobj = $.extend( true, {}, $.tmEPOAdmin.get_element_logic_init( true ) );
-
-			var options_pre = $.extend( true, {}, $.tmEPOAdmin.get_element_logic_options_init( true ) ),
-				options = [];
-			var section_id = el.find( '.tm-builder-sections-uniqid' ).val();
-			if ( el && section_id && logicobj[ section_id ] ) {
-				delete logicobj[ section_id ];
-				delete options_pre[ section_id ];
-			}
-			$.each( options_pre, function ( i, c ) {
-				if ( c ) {
-					$.each( c, function ( i, d ) {
-						if ( d ) {
-							options.push( d );
+			$.each( options_pre_this, function( i, c ) {
+				if ( i === section_id ) {
+					$.each( c, function( ii, d ) {
+						if ( ii === field_index + 1 ) {
+							options_this.push( d );
 						}
 					} );
 				}
 			} );
-			if ( ! $.tmEPOAdmin.logic_object.init ) {
-				$.tmEPOAdmin.logic_object.init = true;
+
+			if ( ! $.tmEPOAdmin.elementLogicObject.init ) {
+				$.tmEPOAdmin.elementLogicObject.init = true;
 			}
+			$.tmEPOAdmin.elementLogicObject = $.extend( $.tmEPOAdmin.elementLogicObject, logicobj );
 
-			$.tmEPOAdmin.logic_object = $.extend( $.tmEPOAdmin.logic_object, logicobj );
+			if ( ! $.tmEPOAdmin.elementShippingLogicObject.init ) {
+				$.tmEPOAdmin.elementShippingLogicObject.init = true;
+			}
+			$.tmEPOAdmin.elementShippingLogicObject = $.extend( $.tmEPOAdmin.elementShippingLogicObject, shippinglogicobj );
 
-			$.tmEPOAdmin.logic_append( el, options );
-
+			if ( append ) {
+				$.tmEPOAdmin.logic_append( append, options, 'element', section, elementIndex );
+				$.tmEPOAdmin.shipping_logic_append( append, options_this, 'element', section, elementIndex, 'enable' );
+				$.tmEPOAdmin.shipping_logic_append( append, options_this, 'element', section, elementIndex, 'disable' );
+			}
 		},
 
-		logic_check_section_rules: function ( rules ) {
-			if ( typeof rules != "object" || rules === null ) {
-				rules = {};
-			}
-			if ( ! ("toggle" in rules) ) {
-				rules.toggle = "show";
-			}
-			if ( ! ("what" in rules) ) {
-				rules.what = "any";
-			}
-			if ( ! ("rules" in rules) ) {
-				rules.rules = [];
-			}
-			var copy = rules;
-			var _logic = $.tmEPOAdmin.logic_object;
-			$.each( rules.rules, function ( i, _rule ) {
-				var section = _rule.section;
-				var element = _rule.element;
-				var found = ((section in _logic) && (element in _logic[ section ].values)) || (section = element);
-				if ( ! found ) {
-					delete copy.rules[ i ];
-				}
-			} );
-			copy.rules = $.tm_array_values( copy.rules );
-			return copy;
-		},
+		section_logic_init: function( section, append ) {
+			var options = [];
+			var logicobj = {};
+			var options_pre;
+			var section_id;
+			var sections;
 
-		logic_check_element_rules: function ( rules ) {
-			if ( typeof rules != "object" || rules === null ) {
-				rules = {};
+			if ( section instanceof $ ) {
+				section = parseInt( section.index(), 10 );
+			} else if ( section !== undefined ) {
+				section = $.epoAPI.math.toFloat( section );
 			}
-			if ( ! ("toggle" in rules) ) {
-				rules.toggle = "show";
-			}
-			if ( ! ("what" in rules) ) {
-				rules.what = "any";
-			}
-			if ( ! ("rules" in rules) ) {
-				rules.rules = [];
-			}
-			var copy = rules;
-			var _logic = $.tmEPOAdmin.element_logic_object;
-			$.each( rules.rules, function ( i, _rule ) {
-				var section = _rule.section;
-				var element = _rule.element;
-				var found = ((section in _logic) && (element in _logic[ section ].values)) || (section = element);
-				if ( ! found ) {
-					delete copy.rules[ i ];
-				}
-			} );
-			copy.rules = $.tm_array_values( copy.rules );
-			return copy;
-		},
 
-		logic_append: function ( el, options ) {
-			var obj;
-			el = $( el );
-			if ( el.is( ".bitem" ) ) {
-				obj = el.find( ".builder_element_wrap" );
+			if ( section === undefined ) {
+				sections = TCBUILDER;
 			} else {
-				obj = el.find( ".section_elements" );
+				sections = [];
+				sections[ section ] = $.extend( true, {}, TCBUILDER[ section ] );
 			}
-			var logic = $( obj ).find( ".tm-logic-wrapper" );
-			if ( ! options || options.length == 0 ) {
-				logic.html( '<div class="errortitle"><p>' + tm_epo_admin.i18n_cannot_apply_rules + '</p></div>' );
+
+			$.tmEPOAdmin.check_section_logic( section );
+
+			Object.keys( sections ).forEach( function( i ) {
+				if ( TCBUILDER[ i ].section !== undefined ) {
+					logicobj = $.extend( true, {}, $.tmEPOAdmin.get_element_logic_init( true ) );
+					options_pre = $.extend( true, {}, $.tmEPOAdmin.get_element_logic_options_init( true ) );
+					section_id = TCBUILDER[ i ].section.sections_uniqid.default;
+					if ( section_id && logicobj[ section_id ] ) {
+						delete logicobj[ section_id ];
+						delete options_pre[ section_id ];
+					}
+					$.each( options_pre, function( ix, c ) {
+						if ( c ) {
+							$.each( c, function( ii, d ) {
+								if ( d ) {
+									options.push( d );
+								}
+							} );
+						}
+					} );
+					if ( ! $.tmEPOAdmin.sectionLogicObject.init ) {
+						$.tmEPOAdmin.sectionLogicObject.init = true;
+					}
+
+					$.tmEPOAdmin.sectionLogicObject = $.extend( $.tmEPOAdmin.sectionLogicObject, logicobj );
+					if ( append ) {
+						$.tmEPOAdmin.logic_append( append, options, 'section', i );
+					}
+				}
+			} );
+		},
+
+		logic_check_section_rules: function( rules ) {
+			var copy;
+			var _logic;
+
+			if ( typeof rules !== 'object' || rules === null ) {
+				rules = {};
+			}
+			if ( rules.toggle === undefined ) {
+				rules.toggle = 'show';
+			}
+			if ( rules.rules === undefined ) {
+				rules.rules = [];
+			}
+
+			// backwards compatibility conversion.
+			rules = $.tmEPOAdmin.convert_rules( rules );
+
+			copy = $.epoAPI.util.deepCopyArray( rules );
+			_logic = $.tmEPOAdmin.sectionLogicObject;
+
+			$.each( rules.rules, function( i, _rule ) {
+				if ( Array.isArray( _rule ) ) {
+					$.each( _rule, function( ii, __rule ) {
+						if ( ! ( ( _logic[ __rule.section ] !== undefined && _logic[ __rule.section ].values[ __rule.element ] !== undefined ) || __rule.section === __rule.element ) ) {
+							delete copy.rules[ i ][ ii ];
+						}
+					} );
+					if ( copy.rules[ i ].length === 0 ) {
+						delete copy.rules[ i ];
+					}
+					copy.rules[ i ] = tcArrayValues( copy.rules[ i ] );
+				}
+			} );
+			copy.rules = tcArrayValues( copy.rules );
+
+			return copy;
+		},
+
+		logic_check_element_rules: function( rules, sectionIndex, fieldIndex ) {
+			var copy;
+			var _logic;
+			var bitem;
+			var foundError = false;
+
+			if ( typeof rules !== 'object' || ! rules ) {
+				rules = {};
+			}
+			if ( rules.toggle === undefined ) {
+				rules.toggle = 'show';
+			}
+			if ( rules.rules === undefined ) {
+				rules.rules = [];
+			}
+
+			// backwards compatibility conversion.
+			rules = $.tmEPOAdmin.convert_rules( rules );
+
+			copy = $.epoAPI.util.deepCopyArray( rules );
+			_logic = $.tmEPOAdmin.elementLogicObject;
+			$.each( rules.rules, function( i, _rule ) {
+				if ( Array.isArray( _rule ) ) {
+					$.each( _rule, function( ii, __rule ) {
+						if ( ! ( ( _logic[ __rule.section ] !== undefined && _logic[ __rule.section ].values[ __rule.element ] !== undefined ) || __rule.section === __rule.element ) ) {
+							delete copy.rules[ i ][ ii ];
+							foundError = true;
+						}
+					} );
+					if ( copy.rules[ i ].length === 0 ) {
+						delete copy.rules[ i ];
+					} else {
+						copy.rules[ i ] = tcArrayValues( copy.rules[ i ] );
+					}
+				}
+				if ( foundError && sectionIndex !== undefined && fieldIndex !== undefined ) {
+					bitem = $( '.builder-layout' ).find( '.builder-wrapper' ).eq( sectionIndex );
+
+					bitem = bitem.find( '.bitem' ).eq( fieldIndex );
+
+					bitem.addClass( 'tm-wrong-rule' );
+				}
+			} );
+			copy.rules = tcArrayValues( copy.rules );
+
+			return copy;
+		},
+
+		shipping_logic_check_element_rules: function( rules ) {
+			if ( typeof rules !== 'object' || ! rules ) {
+				rules = {};
+			}
+			if ( rules.toggle === undefined ) {
+				rules.toggle = 'show';
+			}
+			if ( rules.rules === undefined ) {
+				rules.rules = [];
+			}
+
+			return rules;
+		},
+
+		convert_rules: function( rules ) {
+			if ( rules.what ) {
+				if ( rules.what === 'all' ) {
+					rules.rules = [ rules.rules ];
+				} else if ( rules.what === 'any' ) {
+					rules.rules = rules.rules.reduce( function( accumulator, elrule ) {
+						accumulator.push( [ elrule ] );
+						return accumulator;
+					}, [] );
+				}
+				delete rules.what;
+			}
+			return rules;
+		},
+
+		shipping_logic_append: function( el, options, type, sectionIndex, fieldIndex, shippingtype ) {
+			var logic;
+			var rawrules;
+			var rulesobj;
+			var h;
+			var fieldseth;
+			var fieldsethtml;
+			var rule;
+			var tm_logic_element;
+			var operators;
+			var ruleshtml;
+			var rules;
+
+			el = $( el );
+			logic = $( el ).find( '.tm-shipping-' + shippingtype + '-logicrules + .shipping-logic-div .tm-logic-wrapper' );
+
+			if ( ! options || options.length !== 1 ) {
+				logic.html( '<div class="errortitle">' + TMEPOGLOBALADMINJS.i18n_cannot_apply_shippingrules + '</div>' );
 				return false;
 			}
-			var rules;
-			try {
-				var rawrules = $( obj ).find( ".tm-builder-clogic" ).val() || "null";
-				var rulesobj = rawrules.tmparseJSON();
-				if ( el.is( ".bitem" ) ) {
-					rules = $.tmEPOAdmin.logic_check_element_rules( rulesobj );
-				} else {
-					rules = $.tmEPOAdmin.logic_check_section_rules( rulesobj );
-				}
-				$( obj ).find( ".tm-builder-clogic" ).val( JSON.stringify( rules ) );
 
+			try {
+				rawrules = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'shipping_methods_' + shippingtype + '_logicrules', true ) || 'null';
+				rulesobj = $.epoAPI.util.parseJSON( rawrules );
+				rules = $.tmEPOAdmin.shipping_logic_check_element_rules( rulesobj );
+				$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'shipping_methods_' + shippingtype + '_logicrules', JSON.stringify( rules ), true );
 			} catch ( err ) {
+				rules = false;
 			}
 			logic.empty();
-			var h = '';
-			h = '<div class="tm-row nopadding tm-logic-rule">'
-				+ '<div class="tm-cell col-4 tm-logic-element">'
-				+ '</div>'
-				+ '<div class="tm-cell col-2 tm-logic-operator">'
-				+ '</div>'
-				+ '<div class="tm-cell col-4 tm-logic-value">'
-				+ '</div>'
-				+ '<div class="tm-cell col-2 tm-logic-func">'
-				+ '<button type="button" class="tc tc-button cpf-add-rule"><i class="tcfa tcfa-plus"></i></button>'
-				+ ' <button type="button" class="tc tc-button cpf-delete-rule"><i class="tcfa tcfa-times"></i></button>'
-				+ '</div>'
-				+ '</div>';
-			var rule = $( h ),
-				tm_logic_element = $( '<select class="cpf-logic-element">' + options.join( '' ) + '</select>' ),
-				operators = '';
+			fieldseth = '<fieldset class="tm-logic-rule-set"><legend>OR</legend><div class="tm-logic-rule-wrap"></div></fieldset>';
+			h =
+				'<div class="tc-row tm-logic-rule">' +
+				'<div class="tc-cell tc-col-auto tm-logic-element"></div>' +
+				'<div class="tc-cell tc-col-auto tm-logic-operator"></div>' +
+				'<div class="tc-cell tc-col-auto tm-logic-value"></div>' +
+				'<div class="tc-cell tc-col-auto tm-logic-func">' +
+				'<button type="button" class="tmicon tcfa tcfa-plus add cpf-add-rule"></button>' +
+				' <button type="button" class="tmicon tcfa tcfa-trash delete cpf-delete-rule"></button>' +
+				'</div>' +
+				'</div>';
+			rule = $( h );
+			tm_logic_element = $( '<select class="cpf-logic-element">' + options.join( '' ) + '</select>' );
+			operators = '';
 
-			for ( var o in $.tmEPOAdmin.logic_operators ) {
-				operators = operators + '<option value="' + o + '">' + $.tmEPOAdmin.logic_operators[ o ] + '</option>';
-			}
+			Object.keys( $.tmEPOAdmin.logicOperators ).forEach( function( i ) {
+				operators = operators + '<option value="' + i + '">' + $.tmEPOAdmin.logicOperators[ i ] + '</option>';
+			} );
+
 			operators = $( '<select class="cpf-logic-operator">' + operators + '</select>' );
 
 			rule.find( '.tm-logic-element' ).append( tm_logic_element );
 			rule.find( '.tm-logic-operator' ).append( operators );
 
-			if ( ! rules || ! ('rules' in rules) || ! rules.rules.length ) {
-				rule.appendTo( logic ).find( '.cpf-logic-element' ).trigger( 'change.cpf', [ el.is( ".bitem" ) ] );
-				rule.appendTo( logic ).find( '.cpf-logic-operator' ).trigger( 'change.cpf', [ el.is( ".bitem" ) ] );
+			if ( ! rules || rules.rules === undefined || ! rules.rules.length ) {
+				ruleshtml = $( '<div class="temp" />' );
+				fieldsethtml = $( fieldseth );
+				fieldsethtml.find( '.tm-logic-rule-wrap' ).append( $.tmEPOAdmin.logic_append_rule( {}, rule, type, true ) );
+				ruleshtml.append( fieldsethtml );
+				ruleshtml = ruleshtml.children();
+				logic.append( ruleshtml );
+				ruleshtml.find( '.cpf-logic-element' ).trigger( 'change.cpf', [ type === 'element' ] );
+				ruleshtml.find( '.cpf-logic-operator' ).val( ruleshtml.find( '.cpf-logic-operator' ).children( ':not(.tc-hidden-no-events)' ).eq( 0 ).val() ).trigger( 'change.cpf', [ type === 'element' ] );
+				logic.addClass( 'tc-hidden' );
 			} else {
-				var ruleshtml = $( '<div class="temp">' );
-				$.each( rules.rules, function ( i, _rule ) {
-					if ( typeof(_rule) != 'function' && _rule != null ) {
-						var current_rule = rule.clone(),
-							set_select = current_rule.find( '.cpf-logic-element' ).find( 'option[data-section="' + _rule.section + '"][value="' + _rule.element + '"]' );
-						if ( $( set_select ).length ) {
-							$( set_select )[ 0 ].selected = true;
+				ruleshtml = $( '<div class="temp" />' );
+				$.each( rules.rules, function( i, _rule ) {
+					fieldsethtml = $( fieldseth );
+					if ( _rule && typeof _rule === 'object' ) {
+						if ( Array.isArray( _rule ) ) {
+							if ( _rule.length ) {
+								$.each( _rule, function( ii, __rule ) {
+									fieldsethtml.find( '.tm-logic-rule-wrap' ).append( $.tmEPOAdmin.logic_append_rule( __rule, rule, type, true ) );
+								} );
+							} else {
+								fieldsethtml.find( '.tm-logic-rule-wrap' ).append( $.tmEPOAdmin.logic_append_rule( {}, rule, type, true ) );
+							}
 						}
-						$.tmEPOAdmin.cpf_logic_element_onchange( current_rule.find( '.cpf-logic-element' ), el.is( ".bitem" ) );
-						
-						current_rule.find( '.cpf-logic-operator' ).val( _rule.operator );
-						$.tmEPOAdmin.cpf_logic_operator_onchange( current_rule.find( '.cpf-logic-operator' ), el.is( ".bitem" ) );
-						
-						if ( current_rule.find( '.cpf-logic-value' ).is( "select" ) ) {
-							current_rule.find( '.cpf-logic-value' ).val( $.tmEPOAdmin.tm_escape( $.tmEPOAdmin.tm_unescape( _rule.value ) ) );
-						} else {
-							current_rule.find( '.cpf-logic-value' ).val( ($.tmEPOAdmin.tm_unescape( _rule.value )) );
+						ruleshtml.append( fieldsethtml );
+					}
+				} );
+				ruleshtml = ruleshtml.children();
+				logic.append( ruleshtml ).removeClass( 'tc-hidden' );
+			}
+		},
+
+		logic_append: function( el, options, type, sectionIndex, fieldIndex ) {
+			var logic;
+			var rawrules;
+			var rulesobj;
+			var h;
+			var fieldseth;
+			var fieldsethtml;
+			var rule;
+			var tm_logic_element;
+			var operators;
+			var ruleshtml;
+			var rules;
+			var elementDoesItHaveLogic;
+
+			el = $( el );
+			logic = $( el ).find( '.builder-logic-div .tm-logic-wrapper' );
+
+			if ( ! options || options.length === 0 ) {
+				logic.html( '<div class="errortitle">' + TMEPOGLOBALADMINJS.i18n_cannot_apply_rules + '</div>' );
+				return false;
+			}
+
+			try {
+				if ( type === 'element' ) {
+					elementDoesItHaveLogic = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'logic', true ) || '';
+				} else {
+					elementDoesItHaveLogic = TCBUILDER[ sectionIndex ].section.sections_logic.default || '';
+				}
+				if ( elementDoesItHaveLogic === '1' ) {
+					if ( type === 'element' ) {
+						rawrules = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'logicrules', true ) || 'null';
+					} else {
+						rawrules = TCBUILDER[ sectionIndex ].section.sections_logicrules.default || 'null';
+					}
+				} else {
+					rawrules = 'null';
+				}
+				rulesobj = $.epoAPI.util.parseJSON( rawrules );
+				if ( type === 'element' ) {
+					rules = $.tmEPOAdmin.logic_check_element_rules( rulesobj );
+				} else {
+					rules = $.tmEPOAdmin.logic_check_section_rules( rulesobj );
+				}
+				if ( type === 'element' ) {
+					$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'logicrules', JSON.stringify( rules ), true );
+				} else {
+					TCBUILDER[ sectionIndex ].section.sections_logicrules.default = JSON.stringify( rules );
+				}
+			} catch ( err ) {
+				rules = false;
+			}
+			logic.empty();
+			fieldseth = '<fieldset class="tm-logic-rule-set"><legend>OR</legend><div class="tm-logic-rule-wrap"></div></fieldset>';
+			h =
+				'<div class="tc-row tm-logic-rule">' +
+				'<div class="tc-cell tc-col-auto tm-logic-element"></div>' +
+				'<div class="tc-cell tc-col-auto tm-logic-operator"></div>' +
+				'<div class="tc-cell tc-col-auto tm-logic-value"></div>' +
+				'<div class="tc-cell tc-col-auto tm-logic-func">' +
+				'<button type="button" class="tmicon tcfa tcfa-plus add cpf-add-rule"></button>' +
+				' <button type="button" class="tmicon tcfa tcfa-trash delete cpf-delete-rule"></button>' +
+				'</div>' +
+				'</div>';
+			rule = $( h );
+			tm_logic_element = $( '<select class="cpf-logic-element">' + options.join( '' ) + '</select>' );
+			operators = '';
+
+			Object.keys( $.tmEPOAdmin.logicOperators ).forEach( function( i ) {
+				operators = operators + '<option value="' + i + '">' + $.tmEPOAdmin.logicOperators[ i ] + '</option>';
+			} );
+
+			operators = $( '<select class="cpf-logic-operator">' + operators + '</select>' );
+
+			rule.find( '.tm-logic-element' ).append( tm_logic_element );
+			rule.find( '.tm-logic-operator' ).append( operators );
+
+			if ( ! rules || rules.rules === undefined || ! rules.rules.length ) {
+				ruleshtml = $( '<div class="temp" />' );
+				fieldsethtml = $( fieldseth );
+				fieldsethtml.find( '.tm-logic-rule-wrap' ).append( $.tmEPOAdmin.logic_append_rule( {}, rule, type ) );
+				ruleshtml.append( fieldsethtml );
+				ruleshtml = ruleshtml.children();
+				logic.append( ruleshtml );
+				ruleshtml.find( '.cpf-logic-element' ).trigger( 'change.cpf', [ type === 'element' ] );
+				ruleshtml.find( '.cpf-logic-operator' ).val( ruleshtml.find( '.cpf-logic-operator' ).children( ':not(.tc-hidden-no-events)' ).eq( 0 ).val() ).trigger( 'change.cpf', [ type === 'element' ] );
+			} else {
+				// backwards compatibility conversion.
+				rules = $.tmEPOAdmin.convert_rules( rules );
+
+				ruleshtml = $( '<div class="temp" />' );
+				$.each( rules.rules, function( i, _rule ) {
+					fieldsethtml = $( fieldseth );
+					if ( _rule && typeof _rule === 'object' ) {
+						if ( Array.isArray( _rule ) ) {
+							if ( _rule.length ) {
+								$.each( _rule, function( ii, __rule ) {
+									fieldsethtml.find( '.tm-logic-rule-wrap' ).append( $.tmEPOAdmin.logic_append_rule( __rule, rule, type ) );
+								} );
+							} else {
+								fieldsethtml.find( '.tm-logic-rule-wrap' ).append( $.tmEPOAdmin.logic_append_rule( {}, rule, type ) );
+							}
 						}
-						ruleshtml.append( current_rule );
+						ruleshtml.append( fieldsethtml );
 					}
 				} );
 				ruleshtml = ruleshtml.children();
@@ -1989,1103 +4281,3119 @@
 			}
 		},
 
-		logic_get_JSON: function ( s ) {
-			var rules = $( s ).find( ".builder-logic-div" );
-			var this_section_id = s.find( '.tm-builder-sections-uniqid' ).val();
-			var section_logic = {};
-			var _toggle = rules.find( ".epo-rule-toggle" ).val();
-			var _what = rules.find( ".epo-rule-what" ).val();
-			section_logic.section = this_section_id;
-			section_logic.toggle = _toggle;
-			section_logic.what = _what;
-			section_logic.rules = [];
-			rules.find( ".tm-logic-wrapper" ).children( ".tm-logic-rule" ).each( function ( i, el ) {
-				var cpf_logic_section = $( el ).find( ".cpf-logic-element" ).children( "option:selected" ).attr( 'data-section' );
-				var cpf_logic_element = $( el ).find( ".cpf-logic-element" ).val();
-				var cpf_logic_operator = $( el ).find( ".cpf-logic-operator" ).val();
-				var cpf_logic_value = $( el ).find( ".cpf-logic-value" ).val();
-				if ( ! $( el ).find( ".cpf-logic-value" ).is( "select" ) ) {
-					cpf_logic_value = $.tmEPOAdmin.tm_escape( cpf_logic_value );
-				}
+		logic_append_rule: function( rule, rulehtml, type, isShipping ) {
+			var current_rule;
+			var set_select;
+			current_rule = rulehtml.clone();
+			set_select = current_rule.find( '.cpf-logic-element' ).find( 'option[data-section="' + rule.section + '"][value="' + rule.element + '"]' );
+			if ( $( set_select ).length ) {
+				$( set_select )[ 0 ].selected = true;
+			}
+			$.tmEPOAdmin.cpf_logic_element_onchange( current_rule.find( '.cpf-logic-element' ), isShipping ? 2 : type === 'element' );
 
-				section_logic.rules.push( {
-					"section": cpf_logic_section,
-					"element": cpf_logic_element,
-					"operator": cpf_logic_operator,
-					"value": cpf_logic_value
-				} );
+			current_rule.find( '.cpf-logic-operator' ).val( rule.operator );
+			$.tmEPOAdmin.cpf_logic_operator_onchange( current_rule.find( '.cpf-logic-operator' ), type === 'element' );
 
-			} );
-			return JSON.stringify( section_logic );
+			if ( undefined === rule.value ) {
+				rule.value = '';
+			}
+			if ( current_rule.find( '.cpf-logic-value' ).is( 'select' ) ) {
+				current_rule.find( '.cpf-logic-value' ).val( $.tmEPOAdmin.tm_escape( $.tmEPOAdmin.tm_unescape( rule.value ) ) );
+			} else {
+				current_rule.find( '.cpf-logic-value' ).val( $.tmEPOAdmin.tm_unescape( rule.value ) );
+			}
+
+			return current_rule;
 		},
 
-		element_logic_get_JSON: function ( s ) {
-			var rules = $( s ).find( ".builder-logic-div" );
-			var this_element_id = s.find( '.tm-builder-element-uniqid' ).val();
-			var element_logic = {};
-			var _toggle = rules.find( ".epo-rule-toggle" ).val();
-			var _what = rules.find( ".epo-rule-what" ).val();
-			element_logic.element = this_element_id;
-			element_logic.toggle = _toggle;
-			element_logic.what = _what;
-			element_logic.rules = [];
-			rules.find( ".tm-logic-wrapper" ).children( ".tm-logic-rule" ).each( function ( i, el ) {
-				var cpf_logic_section = $( el ).find( ".cpf-logic-element" ).children( "option:selected" ).attr( 'data-section' );
-				var cpf_logic_element = $( el ).find( ".cpf-logic-element" ).val();
-				var cpf_logic_operator = $( el ).find( ".cpf-logic-operator" ).val();
-				var cpf_logic_value = $( el ).find( ".cpf-logic-value" ).val();
+		logic_get_JSON: function( s, type, thisId ) {
+			var rules = $( s ).find( '.builder-logic-div' );
+			var logic = {};
+			var _toggle = rules.find( '.epo-rule-toggle' ).val();
+			var $cpf_logic_element;
+			var cpf_logic_section;
+			var cpf_logic_element;
+			var cpf_logic_operator;
+			var cpfLogicValue;
 
-				element_logic.rules.push( {
-					"section": cpf_logic_section,
-					"element": cpf_logic_element,
-					"operator": cpf_logic_operator,
-					"value": cpf_logic_value
+			logic[ type ] = thisId;
+			logic.toggle = _toggle;
+			logic.rules = [];
+
+			rules
+				.find( '.tm-logic-wrapper' )
+				.children( '.tm-logic-rule-set' )
+				.each( function( iset, elset ) {
+					var setRules = [];
+					elset = $( elset );
+
+					elset.find( '.tm-logic-rule-wrap' ).children( '.tm-logic-rule' ).each( function( i, el ) {
+						el = $( el );
+						$cpf_logic_element = el.find( '.cpf-logic-element' );
+						cpf_logic_section = $cpf_logic_element.find( 'option:selected' ).attr( 'data-section' );
+						cpf_logic_element = $cpf_logic_element.val();
+						cpf_logic_operator = el.find( '.cpf-logic-operator' ).val();
+						cpfLogicValue = el.find( '.cpf-logic-value' ).val();
+
+						if ( cpfLogicValue === undefined ) {
+							cpfLogicValue = '';
+						}
+
+						if ( ! el.find( '.cpf-logic-value' ).is( 'select' ) ) {
+							cpfLogicValue = $.tmEPOAdmin.tm_escape( cpfLogicValue );
+						}
+
+						setRules.push( {
+							section: cpf_logic_section,
+							element: cpf_logic_element,
+							operator: cpf_logic_operator,
+							value: cpfLogicValue
+						} );
+					} );
+
+					logic.rules.push( setRules );
 				} );
 
-			} );
-			return JSON.stringify( element_logic );
+			return JSON.stringify( logic );
 		},
 
-		cpf_add_rule: function ( e ) {
+		shipping_logic_get_JSON: function( s, type, thisId, shippingtype ) {
+			var rules = $( s ).find( '.tm-shipping-' + shippingtype + '-logicrules + .shipping-logic-div' );
+			var logic = {};
+			var $cpf_logic_element;
+			var cpf_logic_section;
+			var cpf_logic_element;
+			var cpf_logic_operator;
+			var cpfLogicValue;
+			var logicwrapper = rules.find( '.tm-logic-wrapper' );
+
+			if ( logicwrapper.is( '.tc-hidden' ) ) {
+				return '';
+			}
+
+			logic[ type ] = thisId;
+			logic.toggle = 'show';
+			logic.rules = [];
+
+			logicwrapper
+				.children( '.tm-logic-rule-set' )
+				.each( function( iset, elset ) {
+					var setRules = [];
+					elset = $( elset );
+
+					elset.find( '.tm-logic-rule-wrap' ).children( '.tm-logic-rule' ).each( function( i, el ) {
+						el = $( el );
+						$cpf_logic_element = el.find( '.cpf-logic-element' );
+						cpf_logic_section = $cpf_logic_element.find( 'option:selected' ).attr( 'data-section' );
+						cpf_logic_element = $cpf_logic_element.val();
+						cpf_logic_operator = el.find( '.cpf-logic-operator' ).val();
+						cpfLogicValue = el.find( '.cpf-logic-value' ).val();
+
+						if ( cpfLogicValue === undefined ) {
+							cpfLogicValue = '';
+						}
+
+						if ( ! el.find( '.cpf-logic-value' ).is( 'select' ) ) {
+							cpfLogicValue = $.tmEPOAdmin.tm_escape( cpfLogicValue );
+						}
+
+						setRules.push( {
+							section: cpf_logic_section,
+							element: cpf_logic_element,
+							operator: cpf_logic_operator,
+							value: cpfLogicValue
+						} );
+					} );
+
+					logic.rules.push( setRules );
+				} );
+
+			return JSON.stringify( logic );
+		},
+
+		section_logic_get_JSON: function( s ) {
+			var hasLogic = s.find( '.activate-sections-logic' ).is( ':checked' );
+			var logic = '';
+			var this_section_id;
+			if ( hasLogic ) {
+				this_section_id = s.find( '.tm-builder-sections-uniqid' ).val();
+				logic = $.tmEPOAdmin.logic_get_JSON( s, 'section', this_section_id );
+			}
+			return logic;
+		},
+
+		element_logic_get_JSON: function( s ) {
+			var hasLogic = s.find( '.activate-element-logic' ).is( ':checked' );
+			var logic = '';
+			var this_element_id;
+			if ( hasLogic ) {
+				this_element_id = s.find( '.tm-builder-element-uniqid' ).val();
+				logic = $.tmEPOAdmin.logic_get_JSON( s, 'element', this_element_id );
+			}
+			return logic;
+		},
+
+		element_shipping_logic_get_JSON: function( s, shippingtype ) {
+			var logic = '';
+			var this_element_id;
+			this_element_id = s.find( '.tm-builder-element-uniqid' ).val();
+			logic = $.tmEPOAdmin.shipping_logic_get_JSON( s, 'element', this_element_id, shippingtype );
+			return logic;
+		},
+
+		cpf_add_rule: function( e ) {
+			var _last = $( this ).closest( '.tm-logic-rule' );
+			var _clone = _last.tcClone( true );
+
 			e.preventDefault();
-			var _last = $( this ).closest( ".tm-logic-rule" );
-			var _clone = _last.tm_clone( true );
 			if ( _clone ) {
 				_last.after( _clone );
 			}
 		},
 
-		cpf_delete_rule: function ( e ) {
+		cpf_add_rule_set: function( e ) {
+			var element = $( this );
+			var mainDiv = element.closest( '.builder-logic-div, .shipping-logic-div' );
+			var logicWrapper = mainDiv.find( '.tm-logic-wrapper' );
+			var _last = logicWrapper.find( '.tm-logic-rule-set:last()' );
+			var _clone;
+
 			e.preventDefault();
-			$( this ).trigger( "hideTtooltip" );
-			var _wrapper = $( this ).closest( ".tm-logic-wrapper" );
-			if ( _wrapper.children().length > 1 ) {
-				$( this ).closest( ".tm-logic-rule" ).css( {
-					margin: "0 auto"
-				} ).animate( {
-					opacity: 0,
-					height: 0,
-					width: 0
-				}, 300, function () {
-					$( this ).remove();
-				} );
+
+			if ( logicWrapper.is( '.tc-hidden' ) ) {
+				logicWrapper.removeClass( 'tc-hidden' );
+			} else {
+				_clone = _last.tcClone( true );
+				if ( _clone ) {
+					_clone.find( '.tm-logic-rule:not(:first)' ).remove();
+					_last.after( _clone );
+					_clone.find( '.tm-logic-rule:first .cpf-logic-element' ).prop( 'selectedIndex', 0 ).trigger( 'change.cpf' );
+				}
 			}
 		},
 
-		builder_items_sortable_obj: {
-			"start": {},
-			"end": {}
+		cpf_delete_rule: function( e ) {
+			var element = $( this );
+			var logicWrapper = element.closest( '.tm-logic-wrapper' );
+			var _wrapper = element.closest( '.tm-logic-rule-set' );
+			var shouldDeleteSet = logicWrapper.children( '.tm-logic-rule-set' ).length > 1;
+			var rulesLength = _wrapper.find( '.tm-logic-rule-wrap' ).children( '.tm-logic-rule' ).length;
+
+			e.preventDefault();
+			element.trigger( 'tmhidetooltip' );
+
+			if ( rulesLength > 1 || shouldDeleteSet ) {
+				element
+					.closest( '.tm-logic-rule' )
+					.css( {
+						margin: '0 auto'
+					} )
+					.animate(
+						{
+							opacity: 0,
+							height: 0,
+							width: 0
+						},
+						300,
+						function() {
+							if ( shouldDeleteSet && rulesLength === 1 ) {
+								_wrapper.remove();
+							} else {
+								$( this ).remove();
+							}
+						}
+					);
+			} else {
+				logicWrapper.addClass( 'tc-hidden' );
+			}
 		},
 
-		section_logic_reindex: function () {
-			var l = $.tmEPOAdmin.builder_items_sortable_obj;
-			$( ".builder_layout .builder_wrapper" ).each( function ( i, el ) {
+		section_logic_reindex: function() {
+			var l = $.tmEPOAdmin.builderItemsSortableObj;
 
-				var obj = $( el ).find( ".section_elements" );
-				var section_eq = $( el ).index();
+			Object.keys( TCBUILDER ).forEach( function( sectionIndex ) {
+				var section_eq = sectionIndex;
 				var copy_rules = [];
+				var section_rules = TCBUILDER[ sectionIndex ].section.sections_logicrules.default || 'null';
+				var copy;
 
-				var section_rules = $( obj ).find( ".tm-builder-clogic" ).val() || "null";
-				section_rules = section_rules.tmparseJSON();
-
-				if ( ! (section_rules && ("rules" in section_rules) && section_rules[ "rules" ].length > 0) ) {
-
+				if ( ! TCBUILDER[ sectionIndex ].section.sections_logic.default ) {
 					return true; // skip
 				}
 
-				// Element is dragged on this section
-				if ( l.end.section_eq == section_eq ) {
+				section_rules = $.epoAPI.util.parseJSON( section_rules );
 
+				if ( ! ( section_rules && section_rules.rules !== undefined && section_rules.rules.length > 0 ) ) {
+					return true; // skip
+				}
+
+				// backwards compatibility conversion.
+				section_rules = $.tmEPOAdmin.convert_rules( section_rules );
+
+				// Element is dragged on this section
+				if ( l.end.section_eq === section_eq ) {
 					// Getting here means that an element from another section
 					// is being dragged on this section
-					$.each( section_rules[ "rules" ], function ( i, rule ) {
-						var copy = rule;
-						if ( rule.element == l.start.element && rule.section == l.start.section ) {
-							// delete rule on this element
-						}
-						else if ( rule.element > l.start.element && rule.secion == l.start.section ) {
-							copy.element = parseInt( copy.element ) - 1;
-							copy_rules[ i ] = $.tmEPOAdmin.validate_rule( copy, $( el ) );
-						}
-						else {
-							copy_rules[ i ] = $.tmEPOAdmin.validate_rule( copy, $( el ) );
+					$.each( section_rules.rules, function( i, rule ) {
+						if ( Array.isArray( rule ) ) {
+							copy_rules[ i ] = [];
+							$.each( rule, function( ii, __rule ) {
+								copy = $.epoAPI.util.deepCopyArray( __rule );
+								if ( __rule.element > l.start.element && __rule.section === l.start.section ) {
+									copy.element = parseInt( copy.element, 10 ) - 1;
+									copy_rules[ i ][ ii ] = $.tmEPOAdmin.validate_rule( copy, sectionIndex );
+								} else {
+									copy_rules[ i ][ ii ] = $.tmEPOAdmin.validate_rule( copy, sectionIndex );
+								}
+							} );
+							copy_rules[ i ] = tcArrayValues( copy_rules[ i ] );
 						}
 					} );
-					copy_rules = $.tm_array_values( copy_rules );
-					if ( copy_rules.length == 0 ) {
-						$( obj ).find( ".activate-sections-logic" ).val( "" ).trigger( "change.cpf" );
+					copy_rules = tcArrayValues( copy_rules );
+					if ( copy_rules.length === 0 ) {
+						TCBUILDER[ sectionIndex ].section.sections_logic.default = '';
 					}
-					section_rules[ "rules" ] = copy_rules;
-					$( obj ).find( ".tm-builder-clogic" ).val( JSON.stringify( section_rules ) );
+					section_rules.rules = copy_rules;
+					TCBUILDER[ sectionIndex ].section.sections_logicrules.default = JSON.stringify( section_rules );
 
 					// Element is not dragged on this section
 				} else {
-
 					// Getting here means that an element from another section
 					// is being dragged on another section that is not the current section
-					$.each( section_rules[ "rules" ], function ( i, rule ) {
-						var copy = rule;
-						if ( l.start.section != "check" ) {
-							// Element is not changing sections
-							if ( rule.section == l.start.section && rule.section == l.end.section ) {
-								// Element belonging to a rule is being dragged
-								if ( rule.element == l.start.element ) {
-									copy.section = l.end.section;
-									copy.element = l.end.element;
+					$.each( section_rules.rules, function( i, rule ) {
+						if ( Array.isArray( rule ) ) {
+							copy_rules[ i ] = [];
+							$.each( rule, function( ii, __rule ) {
+								copy = $.epoAPI.util.deepCopyArray( __rule );
+								if ( l.start.section !== 'check' ) {
+									// Element is not changing sections
+									if ( __rule.section === l.start.section && __rule.section === l.end.section ) {
+										// Element belonging to a rule is being dragged
+										if ( __rule.element === l.start.element ) {
+											copy.section = l.end.section;
+											copy.element = l.end.element;
+										} else if ( parseInt( __rule.element, 10 ) > parseInt( l.start.element, 10 ) && parseInt( __rule.element, 10 ) <= parseInt( l.end.element, 10 ) ) {
+											// Element not belonging to a rule is being dragged
+											// and breaks the rule
+											copy.element = parseInt( copy.element, 10 ) - 1;
+										} else if ( parseInt( __rule.element, 10 ) < parseInt( l.start.element, 10 ) && parseInt( __rule.element, 10 ) >= parseInt( l.end.element, 10 ) ) {
+											copy.element = parseInt( copy.element, 10 ) + 1;
+										}
+									} else if ( __rule.section === l.start.section && __rule.section !== l.end.section ) { // Element is getting dragged off this section
+										// Element belonging to a rule is being dragged
+										if ( __rule.element === l.start.element ) {
+											copy.section = l.end.section;
+											copy.element = l.end.element;
+										} else if ( parseInt( __rule.element, 10 ) > parseInt( l.start.element, 10 ) ) {
+										// Element not belonging to a rule is being dragged
+										// and breaks the rule
+											if ( copy.section !== copy.element ) { // if it is not a section rule
+												copy.element = parseInt( copy.element, 10 ) - 1;
+											}
+										}
+									} else if ( __rule.section !== l.start.section && __rule.section === l.end.section ) { // Element is getting dragged on this section
+										// __rule.section !== __rule.element means that we only want to alter elements, not sections
+										if ( __rule.section !== __rule.element && parseInt( __rule.element, 10 ) >= parseInt( l.end.element, 10 ) ) {
+											copy.element = parseInt( copy.element, 10 ) + 1;
+										}
+									}
 								}
-								// Element not belonging to a rule is being dragged
-								// and breaks the rule
-								else if ( rule.element > l.start.element && rule.element <= l.end.element ) {
-
-									copy.element = parseInt( copy.element ) - 1;
+								if ( ! ( l.end.section === 'delete' && copy.element === 'delete' ) ) {
+									copy_rules[ i ][ ii ] = $.tmEPOAdmin.validate_rule( copy, sectionIndex );
 								}
-								else if ( rule.element < l.start.element && rule.element >= l.end.element ) {
-
-									copy.element = parseInt( copy.element ) + 1;
-								}
-							}
-							// Element is getting dragged off this section
-							else if ( rule.section == l.start.section && rule.section != l.end.section ) {
-								// Element belonging to a rule is being dragged
-								if ( rule.element == l.start.element ) {
-									copy.section = l.end.section;
-									copy.element = l.end.element;
-								}
-								// Element not belonging to a rule is being dragged
-								// and breaks the rule
-								else if ( rule.element > l.start.element ) {
-									copy.element = parseInt( copy.element ) - 1;
-								}
-							}
-							// Element is getting dragged on this section
-							else if ( rule.section != l.start.section && rule.section == l.end.section ) {
-								if ( rule.element >= l.end.element ) {
-									copy.element = parseInt( copy.element ) + 1;
-								}
-							}
-						}
-						if ( l.end.section == "delete" && copy.element == "delete" ) {
-							// rule needs to be deleted
-						} else {
-							copy_rules[ i ] = $.tmEPOAdmin.validate_rule( copy, $( el ) );
+							} );
+							copy_rules[ i ] = tcArrayValues( copy_rules[ i ] );
 						}
 					} );
-					copy_rules = $.tm_array_values( copy_rules );
-					if ( copy_rules.length == 0 ) {
-						$( obj ).find( ".activate-sections-logic" ).val( "" ).trigger( "change.cpf" );
+					copy_rules = tcArrayValues( copy_rules );
+					if ( copy_rules.length === 0 ) {
+						TCBUILDER[ sectionIndex ].section.sections_logic.default = '';
 					}
-					section_rules[ "rules" ] = copy_rules;
-					$( obj ).find( ".tm-builder-clogic" ).val( JSON.stringify( section_rules ) );
-
+					section_rules.rules = copy_rules;
+					TCBUILDER[ sectionIndex ].section.sections_logicrules.default = JSON.stringify( section_rules );
 				}
 			} );
 		},
 
-		element_logic_reindex: function () {
-			var l = $.tmEPOAdmin.builder_items_sortable_obj;
-			$( ".bitem" ).each( function ( i, el ) {
+		element_logic_reindex: function() {
+			var l = $.tmEPOAdmin.builderItemsSortableObj;
+			var field;
+			var disabledFieldIndex;
+			var elementType;
 
-				var obj = $( el ).find( ".builder_element_wrap" );
-				var copy_rules = [];
-				var element_rules = $( obj ).find( ".tm-builder-clogic" ).val() || "null";
+			disabledFieldIndex = parseInt( l.start.disabledFieldIndex, 10 );
+			if ( ! isNaN( disabledFieldIndex ) ) {
+				l.start.element = disabledFieldIndex.toString();
+			}
+			disabledFieldIndex = parseInt( l.end.disabledFieldIndex, 10 );
+			if ( ! isNaN( disabledFieldIndex ) ) {
+				l.end.element = disabledFieldIndex.toString();
+			}
 
-				element_rules = element_rules.tmparseJSON();
+			Object.keys( TCBUILDER ).forEach( function( sectionIndex ) {
+				Object.keys( TCBUILDER[ sectionIndex ].fields ).forEach( function( fieldIndex ) {
+					field = TCBUILDER[ sectionIndex ].fields[ fieldIndex ];
+					elementType = $.tmEPOAdmin.getFieldValue( field, 'element_type' );
 
-				if ( ! (element_rules && ("rules" in element_rules) && element_rules[ "rules" ].length > 0) ) {
-
-					return true; // skip
-				}
-
-				$.each( element_rules[ "rules" ], function ( i, rule ) {
-					var copy = rule;
-					if ( l.start.section != "check" ) {
-						// Element is not changing sections
-						if ( rule.section == l.start.section && rule.section == l.end.section ) {
-							// Element belonging to a rule is being dragged
-							if ( rule.element == l.start.element ) {
-								//copy.section=l.end.section;
-								copy.element = l.end.element;
-							}
-							// Element not belonging to a rule is being dragged
-							// and breaks the rule
-							else if ( rule.element > l.start.element && rule.element <= l.end.element ) {
-								copy.element = parseInt( copy.element ) - 1;
-							}
-							else if ( rule.element < l.start.element && rule.element >= l.end.element ) {
-								copy.element = parseInt( copy.element ) + 1;
-							}
-						}
-						// Element is getting dragged off its section
-						else if ( rule.section == l.start.section && rule.section != l.end.section ) {
-							// Element belonging to a rule is being dragged
-							if ( rule.element == l.start.element ) {
-								copy.section = l.end.section;
-								copy.element = l.end.element;
-							}
-							// Element not belonging to a rule is being dragged
-							// and breaks the rule
-							else if ( rule.element > l.start.element ) {
-								copy.element = parseInt( copy.element ) - 1;
-							}
-						}
-						// Element is getting dragged on this rule's section
-						else if ( rule.section != l.start.section && rule.section == l.end.section ) {
-							if ( rule.element >= l.end.element ) {
-								copy.element = parseInt( copy.element ) + 1;
-							}
-						}
-					}
-					if ( l.end.section == "delete" && copy.element == "delete" ) {
-						// rule needs to be deleted
-					} else {
-						copy_rules[ i ] = $.tmEPOAdmin.validate_rule( copy, $( el ) );
-					}
+					$.tmEPOAdmin.do_element_logic_reindex( field, elementType, sectionIndex, fieldIndex, l );
+					$.tmEPOAdmin.do_element_shipping_logic_reindex( field, elementType, sectionIndex, fieldIndex, l, 'enable' );
+					$.tmEPOAdmin.do_element_shipping_logic_reindex( field, elementType, sectionIndex, fieldIndex, l, 'disable' );
 				} );
-				copy_rules = $.tm_array_values( copy_rules );
-				if ( copy_rules.length == 0 ) {
-					$( obj ).find( ".activate-element-logic" ).val( "" ).trigger( "change.cpf" );
-				}
-				element_rules[ "rules" ] = copy_rules;
-				$( obj ).find( ".tm-builder-clogic" ).val( JSON.stringify( element_rules ) );
 			} );
 		},
-		validate_rule: function ( rule, bitem ) {
-			if ( ! global_variation_object || ! rule || typeof rule != "object" || ! ("element" in rule) || ! ("operator" in rule) || ! ("section" in rule) || ! ("value" in rule) ) {
-				return [];//false wrong rule
+
+		do_element_logic_reindex: function( field, elementType, sectionIndex, fieldIndex, l ) {
+			var copy_rules;
+			var element_rules;
+			var copy;
+
+			if ( ! $.tmEPOAdmin.getFieldValue( field, 'logic', elementType ) ) {
+				return true; // skip
+			}
+
+			copy_rules = [];
+			element_rules = $.tmEPOAdmin.getFieldValue( field, 'logicrules', elementType );
+
+			element_rules = $.epoAPI.util.parseJSON( element_rules );
+
+			// backwards compatibility conversion.
+			element_rules = $.tmEPOAdmin.convert_rules( element_rules );
+
+			if ( ! ( element_rules && element_rules.rules !== undefined && element_rules.rules.length > 0 ) ) {
+				return true; // skip
+			}
+
+			$.each( element_rules.rules, function( i, rule ) {
+				if ( Array.isArray( rule ) ) {
+					copy_rules[ i ] = [];
+					$.each( rule, function( ii, __rule ) {
+						copy = $.epoAPI.util.deepCopyArray( __rule );
+						if ( __rule.element === undefined ) {
+							return true;
+						}
+						__rule.element = __rule.element.toString();
+
+						if ( l.start.section !== 'check' ) {
+							// Element is not changing sections
+							if ( __rule.section === l.start.section && __rule.section === l.end.section ) {
+								// Element belonging to a rule is being dragged
+								if ( __rule.element === l.start.element ) {
+									//copy.section=l.end.section;
+									copy.element = l.end.element;
+								// rule.section !== rule.element means that we only want to alter elements, not sections
+								} else if ( __rule.section !== __rule.element && parseInt( __rule.element, 10 ) > parseInt( l.start.element, 10 ) && parseInt( __rule.element, 10 ) <= parseInt( l.end.element, 10 ) ) {
+									// Element not belonging to a rule is being dragged
+									// and breaks the rule
+									copy.element = parseInt( copy.element, 10 ) - 1;
+								} else if ( __rule.section !== __rule.element && parseInt( __rule.element, 10 ) < parseInt( l.start.element, 10 ) && parseInt( __rule.element, 10 ) >= parseInt( l.end.element, 10 ) ) {
+									// rule.section !== rule.element means that we only want to alter elements, not sections
+									copy.element = parseInt( copy.element, 10 ) + 1;
+								}
+							} else if ( __rule.section === l.start.section && __rule.section !== l.end.section ) { // Element is getting dragged off its section
+								// Element belonging to a rule is being dragged
+								if ( __rule.element === l.start.element ) {
+									copy.section = l.end.section;
+									copy.element = l.end.element;
+								// rule.section !== rule.element means that we only want to alter elements, not sections
+								} else if ( __rule.section !== __rule.element && ! $.tmEPOAdmin.builderItemsSortableObj.start.disabled && parseInt( __rule.element, 10 ) > parseInt( l.start.element, 10 ) ) {
+									// Element not belonging to a rule is being dragged
+									// and breaks the rule
+									copy.element = parseInt( copy.element, 10 ) - 1;
+								}
+							// __rule.section !== __rule.element means that we only want to alter elements, not sections
+							} else if ( __rule.section !== l.start.section && __rule.section === l.end.section ) { // Element is getting dragged on this rule's section
+								if ( __rule.section !== __rule.element && parseInt( __rule.element, 10 ) >= parseInt( l.end.element, 10 ) ) {
+									copy.element = parseInt( copy.element, 10 ) + 1;
+								}
+							}
+						}
+						if ( ! ( l.end.section === 'delete' && copy.element === 'delete' ) ) {
+							if ( $.tmEPOAdmin.builderItemsSortableObj.end.novalidate && $.tmEPOAdmin.builderItemsSortableObj.end.novalidate === 'delete' ) {
+								copy_rules[ i ][ ii ] = copy;
+							} else {
+								copy_rules[ i ][ ii ] = $.tmEPOAdmin.validate_rule( copy, sectionIndex, fieldIndex );
+							}
+						}
+					} );
+					if ( copy_rules[ i ].length === 0 ) {
+						delete copy_rules[ i ];
+					} else {
+						copy_rules[ i ] = tcArrayValues( copy_rules[ i ] );
+					}
+				}
+			} );
+
+			copy_rules = tcArrayValues( copy_rules );
+			if ( copy_rules.length === 0 ) {
+				$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'logic', '', elementType );
+			}
+			element_rules.rules = copy_rules;
+
+			$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'logicrules', JSON.stringify( element_rules ), elementType );
+		},
+
+		do_element_shipping_logic_reindex: function( field, elementType, sectionIndex, fieldIndex, l, shippingtype ) {
+			var copy_rules;
+			var copy;
+			var shippingField = 'shipping_methods_' + shippingtype + '_logicrules';
+			var element_rules = $.tmEPOAdmin.getFieldValue( field, shippingField, elementType );
+
+			if ( ! element_rules ) {
+				return true; // skip
+			}
+
+			copy_rules = [];
+
+			element_rules = $.epoAPI.util.parseJSON( element_rules );
+
+			if ( ! ( element_rules && element_rules.rules !== undefined && element_rules.rules.length > 0 ) ) {
+				return true; // skip
+			}
+
+			$.each( element_rules.rules, function( i, rule ) {
+				if ( Array.isArray( rule ) ) {
+					copy_rules[ i ] = [];
+					$.each( rule, function( ii, __rule ) {
+						copy = $.epoAPI.util.deepCopyArray( __rule );
+						if ( __rule.element === undefined ) {
+							return true;
+						}
+						__rule.element = __rule.element.toString();
+
+						if ( l.start.section !== 'check' ) {
+							// Element is not changing sections
+							if ( __rule.section === l.start.section && __rule.section === l.end.section ) {
+								// Element belonging to a rule is being dragged
+								if ( __rule.element === l.start.element ) {
+									//copy.section=l.end.section;
+									copy.element = l.end.element;
+								// rule.section !== rule.element means that we only want to alter elements, not sections
+								} else if ( __rule.section !== __rule.element && parseInt( __rule.element, 10 ) > parseInt( l.start.element, 10 ) && parseInt( __rule.element, 10 ) <= parseInt( l.end.element, 10 ) ) {
+									// Element not belonging to a rule is being dragged
+									// and breaks the rule
+									copy.element = parseInt( copy.element, 10 ) - 1;
+								} else if ( __rule.section !== __rule.element && parseInt( __rule.element, 10 ) < parseInt( l.start.element, 10 ) && parseInt( __rule.element, 10 ) >= parseInt( l.end.element, 10 ) ) {
+									// rule.section !== rule.element means that we only want to alter elements, not sections
+									copy.element = parseInt( copy.element, 10 ) + 1;
+								}
+							} else if ( __rule.section === l.start.section && __rule.section !== l.end.section ) { // Element is getting dragged off its section
+								// Element belonging to a rule is being dragged
+								if ( __rule.element === l.start.element ) {
+									copy.section = l.end.section;
+									copy.element = l.end.element;
+								// rule.section !== rule.element means that we only want to alter elements, not sections
+								} else if ( __rule.section !== __rule.element && ! $.tmEPOAdmin.builderItemsSortableObj.start.disabled && parseInt( __rule.element, 10 ) > parseInt( l.start.element, 10 ) ) {
+									// Element not belonging to a rule is being dragged
+									// and breaks the rule
+									copy.element = parseInt( copy.element, 10 ) - 1;
+								}
+							// __rule.section !== __rule.element means that we only want to alter elements, not sections
+							} else if ( __rule.section !== l.start.section && __rule.section === l.end.section ) { // Element is getting dragged on this rule's section
+								if ( __rule.section !== __rule.element && parseInt( __rule.element, 10 ) >= parseInt( l.end.element, 10 ) ) {
+									copy.element = parseInt( copy.element, 10 ) + 1;
+								}
+							}
+						}
+						if ( ! ( l.end.section === 'delete' && copy.element === 'delete' ) ) {
+							copy_rules[ i ][ ii ] = copy;
+						}
+					} );
+					if ( copy_rules[ i ].length === 0 ) {
+						delete copy_rules[ i ];
+					} else {
+						copy_rules[ i ] = tcArrayValues( copy_rules[ i ] );
+					}
+				}
+			} );
+
+			copy_rules = tcArrayValues( copy_rules );
+			if ( copy_rules.length === 0 ) {
+				$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, shippingField, '', elementType );
 			} else {
-				var section = $( ".tm-builder-sections-uniqid[value='" + rule[ "section" ] + "']" ).closest( ".builder_wrapper" ),
-					element = $( section ).find( ".bitem_wrapper" ).children( ".bitem" ).eq( rule[ "element" ] ),
-					check = false;
-
-				if ( $( element ).is( ".element-radiobuttons,.element-checkboxes,.element-selectbox" ) ) {
-
-					var tm_option_values = $( element ).find( '.tm_option_value' );
-
-					tm_option_values.each( function ( index, value ) {
-						if ( $.tmEPOAdmin.tm_escape( $( value ).val() ) == rule[ "value" ] ) {
-							check = true;
-							return false;
-						} else if ( $( value ).val() == rule[ "value" ] ) {
-							rule[ "value" ] = $.tmEPOAdmin.tm_escape( rule[ "value" ] );
-							check = true;
-							return false;
-						}
-					} );
-
-				} else if ( $( element ).is( ".element-variations" ) ) {
-					$( global_variation_object[ "variations" ] ).each( function ( index, variation ) {
-						if ( $.tmEPOAdmin.tm_escape( variation.variation_id ) == rule[ "value" ] ) {
-							check = true;
-							return false;
-						}
-					} );
-				} else {
-					check = true;//other fields always true if they exist
-				}
-
-				if ( check ) {
-					$( bitem ).removeClass( "tm-wrong-rule" );
-					return rule;
-				} else {
-					$( bitem ).addClass( "tm-wrong-rule" );
-					return [];//false
-				}
+				element_rules.rules = copy_rules;
+				$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, shippingField, JSON.stringify( element_rules ), elementType );
 			}
 		},
-		logic_reindex: function () {
-			var l = $.tmEPOAdmin.builder_items_sortable_obj;
-			if ( l.start.section == l.end.section && l.start.section_eq == l.end.section_eq && l.start.element == l.end.element ) {
-				// Getting here means that dragging did not occur
+
+		validate_rule: function( rule, sectionIndex, fieldIndex ) {
+			var section;
+			var field;
+			var check;
+			var tm_option_values;
+			var bitem;
+			var elementType;
+			var fieldsNoDisabled;
+
+			if (
+				! globalVariationObject ||
+				! rule ||
+				typeof rule !== 'object' ||
+				rule.element === undefined ||
+				rule.operator === undefined ||
+				rule.section === undefined ||
+				( rule.value === undefined && ! ( rule.operator === 'isempty' || rule.operator === 'isnotempty' ) )
+			) {
+				return []; //false wrong rule
+			}
+
+			bitem = $( '.builder-layout' ).find( '.builder-wrapper' ).eq( sectionIndex );
+			if ( fieldIndex !== undefined ) {
+				bitem = bitem.find( '.bitem' ).eq( fieldIndex );
+			}
+
+			if ( rule.section === 'product-properties' ) {
+				bitem.removeClass( 'tm-wrong-rule' );
+				return rule;
+			}
+
+			section = TCBUILDER.findIndex( function( y ) {
+				return y.section.sections_uniqid.default === rule.section;
+			} );
+
+			if ( section === -1 ) {
+				return []; //false
+			}
+
+			fieldsNoDisabled = TCBUILDER[ section ].fields.filter( function( x ) {
+				var type = $.tmEPOAdmin.getFieldValue( x, 'element_type' );
+				return $.tmEPOAdmin.getFieldValue( x, 'enabled', type ) === '1' || $.tmEPOAdmin.getFieldValue( x, 'enabled', type ) === undefined;
+			} );
+
+			field = fieldsNoDisabled[ rule.element ];
+
+			if ( field !== undefined ) {
+				elementType = $.tmEPOAdmin.getFieldValue( field, 'element_type' );
+				check = false;
+
+				if ( $.inArray( elementType, [ 'radiobuttons', 'checkboxes', 'selectbox', 'selectboxmultiple' ] ) !== -1 ) {
+					tm_option_values = $.tmEPOAdmin.getFieldMultiple( field, 'value', elementType );
+
+					Object.keys( tm_option_values ).some( function( el, index ) {
+						if ( $.tmEPOAdmin.tm_escape( tm_option_values[ index ].default ) === rule.value ) {
+							check = true;
+						} else if ( tm_option_values[ index ].default === rule.value ) {
+							rule.value = $.tmEPOAdmin.tm_escape( rule.value );
+							check = true;
+						}
+						return check;
+					} );
+				} else if ( elementType === 'variations' ) {
+					if ( rule.operator === 'is' || rule.operator === 'isnot' ) {
+						$( globalVariationObject.variations ).each( function( index, variation ) {
+							if ( $.tmEPOAdmin.tm_escape( variation.variation_id ) === rule.value ) {
+								check = true;
+								return false;
+							}
+						} );
+					} else {
+						check = true;
+					}
+				} else {
+					check = true; //other fields always true if they exist
+				}
 			} else {
+				check = true; //this is a section
+			}
+
+			if ( bitem.length > 0 ) {
+				if ( check || ( fieldIndex !== undefined && $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'logic', elementType ) === '' ) ) {
+					bitem.removeClass( 'tm-wrong-rule' );
+					return rule;
+				}
+				bitem.addClass( 'tm-wrong-rule' );
+				return []; //false
+			}
+
+			// failsafe
+			return []; //false
+		},
+
+		logic_check_rules_reindex: function( el, rules, true_field_index, new_field_index, section_id, new_enabled, new_logic ) {
+			var copy;
+
+			if ( typeof rules !== 'object' || rules === null ) {
+				rules = {};
+			}
+			if ( rules.toggle === undefined ) {
+				rules.toggle = 'show';
+			}
+			if ( rules.rules === undefined ) {
+				rules.rules = [];
+			}
+
+			// backwards compatibility conversion.
+			rules = $.tmEPOAdmin.convert_rules( rules );
+
+			copy = $.epoAPI.util.deepCopyArray( rules );
+
+			true_field_index = parseInt( true_field_index, 10 );
+			new_field_index = parseInt( new_field_index, 10 );
+			new_enabled = parseInt( new_enabled, 10 );
+			new_logic = parseInt( new_logic, 10 );
+
+			$.each( rules.rules, function( i, _rule ) {
+				var section;
+				var element;
+				if ( Array.isArray( _rule ) ) {
+					$.each( _rule, function( ii, __rule ) {
+						section = __rule.section;
+						element = __rule.element;
+
+						if ( section === section_id && element.toString().isNumeric() ) {
+							element = parseInt( element, 10 );
+							if ( true_field_index === element ) {
+								if ( new_logic && new_enabled === 0 ) {
+									delete copy.rules[ i ][ ii ];
+									el.addClass( 'tm-wrong-rule' );
+								} else if ( new_enabled === 1 ) {
+									element += 1;
+									copy.rules[ i ][ ii ].element = element.toString();
+								}
+							} else if ( true_field_index < element ) {
+								if ( new_enabled === 0 ) {
+									element -= 1;
+									copy.rules[ i ][ ii ].element = element.toString();
+								} else if ( new_enabled === 1 ) {
+									element += 1;
+									copy.rules[ i ][ ii ].element = element.toString();
+								}
+							}
+						}
+					} );
+					if ( copy.rules[ i ].length === 0 ) {
+						delete copy.rules[ i ];
+					} else {
+						copy.rules[ i ] = tcArrayValues( copy.rules[ i ] );
+					}
+				}
+			} );
+
+			copy.rules = tcArrayValues( copy.rules );
+
+			return copy;
+		},
+
+		logic_reindex: function() {
+			var l = $.tmEPOAdmin.builderItemsSortableObj;
+
+			if ( ! ( l.start.section === l.end.section && l.start.section_eq === l.end.section_eq && l.start.element === l.end.element ) ) {
 				$.tmEPOAdmin.section_logic_reindex();
 				$.tmEPOAdmin.element_logic_reindex();
 			}
-			$.tmEPOAdmin.builder_items_sortable_obj = { "start": {}, "end": {} };
+			$.tmEPOAdmin.builderItemsSortableObj = { start: {}, end: {} };
 		},
-		logic_reindex_force: function () {
-			$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].section = "check";
-			$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].section_eq = "check";
-			$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].element = "check";
-			$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].section = "check2";
-			$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].section_eq = "check2";
-			$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].element = "check2";
+
+		logic_reindex_force: function() {
+			$.tmEPOAdmin.builderItemsSortableObj.start.section = 'check';
+			$.tmEPOAdmin.builderItemsSortableObj.start.section_eq = 'check';
+			$.tmEPOAdmin.builderItemsSortableObj.start.element = 'check';
+			$.tmEPOAdmin.builderItemsSortableObj.end.section = 'check2';
+			$.tmEPOAdmin.builderItemsSortableObj.end.section_eq = 'check2';
+			$.tmEPOAdmin.builderItemsSortableObj.end.element = 'check2';
 
 			$.tmEPOAdmin.section_logic_reindex();
 			$.tmEPOAdmin.element_logic_reindex();
-			$.tmEPOAdmin.builder_items_sortable_obj = { "start": {}, "end": {} };
+			$.tmEPOAdmin.builderItemsSortableObj = { start: {}, end: {} };
 		},
 
-		is_element_dragged: false,
 		// Elements sortable
-		builder_items_sortable: function ( obj ) {
+		builder_items_sortable: function( obj ) {
 			if ( ! $.tmEPOAdmin.is_original ) {
 				return;
 			}
-			obj.sortable( {
-				handle: ".move",//".move,.tm-label,.tm-label-icon",
-				cursor: "move",
-				items: ".bitem",
-				start: function ( e, ui ) {
-					ui.placeholder.height( ui.helper.outerHeight() );
-					ui.placeholder.width( ui.helper.outerWidth() );
-					$.tmEPOAdmin.is_element_dragged = true;
-					if ( ! $( ui.item ).hasClass( "ditem" ) ) {
-						var builder_wrapper = $( ui.item ).closest( ".builder_wrapper" ),
-							is_slider = builder_wrapper.is( ".tm-slider-wizard" ),
-							field_index = $.tmEPOAdmin.find_index( is_slider, $( ui.item ) );
-						builder_wrapper.addClass( "tm-zindex" ).css( "zIndex", 3 );
-						builder_wrapper.find( ".tm_builder_sections" ).val( function ( i, oldval ) {
-							return -- oldval;
-						} );
-						builder_wrapper.find( ".tm_builder_section_slides" ).val( function ( i, oldval ) {
-							if ( ! builder_wrapper.is( ".tm-slider-wizard" ) ) {
-								return "";
-							}
-							return builder_wrapper.find( '.bitem_wrapper' )
-								.map( function ( i, e ) {
-									return $( e ).children( '.bitem' ).not( '.pl2' ).length;
-								} ).get().join( "," );
-						} );
-						$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].section = builder_wrapper.find( ".tm-builder-sections-uniqid" ).val();
-						$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].section_eq = builder_wrapper.index();
-						$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].element = field_index;
-					} else {
-						$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].section = "drag";
-						$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].section_eq = "drag";
-						$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].element = "drag";
+
+			obj = obj.filter( function() {
+				return ! $( this ).closest( '.tma-nomove' ).length;
+			} );
+
+			obj.not( '.tma-nomove' ).sortablejs( {
+				handle: '.move',
+				draggable: '.bitem',
+				onStart: function( evt ) {
+					var ui = $( evt.item );
+					var builderWrapper;
+					var is_slider;
+					var sortable_field_index;
+					var disabledFieldIndex;
+					var sectionIndex;
+
+					$.tmEPOAdmin.isElementDragged = true;
+					builderWrapper = ui.closest( '.builder-wrapper' );
+					builderWrapper.addClass( 'has-drag' );
+					builderWrapper.closest( '.builder-layout' ).addClass( 'has-drag' );
+					sectionIndex = builderWrapper.index();
+					is_slider = TCBUILDER[ sectionIndex ].section.is_slider;
+
+					sortable_field_index = $.tmEPOAdmin.find_index( is_slider, ui );
+					disabledFieldIndex = $.tmEPOAdmin.find_index( is_slider, ui, '.bitem', '.element-is-disabled' );
+
+					TCBUILDER[ sectionIndex ].section.sections.default = parseInt( TCBUILDER[ sectionIndex ].section.sections.default, 10 ) - 1;
+					TCBUILDER[ sectionIndex ].section.sections.default = TCBUILDER[ sectionIndex ].section.sections.default.toString();
+					if ( is_slider ) {
+						TCBUILDER[ sectionIndex ].section.sections_slides.default = builderWrapper
+							.find( '.bitem-wrapper' )
+							.map( function( i, ee ) {
+								return $( ee ).children( '.bitem' ).not( '.sortable-ghost' ).length;
+							} )
+							.get()
+							.join( ',' );
 					}
 
-					$( ".builder_layout .bitem_wrapper" ).not( ".tma-variations-wrap .bitem_wrapper" ).addClass( "highlight" );
+					$.tmEPOAdmin.builderItemsSortableObj.start.section = TCBUILDER[ sectionIndex ].section.sections_uniqid.default;
+					$.tmEPOAdmin.builderItemsSortableObj.start.section_eq = sectionIndex.toString();
+					$.tmEPOAdmin.builderItemsSortableObj.start.element = sortable_field_index.toString();
+					$.tmEPOAdmin.builderItemsSortableObj.start.disabledFieldIndex = disabledFieldIndex;
+
+					$( '.builder-layout .bitem-wrapper' ).not( '.tma-variations-wrap .bitem-wrapper' ).addClass( 'highlight' );
 				},
-				stop: function ( e, ui ) {
-					$.tmEPOAdmin.is_element_dragged = false;
-					var builder_wrapper = $( ui.item ).closest( ".builder_wrapper" ),
-						is_slider = builder_wrapper.is( ".tm-slider-wizard" ),
-						field_index = $.tmEPOAdmin.find_index( is_slider, $( ui.item ) );
-					if ( ! $( ui.item ).hasClass( "ditem" ) ) {
-						$( ".builder_wrapper.tm-zindex" ).css( "zIndex", "" ).removeClass( "tm-zindex" );
-						builder_wrapper.find( ".tm_builder_sections" ).val( function ( i, oldval ) {
-							return ++ oldval;
-						} );
-						builder_wrapper.find( ".tm_builder_section_slides" ).val( function ( i, oldval ) {
-							if ( ! builder_wrapper.is( ".tm-slider-wizard" ) ) {
-								return "";
-							}
-							return builder_wrapper.find( '.bitem_wrapper' )
-								.map( function ( i, e ) {
-									return $( e ).children( '.bitem' ).not( '.pl2' ).length;
-								} ).get().join( "," );
-						} );
+				onEnd: function( evt ) {
+					var ui = $( evt.item );
+					var builderWrapper;
+					var is_slider;
+					var field_index;
+					var sortable_field_index;
+					var disabledFieldIndex;
+					var sectionIndex;
+
+					$.tmEPOAdmin.isElementDragged = false;
+					builderWrapper = ui.closest( '.builder-wrapper' );
+					$( '.builder-wrapper' ).removeClass( 'has-drag' );
+					builderWrapper.closest( '.builder-layout' ).removeClass( 'has-drag' );
+					sectionIndex = builderWrapper.index();
+					is_slider = TCBUILDER[ sectionIndex ].section.is_slider;
+					field_index = $.tmEPOAdmin.find_index( is_slider, ui );
+					sortable_field_index = $.tmEPOAdmin.find_index( is_slider, ui );
+					disabledFieldIndex = $.tmEPOAdmin.find_index( is_slider, ui, '.bitem', '.element-is-disabled' );
+
+					$( '.builder-wrapper.tm-zindex' ).css( 'zIndex', '' ).removeClass( 'tm-zindex' );
+					TCBUILDER[ sectionIndex ].section.sections.default = parseInt( TCBUILDER[ sectionIndex ].section.sections.default, 10 ) + 1;
+					TCBUILDER[ sectionIndex ].section.sections.default = TCBUILDER[ sectionIndex ].section.sections.default.toString();
+					if ( is_slider ) {
+						TCBUILDER[ sectionIndex ].section.sections_slides.default = builderWrapper
+							.find( '.bitem-wrapper' )
+							.map( function( i, ee ) {
+								return $( ee ).children( '.bitem' ).not( '.sortable-ghost' ).length;
+							} )
+							.get()
+							.join( ',' );
 					}
-					$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].section = builder_wrapper.find( ".tm-builder-sections-uniqid" ).val();
-					$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].section_eq = builder_wrapper.index();
-					$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].element = field_index;
+
+					$.tmEPOAdmin.builderItemsSortableObj.end.section = TCBUILDER[ sectionIndex ].section.sections_uniqid.default;
+					$.tmEPOAdmin.builderItemsSortableObj.end.section_eq = sectionIndex.toString();
+					$.tmEPOAdmin.builderItemsSortableObj.end.element = sortable_field_index.toString();
+					$.tmEPOAdmin.builderItemsSortableObj.end.disabledFieldIndex = disabledFieldIndex;
+
+					TCBUILDER[ sectionIndex ].fields.splice( field_index, 0, TCBUILDER[ $.tmEPOAdmin.builderItemsSortableObj.start.section_eq ].fields.splice( $.tmEPOAdmin.builderItemsSortableObj.start.element, 1 )[ 0 ] );
 
 					$.tmEPOAdmin.builder_reorder_multiple();
-					if ( $( ui.item ).hasClass( "ditem" ) ) {
-						ui.draggable = ui.item;
-						$.tmEPOAdmin.drag_drop( e, ui, $( this ) );
-					}
+
 					$.tmEPOAdmin.logic_reindex();
-					$( ".builder_layout .bitem_wrapper" ).removeClass( "highlight" );
-
+					$( '.builder-layout .bitem-wrapper' ).removeClass( 'highlight' );
 				},
-				tolerance: 'pointer',
-				forcePlaceholderSize: true,
-				placeholder: 'bitem pl2',
-
-				forceHelperSize: true,
-				helper: 'clone',
-
-				cancel: '.panels_wrap,.tma-nomove',
-				dropOnEmptyType: true,
-				revert: 200,
-				connectWith: '.builder_wrapper:not(.tma-nomove) .bitem_wrapper'
+				fallbackClass: 'sortable-fallback',
+				filter: '.panels_wrap',
+				group: 'bitem',
+				animation: 100
 			} );
 		},
 
-		// Element delete button
-		builder_delete_onClick: function () {
-			if ( confirm( tm_epo_admin.i18n_builder_delete ) ) {
-				var builder_wrapper = $( this ).closest( ".builder_wrapper" ),
-					_bitem = $( this ).closest( ".bitem" ),
-					is_slider = builder_wrapper.is( ".tm-slider-wizard" ),
-					field_index = $.tmEPOAdmin.find_index( is_slider, _bitem );
-				builder_wrapper.find( ".tm_builder_sections" ).val( function ( i, oldval ) {
-					return -- oldval;
-				} );
-
-
-				$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].section = builder_wrapper.find( ".tm-builder-sections-uniqid" ).val();
-				$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].section_eq = builder_wrapper.index();
-				$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].element = field_index;
-
-				$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].section = "delete";
-				$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].section_eq = "delete";
-				$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].element = "delete";
-				$( this ).closest( ".bitem" ).remove();
-				$.tmEPOAdmin.logic_reindex();
-
-				builder_wrapper.find( ".tm_builder_section_slides" ).val( function ( i, oldval ) {
-					if ( ! builder_wrapper.is( ".tm-slider-wizard" ) ) {
-						return "";
-					}
-					return builder_wrapper.find( '.bitem_wrapper' )
-						.map( function ( i, e ) {
-							return $( e ).children( '.bitem' ).not( '.pl2' ).length;
-						} ).get().join( "," );
-				} );
-
-				$.tmEPOAdmin.builder_reorder_multiple();
+		builder_delete_do: function() {
+			var ce = $.tmEPOAdmin.currentElement;
+			var cme;
+			var len;
+			var i;
+			var $this = $( this );
+			if ( Array.isArray( ce ) ) {
+				len = ce.length;
+				for ( i = len - 1; i >= 0; i-- ) {
+					cme = ce[ i ];
+					$.tmEPOAdmin.builder_delete_do_single.apply( cme );
+				}
+			} else {
+				$.tmEPOAdmin.builder_delete_do_single.apply( $this );
 			}
+			$.tmEPOAdmin.after_actions_menu();
 		},
 
-		builder_fold_onClick: function ( e ) {
+		builder_delete_do_single: function() {
+			var builderWrapper;
+			var builderLayout;
+			var _bitem;
+			var is_slider;
+			var field_index;
+			var sortable_field_index;
 			var $this = $( this );
-			if ( $this.is( ".tma-handle" ) ) {
-				$this = $this.find( ".fold" );
+			var sectionIndex;
+			var elementType;
+			var is_enabled;
+			var field;
+
+			if ( $.tmEPOAdmin.copyElement && $.tmEPOAdmin.copyElement[ 0 ] === $this.closest( '.bitem' )[ 0 ] ) {
+				$.tmEPOAdmin.copyElement = null;
 			}
-			var handle_wrap = $this.closest( ".tma-handle-wrap" ),
-				handle_wrapper = handle_wrap.find( ".tma-handle-wrapper" ).first();
-			if ( ! $this.data( "folded" ) && $this.data( "folded" ) != undefined ) {
-				$this.data( "folded", true );
-				$this.removeClass( "tcfa-caret-down" ).addClass( "tcfa-caret-up" );
+
+			builderLayout = $this.closest( '.builder-layout' );
+
+			if ( builderLayout.is( '.builder-template' ) ) {
+				$.tmEPOAdmin.builder_section_delete_do.apply( this );
+				return;
+			}
+
+			builderWrapper = $this.closest( '.builder-wrapper' );
+			sectionIndex = builderWrapper.index();
+			_bitem = $this.closest( '.bitem' );
+			is_slider = TCBUILDER[ sectionIndex ].section.is_slider;
+			field_index = $.tmEPOAdmin.find_index( is_slider, _bitem );
+			sortable_field_index = $.tmEPOAdmin.find_index( is_slider, _bitem, '.bitem', '.element-is-disabled' );
+			TCBUILDER[ sectionIndex ].section.sections.default = parseInt( TCBUILDER[ sectionIndex ].section.sections.default, 10 ) - 1;
+			TCBUILDER[ sectionIndex ].section.sections.default = TCBUILDER[ sectionIndex ].section.sections.default.toString();
+			field = TCBUILDER[ sectionIndex ].fields[ field_index ];
+			elementType = $.tmEPOAdmin.getFieldValue( field, 'element_type' );
+			is_enabled = $.tmEPOAdmin.getFieldValue( field, 'enabled', elementType ) === undefined || $.tmEPOAdmin.getFieldValue( field, 'enabled', elementType ) === '1';
+
+			$.tmEPOAdmin.builderItemsSortableObj.start.section = TCBUILDER[ sectionIndex ].section.sections_uniqid.default;
+			$.tmEPOAdmin.builderItemsSortableObj.start.section_eq = sectionIndex.toString();
+			$.tmEPOAdmin.builderItemsSortableObj.start.element = sortable_field_index.toString();
+
+			$.tmEPOAdmin.builderItemsSortableObj.end.section = 'delete';
+			$.tmEPOAdmin.builderItemsSortableObj.end.section_eq = 'delete';
+			$.tmEPOAdmin.builderItemsSortableObj.end.element = 'delete';
+
+			if ( ! is_enabled ) {
+				$.tmEPOAdmin.builderItemsSortableObj.start.disabled = true;
+				$.tmEPOAdmin.builderItemsSortableObj.start.disabledFieldIndex = $.tmEPOAdmin.find_index( is_slider, $this, '.bitem', '.element-is-disabled' );
+			}
+			_bitem.remove();
+			TCBUILDER[ sectionIndex ].fields.splice( field_index, 1 );
+			$.tmEPOAdmin.logic_reindex();
+
+			if ( is_slider ) {
+				TCBUILDER[ sectionIndex ].section.sections_slides.default = builderWrapper
+					.find( '.bitem-wrapper' )
+					.map( function( i, e ) {
+						return $( e ).children( '.bitem' ).not( '.pl2' ).length;
+					} )
+					.get()
+					.join( ',' );
+			}
+
+			$.tmEPOAdmin.builder_reorder_multiple();
+		},
+
+		// Element delete button
+		builder_delete_onClick: function( e, obj ) {
+			var t = obj || this;
+			e.preventDefault();
+			$.tmEPOAdmin.doConfirm( TMEPOGLOBALADMINJS.i18n_builder_delete, $.tmEPOAdmin.builder_delete_do, t );
+		},
+		builder_copy_element: function() {
+			var $this = $.tmEPOAdmin.currentElement;
+			var i;
+			var len;
+			var cme = $.tmEPOAdmin.currentMenuElement;
+			var found;
+			if ( cme && Array.isArray( $this ) ) {
+				if ( ! cme.is( '.bitem' ) ) {
+					cme = cme.closest( '.bitem' );
+				}
+				len = $this.length;
+				for ( i = len - 1; i >= 0; i-- ) {
+					if ( $this[ i ][ 0 ] === cme[ 0 ] ) {
+						found = true;
+						break;
+					}
+				}
+				if ( ! found ) {
+					$this = $.tmEPOAdmin.currentMenuElement;
+				}
+			}
+			$( '.is-copy' ).removeClass( 'is-copy' );
+			if ( ! Array.isArray( $this ) ) {
+				if ( ! $this.is( '.bitem' ) ) {
+					$this = $this.closest( '.bitem' );
+				}
+				$this.addClass( 'is-copy' );
+			} else {
+				len = $this.length;
+				for ( i = 0; i < len; i++ ) {
+					$this[ i ].addClass( 'is-copy' );
+				}
+			}
+			$.tmEPOAdmin.copyElement = $this;
+		},
+		builder_paste_element: function() {
+			var $this = $.tmEPOAdmin.currentElement;
+			var originalthis = $.tmEPOAdmin.currentElement;
+			var builderWrapper;
+			var _clone;
+			var itemsToClone = $.tmEPOAdmin.copyElement;
+			var len;
+			var i;
+			var originalCopyElement = $.tmEPOAdmin.copyElement;
+			var field;
+			var elementType;
+			var bitem;
+			var sectionIndex;
+			var fieldIndex;
+			var is_slider;
+			var current_enabled;
+			var new_enabled;
+			var new_logic;
+			var ibuilderWrapper;
+			var iSectionIndex;
+			var iIs_slider;
+			var iFieldIndex;
+			var current_uniqid;
+
+			if ( ! $.tmEPOAdmin.copyElement ) {
+				return;
+			}
+
+			if ( originalthis && ! Array.isArray( originalthis ) && originalthis.is( '.builder-add-element' ) ) {
+				builderWrapper = originalthis.closest( '.builder-wrapper' );
+				if ( ! Array.isArray( itemsToClone ) ) {
+					itemsToClone = [ itemsToClone ];
+				}
+				len = itemsToClone.length;
+				for ( i = len - 1; i >= 0; i-- ) {
+					if ( originalthis.is( '.tc-prepend' ) ) {
+						_clone = $.tmEPOAdmin.builder_clone_element( 'header', builderWrapper, 'prepend' );
+					} else {
+						_clone = $.tmEPOAdmin.builder_clone_element( 'header', builderWrapper );
+					}
+					$.tmEPOAdmin.logic_reindex();
+					if ( _clone ) {
+						ibuilderWrapper = itemsToClone[ i ].closest( '.builder-wrapper' );
+						iSectionIndex = ibuilderWrapper.index();
+						iIs_slider = TCBUILDER[ iSectionIndex ].section.is_slider;
+						iFieldIndex = $.tmEPOAdmin.find_index( iIs_slider, itemsToClone[ i ] );
+
+						sectionIndex = builderWrapper.index();
+						is_slider = TCBUILDER[ sectionIndex ].section.is_slider;
+						fieldIndex = $.tmEPOAdmin.find_index( is_slider, _clone );
+
+						$.tmEPOAdmin.copyElement = itemsToClone[ i ];
+						$.tmEPOAdmin.currentElement = _clone;
+						$this = $.tmEPOAdmin.currentElement;
+						$.tmEPOAdmin.builder_clone_do.apply( $this, [ $this ] );
+						$.tmEPOAdmin.builder_delete_do.apply( $this );
+
+						current_uniqid = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'uniqid', elementType );
+						TCBUILDER[ sectionIndex ].fields[ fieldIndex ] = $.epoAPI.util.deepCopyArray( TCBUILDER[ iSectionIndex ].fields[ iFieldIndex ] );
+
+						field = TCBUILDER[ sectionIndex ].fields[ fieldIndex ];
+						elementType = $.tmEPOAdmin.getFieldValue( field, 'element_type' );
+						$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'uniqid', current_uniqid, elementType );
+
+						if ( TCBUILDER[ sectionIndex ].section.sections_repeater.default && $.inArray( elementType, $.tmEPOAdmin.cannotTakeSectionRepeater ) !== -1 ) {
+							current_enabled = $.tmEPOAdmin.getFieldValue( field, 'enabled', elementType );
+							new_enabled = '';
+							bitem = builderWrapper.find( '.bitem' ).eq( fieldIndex );
+							new_logic = $.tmEPOAdmin.getFieldValue( field, 'logic', elementType );
+							$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'enabled', new_enabled, elementType );
+							$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'shadow_enabled', current_enabled, elementType );
+							if ( current_enabled !== new_enabled ) {
+								bitem.addClass( 'element-is-disabled' );
+								$.tmEPOAdmin.after_element_enabled_change( new_enabled, new_logic, sectionIndex, fieldIndex, bitem, is_slider );
+							}
+						}
+					}
+				}
+				$( '.bitem.selected' ).removeClass( 'selected' );
+				$.tmEPOAdmin.currentElement = null;
+				$.tmEPOAdmin.currentMenuElement = null;
+				$.tmEPOAdmin.copyElement = originalCopyElement;
+				return;
+			}
+			if ( $this && Array.isArray( $this ) ) {
+				len = $this.length;
+				for ( i = len - 1; i > 0; i-- ) {
+					$.tmEPOAdmin.builder_delete_do_single.apply( $this[ i ] );
+				}
+				$this = $this[ 0 ];
+				$.tmEPOAdmin.currentElement = $this;
+			}
+			if ( ! $this.is( '.bitem' ) ) {
+				$this = $this.closest( '.bitem' );
+			}
+			if ( $this.is( '.bitem' ) ) {
+				if ( ! Array.isArray( itemsToClone ) ) {
+					itemsToClone = [ itemsToClone ];
+				}
+				len = itemsToClone.length;
+				if ( $.tmEPOAdmin.copyElement ) {
+					for ( i = len - 1; i >= 0; i-- ) {
+						if ( itemsToClone[ i ][ 0 ] === $this[ 0 ] ) {
+							return;
+						}
+					}
+				}
+				for ( i = len - 1; i >= 0; i-- ) {
+					ibuilderWrapper = itemsToClone[ i ].closest( '.builder-wrapper' );
+					iSectionIndex = ibuilderWrapper.index();
+					iIs_slider = TCBUILDER[ iSectionIndex ].section.is_slider;
+					iFieldIndex = $.tmEPOAdmin.find_index( iIs_slider, itemsToClone[ i ] );
+
+					builderWrapper = $this.closest( '.builder-wrapper' );
+					sectionIndex = builderWrapper.index();
+					is_slider = TCBUILDER[ sectionIndex ].section.is_slider;
+
+					$.tmEPOAdmin.copyElement = itemsToClone[ i ];
+					$.tmEPOAdmin.currentElement = $this;
+					$.tmEPOAdmin.builder_clone_do.apply( $this, [ $this ] );
+
+					fieldIndex = $.tmEPOAdmin.find_index( is_slider, $this ) + 1;
+					current_uniqid = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'uniqid', elementType );
+
+					TCBUILDER[ sectionIndex ].fields[ fieldIndex ] = $.epoAPI.util.deepCopyArray( TCBUILDER[ iSectionIndex ].fields[ iFieldIndex ] );
+
+					field = TCBUILDER[ sectionIndex ].fields[ fieldIndex ];
+					elementType = $.tmEPOAdmin.getFieldValue( field, 'element_type' );
+
+					$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'uniqid', current_uniqid, elementType );
+
+					if ( TCBUILDER[ sectionIndex ].section.sections_repeater.default && $.inArray( elementType, $.tmEPOAdmin.cannotTakeSectionRepeater ) !== -1 ) {
+						current_enabled = $.tmEPOAdmin.getFieldValue( field, 'enabled', elementType );
+						new_enabled = '';
+						bitem = builderWrapper.find( '.bitem' ).eq( fieldIndex );
+						new_logic = $.tmEPOAdmin.getFieldValue( field, 'logic', elementType );
+						$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'enabled', new_enabled, elementType );
+						$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'shadow_enabled', current_enabled, elementType );
+
+						if ( current_enabled !== new_enabled ) {
+							bitem.addClass( 'element-is-disabled' );
+							$.tmEPOAdmin.after_element_enabled_change( new_enabled, new_logic, sectionIndex, fieldIndex, bitem, is_slider );
+						}
+					}
+				}
+				$.tmEPOAdmin.builder_delete_do.apply( $this );
+				$( '.bitem.selected' ).removeClass( 'selected' );
+				$.tmEPOAdmin.currentElement = null;
+				$.tmEPOAdmin.currentMenuElement = null;
+				$.tmEPOAdmin.copyElement = originalCopyElement;
+			}
+		},
+		builder_actions_menu_onClick: function( e ) {
+			var $button = $( this );
+			var action = $button.attr( 'data-action' );
+			var obj = $.tmEPOAdmin.currentElement;
+			if ( Array.isArray( obj ) ) {
+				obj = $.tmEPOAdmin.currentMenuElement;
+			}
+			$.tmEPOAdmin.noMouseDownCheck = true;
+			$.tmEPOAdmin.closeContextMenu( true );
+			switch ( action ) {
+				case 'copy':
+					$.tmEPOAdmin.builder_copy_element( e );
+					$.tmEPOAdmin.after_actions_menu();
+					break;
+				case 'paste':
+					$.tmEPOAdmin.builder_paste_element( e );
+					$.tmEPOAdmin.after_actions_menu();
+					break;
+				case 'clone':
+					$.tmEPOAdmin.builder_clone_onClick( e, obj );
+					break;
+				case 'delete':
+					$.tmEPOAdmin.builder_delete_onClick( e, obj );
+					break;
+				case 'edit':
+					$.tmEPOAdmin.builder_item_onClick( e, obj );
+					$.tmEPOAdmin.after_actions_menu();
+					break;
+				case 'change':
+					$.tmEPOAdmin.builder_change_onClick( e, obj );
+					break;
+				default:
+					$.tmEPOAdmin.after_actions_menu();
+					break;
+			}
+		},
+		after_actions_menu: function() {
+			if ( $.tmEPOAdmin.noMouseDownCheck ) {
+				$.tmEPOAdmin.noMouseDownCheck = null;
+				$( '.bitem.selected' ).removeClass( 'selected' );
+				$.tmEPOAdmin.currentElement = null;
+				$.tmEPOAdmin.currentMenuElement = null;
+			}
+		},
+		// Element actions button
+		builder_actions_onClick: function( e ) {
+			var $button = $( this );
+			var buttonOffset;
+			var $menu;
+			var left;
+			var top;
+			var bitem;
+			var itemsToClone = $.tmEPOAdmin.copyElement;
+			var itemsSelected = $.tmEPOAdmin.currentElement;
+			var len;
+			var i;
+			e.preventDefault();
+			e.stopPropagation();
+
+			if ( $button.is( '.menu-active' ) ) {
+				$.tmEPOAdmin.closeContextMenu( undefined, true );
+				return;
+			}
+
+			$( '.tc-actions-menu' ).remove();
+			$( '.menu-active' ).removeClass( 'menu-active' );
+			$menu = $( $.epoAPI.template.html( wp.template( 'tc-actions-menu' ), {} ) ).appendTo( 'body' );
+			$button.addClass( 'menu-active' );
+			buttonOffset = $button.offset();
+			if ( $button.is( '.bitem' ) ) {
+				left = e.pageX + 'px';
+				top = e.pageY + 'px';
+				if ( ! Array.isArray( $.tmEPOAdmin.currentElement ) ) {
+					$.tmEPOAdmin.currentElement = $button.find( '.actions' );
+				} else {
+					$.tmEPOAdmin.currentMenuElement = $button.find( '.actions' );
+				}
+				bitem = $button;
+			} else {
+				left = ( buttonOffset.left - $menu.outerWidth() + $button.outerWidth() ) + 'px';
+				top = ( buttonOffset.top + $button.outerHeight() ) + 'px';
+				if ( ! Array.isArray( $.tmEPOAdmin.currentElement ) ) {
+					$.tmEPOAdmin.currentElement = $button;
+				} else {
+					$.tmEPOAdmin.currentMenuElement = $button;
+				}
+				bitem = $button.closest( '.bitem' );
+			}
+
+			if ( ! $.tmEPOAdmin.copyElement || ( bitem[ 0 ] === $.tmEPOAdmin.copyElement[ 0 ] ) ) {
+				$menu.find( '[data-action="paste"]' ).addClass( 'disabled' );
+			}
+			if ( ! limitedContextMenu ) {
+				$menu.find( '[data-action="paste"], [data-action="copy"], [data-action="clone"]' ).remove();
+			}
+			if ( Array.isArray( itemsSelected ) ) {
+				len = itemsSelected.length;
+				for ( i = len - 1; i >= 0; i-- ) {
+					if ( itemsSelected[ i ][ 0 ] === bitem[ 0 ] ) {
+						// $menu.find( '[data-action="copy"], [data-action="paste"]' ).find( '.menu-text' ).before( '<span>MULTI</span>' );
+						break;
+					}
+				}
+			}
+			if ( Array.isArray( itemsToClone ) ) {
+				len = itemsToClone.length;
+				for ( i = len - 1; i >= 0; i-- ) {
+					if ( itemsToClone[ i ][ 0 ] === bitem[ 0 ] ) {
+						$menu.find( '[data-action="edit"], [data-action="paste"], [data-action="change"]' ).addClass( 'disabled' );
+						break;
+					}
+				}
+			}
+			$menu.addClass( 'menu-active tm-animated fadein' ).css( {
+				left: left,
+				top: top
+			} );
+			$.tmEPOAdmin.contextMenuOpen = true;
+		},
+
+		builder_add_element_onContextmenu: function( e ) {
+			var $button = $( this );
+			var buttonOffset;
+			var $menu;
+			var left;
+			var top;
+			e.preventDefault();
+			e.stopPropagation();
+
+			if ( $button.is( '.menu-active' ) ) {
+				$.tmEPOAdmin.closeContextMenu( undefined, true );
+				return;
+			}
+
+			$( '.tc-actions-menu' ).remove();
+			$( '.menu-active' ).removeClass( 'menu-active' );
+			$menu = $( $.epoAPI.template.html( wp.template( 'tc-actions-menu' ), {} ) ).appendTo( 'body' );
+			$menu.find( '.context-menu-item:not([data-action="paste"])' ).remove();
+			$button.addClass( 'menu-active' );
+			buttonOffset = $button.offset();
+			left = ( buttonOffset.left - $menu.outerWidth() + $button.outerWidth() ) + 'px';
+			top = ( buttonOffset.top + $button.outerHeight() ) + 'px';
+			$.tmEPOAdmin.currentElement = $button;
+			if ( ! $.tmEPOAdmin.copyElement ) {
+				$menu.find( '[data-action="paste"]' ).addClass( 'disabled' );
+			}
+			$menu.addClass( 'menu-active tm-animated fadein' ).css( {
+				left: left,
+				top: top
+			} );
+			$.tmEPOAdmin.contextMenuOpen = true;
+		},
+
+		builder_fold_onClick: function() {
+			var $this = $( this );
+			var handle_wrap;
+			var handle_wrapper;
+
+			if ( $this.is( '.tma-handle' ) ) {
+				$this = $this.find( '.fold' );
+			}
+			handle_wrap = $this.closest( '.tma-handle-wrap' );
+			handle_wrapper = handle_wrap.find( '.tma-handle-wrapper' ).first();
+			if ( ! $this.data( 'folded' ) && $this.data( 'folded' ) !== undefined ) {
+				$this.data( 'folded', true );
+				$this.removeClass( 'tcfa-caret-up' ).addClass( 'tcfa-caret-down' );
 				handle_wrapper.addClass( 'tm-hidden' );
 			} else {
-				$this.data( "folded", false );
-				$this.removeClass( "tcfa-caret-up" ).addClass( "tcfa-caret-down" );
+				$this.data( 'folded', false );
+				$this.removeClass( 'tcfa-caret-down' ).addClass( 'tcfa-caret-up' );
 				handle_wrapper.removeClass( 'tm-hidden' );
 			}
 		},
-		builder_section_fold_onClick: function ( e ) {
-			var builder_wrapper = $( this ).closest( ".builder_wrapper" );
 
-			if ( ! $( this ).data( "folded" ) ) {
-				$( this ).data( "folded", true );
-				builder_wrapper.addClass( "tm-hide-bitems" );//hide
-				$( this ).removeClass( "tcfa-caret-down" ).addClass( "tcfa-caret-up" );
+		builder_section_fold_onClick: function() {
+			var $this = $( this );
+			var builderWrapper = $this.closest( '.builder-wrapper' );
+
+			if ( ! $this.data( 'folded' ) ) {
+				$this.data( 'folded', true );
+				builderWrapper.addClass( 'tm-hide-bitems' ); //hide
+				$this.removeClass( 'tcfa-caret-up' ).addClass( 'tcfa-caret-down' );
 			} else {
-				$( this ).data( "folded", false );
-				builder_wrapper.removeClass( "tm-hide-bitems" );//show
-				$( this ).removeClass( "tcfa-caret-up" ).addClass( "tcfa-caret-down" );
+				$this.data( 'folded', false );
+				builderWrapper.removeClass( 'tm-hide-bitems' ); //show
+				$this.removeClass( 'tcfa-caret-down' ).addClass( 'tcfa-caret-up' );
 			}
+		},
 
-			$( this ).closest( ".builder_wrapper" ).find( ".float.builder_drag_elements" ).remove();
+		builder_section_delete_do: function() {
+			var $this = $( this );
+			var sectionIndex;
+			var builderWrapper;
+
+			builderWrapper = $this.closest( '.builder-wrapper' );
+			sectionIndex = builderWrapper.index();
+			builderWrapper.remove();
+			TCBUILDER.splice( sectionIndex, 1 );
+			$.tmEPOAdmin.builder_reorder_multiple();
+
+			$.tmEPOAdmin.section_logic_init();
+			$.tmEPOAdmin.initSectionsCheck();
 		},
 
 		// Section delete button
-		builder_section_delete_onClick: function () {
-			if ( confirm( tm_epo_admin.i18n_builder_delete ) ) {
-				$( this ).closest( ".builder_wrapper" ).remove();
-				$.tmEPOAdmin.builder_reorder_multiple();
-				$( ".builder_layout .builder_wrapper" ).each( function ( i, el ) {
-					$.tmEPOAdmin.logic_init( $( el ) );
-				} );
-				$.tmEPOAdmin.init_sections_check();
-				$.tmEPOAdmin.fix_content_float();
-				if ( $( this ).closest( ".builder_wrapper" ).is( ".tma-variations-wrap" ) ) {
-					$.tmEPOAdmin.toggle_variation_button();
-					$.tmEPOAdmin.var_remove( "tm-style-variation-added" );
-				}
-			}
+		builder_section_delete_onClick: function( e ) {
+			e.preventDefault();
+			$( this ).trigger( 'blur' );
+			$.tmEPOAdmin.doConfirm( TMEPOGLOBALADMINJS.i18n_builder_delete, $.tmEPOAdmin.builder_section_delete_do, this );
 		},
 
 		// Element plus button
-		builder_plus_onClick: function () {
-			var s = $.tmEPOAdmin.builder_size(),
-				current_size = $( this ).parentsUntil( ".bitem" ).parent().first(),
-				x;
-			for ( x in s ) {
-				if ( current_size.hasClass( s[ x ][ 0 ] ) ) {
-					if ( x < 5 ) {
-						current_size.removeClass( "" + s[ x ][ 0 ] );
-						current_size.addClass( "" + s[ parseInt( parseInt( x ) + 1 ) ][ 0 ] );
-						current_size.find( ".size" ).text( s[ parseInt( parseInt( x ) + 1 ) ][ 1 ] );
-						current_size.find( ".div_size" ).val( s[ parseInt( parseInt( x ) + 1 ) ][ 0 ] );
-					}
-					break;
-				}
+		builder_plus_onClick: function() {
+			var bitem = $( this ).parentsUntil( '.bitem' ).parent().first();
+			var currentSize = bitem
+				.attr( 'class' )
+				.split( ' ' )
+				.filter( function( x ) {
+					return x.indexOf( 'w' ) === 0;
+				} )[ 0 ];
+			var keys = Object.keys( $.tmEPOAdmin.builderSize );
+			var currentIndex = keys.findIndex( function( x ) {
+				return x === currentSize;
+			} );
+			var newSize = keys[ currentIndex + 1 ];
+			var newText = $.tmEPOAdmin.builderSize[ newSize ];
+			var sectionIndex;
+			var fieldIndex;
+
+			if ( newSize !== undefined ) {
+				bitem.css( '--flex-width', newText.replace( '%', '' ) );
+				bitem.attr( 'data-size', newText.replace( '%', '' ) );
+				bitem.removeClass( 'flex-reset ' + String( currentSize ) );
+				bitem.addClass( String( newSize ) ).css( 'width', '' );
+				bitem.find( '.size' ).text( newText );
+				sectionIndex = bitem.closest( '.builder-wrapper' ).index();
+				fieldIndex = $.tmEPOAdmin.find_index( TCBUILDER[ sectionIndex ].section.is_slider, bitem );
+				$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'div_size', newSize );
 			}
 		},
 
 		// Element minus button
-		builder_minus_onClick: function () {
-			var s = $.tmEPOAdmin.builder_size(),
-				current_size = $( this ).parentsUntil( ".bitem" ).parent().first(),
-				x;
-			for ( x in s ) {
-				if ( current_size.hasClass( s[ x ][ 0 ] ) ) {
-					if ( x > 0 ) {
-						current_size.removeClass( "" + s[ x ][ 0 ] );
-						current_size.addClass( "" + s[ parseInt( parseInt( x ) - 1 ) ][ 0 ] );
-						current_size.find( ".size" ).text( s[ parseInt( parseInt( x ) - 1 ) ][ 1 ] );
-						current_size.find( ".div_size" ).val( s[ parseInt( parseInt( x ) - 1 ) ][ 0 ] );
-					}
-					break;
-				}
+		builder_minus_onClick: function() {
+			var bitem = $( this ).parentsUntil( '.bitem' ).parent().first();
+			var currentSize = bitem
+				.attr( 'class' )
+				.split( ' ' )
+				.filter( function( x ) {
+					return x.indexOf( 'w' ) === 0;
+				} )[ 0 ];
+			var keys = Object.keys( $.tmEPOAdmin.builderSize );
+			var currentIndex = keys.findIndex( function( x ) {
+				return x === currentSize;
+			} );
+			var newSize = keys[ currentIndex - 1 ];
+			var newText = $.tmEPOAdmin.builderSize[ newSize ];
+			var sectionIndex;
+			var fieldIndex;
+
+			if ( newSize !== undefined ) {
+				bitem.css( '--flex-width', newText.replace( '%', '' ) );
+				bitem.attr( 'data-size', newText.replace( '%', '' ) );
+				bitem.removeClass( 'flex-reset ' + String( currentSize ) );
+				bitem.addClass( String( newSize ) ).css( 'width', '' );
+				bitem.find( '.size' ).text( newText );
+				sectionIndex = bitem.closest( '.builder-wrapper' ).index();
+				fieldIndex = $.tmEPOAdmin.find_index( TCBUILDER[ sectionIndex ].section.is_slider, bitem );
+				$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'div_size', newSize );
 			}
 		},
 
 		// Section plus button
-		builder_section_plus_onClick: function () {
-			var s = $.tmEPOAdmin.builder_size(),
-				current_size = $( this ).closest( ".builder_wrapper" ),
-				x;
-			for ( x in s ) {
-				if ( current_size.hasClass( s[ x ][ 0 ] ) ) {
-					if ( x < 5 ) {
-						current_size.removeClass( "" + s[ x ][ 0 ] );
-						current_size.addClass( "" + s[ parseInt( parseInt( x ) + 1 ) ][ 0 ] );
-						current_size.find( ".btitle .size" ).text( s[ parseInt( parseInt( x ) + 1 ) ][ 1 ] );
-						current_size.find( ".tm_builder_sections_size" ).val( s[ parseInt( parseInt( x ) + 1 ) ][ 0 ] );
-					}
-					break;
-				}
+		builder_section_plus_onClick: function() {
+			var section = $( this ).closest( '.builder-wrapper' );
+			var currentSize = section
+				.attr( 'class' )
+				.split( ' ' )
+				.filter( function( x ) {
+					return x.indexOf( 'w' ) === 0;
+				} )[ 0 ];
+			var keys = Object.keys( $.tmEPOAdmin.builderSize );
+			var currentIndex = keys.findIndex( function( x ) {
+				return x === currentSize;
+			} );
+			var newSize = keys[ currentIndex + 1 ];
+			var newText = $.tmEPOAdmin.builderSize[ newSize ];
+			var sectionIndex;
+
+			if ( newSize !== undefined ) {
+				section.css( '--flex-width', newText.replace( '%', '' ) );
+				section.attr( 'data-size', newText.replace( '%', '' ) );
+				section.removeClass( 'flex-reset ' + String( currentSize ) );
+				section.addClass( String( newSize ) ).css( 'width', '' );
+				section.find( '.section-settings .size' ).text( newText );
+				sectionIndex = section.index();
+				TCBUILDER[ sectionIndex ].section.sections_size.default = newSize;
+				TCBUILDER[ sectionIndex ].size = newText;
+				$.tmEPOAdmin.makeResizables( section.find( '.bitem' ) );
 			}
 		},
 
 		// Section minus button
-		builder_section_minus_onClick: function () {
-			var s = $.tmEPOAdmin.builder_size(),
-				current_size = $( this ).closest( ".builder_wrapper" ),
-				x;
-			for ( x in s ) {
-				if ( current_size.hasClass( s[ x ][ 0 ] ) ) {
-					if ( x > 0 ) {
-						current_size.removeClass( "" + s[ x ][ 0 ] );
-						current_size.addClass( "" + s[ parseInt( parseInt( x ) - 1 ) ][ 0 ] );
-						current_size.find( ".btitle .size" ).text( s[ parseInt( parseInt( x ) - 1 ) ][ 1 ] );
-						current_size.find( ".tm_builder_sections_size" ).val( s[ parseInt( parseInt( x ) - 1 ) ][ 0 ] );
-					}
-					break;
-				}
+		builder_section_minus_onClick: function() {
+			var section = $( this ).closest( '.builder-wrapper' );
+			var currentSize = section
+				.attr( 'class' )
+				.split( ' ' )
+				.filter( function( x ) {
+					return x.indexOf( 'w' ) === 0;
+				} )[ 0 ];
+			var keys = Object.keys( $.tmEPOAdmin.builderSize );
+			var currentIndex = keys.findIndex( function( x ) {
+				return x === currentSize;
+			} );
+			var newSize = keys[ currentIndex - 1 ];
+			var newText = $.tmEPOAdmin.builderSize[ newSize ];
+			var sectionIndex;
+
+			if ( newSize !== undefined ) {
+				section.css( '--flex-width', newText.replace( '%', '' ) );
+				section.attr( 'data-size', newText.replace( '%', '' ) );
+				section.removeClass( 'flex-reset ' + String( currentSize ) );
+				section.addClass( String( newSize ) ).css( 'width', '' );
+				section.find( '.section-settings .size' ).text( newText );
+				sectionIndex = section.index();
+				TCBUILDER[ sectionIndex ].section.sections_size.default = newSize;
+				TCBUILDER[ sectionIndex ].size = newText;
+				$.tmEPOAdmin.makeResizables( section.find( '.bitem' ) );
 			}
 		},
 
 		// Section edit button
-		builder_section_item_onClick: function () {
-			var _bs = $( this ).closest( ".builder_wrapper" );
+		builder_section_item_onClick: function() {
+			var _current_logic;
+			var $_html;
+			var clicked;
+			var builderWrapper;
+			var sectionIndex;
+			var _template = $.epoAPI.template.html( templateEngine.tc_builder_section, {} );
+			var _clone;
+			var content;
 
-			$.tmEPOAdmin.check_section_logic( _bs );
-			var _current_logic = $.tmEPOAdmin.logic_object;
-			$.tmEPOAdmin.logic_init( _bs );
-			var _s = $( this ).closest( ".builder_wrapper" ).find( ".section_elements" );
+			builderWrapper = $( this ).closest( '.builder-wrapper' );
+			sectionIndex = builderWrapper.index();
+			_clone = $( _template );
+			_clone.addClass( TCBUILDER[ sectionIndex ].section.sections_size.default );
+			_clone.addClass( 'appear' );
 
-			var _st = _s.find( ".tm-tabs" );
-			if ( ! _st.data( 'tm-has-tmtabs' ) ) {
-				_st.tmtabs();
+			if ( TCBUILDER[ sectionIndex ].section.tma_variations_wrap === true ) {
+				_clone.find( '.builder-remove-for-variations' ).remove();
+				_clone.find( '.builder_hide_for_variation' ).hide();
+				_clone.find( '.tma-tab-extra, .tma-tab-logic,.tma-tab-css,.tma-tab-woocommerce,.tma-tab-repeater' ).hide();
 			}
-			var _c = _s.tm_clone();
-			$.tmEPOAdmin.gen_events( _bs );
-			var $_html = $.tmEPOAdmin.builder_floatbox_template( {
-				"id": "temp_for_floatbox_insert",
-				"html": "",
-				"title": tm_epo_admin.i18n_edit_settings,
-				"uniqid": tm_epo_admin.i18n_section_uniqid + ":" + _s.find( ".tm-builder-sections-uniqid" ).val()
+			content = _clone.find( '.section_elements' );
+
+			$.tmEPOAdmin.copyContent( content, sectionIndex );
+
+			$.tmEPOAdmin.check_section_logic( sectionIndex );
+			_current_logic = $.tmEPOAdmin.sectionLogicObject;
+
+			$_html = $.tmEPOAdmin.builder_floatbox_template( {
+				id: 'tc-floatbox-content',
+				html: '',
+				title: TMEPOGLOBALADMINJS.i18n_edit_settings,
+				uniqidtext: TMEPOGLOBALADMINJS.i18n_section_uniqid + ':',
+				uniqid: TCBUILDER[ sectionIndex ].section.sections_uniqid.default
 			} );
 
-			var _to = $( "body" ).tm_floatbox( {
-				"fps": 1,
-				"ismodal": true,
-				"refresh": "fixed",
-				"width": "80%",
-				"height": "80%",
-				"classname": "flasho tm_wrapper" + (_bs.is( '.tma-variations-wrap' ) ? ' tma-variations-section' : ''),
-				"data": $_html
-			} );
-			var clicked = false;
-			$( ".details_cancel" ).click( function () {
-				if ( clicked ) {
-					return;
-				}
-				clicked = true;
-				$.tmEPOAdmin.logic_object = _current_logic;
-				$.tmEPOAdmin.removeTinyMCE( '.flasho.tm_wrapper' );
-				_c.prependTo( _bs ).addClass( "closed" );
-				$.tmEPOAdmin.builder_clone_after_events( _c );
+			$.tcFloatBox( {
+				closefadeouttime: 0,
+				animateOut: '',
+				ismodal: true,
+				width: '80%',
+				height: '80%',
+				classname: 'flasho tc-wrapper edit-section' + ( builderWrapper.is( '.tma-variations-wrap' ) ? ' tma-variations-section' : '' ),
+				data: $_html,
+				cancelEvent: function( inst ) {
+					if ( clicked ) {
+						return;
+					}
+					clicked = true;
+					$.tmEPOAdmin.sectionLogicObject = _current_logic;
+					$.tmEPOAdmin.removeTinyMCE( '.flasho.tc-wrapper' );
 
-				if ( _to ) _to.cancelfunc();
+					inst.destroy();
+					$( 'body' ).removeClass( 'floatbox-open' );
+				},
+				cancelClass: '.floatbox-cancel',
+				updateEvent: function( inst ) {
+					if ( clicked ) {
+						return;
+					}
+					clicked = true;
+					$.tmEPOAdmin.removeTinyMCE( '.flasho.tc-wrapper' );
+
+					$.tmEPOAdmin.changeBuilder( content, sectionIndex );
+
+					TCBUILDER[ sectionIndex ].section.sections_logicrules.default = $.tmEPOAdmin.section_logic_get_JSON( content );
+
+					$.tmEPOAdmin.sections_type_onChange( sectionIndex );
+
+					$.tmEPOAdmin.logic_reindex_force();
+					inst.destroy();
+					$( 'body' ).removeClass( 'floatbox-open' );
+				},
+				updateClass: '.floatbox-update'
 			} );
-			$( ".details_update" ).click( function () {
-				if ( clicked ) {
+			clicked = false;
+			$( 'body' ).addClass( 'floatbox-open' );
+
+			content.appendTo( '#tc-floatbox-content' ).removeClass( 'closed' );
+			$.tmEPOAdmin.section_logic_init( sectionIndex, content );
+
+			setTimeout( function() {
+				var rules;
+				rules = content.find( '.tm-builder-logicrules' ).val() || 'null';
+				rules = $.epoAPI.util.parseJSON( rules );
+				rules = $.tmEPOAdmin.logic_check_element_rules( rules );
+				content.find( '.epo-rule-toggle' ).val( rules.toggle );
+			}, 1 );
+
+			$.tmEPOAdmin.set_fields_logic( content );
+
+			content.find( '.activate-sections-logic' ).trigger( 'change' );
+
+			content.find( '.tm-tabs' ).tmtabs( {
+				dataopenattribute: 'data-tab'
+			} );
+			content.tmcheckboxes();
+
+			$.tmEPOAdmin.builder_clone_after_events( content );
+
+			$.tcToolTip( $( '#tc-floatbox-content' ).find( '.tm-tooltip' ) );
+			$.tmEPOAdmin.addTinyMCE( '.flasho.tc-wrapper' );
+		},
+
+		changeBuilder: function( content, sectionIndex, fieldIndex ) {
+			var fieldObject = $.tmEPOAdmin.getFieldObject( content );
+			var type;
+			var basic;
+			var sectionField;
+
+			if ( fieldIndex !== undefined ) {
+				type = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'element_type' );
+				basic = TCBUILDER[ sectionIndex ].fields[ fieldIndex ].filter( function( x ) {
+					return x.id === 'element_type' || x.id === 'div_size' || x.id === type + '_internal_name';
+				} );
+				TCBUILDER[ sectionIndex ].fields[ fieldIndex ] = [].concat.apply( basic, fieldObject );
+			} else {
+				basic = [ TCBUILDER[ sectionIndex ].section.sections_internal_name ];
+
+				fieldObject = [].concat.apply( basic, fieldObject );
+
+				sectionField = {};
+				Object.keys( fieldObject ).forEach( function( i ) {
+					sectionField[ fieldObject[ i ].id ] = fieldObject[ i ];
+				} );
+
+				sectionField.is_slider = TCBUILDER[ sectionIndex ].section.is_slider;
+				sectionField.rules_toggle = TCBUILDER[ sectionIndex ].section.rules_toggle;
+
+				TCBUILDER[ sectionIndex ].section = sectionField;
+			}
+		},
+
+		copyContent: function( content, sectionIndex, fieldIndex ) {
+			var builder;
+			var panels_wrap = content.find( '.panels_wrap' );
+			var options_wrap;
+			var element;
+			var temp;
+
+			if ( fieldIndex !== undefined ) {
+				builder = TCBUILDER[ sectionIndex ].fields[ fieldIndex ];
+			} else {
+				builder = TCBUILDER[ sectionIndex ].section;
+			}
+
+			Object.keys( builder ).forEach( function( i ) {
+				var name;
+				var value;
+				var separator;
+
+				if ( typeof builder[ i ] !== 'object' ) {
 					return;
 				}
-				clicked = true;
-				$.tmEPOAdmin.removeTinyMCE( '.flasho.tm_wrapper' );
-				_s.find( ".tm-builder-clogic" ).val( $.tmEPOAdmin.logic_get_JSON( _s ) );
-				_s.prependTo( _bs ).addClass( "closed" );
-				$.tmEPOAdmin.builder_clone_after_events( _s );
-				_bs.trigger( "sections_type_onChange.cpf" );
-				$.tmEPOAdmin.logic_reindex_force();
-				if ( _to ) _to.cancelfunc();
+
+				if ( builder[ i ].id === 'multiple' ) {
+					Object.keys( builder[ i ].multiple ).forEach( function( ii ) {
+						options_wrap = content.find( '.options-wrap' );
+						if ( options_wrap.eq( ii ).length === 0 ) {
+							options_wrap
+								.eq( 0 )
+								.tcClone()
+								.removeClass( 'separator' )
+								.appendTo( panels_wrap )
+								.find( ':input' )
+								.not( 'button' )
+								.val( '' )
+								.prop( 'checked', false )
+								.find( '.tc-option-enabled' )
+								.prop( 'checked', true )
+								.val( '1' )
+								.trigger( 'changechoice changednmpbq changefee' );
+							options_wrap = content.find( '.options-wrap' );
+							options_wrap.eq( ii ).find( '.tc-cell-value input' ).addClass( 'tm_option_value' );
+						}
+
+						separator = {
+							title: false,
+							value: false
+						};
+						Object.keys( builder[ i ].multiple[ ii ] ).forEach( function( iii ) {
+							name = builder[ i ].multiple[ ii ][ iii ].tags.name;
+							name = name.replace( '[]', '' );
+							name = name.substring( 0, name.lastIndexOf( '[' ) );
+							value = builder[ i ].multiple[ ii ][ iii ].default;
+							element = content
+								.find( '.options-wrap' )
+								.eq( ii )
+								.find( "[name^='" + name + "']" );
+							element.attr( 'data-builder', JSON.stringify( builder[ i ].multiple[ ii ][ iii ] ) );
+							element.attr( 'name', builder[ i ].multiple[ ii ][ iii ].tags.name ).attr( 'data-field-id', builder[ i ].multiple[ ii ][ iii ].id ).removeAttr( 'id' ).val( value ).trigger( 'change' );
+
+							if ( builder[ i ].multiple[ ii ][ iii ].checked !== undefined ) {
+								if (
+									builder[ i ].multiple[ ii ][ iii ].id === 'multiple_checkboxes_options_default_value' ||
+									builder[ i ].multiple[ ii ][ iii ].id === 'multiple_radiobuttons_options_default_value' ||
+									builder[ i ].multiple[ ii ][ iii ].id === 'multiple_selectbox_options_default_value' ||
+									builder[ i ].multiple[ ii ][ iii ].id === 'multiple_selectboxmultiple_options_default_value'
+								) {
+									element.val( ii );
+								} else {
+									element.val( builder[ i ].multiple[ ii ][ iii ].tags.value );
+								}
+								if ( builder[ i ].multiple[ ii ][ iii ].checked === true ) {
+									element.prop( 'checked', true );
+								} else {
+									element.prop( 'checked', false );
+								}
+							}
+
+							if (
+								( builder[ i ].multiple[ ii ][ iii ].id === 'multiple_checkboxes_title_value' ||
+								builder[ i ].multiple[ ii ][ iii ].id === 'multiple_radiobuttons_title_value' ||
+								builder[ i ].multiple[ ii ][ iii ].id === 'multiple_selectbox_title_value' ) &&
+								builder[ i ].multiple[ ii ][ iii ].default === '-1'
+							) {
+								separator.title = true;
+							}
+							if (
+								( builder[ i ].multiple[ ii ][ iii ].id === 'multiple_checkboxes_options_value' ||
+								builder[ i ].multiple[ ii ][ iii ].id === 'multiple_radiobuttons_options_value' ||
+								builder[ i ].multiple[ ii ][ iii ].id === 'multiple_selectbox_options_value' ) &&
+								builder[ i ].multiple[ ii ][ iii ].default === '-1'
+							) {
+								separator.value = true;
+							}
+						} );
+						if ( separator.value && ! separator.title ) {
+							separator = options_wrap.eq( ii );
+							separator.addClass( 'separator' );
+							separator.find( '.tc-cell:not(.tc-cell-control,.tc-cell-title,.tc-cell-description)' ).addClass( 'tm-hidden' );
+							separator.find( '.tm_option_value' ).removeClass( 'tm_option_value' );
+						} else {
+							separator = options_wrap.eq( ii );
+							separator.removeClass( 'separator' );
+							separator.find( '.tc-cell:not(.tc-cell-control,.tc-cell-title,.tc-cell-description)' ).removeClass( 'tm-hidden' );
+							separator.find( '.tm_option_value' ).addClass( 'tm_option_value' );
+						}
+					} );
+				} else {
+					name = builder[ i ].tags.name;
+					value = builder[ i ].default;
+					element = content.find( "[name='" + $.epoAPI.util.escapeSelector( name ) + "']" );
+
+					if ( builder[ i ].fill === 'product' ) {
+						if ( builder[ i ].options && builder[ i ].options.push ) {
+							builder[ i ].options.forEach( function( x ) {
+								element.append( $( '<option selected="selected" value="' + x.value + '">' + x.text + '</option>' ) );
+							} );
+							element.attr( 'data-exclude', TMEPOGLOBALADMINJS.original_post_id === TMEPOGLOBALADMINJS.post_id ? TMEPOGLOBALADMINJS.post_id : TMEPOGLOBALADMINJS.post_id + ',' + TMEPOGLOBALADMINJS.original_post_id );
+						}
+					}
+					if ( builder[ i ].fill === 'category' ) {
+						if ( value && value.push ) {
+							value.forEach( function( x ) {
+								element.find( 'option[value="' + x + '"]' ).attr( 'selected', 'selected' );
+							} );
+						}
+					}
+
+					// must be after the product and categories dropdowns
+					// and the mode selector for this to work
+					if ( element.is( '.product-default-value-search' ) ) {
+						if ( content.find( '.product-mode:checked' ).val() === 'products' || content.find( '.product-mode:checked' ).val() === 'product' ) {
+							element.removeClass( 'wc-product-search' ).addClass( 'enhanced-dropdown' );
+							temp = content.find( '.product-products-selector' ).find( ':selected' ).clone().prop( 'selected', false ).removeAttr( 'data-select2-id' );
+							element.find( 'option' ).remove();
+							element.append( temp );
+						} else if ( value !== '' ) {
+							if ( builder[ i ].current_selected_text ) {
+								temp = builder[ i ].current_selected_text;
+							} else {
+								temp = value;
+							}
+							element.attr( 'data-current-selected', value );
+							element.data( 'current-selected-text', temp );
+							element.append( $( '<option selected="selected" value="' + value + '">' + temp + '</option>' ) );
+							element.addClass( 'wc-product-search' );
+						}
+
+						if ( value !== '' ) {
+							element.attr( 'data-current-selected', value );
+						}
+					}
+
+					element.attr( 'data-builder', JSON.stringify( builder[ i ] ) ).attr( 'data-field-id', builder[ i ].id );
+
+					if ( element.is( ':radio' ) ) {
+						element.toArray().forEach( function( x, index ) {
+							var elementValue;
+							if ( builder[ i ].options ) {
+								element.eq( index ).val( builder[ i ].options[ index ].value );
+								elementValue = builder[ i ].options[ index ].value;
+							} else {
+								elementValue = element.eq( index ).val();
+							}
+
+							if ( elementValue === value ) {
+								element.eq( index ).prop( 'checked', true );
+								element.eq( index ).trigger( 'change' );
+							} else {
+								element.eq( index ).prop( 'checked', false );
+							}
+						} );
+					} else {
+						element.val( value ).trigger( 'change' );
+
+						if ( builder[ i ].checked !== undefined ) {
+							element.val( builder[ i ].tags.value );
+							if ( builder[ i ].checked === true ) {
+								element.prop( 'checked', true );
+							} else {
+								element.prop( 'checked', false );
+							}
+						}
+					}
+
+					if ( builder[ i ].disabled ) {
+						element.addClass( 'tm-wmpl-disabled' ).prop( 'disabled', true );
+						element.closest( '.message0x0' ).addClass( 'tc-setting-disabled' );
+					}
+				}
 			} );
-			_s.appendTo( "#temp_for_floatbox_insert" ).removeClass( "closed" );
-			_s.find( '.sections_style' ).trigger( 'change.cpf' );
-			$.tmEPOAdmin.addTinyMCE( '.flasho.tm_wrapper' );
+		},
+
+		// Change Element uniqid
+		builder_uniqid_onClick: function( e ) {
+			var $this = $( this );
+			if ( e.ctrlKey || e.metaKey ) {
+				$this.trigger( 'blur' );
+				$.tmEPOAdmin.doConfirm( { title: TMEPOGLOBALADMINJS.i18n_builder_change_uniqueid_title, html: TMEPOGLOBALADMINJS.i18n_builder_change_uniqueid + '<br><input type="text" class="t change-uniqueid" value="' + $( '.tm-element-uniqid' ).attr( 'data-uniqid' ) + '" >', update: TMEPOGLOBALADMINJS.i18n_update, cancel: TMEPOGLOBALADMINJS.i18n_cancel }, $.tmEPOAdmin.builder_uniqid_do, this, [ $( this ) ], true, true );
+			}
+		},
+
+		builder_uniqid_do: function() {
+			var newId = $( '.change-uniqueid' ).val();
+			var idMainInput;
+			var idDisplay;
+			var builder;
+			if ( newId ) {
+				idMainInput = $( '.tm-builder-element-uniqid' );
+				idDisplay = $( '.tm-element-uniqid' );
+				builder = idMainInput.data( 'builder' );
+				idMainInput.val( newId );
+				builder.default = newId;
+				idMainInput.attr( 'data-builder', JSON.stringify( builder ) );
+				idDisplay.html( TMEPOGLOBALADMINJS.i18n_element_uniqid + ': ' + newId );
+				idDisplay.attr( 'data-uniqid', newId );
+			}
 		},
 
 		// Element edit button
-		builder_item_onClick: function () {
-			var bitem = $( this ).closest( ".bitem" );
-			var bitemt = bitem.find( ".tm-tabs" );
-			if ( ! bitemt.data( 'tm-has-tmtabs' ) ) {
-				bitemt.tmtabs();
+		builder_item_onClick: function( e, obj ) {
+			var t = obj || this;
+			var bitem = $( t ).closest( '.bitem' );
+			var _current_logic;
+			var original_enabled;
+			var $_html;
+			var clicked;
+			var pager;
+			var sectionIndex;
+			var fieldIndex;
+			var builderWrapper;
+			var is_slider;
+			var elementType;
+			var _template = $.epoAPI.template.html( templateEngine.tc_builder_elements, {} );
+			var _clone;
+			var content;
+			var uniqid;
+			var isSectionRepeater;
+
+			builderWrapper = bitem.closest( '.builder-wrapper' );
+			sectionIndex = builderWrapper.index();
+
+			isSectionRepeater = TCBUILDER[ sectionIndex ].section.sections_repeater.default;
+
+			is_slider = TCBUILDER[ sectionIndex ].section.is_slider;
+			fieldIndex = $.tmEPOAdmin.find_index( is_slider, bitem );
+			elementType = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'element_type' );
+			_clone = $( _template )
+				.filter( '.bitem.element-' + elementType )
+				.tcClone( true );
+			original_enabled = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'enabled', elementType );
+			original_enabled = elementType === 'variations' || original_enabled === '1' || original_enabled === undefined ? '1' : '0';
+			if ( TCBUILDER[ sectionIndex ].section.tma_variations_wrap === true ) {
+				_clone.find( 'tma-tab-extra, .tma-tab-logic,.tma-tab-css,.tma-tab-woocommerce,.tma-tab-repeater' ).remove();
 			}
-			$.tmEPOAdmin.panels_sortable( bitem.find( ".panels_wrap" ) );
-
-			$.tmEPOAdmin.check_element_logic( bitem );
-			var _current_logic = $.tmEPOAdmin.element_logic_object;
-			$.tmEPOAdmin.element_logic_init( bitem );
-			var _bs = $( this ).closest( ".hstc2" );
-			var _s = $( this ).closest( ".hstc2" ).find( ".inside:first" );
-			var _c = _s.tm_clone();
-			$.tmEPOAdmin.gen_events( bitem );
-			var $_html = $.tmEPOAdmin.builder_floatbox_template( {
-				"id": "temp_for_floatbox_insert",
-				"html": "",
-				"title": tm_epo_admin.i18n_edit_settings,
-				"uniqid": (bitem.is( '.element-variations' ) || bitem.find( ".tm-builder-element-uniqid" ).length == 0) ? "" : tm_epo_admin.i18n_element_uniqid + ":" + bitem.find( ".tm-builder-element-uniqid" ).val()
-			} );
-			var _to = $( "body" ).tm_floatbox( {
-				"fps": 1,
-				"ismodal": true,
-				"refresh": "fixed",
-				"width": "80%",
-				"height": "80%",
-				"classname": "flasho tm_wrapper",
-				"data": $_html
-			} );
-			var clicked = false;
-			$( ".details_cancel" ).click( function () {
-				if ( clicked ) {
-					return;
-				}
-				clicked = true;
-
-				var pager = _c.find( ".tcpagination" );
-				if ( pager.data( "tc-pagination" ) ) {
-					pager.tcPagination( "destroy" );
-				}
-
-				$.tmEPOAdmin.element_logic_object = _current_logic;
-				$.tmEPOAdmin.removeTinyMCE( '.flasho.tm_wrapper' );
-				_c.appendTo( _bs );
-				_c = _c.parentsUntil( ".bitem" ).parent();
-				$.tmEPOAdmin.builder_clone_after_events( _c );
-				if ( _to ) _to.cancelfunc();
-			} );
-			$( ".details_update" ).click( function () {
-				if ( clicked ) {
-					return;
-				}
-				clicked = true;
-				var pager = _s.find( ".tcpagination" );
-				if ( pager.data( "tc-pagination" ) ) {
-					pager.tcPagination( "destroy" );
-				}
-				$.tmEPOAdmin.removeTinyMCE( '.flasho.tm_wrapper' );
-				_s.find( ".tm-builder-clogic" ).val( $.tmEPOAdmin.element_logic_get_JSON( _s ) );
-				_s.appendTo( _bs );
-
-				$.tmEPOAdmin.builder_clone_after_events( _s );
-				_s.find( ".tm-header-title" ).trigger( "changetitle.cpf" );
-				$.tmEPOAdmin.logic_reindex_force();
-				if ( _to ) _to.cancelfunc();
-			} );
-			_s.appendTo( "#temp_for_floatbox_insert" );
-			if ( bitem.is( '.element-variations' ) ) {
-				$.tmEPOAdmin.variations_display_as();
-			} else {
-				$.tmEPOAdmin.tm_upload();
+			if ( isSectionRepeater ) {
+				_clone.find( '.tma-tab-repeater' ).remove();
 			}
 
-			$( "#temp_for_floatbox_insert" ).find( '.tm_select_price_type' ).trigger('change.cpf');
-			$.tm_tooltip( $( "#temp_for_floatbox_insert" ).find( '.tm-tooltip' ) );
-			$.tmEPOAdmin.tm_weekdays( $( "#temp_for_floatbox_insert" ) );
-			$.tmEPOAdmin.tm_url();
-			$.tmEPOAdmin.tm_qty_selector();
-			$.tmEPOAdmin.tm_pricetype_selector();
-			$.tmEPOAdmin.addTinyMCE( '.flasho.tm_wrapper' );
-			$.tmEPOAdmin.paginattion_init();
+			content = _clone.find( '.builder-element-wrap:first' );
+
+			if ( elementType === 'variations' ) {
+				content.find( '.tm-all-attributes' ).html( TCBUILDER[ sectionIndex ].variations_html );
+			}
+
+			$.tmEPOAdmin.copyContent( content, sectionIndex, fieldIndex );
+
+			$.tmEPOAdmin.check_element_logic( fieldIndex, sectionIndex );
+			_current_logic = $.tmEPOAdmin.elementLogicObject;
+
+			uniqid = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'uniqid', elementType );
+
+			$_html = $.tmEPOAdmin.builder_floatbox_template( {
+				id: 'tc-floatbox-content',
+				html: '',
+				title: TMEPOGLOBALADMINJS.i18n_edit_settings,
+				uniqidtext: elementType === 'variations' || uniqid === undefined ? '' : TMEPOGLOBALADMINJS.i18n_element_uniqid + ': ',
+				uniqid: elementType === 'variations' || uniqid === undefined ? '' : uniqid
+			} );
+
+			$.tcFloatBox( {
+				closefadeouttime: 0,
+				animateOut: '',
+				ismodal: true,
+				width: '80%',
+				height: '80%',
+				classname: 'flasho tc-wrapper edit-element' + ( elementType === 'variations' ? ' tma-variations-section' : '' ),
+				data: $_html,
+				cancelEvent: function( inst ) {
+					if ( clicked ) {
+						return;
+					}
+					clicked = true;
+
+					pager = content.find( '.tcpagination' );
+					if ( pager.data( 'tc-pagination' ) ) {
+						pager.tcPagination( 'destroy' );
+					}
+
+					$.tmEPOAdmin.elementLogicObject = _current_logic;
+					$.tmEPOAdmin.removeTinyMCE( '.flasho.tc-wrapper' );
+
+					inst.destroy();
+					$( 'body' ).removeClass( 'floatbox-open' );
+				},
+				cancelClass: '.floatbox-cancel',
+				updateEvent: function( inst ) {
+					var new_enabled;
+					var new_logic;
+
+					if ( clicked ) {
+						return;
+					}
+					clicked = true;
+					pager = content.find( '.tcpagination' );
+					if ( pager.data( 'tc-pagination' ) ) {
+						pager.tcPagination( 'destroy' );
+					}
+					$.tmEPOAdmin.removeTinyMCE( '.flasho.tc-wrapper' );
+
+					$.tmEPOAdmin.changeBuilder( content, sectionIndex, fieldIndex );
+
+					$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'logicrules', $.tmEPOAdmin.element_logic_get_JSON( content ), elementType );
+					$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'shipping_methods_enable_logicrules', $.tmEPOAdmin.element_shipping_logic_get_JSON( content, 'enable' ), elementType );
+					$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'shipping_methods_disable_logicrules', $.tmEPOAdmin.element_shipping_logic_get_JSON( content, 'disable' ), elementType );
+
+					$.tmEPOAdmin.set_field_title( bitem, sectionIndex, fieldIndex );
+
+					new_enabled = elementType === 'variations' || content.find( '.is_enabled' ).length === 0 || content.find( '.is_enabled' ).is( ':checked' ) ? '1' : '0';
+					new_logic = content.find( '.activate-element-logic' ).length === 0 || content.find( '.activate-element-logic' ).is( ':checked' ) ? '1' : '0';
+
+					if ( new_enabled === '0' ) {
+						bitem.addClass( 'element-is-disabled' );
+					} else {
+						bitem.removeClass( 'element-is-disabled' );
+					}
+					$.tmEPOAdmin.setFieldValue( sectionIndex, fieldIndex, 'shadow_enabled', '2', elementType );
+
+					if ( original_enabled !== new_enabled ) {
+						$.tmEPOAdmin.after_element_enabled_change( new_enabled, new_logic, sectionIndex, fieldIndex, bitem, is_slider );
+					}
+
+					$.tmEPOAdmin.logic_reindex_force();
+
+					inst.destroy();
+					$( 'body' ).removeClass( 'floatbox-open' );
+				},
+				updateClass: '.floatbox-update'
+			} );
+			clicked = false;
+
+			$( 'body' ).addClass( 'floatbox-open' );
+
+			content.appendTo( '#tc-floatbox-content' );
+			$( '#tc-floatbox-content' )
+				.find( '.builder-element-wrap' )
+				.addClass( 'tm-hidden' )
+				.after( $( '<div class="floatbox-loading">' + TMEPOGLOBALADMINJS.i18n_loading + '</div>' ) );
+			setTimeout( function() {
+				var rules;
+
+				$.tmEPOAdmin.element_logic_init( fieldIndex, sectionIndex, content );
+				content.find( '.activate-element-logic' ).trigger( 'change' );
+				content.find( '.tc-option-enabled' ).trigger( 'changechoice' );
+				content.find( '.tc-cell-dnmpbq .c' ).trigger( 'changednmpbq' );
+				content.find( '.tc-cell-fee .c' ).trigger( 'changefee' );
+
+				rules = content.find( '.tm-builder-logicrules' ).val() || 'null';
+				rules = $.epoAPI.util.parseJSON( rules );
+				rules = $.tmEPOAdmin.logic_check_element_rules( rules );
+				content.find( '.epo-rule-toggle' ).val( rules.toggle );
+
+				content.find( ':radio:checked' ).not( '.panels_wrap :radio' ).trigger( 'change' );
+				if ( elementType === 'variations' ) {
+					content.find( '.builder-remove-for-variations' ).remove();
+					content.find( '.builder_hide_for_variation' ).hide();
+				}
+
+				content.tmcheckboxes();
+				$.tmEPOAdmin.builder_clone_after_events( content );
+
+				if ( elementType === 'variations' ) {
+					$.tmEPOAdmin.variations_display_as();
+				} else {
+					$.tmEPOAdmin.floatbox_content_js();
+				}
+
+				$.tmEPOAdmin.set_fields_logic( content );
+
+				$.tcToolTip( $( '#tc-floatbox-content' ).find( '.tm-tooltip' ) );
+				$.tmEPOAdmin.tm_weekdays( $( '#tc-floatbox-content' ) );
+				$.tmEPOAdmin.tm_months( $( '#tc-floatbox-content' ) );
+				$.tmEPOAdmin.tm_url();
+				$.tmEPOAdmin.tm_pricetype_selector();
+				$.tmEPOAdmin.dynamicMode();
+				$.tmEPOAdmin.tm_option_price_type();
+				$.tmEPOAdmin.addTinyMCE( '.flasho.tc-wrapper' );
+				$.tmEPOAdmin.paginattion_init();
+				$( '#tc-floatbox-content' ).find( '.builder-element-wrap' ).removeClass( 'tm-hidden' );
+				content.find( '.tm-tabs' ).tmtabs( {
+					dataopenattribute: 'data-tab'
+				} );
+				$( '#tc-floatbox-content' ).find( '.floatbox-loading' ).remove();
+
+				if ( TCBUILDER[ sectionIndex ].section.sections_repeater.default && $.inArray( elementType, $.tmEPOAdmin.cannotTakeSectionRepeater ) !== -1 ) {
+					$( '.element-cannot-be-enabled' ).removeClass( 'tm-hidden' );
+					$( '.is_enabled' ).prop( 'disabled', true );
+				}
+			}, 1 );
 		},
 
-		// Add Element draggable to sortable
-		drag_drop: function ( event, ui, dropable ) {
-			var selected_element = $( ui.draggable ).attr( 'class' ).split( /\s+/ ).filter( function ( item ) {
-				return item.indexOf( "element-" ) === - 1 ? "" : item.indexOf( "-element-" ) === - 1 ? item : "";
-			} ).toString();
-			selected_element = selected_element.replace( /element-/gi, "" );
-			if ( selected_element ) {
-				$.tmEPOAdmin.builder_clone_element( selected_element, dropable.closest( ".builder_wrapper" ) );
+		after_element_enabled_change: function( new_enabled, new_logic, sectionIndex, fieldIndex, bitem, is_slider ) {
+			var section_id;
+			var true_field_index;
+			var new_field_index;
+			var rules;
+			var section_rules;
+			section_id = TCBUILDER[ sectionIndex ].section.sections_uniqid.default;
+			true_field_index = fieldIndex;
+			new_field_index = $.tmEPOAdmin.find_index( is_slider, bitem, '.bitem', '.element-is-disabled' );
+
+			Object.keys( TCBUILDER[ sectionIndex ].fields ).forEach( function( i ) {
+				rules = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ i ], 'logicrules', true ) || 'null';
+				rules = $.epoAPI.util.parseJSON( rules );
+				rules = $.tmEPOAdmin.logic_check_rules_reindex( bitem, rules, true_field_index, new_field_index, section_id, new_enabled, new_logic );
+				$.tmEPOAdmin.setFieldValue( sectionIndex, i, 'logicrules', JSON.stringify( rules ), true );
+			} );
+
+			// needs check if element in rule is from the section above, otherwise no need to change the rule.
+			Object.keys( TCBUILDER ).forEach( function( i ) {
+				i = parseInt( i, 10 );
+				if ( i !== sectionIndex ) {
+					section_rules = TCBUILDER[ i ].section.sections_logicrules.default || 'null';
+					section_rules = $.epoAPI.util.parseJSON( section_rules );
+					section_rules = $.tmEPOAdmin.logic_check_rules_reindex( $( '.builder-wrapper' ).eq( i ), section_rules, true_field_index, new_field_index, section_id, new_enabled, new_logic );
+					TCBUILDER[ i ].section.sections_logicrules.default = JSON.stringify( section_rules );
+
+					Object.keys( TCBUILDER[ i ].fields ).forEach( function( ii ) {
+						rules = $.tmEPOAdmin.getFieldValue( TCBUILDER[ i ].fields[ ii ], 'logicrules', true ) || 'null';
+						rules = $.epoAPI.util.parseJSON( rules );
+						rules = $.tmEPOAdmin.logic_check_rules_reindex( $( '.builder-wrapper' ).eq( i ).find( '.bitem' ).eq( ii ), rules, true_field_index, new_field_index, section_id, new_enabled, new_logic );
+						$.tmEPOAdmin.setFieldValue( i, ii, 'logicrules', JSON.stringify( rules ), true );
+					} );
+				}
+			} );
+		},
+
+		set_fields_logic: function( content ) {
+			content
+				.find( '.message0x0[data-required]' )
+				.toArray()
+				.forEach( function( div ) {
+					var required;
+					var relation = 'AND';
+					var exec;
+
+					div = $( div );
+					required = div.data( 'required' );
+					if ( required.relation ) {
+						relation = required.relation;
+						delete required.relation;
+					}
+					exec = function() {
+						var thisCheck = true;
+						Object.keys( required ).some( function( selector ) {
+							var operator = required[ selector ].operator;
+							var value = required[ selector ].value;
+
+							var func = function() {
+								var $this = $( selector );
+								var val = '';
+								var check = false;
+
+								if ( ! content.find( selector ).length ) {
+									if ( ( operator === 'is' && ( value === '' || ( Array.isArray( value ) && value.includes( '' ) ) ) ) || ( operator === 'isnot' && ( value !== '' || ( Array.isArray( value ) && ! value.includes( '' ) ) ) ) ) {
+										check = true;
+									}
+									return check;
+								}
+
+								if ( $this.is( ':checkbox' ) ) {
+									if ( $this.is( ':checked' ) ) {
+										val = $this.val();
+									}
+								} else if ( $this.is( ':radio' ) ) {
+									val = content.find( selector ).filter( ':checked' ).val();
+								} else {
+									val = $this.val();
+								}
+
+								if ( typeof value === 'object' ) {
+									check = $.inArray( val, value ) !== -1;
+								} else {
+									check = val === value;
+								}
+
+								check = operator === 'is' ? check : ! check;
+
+								if ( check ) {
+									div.removeClass( 'tm-hidden' );
+								} else {
+									div.addClass( 'tm-hidden' );
+								}
+
+								return check;
+							};
+
+							if ( relation === 'OR' ) {
+								thisCheck = true;
+							}
+
+							thisCheck = thisCheck && func();
+
+							if ( ! thisCheck ) {
+								div.addClass( 'tm-hidden' );
+							}
+
+							if ( relation === 'OR' ) {
+								return thisCheck;
+							}
+
+							return false;
+						} );
+					};
+
+					Object.keys( required ).forEach( function( selector ) {
+						content.on( 'change.required changerequired', selector, exec );
+					} );
+
+					exec();
+				} );
+		},
+
+		getFieldObject: function( _clone ) {
+			var fieldObject = [];
+			var name;
+			var arr;
+			var multipleObject;
+			var multipleObjectWrap;
+			var panelsWrap;
+			var tempObject;
+			var builder;
+
+			_clone
+				.find( ':input' )
+				.not( 'button' )
+				.not( '.panels_wrap :input' )
+				.toArray()
+				.forEach( function( el ) {
+					el = $( el );
+					if ( el.is( ':radio' ) && ! el.is( ':checked' ) ) {
+						return;
+					}
+					name = el.attr( 'name' );
+
+					if ( name !== undefined && name.indexOf( 'tm_meta[' ) === 0 ) {
+						arr = name.split( /[[\]]{1,2}/ );
+						arr.pop();
+						arr = arr
+							.map( function( item ) {
+								return item === '' ? null : item;
+							} )
+							.filter( function( v ) {
+								if ( v !== null && v !== undefined ) {
+									return v;
+								}
+								return null;
+							} )
+							.splice( 2, 1 )[ 0 ];
+
+						tempObject = {
+							id: arr,
+							default: el.val(),
+							type: el.prop( 'nodeName' ).toLowerCase(),
+							tags: {
+								name: name
+							}
+						};
+
+						if ( el.is( ':checkbox' ) || el.is( ':radio' ) ) {
+							tempObject.checked = el.is( ':checked' );
+							tempObject.tags.value = el.attr( 'value' );
+							if ( tempObject.checked ) {
+								tempObject.default = el.attr( 'value' );
+							} else {
+								tempObject.default = '';
+							}
+						}
+
+						if ( el.is( '.product-categories-selector' ) ) {
+							tempObject.fill = 'category';
+							tempObject.options = [];
+						} else if ( el.is( '.product-products-selector' ) ) {
+							tempObject.fill = 'product';
+							tempObject.options = [];
+						}
+
+						if ( el.attr( 'data-builder' ) ) {
+							builder = $.epoAPI.util.parseJSON( el.attr( 'data-builder' ) );
+							if ( builder.fill === 'product' || builder.fill === 'category' || el.is( '.product-products-selector' ) || el.is( '.product-categories-selector' ) ) {
+								tempObject.options = el
+									.find( 'option:selected' )
+									.toArray()
+									.map( function( option ) {
+										return { text: $( option ).text(), value: $( option ).val() };
+									} );
+							}
+
+							if ( builder ) {
+								tempObject = Object.assign( builder, tempObject );
+							}
+						}
+
+						if ( el.attr( 'data-current-selected' ) ) {
+							tempObject.current_selected = el.attr( 'data-current-selected' );
+							tempObject.current_selected_text = el.data( 'current-selected-text' );
+						}
+
+						fieldObject.push( tempObject );
+					}
+				} );
+
+			panelsWrap = _clone.find( '.panels_wrap :input' ).not( 'button' );
+			if ( panelsWrap.length > 0 ) {
+				multipleObject = [];
+				_clone.find( '.panels_wrap .options-wrap' ).each( function( i, wrap ) {
+					multipleObjectWrap = [];
+					$( wrap )
+						.find( ':input' )
+						.not( 'button' )
+						.each( function( ii, el ) {
+							el = $( el );
+							name = el.attr( 'name' );
+
+							if ( name !== undefined && name.indexOf( 'tm_meta[' ) === 0 ) {
+								arr = name.split( /[[\]]{1,2}/ );
+								arr.pop();
+								arr = arr
+									.map( function( item ) {
+										return item === '' ? null : item;
+									} )
+									.filter( function( v ) {
+										if ( v !== null && v !== undefined ) {
+											return v;
+										}
+										return null;
+									} )
+									.splice( 2, 1 )[ 0 ];
+
+								tempObject = {
+									id: arr,
+									default: el.val(),
+									type: el.prop( 'nodeName' ).toLowerCase(),
+									tags: {
+										name: name
+									}
+								};
+
+								if ( el.is( ':checkbox' ) || el.is( ':radio' ) ) {
+									tempObject.checked = el.is( ':checked' );
+									tempObject.tags.value = el.attr( 'value' );
+									if ( tempObject.checked ) {
+										tempObject.default = el.attr( 'value' );
+									} else {
+										tempObject.default = '';
+									}
+								}
+
+								if ( el.attr( 'data-builder' ) ) {
+									builder = $.epoAPI.util.parseJSON( el.attr( 'data-builder' ) );
+									if ( builder ) {
+										tempObject = Object.assign( builder, tempObject );
+									}
+								}
+
+								multipleObjectWrap.push( tempObject );
+							}
+						} );
+					multipleObject.push( multipleObjectWrap );
+				} );
+
+				fieldObject.push( {
+					id: 'multiple',
+					multiple: multipleObject
+				} );
 			}
+
+			return fieldObject;
 		},
 
 		// Add Element to sortable via Add button
-		builder_clone_element: function ( element, wrapper_selector, append_or_prepend ) {
-			var _template = $( '.builder_hidden_elements' ).data( 'template' );
+		builder_clone_element: function( element, wrapper_selector, append_or_prepend, _bitem, retainData ) {
+			var _template = $.epoAPI.template.html( templateEngine.tc_builder_elements, {} );
+			var _clone;
+			var is_slider;
+			var field_index;
+			var sortable_field_index;
+			var sectionIndex;
+			var fieldObject;
+			var newFieldObject;
+			var previousElement;
+			var title;
+			var currentSize;
+			var newSize;
+			var field;
+			var elementType;
+			var bitem;
+
 			if ( ! _template ) {
 				return;
 			}
 			if ( ! append_or_prepend ) {
-				append_or_prepend = "append";
+				append_or_prepend = 'append';
 			}
 			wrapper_selector = $( wrapper_selector );
-			var _clone = $( _template[ 'html' ] ).filter( ".bitem.element-" + element ).tm_clone( true );
-			if ( _clone ) {
-				_clone.find( '.tm-builder-element-uniqid' ).val( $.tm_uniqid( "", true ) );
-				if ( $( ".builder_wrapper" ).length <= 0 ) {
-					$.tmEPOAdmin.builder_add_section_onClick();
-				}
-				_clone.addClass( "appear" );
-				$.tmEPOAdmin.set_field_title( _clone );
-				if ( wrapper_selector.find( ".bitem_wrapper" ).find( ".ditem" ).length > 0 ) {
-					wrapper_selector.find( ".bitem_wrapper" ).find( ".ditem" ).replaceWith( _clone );
+			_clone = $( _template )
+				.filter( '.bitem.element-' + element )
+				.tcClone( true );
+
+			sectionIndex = wrapper_selector.index();
+			if ( _clone && sectionIndex >= 0 ) {
+				is_slider = TCBUILDER[ sectionIndex ].section.is_slider;
+
+				if ( append_or_prepend === 'replace' && _bitem && retainData ) {
+					previousElement = _bitem.find( '.tm-for-bitem' ).attr( 'data-element' );
+					_clone.find( '.tm-builder-element-uniqid' ).val( $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ $.tmEPOAdmin.find_index( is_slider, _bitem ) ], 'uniqid', previousElement ) );
 				} else {
-					if ( append_or_prepend == "append" ) {
-						wrapper_selector.find( ".bitem_wrapper" ).not( ".tm-hide" ).append( _clone );
-					}
-					if ( append_or_prepend == "prepend" ) {
-						wrapper_selector.find( ".bitem_wrapper" ).not( ".tm-hide" ).prepend( _clone );
-					}
-
+					_clone.find( '.tm-builder-element-uniqid' ).val( $.epoAPI.math.uniqueid( '', true ) );
 				}
-				wrapper_selector.find( ".tm_builder_sections" ).val( function ( i, oldval ) {
-					return ++ oldval;
-				} );
-				wrapper_selector.find( ".tm_builder_section_slides" ).val( function ( i, oldval ) {
-					if ( ! wrapper_selector.is( ".tm-slider-wizard" ) ) {
-						return "";
-					}
-					return wrapper_selector.find( '.bitem_wrapper' )
-						.map( function ( i, e ) {
-							return $( e ).children( '.bitem' ).not( '.pl2' ).length;
-						} ).get().join( "," );
-				} );
-				_clone.find( ".tm-tabs" ).tmtabs();
-				_clone.find( ".tm-header-title" ).data( "id", _clone );
-				$.tmEPOAdmin.panels_sortable( _clone.find( ".panels_wrap" ) );
-
-				if ( append_or_prepend == "prepend" || append_or_prepend == "append" ) {
-					var is_slider = wrapper_selector.is( ".tm-slider-wizard" ),
-						field_index = $.tmEPOAdmin.find_index( is_slider, _clone );
-
-					$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].section = "drag";
-					$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].section_eq = "drag";
-					$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].element = "drag";
-
-					$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].section = wrapper_selector.find( ".tm-builder-sections-uniqid" ).val();
-					$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].section_eq = wrapper_selector.index();
-					$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].element = field_index;
+				if ( $( '.builder-wrapper' ).length <= 0 ) {
+					$.tmEPOAdmin.builder_add_section_onClick();
+					wrapper_selector = $( '.builder-wrapper' ).first();
 				}
+
+				fieldObject = $.tmEPOAdmin.getFieldObject( _clone );
+
+				if ( append_or_prepend === 'replace' && _bitem && retainData ) {
+					_bitem.replaceWith( _clone );
+				} else {
+					if ( append_or_prepend === 'drag' ) {
+						_clone.addClass( 'dragged' );
+						wrapper_selector.find( '.bitem-wrapper' ).find( '.ditem' ).replaceWith( _clone );
+					}
+					if ( append_or_prepend === 'append' ) {
+						_clone.addClass( 'append' );
+						wrapper_selector.find( '.bitem-wrapper' ).not( '.tm-hide' ).append( _clone );
+					}
+					if ( append_or_prepend === 'prepend' ) {
+						_clone.addClass( 'prepend' );
+						wrapper_selector.find( '.bitem-wrapper' ).not( '.tm-hide' ).prepend( _clone );
+					}
+
+					TCBUILDER[ sectionIndex ].section.sections.default = parseInt( TCBUILDER[ sectionIndex ].section.sections.default, 10 ) + 1;
+					TCBUILDER[ sectionIndex ].section.sections.default = TCBUILDER[ sectionIndex ].section.sections.default.toString();
+				}
+
+				field_index = $.tmEPOAdmin.find_index( is_slider, _clone );
+				sortable_field_index = $.tmEPOAdmin.find_index( is_slider, _clone, '.bitem', '.element-is-disabled' );
+
+				if ( append_or_prepend === 'replace' && _bitem && retainData ) {
+					if ( retainData === 'yes' ) {
+						newFieldObject = fieldObject.map( function( replacement ) {
+							var mergedObject = {};
+							var existingObject = TCBUILDER[ sectionIndex ].fields[ field_index ].find( function( book ) {
+								var headerProperties = [ 'header_size', 'header_title', 'header_title_position', 'header_title_color', 'header_subtitle', 'header_subtitle_color', 'header_subtitle_position' ];
+								var id = ( book.id === 'div_size' || book.id === 'element_type' || book.id === 'multiple' ) ? book.id : element + book.id.slice( previousElement.length );
+								if ( previousElement === 'header' && headerProperties.includes( book.id ) ) {
+									id = element + '_' + book.id;
+								} else if ( element === 'header' && id.toString().startsWith( element + '_header' ) ) {
+									id = book.id.slice( element.length - 1 );
+								}
+								return replacement.id !== 'element_type' && replacement.id !== element + '_internal_name' && id === replacement.id;
+							} );
+
+							if ( existingObject ) {
+								Object.keys( replacement ).forEach( function( key ) {
+									if ( key !== 'id' && key !== 'tags' && existingObject.hasOwnProperty( key ) ) {
+										if ( key === 'multiple' ) {
+											mergedObject[ key ] = existingObject[ key ].map( function( subArray ) {
+												return subArray.map( function( obj ) {
+													// Replace previousElement with element in the 'id' property
+													var modifiedId = obj.id.replace( '_' + previousElement + '_', '_' + element + '_' );
+
+													// Find the existingObj that matches the modifiedId
+													var matchingExistingObj = replacement[ key ][ 0 ].find( function( existingObj ) {
+														return existingObj.id === modifiedId;
+													} );
+
+													if ( matchingExistingObj && obj.tags ) {
+														if ( obj.tags.name ) {
+															obj.tags.name = obj.tags.name.replace( '_' + previousElement + '_', '_' + element + '_' );
+														}
+														if ( obj.tags.id ) {
+															obj.tags.id = obj.tags.id.replace( '_' + previousElement + '_', '_' + element + '_' );
+														}
+
+														if ( modifiedId.endsWith( 'options_default_value' ) ) {
+															if ( previousElement === 'radiobuttons' && element === 'checkboxes' ) {
+																obj.type = 'input';
+																obj.tags.name = obj.tags.name + '[]';
+															} else if ( previousElement === 'checkboxes' && element === 'radiobuttons' ) {
+																obj.type = 'radio';
+																obj.tags.name = obj.tags.name.slice( 0, -2 );
+															}
+														}
+													}
+
+													// If the modified 'id' exists in existingArray, include it in the new array
+													return matchingExistingObj ? Object.assign( {}, obj, { id: modifiedId } ) : null;
+												} );
+											} );
+											mergedObject[ key ] = mergedObject[ key ].map( function( subArray ) {
+												return subArray.filter( function( obj ) {
+													return obj !== null;
+												} );
+											} );
+										} else {
+											mergedObject[ key ] = existingObject[ key ];
+										}
+									} else {
+										mergedObject[ key ] = replacement[ key ];
+									}
+								} );
+								return mergedObject;
+							}
+							return replacement;
+						} );
+						TCBUILDER[ sectionIndex ].fields[ field_index ] = newFieldObject;
+
+						title = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ field_index ], element === 'header' ? 'title' : 'header_title', element );
+						if ( title === undefined || title === '' ) {
+							_clone.find( '.tm-label' ).html( TMEPOGLOBALADMINJS.i18n_no_title );
+						} else {
+							_clone.find( '.tm-label' ).html( title );
+						}
+						currentSize = _clone
+							.attr( 'class' )
+							.split( ' ' )
+							.filter( function( x ) {
+								return x.indexOf( 'w' ) === 0;
+							} )[ 0 ];
+						_clone.removeClass( String( currentSize ) );
+						currentSize = newFieldObject.find( function( item ) {
+							return item.id === 'div_size';
+						} );
+						if ( currentSize ) {
+							currentSize = currentSize.default;
+							_clone.addClass( currentSize );
+							newSize = String( currentSize ).replace( '-', '.' ).replace( 'w', '' );
+							_clone.attr( 'data-size', newSize );
+							_clone.find( '.bitem-setting.size' ).text( newSize + '%' );
+						}
+					} else {
+						TCBUILDER[ sectionIndex ].fields[ field_index ] = fieldObject;
+					}
+				} else if ( append_or_prepend === 'drag' || append_or_prepend === 'prepend' || append_or_prepend === 'append' ) {
+					if ( is_slider ) {
+						TCBUILDER[ sectionIndex ].section.sections_slides.default = wrapper_selector
+							.find( '.bitem-wrapper' )
+							.map( function( i, e ) {
+								return $( e ).children( '.bitem' ).not( '.pl2' ).length;
+							} )
+							.get()
+							.join( ',' );
+					}
+
+					$.tmEPOAdmin.builderItemsSortableObj.start.section = 'drag';
+					$.tmEPOAdmin.builderItemsSortableObj.start.section_eq = 'drag';
+					$.tmEPOAdmin.builderItemsSortableObj.start.element = 'drag';
+
+					$.tmEPOAdmin.builderItemsSortableObj.end.section = TCBUILDER[ sectionIndex ].section.sections_uniqid.default;
+					$.tmEPOAdmin.builderItemsSortableObj.end.section_eq = wrapper_selector.index().toString();
+					$.tmEPOAdmin.builderItemsSortableObj.end.element = sortable_field_index.toString();
+
+					TCBUILDER[ sectionIndex ].fields.splice( field_index, 0, fieldObject );
+				}
+
+				_clone.find( '.builder-element-wrap' ).empty();
+				_clone.find( '.builder_element_type' ).remove();
+				_clone.find( '.div_size' ).remove();
 
 				$.tmEPOAdmin.check_element_logic( _clone );
 				$.tmEPOAdmin.builder_reorder_multiple();
+
+				$.tmEPOAdmin.makeResizables( _clone );
+
+				field = TCBUILDER[ sectionIndex ].fields[ field_index ];
+				elementType = $.tmEPOAdmin.getFieldValue( field, 'element_type' );
+				if ( TCBUILDER[ sectionIndex ].section.sections_repeater.default && $.inArray( elementType, $.tmEPOAdmin.cannotTakeSectionRepeater ) !== -1 ) {
+					bitem = wrapper_selector.find( '.bitem' ).eq( field_index );
+					$.tmEPOAdmin.setFieldValue( sectionIndex, field_index, 'enabled', '', elementType );
+					$.tmEPOAdmin.setFieldValue( sectionIndex, field_index, 'shadow_enabled', '1', elementType );
+					bitem.addClass( 'element-is-disabled' );
+					$.tmEPOAdmin.after_element_enabled_change( '', '', sectionIndex, field_index, bitem, is_slider );
+				}
+
 				return _clone;
 			}
 		},
 
-		// Element clone button
-		builder_clone_onClick: function ( e ) {
-			e.preventDefault();
-			if ( ! confirm( tm_epo_admin.i18n_builder_clone ) ){
+		doConfirm: function( data, func, funcThis, funcArgs, forceOnCancel, applyfirstthendestroy ) {
+			var title = ( typeof data === 'object' && data !== null ) ? data.title : data;
+			var html = ( typeof data === 'object' && data !== null && data.html ) ? '<div class="tm-inner">' + data.html + '</div>' : '';
+			var $_html = $.epoAPI.template.html( wp.template( data.template || 'tc-floatbox' ), {
+				id: 'tc-floatbox-content',
+				title: title,
+				html: html,
+				uniqid: '',
+				update: ( typeof data === 'object' && data !== null && data.update !== undefined ) ? data.update : TMEPOGLOBALADMINJS.i18n_yes,
+				cancel: ( typeof data === 'object' && data !== null && data.cancel !== undefined ) ? data.cancel : TMEPOGLOBALADMINJS.i18n_no
+			} );
+			var clicked = false;
+
+			return $.tcFloatBox( {
+				closefadeouttime: 0,
+				overlayopacity: 0.6,
+				animateOut: '',
+				classname: 'flasho tc-wrapper' + ( html === '' ? ' tc-question' : '' ),
+				data: $_html,
+				cancelEvent: function( inst ) {
+					if ( clicked ) {
+						return;
+					}
+					clicked = true;
+					inst.destroy();
+
+					if ( forceOnCancel ) {
+						funcArgs.push( 'no' );
+						func.apply( funcThis, funcArgs );
+					}
+				},
+				cancelClass: '.floatbox-cancel',
+				updateEvent: function( inst ) {
+					if ( clicked ) {
+						return;
+					}
+					clicked = true;
+
+					if ( forceOnCancel ) {
+						funcArgs.push( 'yes' );
+					}
+					if ( applyfirstthendestroy ) {
+						func.apply( funcThis, funcArgs );
+						inst.destroy();
+					} else {
+						inst.destroy();
+						func.apply( funcThis, funcArgs );
+					}
+				},
+				updateClass: '.floatbox-update',
+				isconfirm: true,
+				unique: true,
+				ismodal: true
+			} );
+		},
+
+		builder_clone_do: function() {
+			var _bitem;
+			var _label_data;
+			var _clone;
+			var is_slider;
+			var field_index;
+			var sortable_field_index;
+			var _bitem_field_index;
+			var sectionIndex;
+			var builderWrapper;
+
+			if ( $.tmEPOAdmin.currentElement ) {
+				_bitem = $.tmEPOAdmin.currentElement;
+				if ( Array.isArray( _bitem ) ) {
+					_bitem = $.tmEPOAdmin.currentMenuElement;
+				}
+			} else {
+				_bitem = $( this ).closest( '.bitem' );
+			}
+			if ( ! _bitem.is( '.bitem' ) ) {
+				_bitem = $( this ).closest( '.bitem' );
+			}
+			if ( ! _bitem.is( '.bitem' ) ) {
 				return;
 			}
-			var _bitem = $( this ).closest( ".bitem" ),
-				_label_data = _bitem.data( "original_title" ),
-				_clone = _bitem.tm_clone();
-			_clone.data( "original_title", _label_data );
+
+			_label_data = _bitem.data( 'original_title' );
+			if ( $.tmEPOAdmin.copyElement && ! Array.isArray( $.tmEPOAdmin.copyElement ) ) {
+				_clone = $.tmEPOAdmin.copyElement.tcClone();
+			} else {
+				_clone = _bitem.tcClone();
+			}
+			_clone.data( 'original_title', _label_data ).removeClass( 'is-copy' );
 
 			if ( _clone ) {
-
 				_bitem.after( _clone );
-				var is_slider = _clone.closest( ".builder_wrapper" ).is( ".tm-slider-wizard" );
 
-				var field_index = $.tmEPOAdmin.find_index( is_slider, _clone );
+				builderWrapper = _clone.closest( '.builder-wrapper' );
+				sectionIndex = builderWrapper.index();
 
-				_clone.closest( ".builder_wrapper" ).find( ".tm_builder_sections" ).val( function ( i, oldval ) {
-					return ++ oldval;
-				} );
-				_clone.closest( ".builder_wrapper" ).find( ".tm_builder_section_slides" ).val( function ( i, oldval ) {
-					if ( ! _clone.closest( ".builder_wrapper" ).is( ".tm-slider-wizard" ) ) {
-						return "";
-					}
-					return _clone.closest( ".builder_wrapper" ).find( '.bitem_wrapper' )
-						.map( function ( i, e ) {
+				is_slider = TCBUILDER[ sectionIndex ].section.is_slider;
+				field_index = $.tmEPOAdmin.find_index( is_slider, _clone );
+				sortable_field_index = $.tmEPOAdmin.find_index( is_slider, _clone, '.bitem', '.element-is-disabled' );
+
+				TCBUILDER[ sectionIndex ].section.sections.default = parseInt( TCBUILDER[ sectionIndex ].section.sections.default, 10 ) + 1;
+				TCBUILDER[ sectionIndex ].section.sections.default = TCBUILDER[ sectionIndex ].section.sections.default.toString();
+
+				if ( is_slider ) {
+					TCBUILDER[ sectionIndex ].section.sections_slides.default = builderWrapper
+						.find( '.bitem-wrapper' )
+						.map( function( i, e ) {
 							return $( e ).children( '.bitem' ).not( '.pl2' ).length;
-						} ).get().join( "," );
-				} );
-				_clone.find( ".tm-header-title" ).data( "id", _clone );
-				_clone.find( '.tm-builder-element-uniqid' ).val( $.tm_uniqid( "", true ) );
-				_clone.find( ".tcpagination" ).tcPagination( "destroy" );
-				$.tmEPOAdmin.builder_clone_after_events( _clone );
+						} )
+						.get()
+						.join( ',' );
+				}
+
+				_bitem_field_index = $.tmEPOAdmin.find_index( _bitem, _bitem );
+				TCBUILDER[ sectionIndex ].fields.splice( _bitem_field_index, 0, $.epoAPI.util.deepCopyArray( TCBUILDER[ sectionIndex ].fields[ _bitem_field_index ] ) );
+				$.tmEPOAdmin.setFieldValue( sectionIndex, field_index, 'uniqid', $.epoAPI.math.uniqueid( '', true ), true );
 				$.tmEPOAdmin.builder_reorder_multiple();
-				$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].section = "clone";
-				$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].section_eq = "clone";
-				$.tmEPOAdmin.builder_items_sortable_obj[ "start" ].element = "clone";
-				$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].section = _bitem.closest( ".builder_wrapper" ).find( ".tm-builder-sections-uniqid" ).val();
-				$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].section_eq = _bitem.closest( ".builder_wrapper" ).index();
-				$.tmEPOAdmin.builder_items_sortable_obj[ "end" ].element = field_index;
+				$.tmEPOAdmin.builderItemsSortableObj.start.section = 'clone';
+				$.tmEPOAdmin.builderItemsSortableObj.start.section_eq = 'clone';
+				$.tmEPOAdmin.builderItemsSortableObj.start.element = 'clone';
+				$.tmEPOAdmin.builderItemsSortableObj.end.section = TCBUILDER[ sectionIndex ].section.sections_uniqid.default;
+				$.tmEPOAdmin.builderItemsSortableObj.end.section_eq = sectionIndex.toString();
+				$.tmEPOAdmin.builderItemsSortableObj.end.element = sortable_field_index.toString();
 				$.tmEPOAdmin.logic_reindex();
+
+				$.tmEPOAdmin.makeResizables( _clone );
+			}
+			$.tmEPOAdmin.after_actions_menu();
+		},
+
+		// Element clone button
+		builder_clone_onClick: function( e, obj ) {
+			var t = obj || this;
+			e.preventDefault();
+			$.tmEPOAdmin.doConfirm( TMEPOGLOBALADMINJS.i18n_builder_clone, $.tmEPOAdmin.builder_clone_do, t, [ $( t ) ] );
+		},
+
+		builder_change_do: function( $this, retainData ) {
+			var $_html = $.tmEPOAdmin.builder_floatbox_template_import( {
+				id: 'tc-floatbox-content',
+				html: '<div class="tm-inner">' + TMEPOGLOBALADMINJS.element_data + '</div>',
+				title: TMEPOGLOBALADMINJS.i18n_change_element
+			} );
+			var popup = $.tcFloatBox( {
+				closefadeouttime: 0,
+				animateOut: '',
+				ismodal: false,
+				width: '70%',
+				height: '70%',
+				classname: 'flasho tc-wrapper tc-builder-add-element',
+				data: $_html
+			} );
+
+			var _bitem = $this.closest( '.bitem' );
+			var thisElement = _bitem.find( '.tm-for-bitem' ).attr( 'data-element' );
+			$( '.tm-elements-container' ).find( '.element-' + thisElement ).closest( '.tm-element-button' ).remove();
+
+			$( '.tc-builder-add-element .tc-element-button' ).on( 'click.cpf', function( ev ) {
+				var new_section = $this.closest( '.builder-wrapper' );
+				var el = $( this ).attr( 'data-element' );
+
+				ev.preventDefault();
+
+				$.tmEPOAdmin.builder_clone_element( el, new_section, 'replace', _bitem, retainData );
+
+				$.tmEPOAdmin.logic_reindex();
+				popup.destroy();
+
+				$( '.is-copy' ).removeClass( 'is-copy' );
+				$.tmEPOAdmin.copyElement = null;
+				$( '.bitem.selected' ).removeClass( 'selected' );
+				$.tmEPOAdmin.currentElement = null;
+				$.tmEPOAdmin.currentMenuElement = null;
+				$.tmEPOAdmin.after_actions_menu();
+			} );
+		},
+
+		// Element change button
+		builder_change_onClick: function( e, obj ) {
+			var t = obj || this;
+			e.preventDefault();
+			$.tmEPOAdmin.doConfirm( { title: TMEPOGLOBALADMINJS.i18n_builder_change_ask_title, html: TMEPOGLOBALADMINJS.i18n_builder_change_ask }, $.tmEPOAdmin.builder_change_do, t, [ $( t ) ], true );
+		},
+
+		// Section clone button
+		builder_section_clone_do: function() {
+			var builderWrapper;
+			var _clone;
+			var original_titles;
+			var sectionIndex;
+			var _clonesectionIndex;
+
+			builderWrapper = $( this ).closest( '.builder-wrapper' );
+			_clone = builderWrapper.tcClone();
+			if ( _clone ) {
+				sectionIndex = builderWrapper.index();
+				original_titles = [];
+				builderWrapper.find( '.bitem' ).each( function( i, el ) {
+					original_titles[ i ] = $( el ).data( 'original_title' );
+				} );
+				builderWrapper.after( _clone );
+				_clonesectionIndex = builderWrapper.index();
+				TCBUILDER.splice( sectionIndex, 0, $.epoAPI.util.deepCopyArray( TCBUILDER[ sectionIndex ] ) );
+				TCBUILDER[ _clonesectionIndex ].section.sections_uniqid.default = $.epoAPI.math.uniqueid( '', true );
+
+				_clone.find( '.bitem' ).each( function( i, el ) {
+					$( el ).data( 'original_title', original_titles[ i ] );
+				} );
+
+				if ( TCBUILDER[ _clonesectionIndex ].section.is_slider ) {
+					$.tmEPOAdmin.createSlider( _clone );
+				}
+
+				$.tmEPOAdmin.builder_reorder_multiple();
+				$.tmEPOAdmin.builder_items_sortable( _clone.find( '.bitem-wrapper' ) );
+				$.tmEPOAdmin.check_section_logic( _clonesectionIndex );
+				$.tmEPOAdmin.check_element_logic();
+				$.tmEPOAdmin.section_logic_init( _clonesectionIndex );
+				$.tmEPOAdmin.makeResizables( _clone );
+				$.tmEPOAdmin.makeResizables( _clone.find( '.bitem' ) );
 			}
 		},
 
 		// Section clone button
-		builder_section_clone_onClick: function ( e ) {
+		builder_section_clone_onClick: function( e ) {
 			e.preventDefault();
-			if ( ! confirm( tm_epo_admin.i18n_builder_clone ) ) return;
-			var _bitem = $( this ).closest( ".builder_wrapper" );
-			var _clone = _bitem.tm_clone();
-			if ( _clone ) {
-				_clone.find( '.tm-builder-sections-uniqid' ).val( $.tm_uniqid( "", true ) );
-				var original_titles = [];
-				_bitem.find( ".bitem" ).each( function ( i, el ) {
-					original_titles[ i ] = $( el ).data( "original_title" );
-				} );
-				_bitem.after( _clone );
-				_clone.find( ".bitem" ).each( function ( i, el ) {
-					$( el ).data( "original_title", original_titles[ i ] );
-					$( el ).find( ".tm-header-title" ).data( "id", $( el ) );
-				} );
-
-				var style = _clone.find( ".section_elements .sections_type" ).val();
-
-				if ( style == "slider" ) {
-
-					$.tmEPOAdmin.create_slider( _clone );
-
-				}
-
-				$.tmEPOAdmin.builder_reorder_multiple();
-				$.tmEPOAdmin.builder_items_sortable( _clone.find( ".bitem_wrapper" ) );
-				$.tmEPOAdmin.builder_clone_after_events( _clone );
-				_clone.find( '.tm-builder-sections-uniqid' ).val( $.tm_uniqid( "", true ) );
-				$.tmEPOAdmin.check_section_logic( _clone );
-				$.tmEPOAdmin.check_element_logic();
-				$.tmEPOAdmin.logic_init( _clone );
-				_clone.addClass( "appear" );
-			}
-		},
-
-		// Helper : Holds element and sections available sizes
-		builder_size: function () {
-			var s = [];
-			s[ 0 ] = [ 'w25', '1/4' ];
-			s[ 1 ] = [ 'w33', '1/3' ];
-			s[ 2 ] = [ 'w50', '1/2' ];
-			s[ 3 ] = [ 'w66', '2/3' ];
-			s[ 4 ] = [ 'w75', '3/4' ];
-			s[ 5 ] = [ 'w100', '1/1' ];
-			return s;
+			$.tmEPOAdmin.doConfirm( TMEPOGLOBALADMINJS.i18n_builder_clone, $.tmEPOAdmin.builder_section_clone_do, this, [ $( this ) ] );
 		},
 
 		// Helper : Creates the html for the edit pop up
-		builder_floatbox_template: function ( data ) {
-			var out = '', uniqid = '';
-			if ( data.uniqid ) {
-				uniqid = "<span class=\'tm-element-uniqid\'>" + data.uniqid + "<\/span>";
-			}
-			out = "<div class=\'header\'><h3>" + data.title + "<\/h3>" + uniqid + "<\/div>" +
-				"<div id=\'" + data.id + "\' class=\'float_editbox\'>" +
-				data.html + "<\/div>" +
-				"<div class=\'footer\'><div class=\'inner\'><button type=\'button\' class=\'tc tc-button details_update\'>" +
-				tm_epo_admin.i18n_update +
-				"<\/button>&nbsp;<button type=\'button\' class=\'tc tc-button details_cancel\'>" +
-				tm_epo_admin.i18n_cancel +
-				"<\/button><\/div><\/div>";
-			return out;
+		builder_floatbox_template: function( data, template ) {
+			return $.epoAPI.template.html( wp.template( template || 'tc-floatbox' ), {
+				id: data.id,
+				title: data.title,
+				html: data.html,
+				uniqidtext: data.uniqidtext || '',
+				uniqid: data.uniqid,
+				update: data.update || TMEPOGLOBALADMINJS.i18n_update,
+				cancel: data.cancel || TMEPOGLOBALADMINJS.i18n_cancel
+			} );
 		},
 
-		builder_floatbox_template_import: function ( data ) {
-			var out = '';
-			out = "<div class=\'header\'><h3>" + data.title + "<\/h3><\/div>" +
-				"<div id=\'" + data.id + "\' class=\'float_editbox\'>" +
-				data.html + "<\/div>" +
-				"<div class=\'footer\'><div class=\'inner\'><button type=\'button\' class=\'tc tc-button details_cancel\'>" +
-				tm_epo_admin.i18n_cancel +
-				"<\/button><\/div><\/div>";
-			return out;
+		builder_floatbox_template_import: function( data ) {
+			return $.epoAPI.template.html( wp.template( 'tc-floatbox-import' ), {
+				id: data.id,
+				title: data.title,
+				html: data.html,
+				cancel: TMEPOGLOBALADMINJS.i18n_cancel
+			} );
+		},
+
+		nameChange: function( _m, i ) {
+			var __m = /\[[0-9]+\]\[\]/g;
+			var __m2 = /\[[0-9]+\]/g;
+
+			if ( _m.match( __m ) !== null ) {
+				_m = _m.replace( __m, '[' + i + '][]' );
+			} else if ( _m.match( __m2 ) !== null ) {
+				_m = _m.replace( __m2, '[' + i + ']' );
+			}
+
+			return _m;
 		},
 
 		// Helper : Renames all fields that contain multiple options
-		builder_reorder_multiple: function () {
+		builder_reorder_multiple: function() {
 			var obj;
-			var inputArray = $( ".builder_layout" ).find( '[name^="tm_meta\\[tmfbuilder\\]\\[multiple_"]' ).map( function () {
-				return $( this ).closest( ".bitem" ).attr( 'class' ).split( ' ' )
-					.map( function ( cls ) {
-						if ( cls.indexOf( "element-", 0 ) !== - 1 ) {
-							return cls;
-						}
+			var outputArray = [].concat
+				.apply(
+					[],
+					TCBUILDER.map( function( x ) {
+						return x.fields.map( function( y ) {
+							return y
+								.map( function( z ) {
+									if ( z.id === 'element_type' ) {
+										return z.default;
+									}
+									return null;
+								} )
+								.filter( function( el ) {
+									return el !== null;
+								} )[ 0 ];
+						} );
 					} )
-					.filter( function ( v, k, el ) {
-						if ( v !== null && v !== undefined ) {
-							return v;
+				)
+				.filter( function( value, index, self ) {
+					return self.indexOf( value ) === index;
+				} );
+
+			outputArray.forEach( function( selector ) {
+				var counter = 0;
+				obj = TCBUILDER.map( function( x ) {
+					return x.fields.map( function( y ) {
+						if (
+							y.find( function( z ) {
+								return z.id === 'element_type' && z.default === selector;
+							} )
+						) {
+							return y;
+						}
+						return null;
+					} );
+				} );
+				obj.forEach( function( el, sectionIndex ) {
+					el.forEach( function( field, fieldIndex ) {
+						var multiple;
+						var foundIndex;
+						if ( field ) {
+							multiple = field.find( function( y, index ) {
+								if ( y.id === 'multiple' ) {
+									foundIndex = index;
+								}
+								return y.id === 'multiple';
+							} );
+							if ( multiple !== undefined && typeof multiple === 'object' ) {
+								multiple = multiple.multiple;
+								multiple.forEach( function( multipleObject, multipleIndex ) {
+									multipleObject.forEach( function( multipleField, multipleFieldIndex ) {
+										TCBUILDER[ sectionIndex ].fields[ fieldIndex ][ foundIndex ].multiple[ multipleIndex ][ multipleFieldIndex ].tags.name = $.tmEPOAdmin.nameChange(
+											TCBUILDER[ sectionIndex ].fields[ fieldIndex ][ foundIndex ].multiple[ multipleIndex ][ multipleFieldIndex ].tags.name,
+											counter
+										);
+									} );
+								} );
+							}
+							counter = counter + 1;
 						}
 					} );
-			} ).toArray();
-			var outputArray = [];
-			for ( var i = 0; i < inputArray.length; i ++ ) {
-				if ( (jQuery.inArray( inputArray[ i ], outputArray )) == - 1 ) {
-					outputArray.push( inputArray[ i ] );
-				}
-			}
-			var id_array = {};
-			for ( var key in outputArray ) {
-				// Correct ugly extra array protoypes
-				if ( typeof(outputArray[ key ]) == 'function' ) {
-					continue;
-				}
-				obj = $( ".builder_layout ." + outputArray[ key ] );
-				obj.each(
-					function ( i, el ) {
-						$( el ).find( ".tm-default-radio" ).each( function ( index, element ) {
-							var _m = $( element ).attr( 'name' );
-							var __m = /\[[0-9]+\]\[\]/g;
-							var __m2 = /\[[0-9]+\]/g;
-							if ( _m.match( __m ) != null ) {
-								_m = _m.replace( __m, "[" + i + "][]" );
-							} else {
-								if ( _m.match( __m2 ) != null ) {
-									_m = _m.replace( __m2, "[" + i + "]" );
-								}
-							}
-							var _name = _m.replace( /[\[\]]/g, "" );
-							if ( _name in id_array ) {
-								id_array[ _name ] = parseInt( id_array[ _name ] ) + 1;
-							} else {
-								id_array[ _name ] = 0;
-							}
-							var _check = false;
-							if ( $( element ).is( ":radio:checked" ) ) {
-								_check = true;
-							}
-							_m = _m + '_temp';
-							$( element ).attr( 'name', _m );
-							if ( _check ) {
-								$( element ).attr( "checked", "checked" ).prop( "checked", true );
-							} else {
-								$( element ).removeAttr( "checked" ).prop( "checked", false );
-							}
-						} );
-
-						$( el ).find( "[name]" ).not( ".tm-default-radio" ).attr( 'name', function () {
-							var _m = $( this ).attr( 'name' );
-							var __m = /\[[0-9]+\]\[\]/g;
-							var __m2 = /\[[0-9]+\]/g;
-							if ( _m.match( __m ) != null ) {
-								_m = _m.replace( __m, "[" + i + "][]" );
-							} else {
-								if ( _m.match( __m2 ) != null ) {
-									_m = _m.replace( __m2, "[" + i + "]" );
-								}
-							}
-							var _name = _m.replace( /[\[\]]/g, "" );
-							if ( _name in id_array ) {
-								id_array[ _name ] = parseInt( id_array[ _name ] ) + 1;
-							} else {
-								id_array[ _name ] = 0;
-							}
-							$( this ).attr( 'id', _name + "_" + id_array[ _name ] );
-							return _m;
-						} );
-					}
-				);
-			}
-
-			/* preserving checked radios */
-			$( ".builder_layout" ).find( ".tm-default-radio" ).each( function ( index, element ) {
-				var _n = $( element ).attr( 'name' );
-				_n = _n.replace( /_temp/g, "" );
-				$( this ).attr( 'name', _n );
+				} );
 			} );
+		},
 
-			obj = $( ".builder_layout" ).find( '[name]' ).not( '[name^="tm_meta\\[tmfbuilder\\]\\[multiple_"]' );
-			obj.each(
-				function ( i, el ) {
-					var _name = $( this ).attr( 'name' ).replace( /[\[\]]/g, "" );
-					if ( _name in id_array ) {
-						id_array[ _name ] = parseInt( id_array[ _name ] ) + 1;
-					} else {
-						id_array[ _name ] = 0;
+		getEnhancedSelectFormatString: function() {
+			return {
+				language: {
+					errorLoading: function() {
+						// Workaround for https://github.com/select2/select2/issues/4355 instead of i18n_ajax_error.
+						return wcEnhancedSelectParams.i18n_searching;
+					},
+					inputTooLong: function( args ) {
+						var overChars = args.input.length - args.maximum;
+
+						if ( 1 === overChars ) {
+							return wcEnhancedSelectParams.i18n_input_too_long_1;
+						}
+
+						return wcEnhancedSelectParams.i18n_input_too_long_n.replace( '%qty%', overChars );
+					},
+					inputTooShort: function( args ) {
+						var remainingChars = args.minimum - args.input.length;
+
+						if ( 1 === remainingChars ) {
+							return wcEnhancedSelectParams.i18n_input_too_short_1;
+						}
+
+						return wcEnhancedSelectParams.i18n_input_too_short_n.replace( '%qty%', remainingChars );
+					},
+					loadingMore: function() {
+						return wcEnhancedSelectParams.i18n_load_more;
+					},
+					maximumSelected: function( args ) {
+						if ( args.maximum === 1 ) {
+							return wcEnhancedSelectParams.i18n_selection_too_long_1;
+						}
+
+						return wcEnhancedSelectParams.i18n_selection_too_long_n.replace( '%qty%', args.maximum );
+					},
+					noResults: function() {
+						return wcEnhancedSelectParams.i18n_no_matches;
+					},
+					searching: function() {
+						return wcEnhancedSelectParams.i18n_searching;
 					}
-					$( el ).attr( 'id', _name + id_array[ _name ] );
 				}
-			);
-			$.tmEPOAdmin.id_array = id_array;
+			};
+		},
+
+		create_products_search: function( _clone ) {
+			// Ajax product search box
+			_clone
+				.find( ':input.wc-product-search' )
+				.filter( ':not(.enhanced)' )
+				.each( function() {
+					var select2_args = {
+						allowClear: true,
+						placeholder: $( this ).data( 'placeholder' ),
+						dropdownCssClass: 'tc-dropdown',
+						minimumInputLength: $( this ).data( 'minimum_input_length' ) ? $( this ).data( 'minimum_input_length' ) : '3',
+						escapeMarkup: function( m ) {
+							return m;
+						},
+						ajax: {
+							url: wcEnhancedSelectParams.ajax_url,
+							dataType: 'json',
+							delay: 250,
+							data: function( params ) {
+								return {
+									term: params.term,
+									action: $( this ).data( 'action' ) || 'woocommerce_json_search_products_and_variations',
+									security: wcEnhancedSelectParams.search_products_nonce,
+									exclude: $( this ).data( 'exclude' ),
+									include: $( this ).data( 'include' ),
+									limit: $( this ).data( 'limit' ),
+									display_stock: $( this ).data( 'display_stock' ),
+									tcmode: 'builder'
+								};
+							},
+							processResults: function( data ) {
+								var terms = [];
+								if ( data ) {
+									$.each( data, function( id, text ) {
+										terms.push( { id: id, text: text } );
+									} );
+								}
+								return {
+									results: terms
+								};
+							},
+							cache: true
+						}
+					};
+					var $select;
+					var $list;
+
+					select2_args = $.extend( select2_args, $.tmEPOAdmin.getEnhancedSelectFormatString() );
+
+					$( this ).selectWoo( select2_args ).addClass( 'enhanced' );
+					// fix for being inside modal
+					$( this ).on( 'select2:open', function() {
+						var y = $( window ).scrollTop();
+						$( window ).scrollTop( y + 1 );
+						$( window ).scrollTop( y );
+					} );
+
+					if ( $( this ).data( 'sortable' ) ) {
+						$select = $( this );
+						$list = $( this ).next( '.select2-container' ).find( 'ul.select2-selection__rendered' );
+
+						$list.sortablejs( {
+							fallbackClass: 'sortable-fallback',
+							draggable: 'li:not(.select2-search__field)',
+							handle: 'li:not(.select2-search__field)',
+							onEnd: function() {
+								$( $list.find( '.select2-selection__choice' ).get().reverse() ).each( function() {
+									var id = $( this ).data( 'data' ).id;
+									var option = $select.find( 'option[value="' + id + '"]' )[ 0 ];
+									$select.prepend( option );
+								} );
+							}
+						} );
+						// Keep multiselects ordered alphabetically if they are not sortable.
+					} else if ( $( this ).prop( 'multiple' ) ) {
+						$( this ).on( 'change', function() {
+							var $children = $( this ).children();
+							$children.sort( function( a, b ) {
+								var atext = a.text.toLowerCase();
+								var btext = b.text.toLowerCase();
+
+								if ( atext > btext ) {
+									return 1;
+								}
+								if ( atext < btext ) {
+									return -1;
+								}
+								return 0;
+							} );
+							$( this ).html( $children );
+						} );
+					}
+				} );
+		},
+
+		create_categories_search: function( _clone ) {
+			// Ajax category search boxes
+			_clone
+				.find( ':input.wc-category-search' )
+				.filter( ':not(.enhanced)' )
+				.each( function() {
+					var select2_args = $.extend(
+						{
+							allowClear: true,
+							placeholder: $( this ).data( 'placeholder' ),
+							dropdownCssClass: 'tc-dropdown'
+						},
+						$.tmEPOAdmin.getEnhancedSelectFormatString()
+					);
+
+					$( this ).selectWoo( select2_args ).addClass( 'enhanced' );
+					$( this ).on( 'select2:open', function() {
+						var y = $( window ).scrollTop();
+						$( window ).scrollTop( y + 1 );
+						$( window ).scrollTop( y );
+					} );
+				} );
+		},
+
+		create_enhanced_dropdown: function( _clone ) {
+			_clone
+				.find( ':input.enhanced-dropdown' )
+				.filter( ':not(.enhanced)' )
+				.each( function() {
+					var select2_args = {
+						allowClear: true,
+						placeholder: $( this ).data( 'placeholder' ),
+						dropdownCssClass: 'tc-dropdown'
+					};
+
+					select2_args = $.extend( select2_args, $.tmEPOAdmin.getEnhancedSelectFormatString() );
+					$( this ).selectWoo( select2_args ).addClass( 'enhanced' );
+				} );
+		},
+
+		create_normal_dropdown: function( _clone ) {
+			_clone
+				.find( 'select' )
+				.filter( ':not(.enhanced, .enhanced-dropdown, .wc-category-search, .wc-product-search)' )
+				.not( '.shipping-logic-div select, .builder-logic-div select, .panels_wrap select, .options-wrap select' )
+				.each( function() {
+					var select2_args = {
+						allowClear: $( this ).is( '.wc-template-search' ) ? true : false,
+						minimumResultsForSearch: $( this ).is( '.wc-template-search' ) ? 0 : -1,
+						dropdownCssClass: 'tc-dropdown'
+					};
+
+					select2_args = $.extend( select2_args, $.tmEPOAdmin.getEnhancedSelectFormatString() );
+					$( this ).selectWoo( select2_args ).addClass( 'enhanced' );
+				} );
 		},
 
 		// Helper : Generates new events after cloning an element
-		builder_clone_after_events: function ( _clone ) {
-			_clone.find( "input.tm-color-picker" ).spectrum( "destroy" );
-			_clone.find( ".sp-replacer" ).remove();
-			$.tmEPOAdmin.panels_sortable( _clone.find( ".panels_wrap" ) );
-			_clone.find( ".tm-tabs" ).tmtabs();
-		},
-
-		// Helper : Generates general events
-		gen_events: function ( obj ) {
-			if ( ! obj ) {
-				obj = $( ".builder_layout " );
-			}
-			obj.find( "input.tm-color-picker" ).spectrum( {
+		builder_clone_elements_after_events: function( _clone ) {
+			_clone.find( 'input.tm-color-picker' ).spectrum( 'destroy' );
+			_clone.find( '.sp-replacer' ).remove();
+			_clone.find( 'input.tm-color-picker' ).spectrum( {
 				showInput: true,
 				showInitial: true,
 				allowEmpty: true,
 				showAlpha: false,
 				showPalette: false,
-				clickoutFiresChange: true,
-				showButtons: false,
-				preferredFormat: "hex"
+				preferredFormat: 'hex',
+				theme: 'epo',
+				showButtons: true,
+				clickoutFiresChange: false,
+				chooseText: TMEPOGLOBALADMINJS.i18n_update,
+				cancelText: TMEPOGLOBALADMINJS.i18n_cancel,
+				clearText: ''
 			} );
 		},
 
-		paginattion_init: function ( start ) {
-			var obj = $( "#temp_for_floatbox_insert" ),
-				pager = obj.find( ".tcpagination" );
+		// Helper : Generates new events after cloning an element
+		builder_clone_after_events: function( _clone ) {
+			var sections_type = $( '.sections_type' );
+			var section_repeater = $( '.activate-element-repeater' );
+			$.tmEPOAdmin.builder_clone_elements_after_events( _clone );
+			$.tmEPOAdmin.panelsSortable( _clone.find( '.panels_wrap' ) );
 
-			if (pager.length===0){
+			$.tmEPOAdmin.create_normal_dropdown( _clone );
+			$.tmEPOAdmin.create_enhanced_dropdown( _clone );
+			$.tmEPOAdmin.create_products_search( _clone );
+			$.tmEPOAdmin.create_categories_search( _clone );
+
+			$( '.sections_type' ).on( 'change', function() {
+				$.tmEPOAdmin.sections_type_change( $( this ) );
+			} );
+			$.tmEPOAdmin.sections_type_change( sections_type );
+
+			$( '.activate-element-repeater' ).on( 'change', function() {
+				$.tmEPOAdmin.section_repeater( $( this ) );
+			} );
+			$.tmEPOAdmin.section_repeater( section_repeater );
+		},
+
+		sections_type_change: function( $this ) {
+			var style = $this.val();
+			var tab = $( '.tma-tab-section-repeater' );
+			var toggle = $( '.activate-element-repeater' );
+			if ( style === 'popup' ) {
+				tab.addClass( 'tc-hidden' );
+				toggle.data( 'checked-state', toggle.is( ':checked' ) );
+				toggle.prop( 'checked', false ).trigger( 'change' );
+			} else {
+				tab.removeClass( 'tc-hidden' );
+				if ( toggle.data( 'checked-state' ) ) {
+					toggle.prop( 'checked', toggle.data( 'checked-state' ) ).trigger( 'change' );
+				}
+			}
+		},
+		section_repeater: function( $this ) {
+			var sections_type_checked = $( '.sections_type:checked' );
+			var sections_type_popup = $( '.sections_type[value="popup"]' );
+			var sections_type_normal = $( '.sections_type[value=""]' );
+			var val = sections_type_checked.val();
+
+			if ( $this.is( ':checked' ) ) {
+				sections_type_popup.prop( 'disabled', true );
+				if ( val === 'popup' ) {
+					sections_type_normal.prop( 'checked', true ).trigger( 'change' );
+				}
+			} else {
+				sections_type_popup.prop( 'disabled', false );
+			}
+		},
+
+		paginattion_init: function( start ) {
+			var obj = $( '#tc-floatbox-content' );
+			var pager = obj.find( '.tcpagination' );
+			var panels_wrap;
+			var options_wrap;
+			var perpage;
+			var total;
+
+			if ( pager.length === 0 || TMEPOGLOBALADMINJS.tcAdminNoPagination ) {
 				return;
 			}
-			var panels_wrap = obj.find( ".panels_wrap" ),
-				options_wrap = panels_wrap.find( ".options_wrap" ),
-				perpage = parseInt( pager.attr( "data-perpage" ) ),
-				total = Math.ceil( options_wrap.length / perpage );
+			panels_wrap = obj.find( '.panels_wrap' );
+			options_wrap = panels_wrap.find( '.options-wrap' );
+			perpage = parseInt( pager.attr( 'data-perpage' ), 10 );
+			total = Math.ceil( options_wrap.length / perpage );
 
-			if ( pager.data( "tc-pagination" ) ) {
-				pager.tcPagination( "destroy" );
+			if ( pager.data( 'tc-pagination' ) ) {
+				pager.tcPagination( 'destroy' );
 			}
 
-			if ( start == "last" ) {
+			if ( start === 'last' ) {
 				start = total;
-			} else if ( start == "current" ) {
-				start = $.tmEPOAdmin.pagination_current;
+			} else if ( start === 'current' ) {
+				start = pager.data( 'pagination_current' ) || 1;
 			} else {
 				start = 1;
 			}
-			$.tmEPOAdmin.pagination_current = start;
+
+			pager.data( 'pagination_current', start );
 			pager.tcPagination( {
 				totalPages: total,
 				startPage: start,
 				visiblePages: 10,
-				onPageClick: function ( event, page ) {
-					$.tmEPOAdmin.paginationOnClick( page, perpage, options_wrap );
+				onPageClick: function( event, page ) {
+					$.tmEPOAdmin.paginationOnClick( pager, page, perpage, options_wrap );
 				}
 			} );
-
-		},
-		paginationOnClick: function ( page, perpage, options_wrap ) {
-			var page = parseInt( page );
-			$.tmEPOAdmin.pagination_current = page;
-			options_wrap.addClass( "tm-hidden" );
-			for ( var i = (perpage * page) - 1; i >= (perpage * (page - 1)); i -- ) {
-				options_wrap.eq( i ).removeClass( "tm-hidden" );
-			}
-			;
 		},
 
-		addTinyMCE: function ( element ) {
-			if ( ! $( element ) || typeof tinymce === 'undefined' ) {
-				return;
-			}
+		paginationOnClick: function( pager, page, perpage, options_wrap ) {
+			page = parseInt( page, 10 );
+			pager.data( 'pagination_current', page );
+			options_wrap.addClass( 'tm-hidden' );
+
+			options_wrap
+				.filter( function( index ) {
+					//return ( index >= perpage * ( page - 1 ) ) && ( perpage * ( page - 1 ) >= index );
+
+					return ( ( index >= ( perpage * ( page - 1 ) ) ) && ( ( ( perpage * page ) - 1 ) >= index ) );
+				} )
+				.removeClass( 'tm-hidden' );
+		},
+
+		addTinyMCE: function( element ) {
 			var getter_tmce = 'excerpt';
 			var tmc_defaults = {
 				theme: 'modern',
@@ -3098,483 +7406,575 @@
 			var qt_defaults = {
 				buttons: 'strong,em,link,block,del,ins,img,ul,ol,li,code,more,close,fullscreen'
 			};
-			var init_settings = ((typeof tinyMCEPreInit == 'object') && ('mceInit' in tinyMCEPreInit) && (getter_tmce in tinyMCEPreInit.mceInit)) ? tinyMCEPreInit.mceInit[ getter_tmce ] : tmc_defaults;
-			var qt_settings = ((typeof tinyMCEPreInit == 'object') && ('qtInit' in tinyMCEPreInit) && (getter_tmce in tinyMCEPreInit.qtInit)) ? tinyMCEPreInit.qtInit[ getter_tmce ] : qt_defaults;
-			var tmc_settings, id, tqt_settings;
-			var editor_tools_html = $( '#wp-' + getter_tmce + '-editor-tools' ).html();
-			var editor_tools_class = $( '#wp-' + getter_tmce + '-editor-tools' ).attr( 'class' );
-			$( element ).find( 'textarea' ).not( ":disabled" ).not( ".tm-no-editor" ).each( function ( i, textarea ) {
-				id = $( textarea ).attr( 'id' );
-				if ( id ) {
-					tmc_settings = $.extend( {}, init_settings, {
-						selector: "#" + id
-					} );
-					tqt_settings = $.extend( {}, qt_settings, {
-						id: id
-					} );
-					if ( typeof tinyMCEPreInit == 'object' ) {
-						tinyMCEPreInit.mceInit[ id ] = tmc_settings;
-						tinyMCEPreInit.qtInit[ id ] = tqt_settings;
-					}
-					$( textarea ).addClass( "wp-editor-area" ).wrap( '<div id="wp-' + id + '-wrap" class="wp-core-ui wp-editor-wrap tmce-active tm_editor_wrap"></div>' )
-						.before( '<div class="' + editor_tools_class + '">' + editor_tools_html + '</div>' )
-						.wrap( '<div class="wp-editor-container"></div>' );
-					$( '.tm_editor_wrap' ).find( '.wp-switch-editor' ).each( function ( n, s ) {
-						if ( $( s ).attr( 'id' ) ) {
-							var aid = $( s ).attr( 'id' ),
-								l = aid.length,
-								mode = aid.substr( l - 4 );
-							$( s ).attr( 'id', id + '-' + mode );
-							$( s ).attr( 'data-wp-editor-id', id );
-						}
-					} );
-					$( '.tm_editor_wrap' ).find( '.insert-media' ).attr( 'data-editor', id );
+			var init_settings = typeof tinyMCEPreInit === 'object' && tinyMCEPreInit.mceInit !== undefined && getter_tmce in tinyMCEPreInit.mceInit ? tinyMCEPreInit.mceInit[ getter_tmce ] : tmc_defaults;
+			var qt_settings = typeof tinyMCEPreInit === 'object' && tinyMCEPreInit.qtInit !== undefined && getter_tmce in tinyMCEPreInit.mceInit ? tinyMCEPreInit.qtInit[ getter_tmce ] : qt_defaults;
+			var tmc_settings;
+			var id;
+			var tqt_settings;
+			var editor_tools_html;
+			var editor_tools_class;
 
-					tinymce.init( tmc_settings );
-					if ( QTags && quicktags ) {
-						quicktags( tqt_settings );
-						QTags._buttonsInit();
-					}
-					$( textarea ).closest( '.tm_editor_wrap' ).find( 'a.insert-media' ).data( 'editor', id ).attr( 'data-editor', id );
-				}
-			} );
-		},
-
-		removeTinyMCE: function ( element ) {
 			if ( ! $( element ) || typeof tinyMCE === 'undefined' ) {
 				return;
 			}
-			var id, _check = '';
-			$( element ).find( 'textarea' ).not( ":disabled" ).not( ".tm-no-editor" ).each( function ( i, textarea ) {
-				id = $( textarea ).attr( 'id' );
-				if ( id && tinyMCE && tinyMCE.editors ) {
 
-					var current_textarea_value = $( textarea ).val(),
-						is_tinymce_active = (typeof tinyMCE != "undefined") && tinyMCE.editors[ id ] && ! tinyMCE.editors[ id ].isHidden();
+			editor_tools_html = $( '#wp-' + getter_tmce + '-editor-tools' ).html();
+			editor_tools_class = $( '#wp-' + getter_tmce + '-editor-tools' ).attr( 'class' );
 
-					if ( id in tinyMCE.editors ) {
-						_check = tinyMCE.editors[ id ].getContent();
-						tinyMCE.editors[ id ].remove();
+			$( element )
+				.find( 'textarea' )
+				.not( ':disabled' )
+				.not( '.tm-no-editor' )
+				.each( function( i, textarea ) {
+					id = $( textarea ).attr( 'id' );
+					if ( ! id ) {
+						$( textarea ).attr( 'id', $( textarea ).attr( 'name' ).replace( /[[\]]/g, '' ) );
+						id = $( textarea ).attr( 'id' );
 					}
-					$( textarea ).closest( '.tm_editor_wrap' ).find( '.quicktags-toolbar,.wp-editor-tools' ).remove();
-					$( textarea ).unwrap().unwrap();
-
-
-					if ( is_tinymce_active ) {
-						if ( _check == '' ) {
-							$( textarea ).val( '' );
-						} else {
-							$( textarea ).val( _check );
+					if ( id ) {
+						tmc_settings = $.extend( {}, init_settings, {
+							selector: '#' + id
+						} );
+						tqt_settings = $.extend( {}, qt_settings, {
+							id: id
+						} );
+						if ( typeof tinyMCEPreInit === 'object' ) {
+							tinyMCEPreInit.mceInit[ id ] = tmc_settings;
+							tinyMCEPreInit.qtInit[ id ] = tqt_settings;
 						}
-					} else {
-						$( textarea ).val( current_textarea_value );
+						$( textarea )
+							.addClass( 'wp-editor-area' )
+							.wrap( '<div id="wp-' + id + '-wrap" class="wp-core-ui wp-editor-wrap tmce-active tm_editor_wrap"></div>' )
+							.before( '<div class="' + editor_tools_class + '">' + editor_tools_html + '</div>' )
+							.wrap( '<div class="wp-editor-container"></div>' );
+						$( '.tm_editor_wrap' )
+							.find( '.wp-switch-editor' )
+							.each( function( n, s ) {
+								var aid;
+								var l;
+								var mode;
+
+								if ( $( s ).attr( 'id' ) ) {
+									aid = $( s ).attr( 'id' );
+									l = aid.length;
+									mode = aid.substring( l - 4 );
+									$( s ).attr( 'id', id + '-' + mode );
+									$( s ).attr( 'data-wp-editor-id', id );
+								}
+							} );
+						$( '.tm_editor_wrap' ).find( '.insert-media' ).attr( 'data-editor', id );
+
+						tinyMCE.init( tmc_settings );
+						if ( QTags && quicktags ) {
+							quicktags( tqt_settings );
+							QTags._buttonsInit();
+						}
+						$( textarea ).closest( '.tm_editor_wrap' ).find( 'a.insert-media' ).data( 'editor', id ).attr( 'data-editor', id );
 					}
-				}
-			} );
-		},
-
-		set_fields_change: function ( obj ) {
-			if ( ! obj ) {
-				obj = $( ".builder_textfield_price_type" );
-			}
-			if ( $( obj ).length == 0 ) {
-				return;
-			}
-			obj.each( function ( i, el ) {
-				var btxpd = $( this ).closest( ".builder_element_wrap" ).find( ".builder_price_div" );
-
-				if ( $( this ).val() == "currentstep" ) {
-					if ( $( btxpd ).length ) btxpd.hide();
-				} else {
-					if ( $( btxpd ).length ) btxpd.show();
-				}
-			} );
-		},
-
-		set_field_title: function ( obj ) {
-			if ( ! obj ) {
-				obj = $( ".bitem" );
-				obj.each( function ( i, el ) {
-					if ( $( el ).find( ".tm-header-title" ).length == 0 ) {
-						return true;
-					}
-
-					var id = $( el );
-					$( el ).find( ".tm-header-title" ).data( "id", id );
-					var title = $( el ).find( ".tm-header-title" ).val();
-					if ( ! (title === undefined || title == '') ) {
-						$( el ).find( ".tm-label" ).html( title );
-						//$(el).find(".tm-label-desc").html(original_title);
-					}
-
 				} );
-			}
+		},
 
-			if ( $( obj ).length == 0 || ! obj.is( ".tm-header-title" ) ) {
+		removeTinyMCE: function( element ) {
+			var id;
+			var _check = '';
+			var current_textarea_value;
+			var is_tinymce_active;
+
+			if ( ! $( element ) || tinyMCE === undefined ) {
 				return;
 			}
-			var title = obj.val(),
-				el = obj.data( "id" );
-			
-			if ( title === undefined || title == '' ) {
-				$( el ).find( ".tm-label" ).html( '&nbsp;' );
+
+			$( element )
+				.find( 'textarea' )
+				.not( ':disabled' )
+				.not( '.tm-no-editor' )
+				.each( function( i, textarea ) {
+					id = $( textarea ).attr( 'id' );
+					if ( id && tinyMCE && tinyMCE.editors ) {
+						current_textarea_value = $( textarea ).val();
+						is_tinymce_active = tinyMCE !== undefined && tinyMCE.editors[ id ] && ! tinyMCE.editors[ id ].isHidden();
+
+						if ( tinyMCE.editors[ id ] !== undefined ) {
+							_check = tinyMCE.editors[ id ].getContent();
+							tinyMCE.editors[ id ].remove();
+						}
+						$( textarea ).closest( '.tm_editor_wrap' ).find( '.quicktags-toolbar,.wp-editor-tools' ).remove();
+						$( textarea ).unwrap().unwrap();
+
+						if ( is_tinymce_active ) {
+							if ( _check === '' ) {
+								$( textarea ).val( '' );
+							} else {
+								$( textarea ).val( _check );
+							}
+						} else {
+							$( textarea ).val( current_textarea_value );
+						}
+					}
+				} );
+		},
+
+		set_field_title: function( bitem, sectionIndex, fieldIndex ) {
+			var title;
+			var elementType;
+
+			if ( bitem.length === 0 ) {
+				return;
+			}
+
+			elementType = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'element_type' );
+
+			title = $.tmEPOAdmin.getFieldValue( TCBUILDER[ sectionIndex ].fields[ fieldIndex ], 'header_title', elementType !== 'header' );
+
+			if ( title === undefined || title === '' ) {
+				bitem.find( '.tm-label' ).html( TMEPOGLOBALADMINJS.i18n_no_title );
 			} else {
-				$( el ).find( ".tm-label" ).html( title );
+				bitem.find( '.tm-label' ).html( title );
 			}
 		},
 
-		set_hidden: function () {
-			$( '.builder_wrapper' ).each( function ( i, section ) {
-				var $this = $( this );
-				$this.find( ".tm_builder_sections" ).val( $( this ).find( ".bitem " ).length );
-				$this.find( ".tm_builder_section_slides" ).val( function ( i, oldval ) {
-					if ( ! $this.is( ".tm-slider-wizard" ) ) {
-						return "";
-					}
-					return $this.find( '.bitem_wrapper' )
-						.map( function ( i, e ) {
-							return $( e ).children( '.bitem' ).not( '.pl2' ).length;
-						} ).get().join( "," );
-				} );
-				$this.find( ".tm_builder_sections_size" ).val( function () {
-					var _size = $( section ).attr( "class" ).split( ' ' )
-						.map( function ( cls ) {
-							if ( cls.match( /w\d+/g ) !== null ) {
-								return cls;
-							}
-						} )
-						.filter( function ( v, k, el ) {
-							if ( v !== null && v !== undefined ) {
-								return v;
-							}
-						} );
-					return _size[ 0 ];
-				} );
-				$this.find( ".div_size" ).val( function () {
-					var _size = $( this ).closest( ".bitem" ).attr( "class" ).split( ' ' )
-						.map( function ( cls ) {
-							if ( cls.indexOf( "w", 0 ) !== - 1 ) {
-								return cls;
-							}
-						} )
-						.filter( function ( v, k, el ) {
-							if ( v !== null && v !== undefined ) {
-								return v;
-							}
-						} );
-					return _size[ 0 ];
-				} );
-			} );
-		},
+		variations_display_as: function( e ) {
+			var $this;
+			var tm_attribute;
+			var tm_terms;
+			var tm_changes_product_image;
 
-		tm_upload_button_remove_onClick: function ( e ) {
-			var input = $( this ).prevAll( "input" ).first(),
-				image = $( this ).nextAll( ".tm_upload_image" ).first().find( ".tm_upload_image_img" );
-			$( input ).val( "" );
-			$( image ).attr( "src", "" );
-		},
-
-		variations_display_as: function ( e ) {
-			var $this, tm_attribute, tm_terms, tm_changes_product_image;
 			if ( e ) {
-				if ( $( this ).is( ".tm-changes-product-image" ) ) {
-					$this = $( this ).closest( ".tm-attribute" ).find( ".variations-display-as" );
+				if ( $( this ).is( '.tm-changes-product-image' ) ) {
+					$this = $( this ).closest( '.tm-attribute' ).find( '.variations-display-as' );
 				} else {
 					$this = $( this );
 				}
 			} else {
-				$this = $( "#temp_for_floatbox_insert .variations-display-as" );
+				$this = $( '#tc-floatbox-content .variations-display-as' );
 			}
 
-			$this.each( function ( i, el ) {
-				tm_attribute = $( el ).closest( ".tm-attribute" );
-				tm_terms = tm_attribute.find( ".tm-term" );
-				tm_changes_product_image = tm_attribute.find( ".tm-changes-product-image" );
-				var selected_mode = $( el ).val();
-				if ( selected_mode == "select" ) {
-					tm_attribute.find( ".tma-hide-for-select-box" ).hide().addClass( "tm-row-hidden" );
+			$this.each( function( i, el ) {
+				var selected_mode;
+
+				tm_attribute = $( el ).closest( '.tm-attribute' );
+				tm_terms = tm_attribute.find( '.tm-term' );
+				tm_changes_product_image = tm_attribute.find( '.tm-changes-product-image' );
+				selected_mode = $( el ).val();
+				if ( selected_mode === 'select' ) {
+					tm_attribute.find( '.tma-hide-for-select-box' ).hide().addClass( 'tc-row-hidden' );
 				} else {
-					tm_attribute.find( ".tma-hide-for-select-box" ).show().removeClass( "tm-row-hidden" );
+					tm_attribute.find( '.tma-hide-for-select-box' ).show().removeClass( 'tc-row-hidden' );
 				}
-				if ( selected_mode == "image" || selected_mode == "color" || selected_mode == "radiostart" || selected_mode == "radioend" ) {
-					tm_attribute.find( ".tma-show-for-swatches" ).show().removeClass( "tm-row-hidden" );
+				if ( selected_mode === 'image' || selected_mode === 'color' || selected_mode === 'radiostart' || selected_mode === 'radioend' ) {
+					tm_attribute.find( '.tma-show-for-swatches' ).show().removeClass( 'tc-row-hidden' );
 				} else {
-					tm_attribute.find( ".tma-show-for-swatches" ).hide().addClass( "tm-row-hidden" );
+					tm_attribute.find( '.tma-show-for-swatches' ).hide().addClass( 'tc-row-hidden' );
 				}
-				tm_terms.each( function ( i2, term ) {
-					$( term ).hide().find( ".tma-term-color,.tma-term-image,.tma-term-custom-image" ).hide();
+				tm_terms.each( function( i2, term ) {
+					$( term ).hide().find( '.tma-term-color,.tma-term-image,.tma-term-custom-image' ).hide();
 					switch ( selected_mode ) {
-						case "select":
-							if ( tm_changes_product_image.val() == "images" ) {
-								tm_changes_product_image.val( "" );
+						case 'select':
+							if ( tm_changes_product_image.val() === 'images' ) {
+								tm_changes_product_image.val( '' );
 							}
 							tm_changes_product_image.children( "option[value='images']" ).attr( 'disabled', 'disabled' ).hide();
-							if ( tm_changes_product_image.val() == "custom" ) {
-								$( term ).show().find( ".tma-term-custom-image" ).show();
+							if ( tm_changes_product_image.val() === 'custom' ) {
+								$( term ).show().find( '.tma-term-custom-image' ).show();
 							}
 
 							break;
-						case "radio":
-							if ( tm_changes_product_image.val() == "images" ) {
-								tm_changes_product_image.val( "" );
+						case 'radio':
+							if ( tm_changes_product_image.val() === 'images' ) {
+								tm_changes_product_image.val( '' );
 							}
 							tm_changes_product_image.children( "option[value='images']" ).attr( 'disabled', 'disabled' ).hide();
-							if ( tm_changes_product_image.val() == "custom" ) {
-								$( term ).show().find( ".tma-term-custom-image" ).show();
+							if ( tm_changes_product_image.val() === 'custom' ) {
+								$( term ).show().find( '.tma-term-custom-image' ).show();
 							}
 							break;
-						case "image":
-						case "radiostart":
-						case "radioend":
-							tm_changes_product_image.children( "option[value='images']" ).removeAttr( "disabled" ).show();
-							$( term ).show().find( ".tma-term-image" ).show();
-							if ( tm_changes_product_image.val() == "custom" ) {
-								$( term ).show().find( ".tma-term-custom-image" ).show();
+						case 'image':
+						case 'radiostart':
+						case 'radioend':
+							tm_changes_product_image.children( "option[value='images']" ).prop( 'disabled', false ).show();
+							$( term ).show().find( '.tma-term-image' ).show();
+							if ( tm_changes_product_image.val() === 'custom' ) {
+								$( term ).show().find( '.tma-term-custom-image' ).show();
 							}
 							break;
-						case "color":
-							if ( tm_changes_product_image.val() == "images" ) {
-								tm_changes_product_image.val( "" );
+						case 'color':
+							if ( tm_changes_product_image.val() === 'images' ) {
+								tm_changes_product_image.val( '' );
 							}
 							tm_changes_product_image.children( "option[value='images']" ).attr( 'disabled', 'disabled' ).hide();
-							if ( tm_changes_product_image.val() == "custom" ) {
-								$( term ).show().find( ".tma-term-custom-image" ).show();
+							if ( tm_changes_product_image.val() === 'custom' ) {
+								$( term ).show().find( '.tma-term-custom-image' ).show();
 							}
-							$( term ).show().find( ".tma-term-color" ).show();
+							$( term ).show().find( '.tma-term-color' ).show();
 							break;
 					}
-
 				} );
 			} );
+
+			$this = $( '#tc-floatbox-content' );
+
+			$this
+				.find( '.tm_option_image' )
+				.each( function() {
+					var ithis = $( this );
+					var wrap = ithis.closest( '.tc-upload-image-wrap' );
+					if ( ithis.val() !== '' ) {
+						ithis.addClass( 'has-image' );
+						wrap.addClass( 'has-image' );
+					}
+					wrap.find( '.tm_upload_image_img' ).attr( 'src', $( this ).val() || emptyImage );
+				} );
 		},
-		tm_upload: function ( e ) {
-			var $this = $( "#temp_for_floatbox_insert" ),
-				$use_images_all = $this.find( ".use_images" ).not( ".tm-changes-product-image" ),
-				$use_color_all = $this.find( ".use_colors" ),
-				$use_div_images = $this.find( ".tm-use-images" ),
-				$use_div_colors = $this.find( ".tm-use-colors" ),
-				$use_imagesp_all = $this.find( ".tm-changes-product-image" ),
-				$use_lightbox = $( "#temp_for_floatbox_insert .tm-show-when-use-images" ),
-				tm_upload = $this.find( ".builder_element_wrap" ).find( ".tm_upload_button" ).not( ".tm_upload_buttonp,.tm_upload_buttonl" ),
-				tm_upload_image = $this.find( ".builder_element_wrap" ).find( ".tm_upload_image" ).not( ".tm_upload_imagep,.tm_upload_imagel" ),
-				tm_uploadp = $this.find( ".builder_element_wrap" ).find( ".tm_upload_buttonp" ),
-				tm_upload_imagep = $this.find( ".builder_element_wrap" ).find( ".tm_upload_imagep" ),
-				tm_uploadl = $this.find( ".builder_element_wrap" ).find( ".tm_upload_buttonl" ),
-				tm_upload_imagel = $this.find( ".builder_element_wrap" ).find( ".tm_upload_imagel" ),
-				tm_cell_images = $this.find( ".builder_element_wrap" ).find( ".tm_cell_images" ),
-				tm_color_picker = $this.find( ".builder_element_wrap .panels_wrap" ).find( ".sp-replacer" );
 
-			tm_upload.hide();
-			tm_upload_image.hide();
-			tm_uploadp.hide();
-			tm_upload_imagep.hide();
-			tm_uploadl.hide();
-			tm_upload_imagel.hide();
-			tm_cell_images.hide();
-			tm_color_picker.hide();
+		floatbox_content_js: function() {
+			var $this = $( '#tc-floatbox-content' );
+			var $replacementMode = $this.find( '.replacement-mode:checked' );
+			var $changesProductImage = $this.find( '.tm-changes-product-image' );
+			var $showTooltip = $this.find( '.show-tooltip' );
+			var swatchWrap = $this.find( '.builder-element-wrap' ).find( '.tc-upload-image-wrap.swatch' );
+			var swatchWrapHover = $this.find( '.builder-element-wrap' ).find( '.tc-upload-image-wrap.swatch-hover' );
+			var productImageWrap = $this.find( '.builder-element-wrap' ).find( '.tc-upload-image-wrap.product-image' );
+			var lightboxWrap = $this.find( '.builder-element-wrap' ).find( '.tc-upload-image-wrap.lightbox' );
+			var cellImages = $this.find( '.builder-element-wrap' ).find( '.tc-cell-images' );
+			var colorPicker = $this.find( '.builder-element-wrap .panels_wrap' ).find( '.tc-upload-image-wrap.color' );
+			var tm_option_image;
+			var tm_option_imagep;
+			var tm_upload_imagep_img;
 
-			if ($use_images_all.val() != "" && $use_color_all.val() != ""){
-				$use_div_colors.show();
-				$use_div_images.show();
-			}
-			if ($use_images_all.val() == "" && $use_color_all.val() == ""){
-				$use_div_colors.show();
-				$use_div_images.show();
-			}
-			if ($use_images_all.val() != "" && $use_color_all.val() == ""){
-				$use_div_colors.hide();
-				$use_div_images.show();
-			}
-			if ($use_images_all.val() == "" && $use_color_all.val() != ""){
-				$use_div_colors.show();
-				$use_div_images.hide();
-			}
+			swatchWrap.hide();
+			swatchWrapHover.hide();
+			productImageWrap.hide();
+			lightboxWrap.hide();
+			cellImages.hide();
+			colorPicker.hide();
 
-			if ( $use_imagesp_all.val() == "images" && $use_images_all.val() == "" ) {
-				var tm_option_image = $this.find( ".tm_option_image" ).not( ".tm_option_imagep" ),
-					tm_option_imagep = $this.find( ".tm_option_imagep" ),
-					tm_upload_imagep_img = $this.find( ".tm_upload_imagep .tm_upload_image_img" );
-				$use_imagesp_all.val( "custom" );
-				tm_option_image.each( function ( i, el ) {
+			if ( $changesProductImage.val() === 'images' && ( $replacementMode.val() === 'none' || $replacementMode.val() === 'text' ) ) {
+				tm_option_image = $this.find( '.tm_option_image' ).not( '.tm_option_imagep' );
+				tm_option_imagep = $this.find( '.tm_option_imagep' );
+				tm_upload_imagep_img = $this.find( '.tm_upload_imagep .tm_upload_image_img' );
+				$changesProductImage.val( 'custom' );
+				tm_option_image.each( function( i ) {
 					tm_option_imagep.eq( i ).val( $( this ).val() );
-					tm_upload_imagep_img.attr( "src", $( this ).val() );
+					tm_upload_imagep_img.attr( 'src', $( this ).val() || emptyImage );
 				} );
 			}
 
-			if ( ! $use_images_all.length || $use_images_all.val() != "images" ) {
-				if ( $use_imagesp_all.val() == "images" ) {
-					$use_imagesp_all.val( "" );
+			if ( ! $replacementMode.length || $replacementMode.val() !== 'image' ) {
+				if ( $changesProductImage.val() === 'images' ) {
+					$changesProductImage.val( '' );
 				}
-				$use_imagesp_all.find( "option[value='images']" ).attr( 'disabled', 'disabled' ).hide();
+				$changesProductImage.find( "option[value='images']" ).attr( 'disabled', 'disabled' ).hide();
 			} else {
-				$use_imagesp_all.find( "option[value='images']" ).removeAttr( 'disabled' ).show();
+				$changesProductImage.find( "option[value='images']" ).prop( 'disabled', false ).show();
 			}
-			if ( ( $use_images_all.val() == "images" || $use_images_all.val() == "start" || $use_images_all.val() == "end" ) || ( $use_images_all.val() == "images" && $use_imagesp_all.val() == "images") ) {
-				tm_upload.show();
-				tm_upload_image.show();
-				tm_cell_images.show();
+			setTimeout( function() {
+				$changesProductImage.selectWoo( 'destroy' ).removeClass( 'enhanced' );
+				$.tmEPOAdmin.create_normal_dropdown( $changesProductImage.parent() );
+				$changesProductImage.trigger( 'change.select2' );
+			}, 100 );
+
+			if ( $replacementMode.val() === 'image' || ( $replacementMode.val() === 'image' && $changesProductImage.val() === 'images' ) ) {
+				swatchWrap.show();
+				swatchWrapHover.show();
+				cellImages.show();
 			}
-			if ( $use_imagesp_all.val() == "custom" ) {
-				tm_uploadp.show();
-				tm_upload_imagep.show();
-				tm_cell_images.show();
+			if ( $changesProductImage.val() === 'custom' ) {
+				productImageWrap.show();
+				cellImages.show();
 			}
-			if ( $use_images_all.val() == "images" ) {
-				$use_lightbox.show();
-				if ( $( "#temp_for_floatbox_insert .tm-use-lightbox" ).val() == "lightbox" ) {
-					tm_uploadl.show();
-					tm_upload_imagel.show();
+			if ( $replacementMode.val() === 'image' ) {
+				if ( $( '#tc-floatbox-content .tm-use-lightbox' ).is( ':checked' ) ) {
+					lightboxWrap.show();
 				}
+			}
+			if ( $replacementMode.val() === 'color' || $replacementMode.val() === 'text' ) {
+				if ( $showTooltip.val() === 'swatch_img' || $showTooltip.val() === 'swatch_img_lbl' || $showTooltip.val() === 'swatch_img_desc' || $showTooltip.val() === 'swatch_img_lbl_desc' ) {
+					$showTooltip.val( '' );
+				}
+				$showTooltip.find( "option[value='swatch_img']" ).attr( 'disabled', 'disabled' ).hide();
+				$showTooltip.find( "option[value='swatch_img_lbl']" ).attr( 'disabled', 'disabled' ).hide();
+				$showTooltip.find( "option[value='swatch_img_desc']" ).attr( 'disabled', 'disabled' ).hide();
+				$showTooltip.find( "option[value='swatch_img_lbl_desc']" ).attr( 'disabled', 'disabled' ).hide();
 			} else {
-				$use_lightbox.hide();
+				$showTooltip.find( "option[value='swatch_img']" ).prop( 'disabled', false ).show();
+				$showTooltip.find( "option[value='swatch_img_lbl']" ).prop( 'disabled', false ).show();
+				$showTooltip.find( "option[value='swatch_img_desc']" ).prop( 'disabled', false ).show();
+				$showTooltip.find( "option[value='swatch_img_lbl_desc']" ).prop( 'disabled', false ).show();
 			}
 
-			if ( ( $use_color_all.val() == "color" || $use_color_all.val() == "start" || $use_color_all.val() == "end" ) ) {
-				tm_cell_images.show();
-				tm_color_picker.show();
+			setTimeout( function() {
+				$showTooltip.selectWoo( 'destroy' ).removeClass( 'enhanced' );
+				$.tmEPOAdmin.create_normal_dropdown( $showTooltip.parent() );
+				$showTooltip.trigger( 'change.select2' );
+			}, 100 );
+
+			if ( $replacementMode.val() === 'color' ) {
+				cellImages.show();
+				colorPicker.show();
 			}
 
+			$this
+				.find( '.tc-option-image' )
+				.each( function( i ) {
+					if ( $( this ).val() !== '' ) {
+						$this.find( '.tc-option-image' ).eq( i ).addClass( 'has-image' );
+						$this.find( '.tc-option-image' ).eq( i ).closest( '.tc-upload-image-wrap' ).addClass( 'has-image' );
+					}
+					$this.find( '.tm_upload_image' ).not( '.tm_upload_imagec, .tm_upload_imagep, .tm_upload_imagel' ).eq( i ).find( '.tm_upload_image_img' ).attr( 'src', $( this ).val() || emptyImage );
+				} );
+
+			$this.find( '.tc-option-imagec' ).each( function( i ) {
+				if ( $( this ).val() !== '' ) {
+					$this.find( '.tc-option-imagec' ).eq( i ).addClass( 'has-image' );
+					$this.find( '.tc-option-imagec' ).eq( i ).closest( '.tc-upload-image-wrap' ).addClass( 'has-image' );
+				}
+				$this.find( '.tm_upload_imagec' ).eq( i ).find( '.tm_upload_image_img' ).attr( 'src', $( this ).val() || emptyImage );
+			} );
+			$this.find( '.tc-option-imagep' ).each( function( i ) {
+				if ( $( this ).val() !== '' ) {
+					$this.find( '.tc-option-imagep' ).eq( i ).addClass( 'has-image' );
+					$this.find( '.tc-option-imagep' ).eq( i ).closest( '.tc-upload-image-wrap' ).addClass( 'has-image' );
+				}
+				$this.find( '.tm_upload_imagep' ).eq( i ).find( '.tm_upload_image_img' ).attr( 'src', $( this ).val() || emptyImage );
+			} );
+			$this.find( '.tc-option-imagel' ).each( function( i ) {
+				if ( $( this ).val() !== '' ) {
+					$this.find( '.tc-option-imagel' ).eq( i ).addClass( 'has-image' );
+					$this.find( '.tc-option-imagel' ).eq( i ).closest( '.tc-upload-image-wrap' ).addClass( 'has-image' );
+				}
+				$this.find( '.tm_upload_imagel' ).eq( i ).find( '.tm_upload_image_img' ).attr( 'src', $( this ).val() || emptyImage );
+			} );
+
+			if ( $replacementMode.val() !== 'image' && $replacementMode.val() !== 'color' ) {
+				$this.find( '.tc-cell-cbsmel' ).addClass( 'tc-hidden' );
+			} else {
+				$this.find( '.tc-cell-cbsmel' ).removeClass( 'tc-hidden' );
+			}
 		},
 
-		tm_weekdays: function ( e ) {
+		tm_weekdays: function( e ) {
 			var obj;
+
 			if ( e ) {
 				obj = $( e );
 			} else {
-				obj = $( "body" );
+				obj = $( 'body' );
 			}
 
-			obj.find( ".tm-weekdays" ).each( function ( i, el ) {
-				var val = $( el ).val(),
-					values = val.split( "," ),
-					wrap = $( el ).next( ".tm-weekdays-picker-wrap" ),
-					pickers = $( wrap ).find( ".tm-weekday-picker" );
+			obj.find( '.tm-weekdays' ).each( function( i, el ) {
+				var val = $( el ).val();
+				var values = val.split( ',' );
+				var wrap = $( el ).next( '.tm-weekdays-picker-wrap' );
+				var pickers = $( wrap ).find( '.tm-weekday-picker' );
 
-				pickers.each( function ( x, picker ) {
-					if ( values.indexOf( $( picker ).val() ) != - 1 ) {
-						$( picker ).attr( "checked", "checked" ).prop( "checked", true );
-						$( picker ).closest( ".tm-weekdays-picker" ).addClass( "tm-checked" );
+				pickers.each( function( x, picker ) {
+					if ( values.indexOf( $( picker ).val() ) !== -1 ) {
+						$( picker ).attr( 'checked', 'checked' ).prop( 'checked', true );
+						$( picker ).closest( '.tm-weekdays-picker' ).addClass( 'tm-checked' );
 					} else {
-						$( picker ).removeAttr( "checked" ).prop( "checked", false );
-						$( picker ).closest( ".tm-weekdays-picker" ).removeClass( "tm-checked" );
+						$( picker ).prop( 'checked', false );
+						$( picker ).closest( '.tm-weekdays-picker' ).removeClass( 'tm-checked' );
 					}
 				} );
 			} );
-
 		},
 
-		tm_weekday_picker: function ( e ) {
-			var weekdays = $( this ).closest( '.tm-weekdays-picker-wrap' ).prev( '.tm-weekdays' ),
-				values = $( weekdays ).val().split( "," ),
-				c = values.indexOf( $( this ).val() );
-			if ( $( this ).is( ":checked" ) ) {
-				if ( c == - 1 ) {
+		tm_weekday_picker: function() {
+			var weekdays = $( this ).closest( '.tm-weekdays-picker-wrap' ).prev( '.tm-weekdays' );
+			var values = $( weekdays ).val().split( ',' );
+			var c = values.indexOf( $( this ).val() );
+
+			if ( $( this ).is( ':checked' ) ) {
+				if ( c === -1 ) {
 					values.push( $( this ).val() );
 				}
-			} else {
-				if ( c != - 1 ) {
-					values.splice( c, 1 );
-				}
+			} else if ( c !== -1 ) {
+				values.splice( c, 1 );
 			}
-			values = $.map( values, function ( item ) {
-				return item === '' ? null : item
+			values = $.map( values, function( item ) {
+				return item === '' ? null : item;
 			} );
-			$( weekdays ).val( values.join( "," ) );
+			$( weekdays ).val( values.join( ',' ) );
 			$.tmEPOAdmin.tm_weekdays( $( weekdays ).parent() );
 		},
 
-		tm_qty_selector: function ( e ) {
-			var $this, $use_url;
+		tm_months: function( e ) {
+			var obj;
+
 			if ( e ) {
-				$use_url = $( this );
+				obj = $( e );
 			} else {
-				$use_url = $( "#temp_for_floatbox_insert .tm-qty-selector" );
+				obj = $( 'body' );
 			}
-			$this = $( "#temp_for_floatbox_insert" );
-			var use_url = $this.find( ".builder_element_wrap" ).find( ".tm-show-for-quantity" );
-			if ( $use_url.val() != "" ) {
-				use_url.show();
-			} else {
-				use_url.hide();
-			}
+
+			obj.find( '.tm-months' ).each( function( i, el ) {
+				var val = $( el ).val();
+				var values = val.split( ',' );
+				var wrap = $( el ).next( '.tm-months-picker-wrap' );
+				var pickers = $( wrap ).find( '.tm-month-picker' );
+
+				pickers.each( function( x, picker ) {
+					if ( values.indexOf( $( picker ).val() ) !== -1 ) {
+						$( picker ).attr( 'checked', 'checked' ).prop( 'checked', true );
+						$( picker ).closest( '.tm-months-picker' ).addClass( 'tm-checked' );
+					} else {
+						$( picker ).prop( 'checked', false );
+						$( picker ).closest( '.tm-months-picker' ).removeClass( 'tm-checked' );
+					}
+				} );
+			} );
 		},
 
-		tm_pricetype_selector: function ( e ) {
-			var $this, $use_url;
+		tm_month_picker: function() {
+			var months = $( this ).closest( '.tm-months-picker-wrap' ).prev( '.tm-months' );
+			var values = $( months ).val().split( ',' );
+			var c = values.indexOf( $( this ).val() );
+
+			if ( $( this ).is( ':checked' ) ) {
+				if ( c === -1 ) {
+					values.push( $( this ).val() );
+				}
+			} else if ( c !== -1 ) {
+				values.splice( c, 1 );
+			}
+			values = $.map( values, function( item ) {
+				return item === '' ? null : item;
+			} );
+			$( months ).val( values.join( ',' ) );
+			$.tmEPOAdmin.tm_months( $( months ).parent() );
+		},
+
+		tm_pricetype_selector: function( e ) {
+			var obj;
+			var val;
+			var $price = $( '.tc-element-setting-price, .tc-element-setting-sale-price' );
+
 			if ( e ) {
-				$use_url = $( this );
+				obj = $( this );
 			} else {
-				$use_url = $( "#temp_for_floatbox_insert .tm-pricetype-selector" );
+				obj = $( '#tc-floatbox-content .tm-pricetype-selector' );
 			}
-			$this = $( "#temp_for_floatbox_insert" );
-			var use_url = $this.find( ".builder_element_wrap" ).find( ".tm-show-for-per-chars" );
-			if ( $use_url.val() == "charnon" || $use_url.val() == "charnonnospaces" || $use_url.val() == "charpercentnon" || $use_url.val() == "charpercentnonnospaces" ) {
+			val = obj.val();
+
+			if ( val === 'math' ) {
+				$price.attr( 'autocomplete', 'off' );
+			} else {
+				$price.removeAttr( 'autocomplete' );
+			}
+		},
+
+		dynamicMode: function( e ) {
+			var obj;
+			var val;
+			var $price = $( '.tc-element-setting-price' );
+
+			if ( e ) {
+				obj = $( this );
+			} else {
+				obj = $( '#tc-floatbox-content .dynamic-mode' );
+			}
+			val = obj.val();
+
+			$price.removeClass( 'dynamic-product-price override-product-price change-product-weight' );
+			if ( val === 'dynamic_product_price' ) {
+				$price.addClass( 'dynamic-product-price' );
+			} else if ( val === 'override_product_price' ) {
+				$price.addClass( 'override-product-price' );
+			} else if ( val === 'change_product_weight' ) {
+				$price.addClass( 'change-product-weight' );
+			}
+		},
+
+		tm_option_price_type: function( e ) {
+			var obj;
+			var val;
+
+			if ( e ) {
+				obj = $( this );
+			} else {
+				obj = $( '#tc-floatbox-content .tm_option_price_type' );
+			}
+			val = obj.val();
+
+			if ( val === 'math' ) {
+				$( '.tm_option_price, .tm_option_sale_price' ).attr( 'autocomplete', 'off' );
+			} else {
+				$( '.tm_option_price, .tm_option_sale_price' ).removeAttr( 'autocomplete' );
+			}
+		},
+
+		tm_url: function( e ) {
+			var $this = $( '#tc-floatbox-content' );
+			var $use_url = $( this );
+			var use_url = $this.find( '.builder-element-wrap' ).find( '.tc-cell-url' );
+
+			if ( ! e ) {
+				$use_url = $( '#tc-floatbox-content .use_url' );
+			}
+
+			if ( $use_url.val() === 'url' ) {
 				use_url.show();
 			} else {
 				use_url.hide();
 			}
 		},
 
-		tm_url: function ( e ) {
-			var $this = $( "#temp_for_floatbox_insert" ), 
-				$use_url = $( this ),
-				use_url = $this.find( ".builder_element_wrap" ).find( ".tm_cell_url" );
+		upload: function( e ) {
+			var _this;
+			var _this_image;
+			var InsertImage;
+			var $tm_upload_frame;
+			var onOpen;
+			var mediaFix;
 
-			if ( !e ) {
-				$use_url = $( "#temp_for_floatbox_insert .use_url" );
-			}
-			
-			if ( $use_url.val() == "url" ) {
-				use_url.show();
-			} else {
-				use_url.hide();
-			}
-		},
-
-		upload: function ( e ) {
 			e.preventDefault();
+
 			if ( wp && wp.media ) {
-				var _this = $( this ).prev( "input" ),
-					_this_image = $( this ).nextAll( ".tm_upload_image" ).first().find( "img" );
+				_this = $( this ).prev( 'input' );
+				_this_image = $( this ).nextAll( '.tm_upload_image' ).first().find( 'img' );
+
 				if ( _this.data( 'tm_upload_frame' ) ) {
 					_this.data( 'tm_upload_frame' ).open();
 					return;
 				}
-				var insertImage = wp.media.controller.Library.extend( {
-					defaults: _.defaults( {
-						id: 'insert-image',
-						title: 'Insert Image Url',
-						allowLocalEdits: true,
-						displaySettings: true,
-						displayUserSettings: true,
-						multiple: true,
-						type: 'image'//audio, video, application/pdf, ... etc
-					}, wp.media.controller.Library.prototype.defaults )
-				} );
-				var $tm_upload_frame = wp.media( {
-					button: { text: 'Select' },
-					state: 'insert-image',
-					states: [
-						new insertImage()
-					]
+
+				InsertImage = wp.media.controller.Library.extend( {
+					defaults: _.defaults(
+						{
+							id: 'insert-image',
+							title: 'Insert Image Url',
+							allowLocalEdits: true,
+							displaySettings: true,
+							displayUserSettings: true,
+							multiple: true,
+							type: 'image' //audio, video, application/pdf, ... etc
+						},
+						wp.media.controller.Library.prototype.defaults
+					)
 				} );
 
-				$tm_upload_frame.on( 'close', function () {
-					return;
+				$tm_upload_frame = wp.media( {
+					button: { text: 'Select' },
+					state: 'insert-image',
+					states: [ new InsertImage() ]
 				} );
-				$tm_upload_frame.on( 'select', function () {
+
+				$tm_upload_frame.on( 'select', function() {
 					var state = $tm_upload_frame.state( 'insert-image' );
 					var selection = state.get( 'selection' );
 
-					if ( ! selection ) return;
+					if ( ! selection ) {
+						return;
+					}
 
 					_this_image.attr( 'src', '' );
 					_this.val( '' );
 
-					selection.each( function ( attachment ) {
+					selection.each( function( attachment ) {
 						var display = state.display( attachment ).toJSON();
-						var obj_attachment = attachment.toJSON()
-						var caption = obj_attachment.caption, options, html;
+						var obj_attachment = attachment.toJSON();
+						var caption = obj_attachment.caption;
+						var options;
 
 						// If captions are disabled, clear the caption.
 						if ( ! wp.media.view.settings.captions ) {
@@ -3592,53 +7992,61 @@
 							options.url = display.linkUrl;
 						}
 						if ( 'image' === obj_attachment.type ) {
-							html = wp.media.string.image( display );
-							_.each( {
-								align: 'align',
-								size: 'image-size',
-								alt: 'image_alt'
-							}, function ( option, prop ) {
-								if ( display[ prop ] ) {
-									options[ option ] = display[ prop ];
+							_.each(
+								{
+									align: 'align',
+									size: 'image-size',
+									alt: 'image_alt'
+								},
+								function( option, prop ) {
+									if ( display[ prop ] ) {
+										options[ option ] = display[ prop ];
+									}
 								}
-							} );
+							);
 							if ( options[ 'image-size' ] && attachment.attributes.sizes[ options[ 'image-size' ] ] ) {
 								options.url = attachment.attributes.sizes[ options[ 'image-size' ] ].url;
 							}
-						} else if ( 'video' === obj_attachment.type ) {
-							html = wp.media.string.video( display, obj_attachment );
-						} else if ( 'audio' === obj_attachment.type ) {
-							html = wp.media.string.audio( display, obj_attachment );
 						} else {
-							html = wp.media.string.link( display );
 							options.post_title = display.title;
 						}
 
-						//attach info to attachment.attributes object
-						/*attachment.attributes['nonce'] = wp.media.view.settings.nonce.sendToEditor;
-						 attachment.attributes['attachment'] = options;
-						 attachment.attributes['html'] = html;
-						 attachment.attributes['post_id'] = wp.media.view.settings.post.id;*/
-
 						_this_image.attr( 'src', options.url );
 						_this.val( options.url );
+						_this.addClass( 'has-image' );
+						_this.closest( '.tc-upload-image-wrap' ).addClass( 'has-image' );
 					} );
+
+					$( document ).off( 'ajaxSuccess.tcadminupload' );
 				} );
 
-				$tm_upload_frame.on( 'open', function () {
-					var selection = $tm_upload_frame.state().get( 'library' ).toJSON(),
-						isinit = true;
-					$.each( selection, function ( i, _el ) {
-						if ( _el.url == _this.val() ) {
-							var attachment = wp.media.attachment( _el.id );
-							$tm_upload_frame.state().get( 'selection' ).add( attachment ? [ attachment ] : [] );
+				mediaFix = function() {
+					$( '.attachment-info' ).after( $( '.attachment-display-settings' ) );
+				};
+
+				onOpen = function() {
+					var selection = $tm_upload_frame.state().get( 'library' ).toJSON();
+					var isinit = true;
+
+					$.each( selection, function( i, _el ) {
+						var attachment;
+
+						if ( _el.url === _this.val() ) {
+							attachment = wp.media.attachment( _el.id );
+							$tm_upload_frame
+								.state()
+								.get( 'selection' )
+								.add( attachment ? [ attachment ] : [] );
 							$( '.attachment-display-settings' ).find( 'select.size' ).val( 'full' );
 							isinit = false;
 						} else if ( _el.sizes ) {
-							$.each( _el.sizes, function ( s, size ) {
-								if ( size.url == _this.val() ) {
-									var attachment = wp.media.attachment( _el.id );
-									$tm_upload_frame.state().get( 'selection' ).add( attachment ? [ attachment ] : [] );
+							$.each( _el.sizes, function( s, size ) {
+								if ( size.url === _this.val() ) {
+									attachment = wp.media.attachment( _el.id );
+									$tm_upload_frame
+										.state()
+										.get( 'selection' )
+										.add( attachment ? [ attachment ] : [] );
 									$( '.attachment-display-settings' ).find( 'select.size' ).val( s );
 									isinit = false;
 								}
@@ -3648,363 +8056,233 @@
 							$( '.attachment-display-settings' ).find( 'select.size' ).val( 'full' );
 						}
 					} );
+
+					mediaFix();
+				};
+
+				$tm_upload_frame.on( 'selection:toggle', function() {
+					$( '.attachment-display-settings' ).find( 'select.size' ).val( 'full' );
+					mediaFix();
 				} );
+
+				$tm_upload_frame.on( 'close', function() {
+					$( document ).off( 'ajaxSuccess.tcadminupload' );
+				} );
+
+				$( document ).off( 'ajaxSuccess.tcadminupload' ).on( 'ajaxSuccess.tcadminupload', function( event, request, settings ) {
+					var parsedUrl;
+
+					parsedUrl = $.epoAPI.util.parseParams( settings.data );
+					if ( parsedUrl.action !== 'query-attachments' ) {
+						return;
+					}
+					setTimeout( function() {
+						onOpen();
+					}, 500 );
+				} );
+
+				$tm_upload_frame.on( 'open', function() {
+					onOpen();
+				} );
+
 				_this.data( 'tm_upload_frame', $tm_upload_frame );
 				$tm_upload_frame.open();
 			} else {
 				return false;
 			}
-		}
-	}
+		},
 
-	var _tm_ajax_check = 0;
-
-	function tm_license_check( action ) {
-		if ( _tm_ajax_check == 0 ) {
-			_tm_ajax_check = 0
-			$( '.tm-license-button' ).block( {
-				message: null,
-				overlayCSS: {
-					background: '#fff url(' + tm_epo_admin.plugin_url + '/assets/images/ajax-loader.gif) no-repeat center',
-					opacity: 0.6
-				}
-			} );
-			var data = {
-				action: 'tm_' + action + '_license',
-				username: $( '#tm_epo_envato_username' ).val(),
-				key: $( '#tm_epo_envato_purchasecode' ).val(),
-				api_key: $( '#tm_epo_envato_apikey' ).val(),
-				security: tm_epo_admin.settings_nonce
-			};
-			$.post( tm_epo_admin.ajax_url, data, function ( response ) {
-				var html;
-				if ( ! response || response == - 1 ) {
-					html = tm_epo_admin.i18n_invalid_request;
-				} else if ( response && response.message && response.result
-					&& (response.result == '-3' || response.result == '-2'
-					|| response.result == 'wp_error' || response.result == 'server_error') ) {
-					html = response.message;
-				} else if ( response && response.message && response.result && (response.result == '4') ) {
-					html = response.message;
-				} else {
-					html = '';
-				}
-				$( '.tm-license-result' ).html( html );
-				$( '.tm-license-button' ).unblock();
-			}, 'json' )
-				.always( function ( response ) {
-					$( '.tm-license-button' ).unblock();
-					_tm_ajax_check = 0;
-					if ( response && response.result && (response.result == '4') ) {
-						if ( action == 'activate' ) {
-							$( '.tm-deactivate-license' ).removeClass( 'tm-hidden' );
-							$( '.tm-activate-license' ).removeClass( 'tm-hidden' ).addClass( 'tm-hidden' );
-						}
-						if ( action == 'deactivate' ) {
-							$( '.tm-deactivate-license' ).removeClass( 'tm-hidden' ).addClass( 'tm-hidden' );
-							$( '.tm-activate-license' ).removeClass( 'tm-hidden' );
-						}
-					}
-				} );
-		}
-	}
-
-	function tm_display_settings( select ) {
-		var val = select.val(),
-			row1 = $( '#tm_epo_options_placement' ).closest( 'tr' ),
-			row2 = $( '#tm_epo_totals_box_placement' ).closest( 'tr' ),
-			row3 = $( '#tm_epo_options_placement_custom_hook' ).closest( 'tr' ),
-			row4 = $( '#tm_epo_totals_box_placement_custom_hook' ).closest( 'tr' );
-
-
-		if ( val == "action" ) {
-			row1.hide();
-			row2.hide();
-			row3.hide();
-			row4.hide();
-		} else {
-			row1.show();
-			row2.show();
-			tm_options_placement_settings( $( '#tm_epo_options_placement' ) );
-			tm_totals_box_placement_settings( $( '#tm_epo_totals_box_placement' ) );
-		}
-	}
-
-	function tm_options_placement_settings( select ) {
-		var val = select.val(),
-			row1 = $( '#tm_epo_options_placement_custom_hook' ).closest( 'tr' );
-		if ( val == "custom" ) {
-			row1.show();
-		} else {
-			row1.hide();
-		}
-	}
-
-	function tm_epo_floating_totals_box_settings( select ) {
-		var val = select.val(),
-			row1 = $( '#tm_epo_floating_totals_box_visibility' ).closest( 'tr' ),
-			row2 = $( '#tm_epo_floating_totals_box_add_button' ).closest( 'tr' );
-		if ( val == "disable" ) {
-			row1.hide();
-			row2.hide();
-		} else {
-			row1.show();
-			row2.show();
-		}
-	}
-
-	function tm_totals_box_placement_settings( select ) {
-		var val = select.val(),
-			row1 = $( '#tm_epo_totals_box_placement_custom_hook' ).closest( 'tr' );
-
-		if ( val == "custom" ) {
-			row1.show();
-		} else {
-			row1.hide();
-		}
-	}
-
-	function tm_css_styles_settings( select ) {
-		var val = select.val(),
-			row1 = $( '#tm_epo_css_styles_style' ).closest( 'tr' );
-		if ( val == "on" ) {
-			row1.show();
-		} else {
-			row1.hide();
-		}
-	}
-
-	function tm_epo_css_selected_border( select ) {
-		var row = $( select ).closest( 'td' );
-		row.css( 'position', 'relative' ).append( '<div class="tm-border-type"></div>' );
-	}
-
-	function tm_epo_css_selected_border_settings( select ) {
-		var val = select.val(),
-			border = $( '.tm-border-type' );
-		border.removeClass( 'square round shadow thinline' ).addClass( val );
-	}
-
-	function tc_find_row( obj ) {
-		return obj.closest( 'tr' );
-	}
-
-	function show_sub_section( mitem, item, inputs, table ) {
-		tc_find_row( inputs ).addClass( 'tm-hidden' );
-		tc_find_row( inputs.filter( '.' + mitem ) ).removeClass( 'tm-hidden' );
-		table.find( '.tm-section-desc .tm-section-menu-item' ).removeClass( 'active' );
-		item.addClass( 'active' );
-	}
-
-	$( document ).ready( function () {
-		$.tmEPOAdmin.initialitize();
-		var bulk_action_selector_top = $( '#bulk-action-selector-top' );
-		if ( bulk_action_selector_top.length > 0 ) {
-			var found = false;
-			bulk_action_selector_top.children( 'option' ).each( function ( i, o ) {
-				if ( $( o ).val() === "tcline" ) {
-					found = true;
-					$( o ).replaceWith( $( '<optgroup class="tc-bulk-opt" label="' + $( o ).text() + '">' ) );
-				} else if ( found && ( $( o ).val() !== "tcclear" && $( o ).val() !== "tcclearexclude" && $( o ).val() !== "tcclearexcludeadd" ) ) {
-					$( o ).appendTo( $( '.tc-bulk-opt' ) );
-				}
-				if ( $( o ).val() === "tcline2" ) {
-					$( o ).remove();
-				}
-			} );
-		}
-		var tm_settings_wrap = $( '.tm-settings-wrap' );
-		if ( tm_settings_wrap.length > 0 ) {
-			var tm_settings_wrap_checkbox = tm_settings_wrap.find( ':checkbox' );
-			tm_settings_wrap_checkbox.closest( 'label' ).addClass( 'tm-epo-style-wrapper-label' );
-			tm_settings_wrap_checkbox.wrap( '<span class="tm-epo-style-wrapper tc"></span>' );
-			tm_settings_wrap_checkbox.after( '<span class="tc-label tm-epo-style tc"></span>' );
-
-			$( window ).on( "tc-opentab.tmtabs tc-isopentab.tmtabs", function ( e, o ) {
-				var items = o.table.find( '.tm-section-desc .tm-section-menu-item' );
-
-				if ( items.length > 0 ) {
-					var mitem = Cookies.get( 'tmadminextratab' ),
-						item = items.filter( '[data-menu="' + mitem + '"]' ),
-						inputs = o.table.find( 'select,input,text,textarea' );
-
-					if ( ! mitem || item.length === 0 ) {
-						item = $( items ).eq( 0 );
-						mitem = item.attr( 'data-menu' );
-					}
-					show_sub_section( mitem, item, inputs, o.table );
-				}
-			} );
-			$( document ).on( 'click', '.tm-section-menu-item', function ( e ) {
-				var item = $( this ),
-					mitem = item.attr( 'data-menu' ),
-					table = item.closest( '.tm-tab' ),
-					inputs = table.find( 'select,input,text,textarea' );
-				show_sub_section( mitem, item, inputs, table );
-				Cookies.set( 'tmadminextratab', mitem, { expires: 7, path: '' } );
-			} );
-			$( window ).on( "tc-tmtabs-clicked", function ( e, o ) {
-				var items = o.table.find( '.tm-section-desc .tm-section-menu-item' );
-				if ( items.length > 0 ) {
-					var mitem = Cookies.get( 'tmadminextratab' ),
-						c = Cookies.get( 'tmadminextratab-context' ),
-						con = o.header.attr( o.options.dataattribute ),
-						items = o.table.find( '.tm-section-desc .tm-section-menu-item' ),
-						item,
-						inputs = o.table.find( 'select,input,text,textarea' );
-
-					if ( mitem && c == con ) {
-						item = items.filter( '[data-menu="' + mitem + '"]' );
-						//show_sub_section(mitem,item,inputs,o.table);
-					} else {
-						item = $( items ).eq( 0 );
-						mitem = item.attr( 'data-menu' );
-					}
-					if ( item.length > 0 && ! item.is( '.active' ) ) {
-						show_sub_section( mitem, item, inputs, o.table );
-						Cookies.set( 'tmadminextratab-context', con );
-					}
-				}
-			} );
-
-			$( document ).on( 'click', '.tc-save-button', function ( e ) {
-				e.preventDefault();
-
-				var form = $( this ).closest( 'form' );
-				form.block( {
-					message: null,
-					overlayCSS: {
-						background: '#fff url(' + tm_epo_admin.plugin_url + '/assets/images/ajax-loader.gif) no-repeat center',
-						opacity: 0.6
-					}
-				} );
-				var security= '&security='+tm_epo_admin.settings_nonce;
-				$.post( tm_epo_admin.ajax_url, form.serialize() + '&save=save&action=tm_save_settings' + security , function ( response ) {
-					if ( response ) {
-						if ( response.error == 1 ) {
-							toastr.error( response.message, tm_epo_admin.i18n_epo );
-						} else {
-							toastr.success( response.message, tm_epo_admin.i18n_epo );
-						}
-					}
-				}, 'json' )
-					.always( function ( response ) {
-						form.unblock();
-					} );
-
-			} );
-
-			$( ".tm-settings-wrap .tm-tabs" ).tmtabs();
-
-
-			$( '.tm-activate-license' ).on( 'click', function ( e ) {
-				e.preventDefault();
-				tm_license_check( 'activate' );
-			} );
-			$( '.tm-deactivate-license' ).on( 'click', function ( e ) {
-				e.preventDefault();
-				tm_license_check( 'deactivate' );
-			} );
-
-			$( '#tm_epo_display' ).on( 'change', function ( e ) {
-				tm_display_settings( $( this ) );
-			} );
-			$( '#tm_epo_options_placement' ).on( 'change', function ( e ) {
-				tm_options_placement_settings( $( this ) );
-			} );
-			$( '#tm_epo_totals_box_placement' ).on( 'change', function ( e ) {
-				tm_totals_box_placement_settings( $( this ) );
-			} );
-			$( '#tm_epo_css_styles' ).on( 'change', function ( e ) {
-				tm_css_styles_settings( $( this ) );
-			} );
-			$( '#tm_epo_css_selected_border' ).on( 'change', function ( e ) {
-				tm_epo_css_selected_border_settings( $( this ) );
-			} );
-			$( '#tm_epo_floating_totals_box' ).on( 'change', function ( e ) {
-				tm_epo_floating_totals_box_settings( $( this ) );
-			} );
-			tm_display_settings( $( '#tm_epo_display' ) );
-			tm_options_placement_settings( $( '#tm_epo_options_placement' ) );
-			tm_totals_box_placement_settings( $( '#tm_epo_totals_box_placement' ) );
-			tm_css_styles_settings( $( '#tm_epo_css_styles' ) );
-			tm_epo_css_selected_border( $( '#tm_epo_css_selected_border' ) );
-			tm_epo_css_selected_border_settings( $( '#tm_epo_css_selected_border' ) );
-			tm_epo_floating_totals_box_settings( $( '#tm_epo_floating_totals_box' ) );
-
-			$( document ).on( "click.cpf", ".tm-mn-movetodir,.tm-mn-deldir,.tm-mn-delfile", function ( e ) {
-				e.preventDefault();
-				var $this = $( this ),
-					forminp_tm_html = $( '.forminp-tm_html' );
-
-				if ( forminp_tm_html.length > 0 ) {
-					if ( forminp_tm_html.data( 'doing_ajax' ) ) {
-						return;
-					}
-					if ( $this.is( '.tm-mn-deldir' ) && ! confirm( tm_epo_admin.i18n_mn_delete_folder ) ) {
-						return;
-					} else if ( $this.is( '.tm-mn-delfile' ) && ! confirm( tm_epo_admin.i18n_mn_delete_file ) ) {
-						return;
-					}
-					$this.prepend( '<i class="tm-icon tcfa tcfa-refresh tcfa-spin"></i>' );
-
-					forminp_tm_html.data( 'doing_ajax', 1 ).block( {
-						message: null,
-						overlayCSS: {
-							background: '#fff url(' + tm_epo_admin.plugin_url + '/assets/images/ajax-loader.gif) no-repeat center',
-							opacity: 0.6
-						}
-					} );
-					var action = 'tm_mn_movetodir',
-						data = {
-							action: action,
-							dir: $this.attr( 'data-tm-dir' ),
-							security: tm_epo_admin.settings_nonce
-						};
-
-					if ( $this.is( '.tm-mn-deldir' ) ) {
-						data.action = 'tm_mn_deldir';
-						data.tmdir = $this.attr( 'data-tm-deldir' );
-					} else if ( $this.is( '.tm-mn-delfile' ) ) {
-						data.action = 'tm_mn_delfile';
-						data.tmfile = $this.attr( 'data-tm-delfile' );
-						data.tmdir = $this.attr( 'data-tm-deldir' );
-					}
-					$.post( tm_epo_admin.ajax_url, data, function ( response ) {
-						if ( response && response.result && response.result != '' ) {
-							forminp_tm_html.html( response.result );
-						} else {
-							if ( response && response.error && response.message ) {
-								var $_html = $.tmEPOAdmin.builder_floatbox_template_import( {
-									"id": "temp_for_floatbox_insert",
-									"html": '<div class="tm-inner">' + response.message + '</div>',
-									"title": tm_epo_admin.i18n_error_title
-								} );
-								var temp_floatbox = $( "body" ).tm_floatbox( {
-									"fps": 1,
-									"ismodal": true,
-									"refresh": "fixed",
-									"width": "50%",
-									"height": "300px",
-									"classname": "flasho tm_wrapper tm-error",
-									"data": $_html
-								} );
-								$( ".details_cancel" ).click( function () {
-									if ( temp_floatbox ) temp_floatbox.cancelfunc();
-								} );
-							}
-						}
-					}, 'json' )
-						.always( function ( response ) {
-							forminp_tm_html.data( 'doing_ajax', 0 ).unblock();
-							$this.find( '.tm-icon' ).remove();
+		populatePriceVariables: function( obj, isDynnamicPrice, isOverridePrice ) {
+			var ids = $.epoAPI.util.deepCopyArray(
+				TCBUILDER.map( function( x, sectionIndex ) {
+					return x.fields.map( function( y, fieldIndex ) {
+						var type = y.find( function( z ) {
+							return z.id === 'element_type';
 						} );
+						var ret;
+						if ( type.default ) {
+							type = type.default;
+						}
+						ret = y
+							.filter( function( el ) {
+								return el !== null;
+							} )
+							.find( function( z ) {
+								return z.id === type + '_uniqid';
+							} );
+						if ( ret ) {
+							ret = ret.default;
+						}
+						return {
+							sectionIndex: sectionIndex,
+							fieldIndex: fieldIndex,
+							uniqid: ret,
+							type: type
+						};
+					} );
+				} )
+			);
+			var list;
+			var exclude = $( '.tm-element-uniqid' ).attr( 'data-uniqid' );
+			var value;
+			var value1;
+			var value2;
 
+			// product variables
+			list = $( '<h4 class="tc-var-header">' + TMEPOGLOBALADMINJS.i18n_formula_product_variables + '</h4>' );
+			obj.append( list );
+			list = $( '<ul class="tc-var-list product"></ul>' );
+			obj.append( list );
+			list.append( '<li class="tc-var-field" data-value="{quantity}"><span>' + TMEPOGLOBALADMINJS.i18n_formula_quantity + '</span></li>' );
+			list.append( '<li class="tc-var-field" data-value="{product_price}"><span>' + TMEPOGLOBALADMINJS.i18n_formula_product_price + '</span></li>' );
+			if ( ! isDynnamicPrice && ! isOverridePrice ) {
+				list.append( '<li class="tc-var-field" data-value="{dynamic_product_price}"><span>' + TMEPOGLOBALADMINJS.i18n_formula_dynamic_product_price + '</span></li>' );
+			}
 
-				}
-			} );
+			// special variables
+			if ( ! isDynnamicPrice ) {
+				list = $( '<h4 class="tc-var-header">' + TMEPOGLOBALADMINJS.i18n_formula_special_variables + '</h4>' );
+				obj.append( list );
+				list = $( '<ul class="tc-var-list product"></ul>' );
+				obj.append( list );
+				list.append( '<li class="tc-var-field" data-value="{options_total}"><span>' + TMEPOGLOBALADMINJS.i18n_formula_options_total + '</span></li>' );
+				list.append( '<li class="tc-var-field" data-value="{product_price_plus_options_total}"><span>' + TMEPOGLOBALADMINJS.i18n_formula_product_price_plus_options_total + '</span></li>' );
+				list.append( '<li class="tc-var-field" data-value="{cumulative_total}"><span>' + TMEPOGLOBALADMINJS.i18n_formula_cumulative_total + '</span></li>' );
+				list.append( '<li class="tc-var-field" data-value="{product_price_plus_cumulative_total}"><span>' + TMEPOGLOBALADMINJS.i18n_product_price_plus_cumulative_total + '</span></li>' );
+			}
 
+			// this element
+			if ( ! isDynnamicPrice && ! isOverridePrice ) {
+				list = $( '<h4 class="tc-var-header">' + TMEPOGLOBALADMINJS.i18n_formula_this_element + '</h4>' );
+				obj.append( list );
+				list = $( '<ul class="tc-var-list this"></ul>' );
+				obj.append( list );
+				list.append( '<li class="tc-var-field" data-value="{this.value}"><span>' + TMEPOGLOBALADMINJS.i18n_formula_this_value + '</span></li>' );
+				list.append( '<li class="tc-var-field" data-value="{this.value.length}"><span>' + TMEPOGLOBALADMINJS.i18n_formula_this_value_length + '</span></li>' );
+				list.append( '<li class="tc-var-field" data-value="{this.count}"><span>' + TMEPOGLOBALADMINJS.i18n_formula_this_count + '</span></li>' );
+				list.append( '<li class="tc-var-field" data-value="{this.count.quantity}"><span>' + TMEPOGLOBALADMINJS.i18n_formula_this_count_quantity + '</span></li>' );
+				list.append( '<li class="tc-var-field" data-value="{this.quantity}"><span>' + TMEPOGLOBALADMINJS.i18n_formula_this_quantity + '</span></li>' );
+			}
+
+			// other elements
+			if ( ids.length ) {
+				list = $( '<h4 class="tc-var-header">' + TMEPOGLOBALADMINJS.i18n_formula_other_elements + '</h4>' );
+				obj.append( list );
+
+				list = $(
+					'<div class="tc-clearfix tm-epo-switch-wrapper">' +
+					'<div class="formula-field-mode-selector">' +
+					'<input checked="checked" name="formulamode" class="formula-field-mode" id="formulafieldmode0" value="price" type="radio">' +
+					'<label for="formulafieldmode0">' +
+					'<span title="' + TMEPOGLOBALADMINJS.i18n_formula_field_price_tip + '" class="tm-tooltip tc-radio-text">' + TMEPOGLOBALADMINJS.i18n_formula_field_price + '</span>' +
+					'</label>' +
+					'<input name="formulamode" class="formula-field-mode" id="formulafieldmode1" value="value" type="radio">' +
+					'<label for="formulafieldmode1">' +
+					'<span title="' + TMEPOGLOBALADMINJS.i18n_formula_field_value_tip + '" class="tm-tooltip tc-radio-text">' + TMEPOGLOBALADMINJS.i18n_formula_field_value + '</span>' +
+					'</label>' +
+					'<input name="formulamode" class="formula-field-mode" id="formulafieldmode4" value="text" type="radio">' +
+					'<label for="formulafieldmode4">' +
+					'<span title="' + TMEPOGLOBALADMINJS.i18n_formula_field_text_tip + '" class="tm-tooltip tc-radio-text">' + TMEPOGLOBALADMINJS.i18n_formula_field_text + '</span>' +
+					'</label>' +
+					'<input name="formulamode" class="formula-field-mode" id="formulafieldmode5" value="text.length" type="radio">' +
+					'<label for="formulafieldmode5">' +
+					'<span title="' + TMEPOGLOBALADMINJS.i18n_formula_field_text_length_tip + '" class="tm-tooltip tc-radio-text">' + TMEPOGLOBALADMINJS.i18n_formula_field_text_length + '</span>' +
+					'</label>' +
+					'<input name="formulamode" class="formula-field-mode" id="formulafieldmode2"  value="quantity" type="radio">' +
+					'<label for="formulafieldmode2">' +
+					'<span title="' + TMEPOGLOBALADMINJS.i18n_formula_field_quantity_tip + '" class="tm-tooltip tc-radio-text">' + TMEPOGLOBALADMINJS.i18n_formula_field_quantity + '</span>' +
+					'</label>' +
+					'<input name="formulamode" class="formula-field-mode" id="formulafieldmode3" value="count" type="radio">' +
+					'<label for="formulafieldmode3">' +
+					'<span title="' + TMEPOGLOBALADMINJS.i18n_formula_field_count_tip + '" class="tm-tooltip tc-radio-text">' + TMEPOGLOBALADMINJS.i18n_formula_field_count + '</span>' +
+					'</label>' +
+					'</div></div>'
+				);
+				obj.append( list );
+
+				list = $( '<ul class="tc-var-list other"></ul>' );
+				obj.append( list );
+				ids.forEach( function( section ) {
+					section.forEach( function( id ) {
+						if ( id.uniqid === exclude || id.uniqid === undefined ) {
+							return;
+						}
+						value1 = $.tmEPOAdmin.getFieldValue( TCBUILDER[ id.sectionIndex ].fields[ id.fieldIndex ], 'internal_name', id.type );
+						value2 = $.tmEPOAdmin.getFieldValue( TCBUILDER[ id.sectionIndex ].fields[ id.fieldIndex ], 'header_title', id.type );
+
+						if ( id.type === 'product' || id.type === 'dynamic' ) {
+							return;
+						}
+						if ( value2 === undefined ) {
+							value2 = '';
+						}
+						if ( value2 !== '' ) {
+							value2 = ' (' + value2 + ')';
+						}
+						value = value1 + value2;
+						list.append( '<li title="' + id.uniqid + '" class="tc-var-field" data-value="{field.' + id.uniqid + '.price}"><span>' + value + '</span></li>' );
+					} );
+				} );
+			}
+			$.tcToolTip( obj.find( '.tm-tooltip' ) );
 		}
-		$.tm_tooltip();
+	};
+
+	Array.apply( null, Array( 100 ) ).forEach( function( n, index ) {
+		$.tmEPOAdmin.builderSize[ 'w' + ( index + 1 ) ] = ( index + 1 ) + '%';
+		if ( index === 11 ) {
+			$.tmEPOAdmin.builderSize[ 'w12-5' ] = '12.5%';
+		}
+		if ( index === 32 ) {
+			$.tmEPOAdmin.builderSize[ 'w33-3' ] = '33.3%';
+		}
+		if ( index === 36 ) {
+			$.tmEPOAdmin.builderSize[ 'w37-5' ] = '37.5%';
+		}
+		if ( index === 61 ) {
+			$.tmEPOAdmin.builderSize[ 'w62-5' ] = '62.5%';
+		}
+		if ( index === 86 ) {
+			$.tmEPOAdmin.builderSize[ 'w87-5' ] = '87.5%';
+		}
 	} );
-})( jQuery );
+
+	// document ready
+	$( function() {
+		templateEngine = $.epoAPI.applyFilter( 'tc_adjust_admin_template_engine', templateEngine );
+
+		woocommerceAdmin = window.woocommerce_admin;
+		tinyMCEPreInit = window.tinyMCEPreInit;
+		QTags = window.QTags;
+		quicktags = window.quicktags;
+		tinyMCE = window.tinyMCE;
+		// This should be in JSON by WordPress
+		TMEPOOPTIONSJS = window.TMEPOOPTIONSJS.data;
+		wcEnhancedSelectParams = window.wc_enhanced_select_params;
+
+		// deep cloning the array
+		TCBUILDER = $.epoAPI.util.deepCopyArray( TMEPOOPTIONSJS );
+		if ( TCBUILDER === undefined || ! TCBUILDER ) {
+			TCBUILDER = [];
+		}
+
+		if ( $( '.post-type-tm_template_cp' ).length ) {
+			limitedContextMenu = false;
+		}
+		if ( ! TMEPOGLOBALADMINJS.is_original_post ) {
+			limitedContextMenu = false;
+			canContextMenu = false;
+		}
+
+		$.tmEPOAdmin.initialitize();
+		$.tcToolTip();
+
+		if ( TMEPOADMINJS ) {
+			$( '.tc-admin-extra-product-options_tab' ).on( 'click.cpf', function() {
+				$.tmEPOAdmin.makeResizables( $( '.builder-wrapper' ) );
+				$.tmEPOAdmin.makeResizables( $( '.bitem' ) );
+				$( this ).off( 'click.cpf' );
+			} );
+		}
+	} );
+}( window, document, window.jQuery ) );
