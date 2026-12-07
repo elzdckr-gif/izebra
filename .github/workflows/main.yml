@@ -16,5 +16,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           script: |
+            set -e
             cd ~/domains/izebra.pl/public_html
-            git pull origin main
+            git fetch origin main
+            git reset --hard origin/main

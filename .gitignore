@@ -2,5 +2,8 @@ wp-config.php
 wpadm_backup*
 wp-content/uploads/
 wp-content/wflogs/
+wp-content/cache/
+wp-content/upgrade/
+.htaccess.wpfc.lock
 *.zip
 *.tar.gz
