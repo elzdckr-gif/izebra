@@ -73,7 +73,7 @@ class WC_Checkout_Field_Editor_Order_Details {
 	 * @param bool     $plain_text If we are sending plain text email.
 	 * @param string   $email Email address.
 	 */
-	public function email_after_order_table( $order, $sent_to_admin, $plain_text, $email ) {
+	public function email_after_order_table( $order, $sent_to_admin = false, $plain_text = false, $email = null ) {
 		if ( $plain_text ) {
 			self::display_custom_fields_plain( $order, 'additional' );
 		} else {
