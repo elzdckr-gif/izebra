@@ -1080,16 +1080,17 @@ function iz_enqueue_frontend_ui_scripts() {
       }
 
       <?php if ( $is_cart_or_checkout ) : ?>
-      /* Koszyk i Kasa: ułożenie metod wysyłki w 3 kolumnach bez kasowania kontrolek InPost */
+      /* Koszyk i Kasa: ułożenie metod wysyłki w kolumnach flex bez kasowania kontrolek InPost */
       function buildIdenticalShippingColumns() {
         document.querySelectorAll('ul#shipping_method li').forEach(function(li) {
-          if (li.querySelector('.izebra-col-icon')) return;
+          if (li.querySelector('.izebra-col-icon') || li.querySelector('.izebra-col-label')) return;
           var icon = li.querySelector('.izebra-shipping-icon svg') || li.querySelector('.inpost_pl-shipping-method-meta-wrap img') || li.querySelector('.izebra-shipping-icon') || li.querySelector('img');
           var radio = li.querySelector('input[type="radio"]');
           var label = li.querySelector('label');
-          if (icon && radio && label) {
+          if (icon && label) {
             var c1 = document.createElement('span'); c1.className = 'izebra-col-icon';
-            var c2 = document.createElement('span'); c2.className = 'izebra-col-radio';
+            var c2 = radio ? document.createElement('span') : null;
+            if (c2) c2.className = 'izebra-col-radio';
             var c3 = document.createElement('span'); c3.className = 'izebra-col-label';
 
             var oldIconWrap = li.querySelector('.izebra-shipping-icon');
@@ -1097,7 +1098,9 @@ function iz_enqueue_frontend_ui_scripts() {
             var deliveryTerms = li.querySelector('.inpost_pl_shipping_meta');
 
             c1.appendChild(icon);
-            c2.appendChild(radio);
+            if (c2 && radio) {
+              c2.appendChild(radio);
+            }
             c3.appendChild(label);
 
             if (deliveryTerms && deliveryTerms.textContent.trim() !== '') {
@@ -1119,8 +1122,12 @@ function iz_enqueue_frontend_ui_scripts() {
             });
 
             li.insertBefore(c3, li.firstChild);
-            li.insertBefore(c2, c3);
-            li.insertBefore(c1, c2);
+            if (c2) {
+              li.insertBefore(c2, c3);
+              li.insertBefore(c1, c2);
+            } else {
+              li.insertBefore(c1, c3);
+            }
           }
         });
       }
@@ -1215,7 +1222,7 @@ function iz_enqueue_frontend_ui_scripts() {
       <?php endif; ?>
 
       <?php if ( $is_product_page ) : ?>
-      /* Karta produktu: wskaźnik "100%" po wybraniu pliku w TM EPO 7.6.2 */
+      /* Karta produktu: wskaźnik "100%" po wybraniu pliku oraz pewne przeliczenie sumy TM EPO na mobile/dotyku */
       document.addEventListener('change', function(e) {
         if (e.target && e.target.matches('.tm-extra-product-options .cpf-type-upload input[type="file"]')) {
           var box = e.target.closest('.cpf-type-upload');
@@ -1224,6 +1231,48 @@ function iz_enqueue_frontend_ui_scripts() {
           }
         }
       });
+
+      var epoRecalcTimer = null;
+      function triggerEpoTotalsRecalc(targetEl) {
+        if (typeof jQuery === 'undefined') return;
+        var $ = jQuery;
+        var $form = targetEl ? $(targetEl).closest('form.cart') : $('form.cart').first();
+        if (!$form.length) $form = $('form.cart').first();
+        if (!$form.length) return;
+
+        $form.find('.tm-totals-form-main, .tc-epo-totals, .tm-epo-totals').removeClass('hidden tm-hidden');
+        clearTimeout(epoRecalcTimer);
+        epoRecalcTimer = setTimeout(function() {
+          $form.trigger({ type: 'tm-epo-update', norules: 1 });
+        }, 30);
+      }
+
+      document.addEventListener('change', function(e) {
+        if (e.target && e.target.matches('.tm-extra-product-options .tm-epo-field, form.cart .variations select, form.cart input.qty')) {
+          triggerEpoTotalsRecalc(e.target);
+        }
+      }, true);
+
+      document.addEventListener('click', function(e) {
+        var wrap = e.target && e.target.closest ? e.target.closest('.tm-extra-product-options li.tmcp-field-wrap label, .tm-extra-product-options input.tmcp-radio, .tm-extra-product-options input.tmcp-checkbox') : null;
+        if (!wrap) return;
+        var li = wrap.closest('li.tmcp-field-wrap');
+        var input = li ? li.querySelector('input.tmcp-radio, input.tmcp-checkbox') : null;
+        if (input) {
+          setTimeout(function() {
+            if (typeof jQuery !== 'undefined') {
+              jQuery(input).trigger('change.cpf');
+            }
+            triggerEpoTotalsRecalc(input);
+          }, 25);
+        }
+      }, true);
+
+      if (typeof jQuery !== 'undefined') {
+        jQuery(document.body).on('found_variation woocommerce_variation_has_changed show_variation', 'form.cart', function() {
+          triggerEpoTotalsRecalc(this);
+        });
+      }
       <?php endif; ?>
     })();
     </script>
