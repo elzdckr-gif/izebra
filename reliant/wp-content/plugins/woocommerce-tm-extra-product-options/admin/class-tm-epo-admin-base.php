@@ -676,7 +676,7 @@ final class TM_EPO_Admin_base {
 
 		foreach ( $taxonomies as $taxonomy ) {
 			$post_terms       = wp_get_object_terms( $id, $taxonomy );
-			$post_terms_count = sizeof( $post_terms );
+			$post_terms_count = is_array( $post_terms ) ? sizeof( $post_terms ) : 0;
 
 			for ( $i = 0; $i < $post_terms_count; $i++ ) {
 				wp_set_object_terms( $new_id, $post_terms[ $i ]->slug, $taxonomy, true );
@@ -702,7 +702,7 @@ final class TM_EPO_Admin_base {
 
 		$post_meta = $wpdb->get_results( $sql );
 
-		if ( sizeof( $post_meta ) ) {
+		if ( is_array( $post_meta ) && sizeof( $post_meta ) ) {
 			$sql_query_sel = array();
 			$sql_query     = "INSERT INTO $wpdb->postmeta (post_id, meta_key, meta_value) ";
 

@@ -405,11 +405,14 @@ if ( ! function_exists( 'wpb_resize' ) ) {
 	 * @since 4.2
 	 * @return array
 	 */
-	function wpb_resize( $attach_id = null, $img_url = null, $width, $height, $crop = false ) {
+	function wpb_resize( $attach_id = null, $img_url = null, $width = 0, $height = 0, $crop = false ) {
 		// this is an attachment, so we have the ID
-		$image_src = array();
+		$image_src = array( '', 0, 0 );
 		if ( $attach_id ) {
-			$image_src = wp_get_attachment_image_src( $attach_id, 'full' );
+			$src = wp_get_attachment_image_src( $attach_id, 'full' );
+			if ( is_array( $src ) ) {
+				$image_src = $src;
+			}
 			$actual_file_path = get_attached_file( $attach_id );
 			// this is not an attachment, let's use the image url
 		} else if ( $img_url ) {
@@ -417,10 +420,10 @@ if ( ! function_exists( 'wpb_resize' ) ) {
 			$actual_file_path = $_SERVER['DOCUMENT_ROOT'] . $file_path['path'];
 			$actual_file_path = ltrim( $file_path['path'], '/' );
 			$actual_file_path = rtrim( ABSPATH, '/' ) . $file_path['path'];
-			$orig_size = getimagesize( $actual_file_path );
+			$orig_size = file_exists( $actual_file_path ) ? getimagesize( $actual_file_path ) : false;
 			$image_src[0] = $img_url;
-			$image_src[1] = $orig_size[0];
-			$image_src[2] = $orig_size[1];
+			$image_src[1] = is_array( $orig_size ) ? $orig_size[0] : 0;
+			$image_src[2] = is_array( $orig_size ) ? $orig_size[1] : 0;
 		}
 		if(!empty($actual_file_path)) {
 			$file_info = pathinfo( $actual_file_path );
@@ -883,11 +886,7 @@ function vc_parse_multi_attribute( $value, $default = array() ) {
  * @return string
  */
 function wpb_stripslashes_if_gpc_magic_quotes( $string ) {
-	if ( get_magic_quotes_gpc() ) {
-		return stripslashes( $string );
-	} else {
-		return $string;
-	}
+	return $string;
 }
 
 /**

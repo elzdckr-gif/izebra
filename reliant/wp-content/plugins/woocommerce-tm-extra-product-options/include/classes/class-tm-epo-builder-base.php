@@ -2877,7 +2877,7 @@ final class TM_EPO_BUILDER_base {
 											$use_wpml = TRUE;
 										}
 									}
-									if ( $t[ $_vid ] !== NULL && count( $t[ $_vid ] ) > 0 && isset( $value['default'] ) && isset( $t[ $_vid ][ $_counter[ $_elements[ $k0 ] ] ] ) ) {
+									if ( $t[ $_vid ] !== NULL && is_array( $t[ $_vid ] ) && count( $t[ $_vid ] ) > 0 && isset( $value['default'] ) && isset( $t[ $_vid ][ $_counter[ $_elements[ $k0 ] ] ] ) ) {
 										$value['default'] = $t[ $_vid ][ $_counter[ $_elements[ $k0 ] ] ];
 
 										if ( $use_wpml
@@ -4020,13 +4020,13 @@ final class TM_EPO_BUILDER_base {
 			}
 
 			if ( $name == "multiple_checkboxes_options" ) {
-				$default_select = '<input type="checkbox" value="' . $d_counter . '" name="tm_meta[tmfbuilder][' . $name . '_default_value][' . (is_null( $counter ) ? 0 : $counter) . '][]" class="tm-default-checkbox" ' . checked( (is_null( $counter ) ? "" : isset( $default_value[ $counter ] ) ? in_array( $d_counter, $default_value[ $counter ] ) : ""), TRUE, 0 ) . '>';
+				$default_select = '<input type="checkbox" value="' . $d_counter . '" name="tm_meta[tmfbuilder][' . $name . '_default_value][' . (is_null( $counter ) ? 0 : $counter) . '][]" class="tm-default-checkbox" ' . checked( (is_null( $counter ) ? "" : (isset( $default_value[ $counter ] ) && is_array( $default_value[ $counter ] ) ? in_array( $d_counter, $default_value[ $counter ] ) : "")), TRUE, 0 ) . '>';
 			} else {
 				$default_select = '<input type="radio" value="' . $d_counter . '" name="tm_meta[tmfbuilder][' .
 					$name . '_default_value][' . (is_null( $counter ) ? 0 : $counter) . ']" class="tm-default-radio" ' .
 					checked( (is_null( $counter ) ? "" :
-						(isset( $default_value[ $counter ] ) && !is_array( $default_value[ $counter ] )) ?
-							(string) $default_value[ $counter ] : ""),
+						((isset( $default_value[ $counter ] ) && !is_array( $default_value[ $counter ] )) ?
+							(string) $default_value[ $counter ] : "")),
 						$d_counter, 0 ) . '>';
 			}
 			$default_select = '<span class="tm-hidden-inline">' . (($name == "multiple_checkboxes_options") ? __( "Checked", 'woocommerce-tm-extra-product-options' ) : __( "Default", 'woocommerce-tm-extra-product-options' )) . '</span>' . $default_select;

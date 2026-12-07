@@ -246,7 +246,7 @@ final class TM_EPO_COMPATIBILITY_woocommerce_dynamic_pricing_and_discounts {
 		return $args;
 	}
 
-	public function wc_epo_product_price_rules( $price = array(), $product ) {
+	public function wc_epo_product_price_rules( $price = array(), $product = null ) {
 		if ( class_exists( 'RP_WCDPD' ) ) {
 			$check_price = apply_filters( 'wc_epo_discounted_price', NULL, $product, NULL );
 			if ( $check_price ) {
@@ -559,7 +559,7 @@ final class TM_EPO_COMPATIBILITY_woocommerce_dynamic_pricing_and_discounts {
 	}
 
 	// get WooCommerce Dynamic Pricing & Discounts price rules
-	public function get_RP_WCDPD( $field_price = NULL, $product, $cart_item_key = NULL ) {
+	public function get_RP_WCDPD( $field_price = NULL, $product = null, $cart_item_key = NULL ) {
 		$price = NULL;
 
 		if ( class_exists( 'RP_WCDPD' ) && class_exists( 'RP_WCDPD_Pricing' ) ) {

@@ -269,6 +269,9 @@ class WPBakeryShortCode_VC_Basic_Grid extends WPBakeryShortCodeVc_Pageable {
 	public function buildAtts(
 		$atts, $content
 	) {
+		if ( ! is_array( $atts ) ) {
+			$atts = array();
+		}
 		$arr_keys = array_keys( $atts );
 		for ( $i = 0; $i < count( $atts ); $i ++ ) {
 			$atts[ $arr_keys[ $i ] ] = html_entity_decode( $atts[ $arr_keys[ $i ] ], ENT_QUOTES, 'utf-8' );

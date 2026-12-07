@@ -11,8 +11,10 @@ if ( !defined( 'ABSPATH' ) )
 
 global $post, $product, $cg_options;
 
-$cat_count = sizeof( get_the_terms( $post->ID, 'product_cat' ) );
-$tag_count = sizeof( get_the_terms( $post->ID, 'product_tag' ) );
+$product_cats = get_the_terms( $post->ID, 'product_cat' );
+$cat_count    = is_array( $product_cats ) ? sizeof( $product_cats ) : 0;
+$product_tags = get_the_terms( $post->ID, 'product_tag' );
+$tag_count    = is_array( $product_tags ) ? sizeof( $product_tags ) : 0;
 ?>
 <div class="product_meta">
     <div class="divider"></div>

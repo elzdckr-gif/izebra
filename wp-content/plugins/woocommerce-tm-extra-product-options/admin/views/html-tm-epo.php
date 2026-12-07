@@ -101,7 +101,7 @@ if ( $tmepos ) {
 ?>
         </div>
         <p class="toolbar">
-            <button type="button" class="tc tc-button fr tm_add_epo" <?php disabled( ( count($attributes)>0 ), false ); ?>><?php _e( 'Add Extra Option', 'woocommerce-tm-extra-product-options' ); ?></button>
+            <button type="button" class="tc tc-button fr tm_add_epo" <?php disabled( ( is_array( $attributes ) && count( $attributes ) > 0 ), false ); ?>><?php _e( 'Add Extra Option', 'woocommerce-tm-extra-product-options' ); ?></button>
             <span class="fr">
 <?php
 /* Ouput Attributes List */

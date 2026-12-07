@@ -152,7 +152,7 @@ do_action( 'woocommerce_before_cart' );
 <div class="row">
     <div class="col-lg-12 col-md-12 col-sm-12">
         <!-- Cross Sells -->
-        <?php// do_action( 'woocommerce_cart_collaterals' ); ?>
+        <?php // do_action( 'woocommerce_cart_collaterals' ); ?>
     </div><!--/12 -->
 </div><!--/row -->
 

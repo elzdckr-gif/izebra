@@ -614,7 +614,7 @@ final class TM_EPO_ADMIN_Global_base {
 			case "applied_on":
 				$tm_meta_cat = get_post_meta( $post_id, 'tm_meta_disable_categories', TRUE );
 				$tm_meta_id = apply_filters( 'wc_epo_tm_meta_product_ids', get_post_meta( $post_id, 'tm_meta_product_ids', TRUE ), $post_id );
-				if ( count( $tm_meta_id ) == 1 && empty( $tm_meta_id[0] ) ) {
+				if ( is_array( $tm_meta_id ) && count( $tm_meta_id ) == 1 && empty( $tm_meta_id[0] ) ) {
 					$tm_meta_id = FALSE;
 				}
 				if ( $tm_meta_cat ) {
@@ -665,7 +665,7 @@ final class TM_EPO_ADMIN_Global_base {
 
 			case 'product_ids' :
 				$tm_meta = apply_filters( 'wc_epo_tm_meta_product_ids', get_post_meta( $post_id, 'tm_meta_product_ids', TRUE ), $post_id );
-				if ( count( $tm_meta ) == 1 && empty( $tm_meta[0] ) ) {
+				if ( is_array( $tm_meta ) && count( $tm_meta ) == 1 && empty( $tm_meta[0] ) ) {
 					$tm_meta = FALSE;
 				}
 				if ( !empty( $tm_meta ) ) {
@@ -1934,7 +1934,7 @@ final class TM_EPO_ADMIN_Global_base {
 
 	}
 
-	public function tm_save_meta( $post_id, $new_data = FALSE, $old_data = FALSE, $meta_name ) {
+	public function tm_save_meta( $post_id, $new_data = FALSE, $old_data = FALSE, $meta_name = '' ) {
 
 		if ( empty( $old_data ) && $old_data == '' ) {
 			$test = tc_add_post_meta( $post_id, $meta_name, $new_data, TRUE );

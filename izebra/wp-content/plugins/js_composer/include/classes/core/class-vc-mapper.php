@@ -65,8 +65,9 @@ class Vc_Mapper {
 	 * @access public
 	 */
 	protected function callActivities() {
-		while ( $activity = each( $this->init_activity ) ) {
-			list( $object, $method, $params ) = $activity[1];
+		while ( ! empty( $this->init_activity ) ) {
+			$activity = array_shift( $this->init_activity );
+			list( $object, $method, $params ) = $activity;
 			if ( $object == 'mapper' ) {
 				switch ( $method ) {
 					case 'map':

@@ -306,8 +306,10 @@ Class Vc_Templates_Panel_Editor implements Vc_Render {
 		}
 
 		$saved_templates = get_option( $this->option_name );
-		unset( $saved_templates[ $template_id ] );
-		if ( count( $saved_templates ) > 0 ) {
+		if ( is_array( $saved_templates ) ) {
+			unset( $saved_templates[ $template_id ] );
+		}
+		if ( is_array( $saved_templates ) && count( $saved_templates ) > 0 ) {
 			update_option( $this->option_name, $saved_templates );
 		} else {
 			delete_option( $this->option_name );

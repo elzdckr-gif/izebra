@@ -72,7 +72,7 @@ final class TM_EPO_COMPATIBILITY_woothemes_composite_products {
 	}
 
 	/** WooCommerce Composite Products (woothemes) support **/
-	public function tm_composited_display_support( $product = FALSE, $component_id = "", $composite_product ) {
+	public function tm_composited_display_support( $product = FALSE, $component_id = "", $composite_product = null ) {
 
 		if ( !$product ) {
 			// something went wrong. wrond product id??

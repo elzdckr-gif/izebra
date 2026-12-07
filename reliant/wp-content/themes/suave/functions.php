@@ -611,10 +611,10 @@ add_filter( 'woocommerce_ship_to_different_address_checked', '__return_false' );
 
 add_filter( 'woocommerce_email_order_meta_fields', 'woocommerce_email_order_meta_fields_func', 10, 3 );
 function woocommerce_email_order_meta_fields_func( $fields, $sent_to_admin, $order ) {
-
+  $order_id = is_callable( array( $order, 'get_id' ) ) ? $order->get_id() : $order->id;
   $fields['billing_nip'] = array(
     'label' => __( 'NIP', 'woocommerce' ),
-    'value' => wptexturize( get_post_meta( $order->id, 'billing_nip', true ) )
+    'value' => wptexturize( get_post_meta( $order_id, 'billing_nip', true ) )
   );
 
   return $fields;
@@ -624,11 +624,12 @@ function woocommerce_email_order_meta_fields_func( $fields, $sent_to_admin, $ord
 
 add_action( 'woocommerce_email_after_order_table', 'woocommerce_email_after_order_table_func' );
 function woocommerce_email_after_order_table_func( $order ) {
+  $order_id = is_callable( array( $order, 'get_id' ) ) ? $order->get_id() : $order->id;
   ?>
     <table>
         <tr>
             <td>Nip: </td>
-            <td><?php echo get_post_meta( $order->id, 'nip', true ); ?></td>
+            <td><?php echo get_post_meta( $order_id, 'nip', true ); ?></td>
         </tr>
     </table>
 
@@ -637,7 +638,9 @@ function woocommerce_email_after_order_table_func( $order ) {
 
 add_filter('gettext', 'x_translated_text' );
 function x_translated_text($translated) {
-  $translated = str_ireplace('I&rsquo;ve read and accept the <a href="%s" target="_blank">terms & conditions</a>', 'Przeczytałem i akceptuję <a href="%s" target="_blank">regulamin sklepu</a> oraz <a href="/polityka-prywatnosci" target="_blank">politykę prywatności.</a>', $translated);
+  if ( is_string( $translated ) ) {
+    $translated = str_ireplace('I&rsquo;ve read and accept the <a href="%s" target="_blank">terms & conditions</a>', 'Przeczytałem i akceptuję <a href="%s" target="_blank">regulamin sklepu</a> oraz <a href="/polityka-prywatnosci" target="_blank">politykę prywatności.</a>', $translated);
+  }
   return $translated;
 }
   

@@ -159,24 +159,12 @@ final class TM_Extra_Product_Options {
 		$this->cart_edit_key_var_alt = apply_filters( 'wc_epo_cart_edit_key_var_alt', 'tc_cart_edit_key' );
 
 		$this->cart_edit_key = isset( $_REQUEST[ $this->cart_edit_key_var ] )
-			?
-			$_REQUEST[ $this->cart_edit_key_var ]
-			:
-			(
-			(isset( $_REQUEST[ $this->cart_edit_key_var_alt ] ))
-				?
-				$_REQUEST[ $this->cart_edit_key_var_alt ]
-				:
-				
-				(isset( $_REQUEST[ 'update-composite' ] ))
-					?
-					$_REQUEST[ 'update-composite' ]
-					:
-					NULL
-
-
-
-			);
+			? $_REQUEST[ $this->cart_edit_key_var ]
+			: ( isset( $_REQUEST[ $this->cart_edit_key_var_alt ] )
+				? $_REQUEST[ $this->cart_edit_key_var_alt ]
+				: ( isset( $_REQUEST['update-composite'] )
+					? $_REQUEST['update-composite']
+					: NULL ) );
 
 		/** Add compatibility actions and filters with other plugins and themes **/
 		TM_EPO_COMPATIBILITY()->init();
@@ -1130,14 +1118,13 @@ final class TM_Extra_Product_Options {
 						? 0
 						: (($this->tm_epo_global_override_product_price == 'yes')
 							? 1
-							: !empty( $tm_meta_cpf['price_override'] ) ? 1 : 0);
+							: (!empty( $tm_meta_cpf['price_override'] ) ? 1 : 0));
 
 		$use_from = ($this->tm_epo_use_from_on_price == "yes");
 		$free_text = ($this->tm_epo_remove_free_price_label == 'yes')
-			?
-			($this->tm_epo_replacement_free_price_text)
+			? ( $this->tm_epo_replacement_free_price_text
 				? $this->tm_epo_replacement_free_price_text
-				: ''
+				: '' )
 			: esc_attr__( 'Free!', 'woocommerce' );
 		if ( $type == 'variable' || $type == 'variable-subscription' ) {
 			$prices = $product->get_variation_prices( TRUE );
@@ -3196,7 +3183,7 @@ final class TM_Extra_Product_Options {
 					}
 				}
 
-				if ( !empty( $value ) && count( $value ) > 0 ) {
+				if ( !empty( $value ) && is_array( $value ) && count( $value ) > 0 ) {
 					if ( $quantity_string_shown ) {
 						if ( is_array( $value[0] ) ) {
 							$temp = '';
@@ -3362,7 +3349,7 @@ final class TM_Extra_Product_Options {
 	}
 
 	/** Calculates the correct option price **/
-	public function calculate_price( $post_data = NULL, $element, $key, $attribute, $per_product_pricing, $cpf_product_price = FALSE, $variation_id, $price_default_value = 0, $currency = FALSE, $current_currency = FALSE, $price_per_currencies = NULL ) {
+	public function calculate_price( $post_data = NULL, $element = array(), $key = 0, $attribute = '', $per_product_pricing = FALSE, $cpf_product_price = FALSE, $variation_id = 0, $price_default_value = 0, $currency = FALSE, $current_currency = FALSE, $price_per_currencies = NULL ) {
 
 		if ( is_null( $post_data ) && isset( $_POST ) ) {
 			$post_data = $_POST;
@@ -3449,7 +3436,9 @@ final class TM_Extra_Product_Options {
 					}
 					break;
 				case 'char':
-					$_price = floatval( $_price * strlen( stripcslashes( utf8_decode( $post_data[ $attribute ] ) ) ) );
+					$_raw_str = stripcslashes( (string) $post_data[ $attribute ] );
+					$_char_len = function_exists( 'mb_strlen' ) ? mb_strlen( $_raw_str, 'UTF-8' ) : strlen( $_raw_str );
+					$_price = floatval( $_price * $_char_len );
 					if ( $currency ) {
 						$_price = apply_filters( 'wc_epo_get_currency_price', $_price, $currency, $_price_type, FALSE, $current_currency, $price_per_currencies, $key, $attribute );
 					}
@@ -3459,11 +3448,15 @@ final class TM_Extra_Product_Options {
 						if ( $currency ) {
 							$cpf_product_price = apply_filters( 'wc_epo_get_currency_price', $cpf_product_price, $currency, $_price_type, FALSE, $current_currency, $price_per_currencies, $key, $attribute );
 						}
-						$_price = floatval( strlen( stripcslashes( utf8_decode( $post_data[ $attribute ] ) ) ) ) * (($_price / 100) * floatval( $cpf_product_price ));
+						$_raw_str = stripcslashes( (string) $post_data[ $attribute ] );
+						$_char_len = function_exists( 'mb_strlen' ) ? mb_strlen( $_raw_str, 'UTF-8' ) : strlen( $_raw_str );
+						$_price = floatval( $_char_len ) * (($_price / 100) * floatval( $cpf_product_price ));
 					}
 					break;
 				case 'charnofirst':
-					$_textlength = floatval( strlen( stripcslashes( utf8_decode( $post_data[ $attribute ] ) ) ) ) - 1;
+					$_raw_str = stripcslashes( (string) $post_data[ $attribute ] );
+					$_char_len = function_exists( 'mb_strlen' ) ? mb_strlen( $_raw_str, 'UTF-8' ) : strlen( $_raw_str );
+					$_textlength = floatval( $_char_len ) - 1;
 					if ( $_textlength < 0 ) {
 						$_textlength = 0;
 					}
@@ -3475,7 +3468,9 @@ final class TM_Extra_Product_Options {
 
 				case 'charnon':
 					$freechars = absint( $element['freechars'] );
-					$_textlength = floatval( strlen( stripcslashes( utf8_decode( $post_data[ $attribute ] ) ) ) ) - $freechars;
+					$_raw_str = stripcslashes( (string) $post_data[ $attribute ] );
+					$_char_len = function_exists( 'mb_strlen' ) ? mb_strlen( $_raw_str, 'UTF-8' ) : strlen( $_raw_str );
+					$_textlength = floatval( $_char_len ) - $freechars;
 					if ( $_textlength < 0 ) {
 						$_textlength = 0;
 					}
@@ -3490,7 +3485,9 @@ final class TM_Extra_Product_Options {
 						if ( $currency ) {
 							$cpf_product_price = apply_filters( 'wc_epo_get_currency_price', $cpf_product_price, $currency, $_price_type, FALSE, $current_currency, $price_per_currencies, $key, $attribute );
 						}
-						$_textlength = floatval( strlen( stripcslashes( utf8_decode( $post_data[ $attribute ] ) ) ) ) - $freechars;
+						$_raw_str = stripcslashes( (string) $post_data[ $attribute ] );
+						$_char_len = function_exists( 'mb_strlen' ) ? mb_strlen( $_raw_str, 'UTF-8' ) : strlen( $_raw_str );
+						$_textlength = floatval( $_char_len ) - $freechars;
 						if ( $_textlength < 0 ) {
 							$_textlength = 0;
 						}
@@ -3499,7 +3496,9 @@ final class TM_Extra_Product_Options {
 					break;
 				case 'charnonnospaces':
 					$freechars = absint( $element['freechars'] );
-					$_textlength = floatval( strlen( preg_replace( "/\s+/", "", stripcslashes( utf8_decode( $post_data[ $attribute ] ) ) ) ) ) - $freechars;
+					$_raw_str = preg_replace( "/\s+/", "", stripcslashes( (string) $post_data[ $attribute ] ) );
+					$_char_len = function_exists( 'mb_strlen' ) ? mb_strlen( $_raw_str, 'UTF-8' ) : strlen( $_raw_str );
+					$_textlength = floatval( $_char_len ) - $freechars;
 					if ( $_textlength < 0 ) {
 						$_textlength = 0;
 					}
@@ -3514,7 +3513,9 @@ final class TM_Extra_Product_Options {
 						if ( $currency ) {
 							$cpf_product_price = apply_filters( 'wc_epo_get_currency_price', $cpf_product_price, $currency, $_price_type, FALSE, $current_currency, $price_per_currencies, $key, $attribute );
 						}
-						$_textlength = floatval( strlen( preg_replace( "/\s+/", "", stripcslashes( utf8_decode( $post_data[ $attribute ] ) ) ) ) ) - $freechars;
+						$_raw_str = preg_replace( "/\s+/", "", stripcslashes( (string) $post_data[ $attribute ] ) );
+						$_char_len = function_exists( 'mb_strlen' ) ? mb_strlen( $_raw_str, 'UTF-8' ) : strlen( $_raw_str );
+						$_textlength = floatval( $_char_len ) - $freechars;
 						if ( $_textlength < 0 ) {
 							$_textlength = 0;
 						}
@@ -3523,7 +3524,9 @@ final class TM_Extra_Product_Options {
 					break;
 
 				case 'charnospaces':
-					$_price = floatval( $_price * strlen( preg_replace( "/\s+/", "", stripcslashes( utf8_decode( $post_data[ $attribute ] ) ) ) ) );
+					$_raw_str = preg_replace( "/\s+/", "", stripcslashes( (string) $post_data[ $attribute ] ) );
+					$_char_len = function_exists( 'mb_strlen' ) ? mb_strlen( $_raw_str, 'UTF-8' ) : strlen( $_raw_str );
+					$_price = floatval( $_price * $_char_len );
 					if ( $currency ) {
 						$_price = apply_filters( 'wc_epo_get_currency_price', $_price, $currency, $_price_type, FALSE, $current_currency, $price_per_currencies, $key, $attribute );
 					}
@@ -3533,7 +3536,9 @@ final class TM_Extra_Product_Options {
 						if ( $currency ) {
 							$cpf_product_price = apply_filters( 'wc_epo_get_currency_price', $cpf_product_price, $currency, $_price_type, FALSE, $current_currency, $price_per_currencies, $key, $attribute );
 						}
-						$_textlength = floatval( strlen( stripcslashes( utf8_decode( $post_data[ $attribute ] ) ) ) ) - 1;
+						$_raw_str = stripcslashes( (string) $post_data[ $attribute ] );
+						$_char_len = function_exists( 'mb_strlen' ) ? mb_strlen( $_raw_str, 'UTF-8' ) : strlen( $_raw_str );
+						$_textlength = floatval( $_char_len ) - 1;
 						if ( $_textlength < 0 ) {
 							$_textlength = 0;
 						}
@@ -3564,7 +3569,7 @@ final class TM_Extra_Product_Options {
 					}
 					break;
 				case 'row':
-					$_price = floatval( $_price * (substr_count( stripcslashes( utf8_decode( $post_data[ $attribute ] ) ), "\r\n" ) + 1) );
+					$_price = floatval( $_price * (substr_count( stripcslashes( (string) $post_data[ $attribute ] ), "\r\n" ) + 1) );
 					if ( $currency ) {
 						$_price = apply_filters( 'wc_epo_get_currency_price', $_price, $currency, $_price_type, FALSE, $current_currency, $price_per_currencies, $key, $attribute );
 					}
@@ -5334,7 +5339,7 @@ final class TM_Extra_Product_Options {
 						? 0
 						: (($this->tm_epo_global_override_product_price == 'yes')
 							? 1
-							: !empty( $this->tm_meta_cpf['price_override'] ) ? 1 : 0),
+							: (!empty( $this->tm_meta_cpf['price_override'] ) ? 1 : 0)),
 					'form_prefix'                         => $form_prefix_id,
 					'type'                                => esc_html( tc_get_product_type( $product ) ),
 					'price'                               => esc_html( (is_object( $product ) ? apply_filters( 'woocommerce_tm_final_price', $price['price'], $product ) : '') ),
@@ -7432,7 +7437,7 @@ final class TM_Extra_Product_Options {
 			? 0
 			: (($this->tm_epo_global_override_product_price == 'yes')
 				? 1
-				: !empty( $this->tm_meta_cpf['price_override'] ) ? 1 : 0);
+				: (!empty( $this->tm_meta_cpf['price_override'] ) ? 1 : 0));
 
 		if ( !empty( $price_override ) ) {
 			$cart_item_meta['epo_price_override'] = 1;

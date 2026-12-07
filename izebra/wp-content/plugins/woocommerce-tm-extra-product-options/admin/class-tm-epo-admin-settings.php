@@ -12,6 +12,7 @@ if ( class_exists( 'WC_Settings_Page' ) ) {
 	class TM_EPO_ADMIN_SETTINGS extends WC_Settings_Page {
 
 		var $other_settings = 0;
+		var $tab_count = 0;
 		var $settings_options = array();
 		var $settings_array = array();
 

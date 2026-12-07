@@ -82,7 +82,7 @@ function bartag_func( $atts, $content = null ) {
 
     $content = wpb_js_remove_wpautop( $content ); // fix unclosed/unwanted paragraph tags in $content
 
-    return "<div style='color:{$color};' data-foo='${foo}'>{$content}</div>";
+    return "<div style='color:{$color};' data-foo='{$foo}'>{$content}</div>";
 }
 
 vc_add_param( "vc_row", array(

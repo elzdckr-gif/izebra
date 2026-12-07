@@ -119,7 +119,9 @@ wp_enqueue_style( 'vc_carousel_css' );
 $options = array();
 // Convert keys to Camel case.
 foreach ( $tmp_options as $key => $value ) {
-	$key = preg_replace( '/_([a-z])/e', "strtoupper('\\1')", $key );
+	$key = preg_replace_callback( '/_([a-z])/', function( $matches ) {
+		return strtoupper( $matches[1] );
+	}, $key );
 	$options[$key] = $value;
 }
 if ( (int)$slides_per_view > 0 ) $options['slidesPerView'] = (int)$slides_per_view;

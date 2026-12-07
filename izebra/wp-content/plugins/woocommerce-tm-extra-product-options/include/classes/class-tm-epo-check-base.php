@@ -30,9 +30,7 @@ final class TM_EPO_CHECK_base {
 	}
 
 	function wcml_check() {
-		if ( defined( 'WCML_VERSION' ) && class_exists( 'woocommerce_wpml' ) && get_magic_quotes_gpc() ) {
-			add_action( 'admin_notices', array( $this, 'wcml_notice' ) );
-		}
+		// Magic quotes were removed in PHP 5.4 / 8.0; nothing to check.
 	}
 
 	function wcml_notice() {

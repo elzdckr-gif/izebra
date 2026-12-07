@@ -19,7 +19,7 @@ $orderby = '';
 
 $upsells = $product->get_upsells();
 
-if ( sizeof( $upsells ) == 0 )
+if ( ! is_array( $upsells ) || sizeof( $upsells ) == 0 )
     return;
 
 $meta_query = WC()->query->get_meta_query();

@@ -105,7 +105,9 @@ if ( $cg_display_skus == 'no' ) {
 
 // Number of products per page
 if ( $productsperpage ) {
-    add_filter( 'loop_shop_per_page', create_function( '$cols', "return $productsperpage;" ), 20 );
+    add_filter( 'loop_shop_per_page', function( $cols ) use ( $productsperpage ) {
+        return (int) $productsperpage;
+    }, 20 );
 }
 
 if ( !function_exists( 'cg_product_toggle' ) ) {
@@ -234,7 +236,7 @@ function cg_woocommerce_cart_dropdown() {
             </a>
             <?php
             echo '<ul class="cart_list">';
-            if ( sizeof( $woocommerce->cart->cart_contents ) > 0 ) : foreach ( $woocommerce->cart->cart_contents as $cart_item_key => $cart_item ) :
+            if ( ! empty( $woocommerce->cart ) && is_array( $woocommerce->cart->cart_contents ) && sizeof( $woocommerce->cart->cart_contents ) > 0 ) : foreach ( $woocommerce->cart->cart_contents as $cart_item_key => $cart_item ) :
                     $_product = $cart_item['data'];
                     if ( $_product->exists() && $cart_item['quantity'] > 0 ) :
                         echo '<li class="cart_list_product">';
@@ -270,7 +272,7 @@ function cg_woocommerce_cart_dropdown() {
 
         else: echo '<li class="empty">' . __( 'No products in the cart.', 'commercegurus' ) . '</li>';
         endif;
-        if ( sizeof( $woocommerce->cart->cart_contents ) > 0 ) :
+        if ( ! empty( $woocommerce->cart ) && is_array( $woocommerce->cart->cart_contents ) && sizeof( $woocommerce->cart->cart_contents ) > 0 ) :
             echo '<li class="total"><strong>';
 
             if ( get_option( 'js_prices_include_tax' ) == 'yes' ) :
@@ -326,7 +328,7 @@ if ( !function_exists( 'cg_header_add_to_cart_fragment' ) ) {
                 </a>
                 <?php
                 echo '<ul class="cart_list">';
-                if ( sizeof( $woocommerce->cart->cart_contents ) > 0 ) : foreach ( $woocommerce->cart->cart_contents as $cart_item_key => $cart_item ) :
+                if ( ! empty( $woocommerce->cart ) && is_array( $woocommerce->cart->cart_contents ) && sizeof( $woocommerce->cart->cart_contents ) > 0 ) : foreach ( $woocommerce->cart->cart_contents as $cart_item_key => $cart_item ) :
                         $_product = $cart_item['data'];
                         if ( $_product->exists() && $cart_item['quantity'] > 0 ) :
                             echo '<li class="cart_list_product">';
@@ -362,7 +364,7 @@ if ( !function_exists( 'cg_header_add_to_cart_fragment' ) ) {
 
             else: echo '<li class="empty">' . __( 'No products in the cart.', 'commercegurus' ) . '</li>';
             endif;
-            if ( sizeof( $woocommerce->cart->cart_contents ) > 0 ) :
+            if ( ! empty( $woocommerce->cart ) && is_array( $woocommerce->cart->cart_contents ) && sizeof( $woocommerce->cart->cart_contents ) > 0 ) :
                 echo '<li class="total"><strong>';
 
                 if ( get_option( 'js_prices_include_tax' ) == 'yes' ) :
@@ -475,7 +477,7 @@ function get_adjacent_post_product( $in_same_cat = false, $excluded_categories =
             }
 
             if ( !empty( $excluded_categories ) ) {
-                $posts_in_ex_cats_sql = " AND tt.taxonomy = 'product_cat' AND tt.term_id NOT IN (" . implode( $excluded_categories, ',' ) . ')';
+                $posts_in_ex_cats_sql = " AND tt.taxonomy = 'product_cat' AND tt.term_id NOT IN (" . implode( ',', $excluded_categories ) . ')';
             }
         }
     }

@@ -30,7 +30,7 @@ final class tm_convert_array_to_csv {
 	public function format_data( $data ) {
 		$data = (string) ($data);
 		$enc = mb_detect_encoding( $data, 'UTF-8, ISO-8859-1', TRUE );
-		$data = ($enc == 'UTF-8') ? $data : utf8_encode( $data );
+		$data = ($enc == 'UTF-8') ? $data : mb_convert_encoding( $data, 'UTF-8', 'ISO-8859-1' );
 
 		return $data;
 	}
@@ -143,7 +143,7 @@ final class TM_EPO_ADMIN_CSV {
 	}
 
 	public function format_data_from_csv( $data, $enc ) {
-		return ($enc == 'UTF-8') ? $data : utf8_encode( $data );
+		return ($enc == 'UTF-8') ? $data : mb_convert_encoding( $data, 'UTF-8', 'ISO-8859-1' );
 	}
 
 	public function check_for_import() {

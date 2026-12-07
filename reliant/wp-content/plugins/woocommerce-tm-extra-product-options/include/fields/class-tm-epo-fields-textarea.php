@@ -58,7 +58,7 @@ class TM_EPO_FIELDS_textarea extends TM_EPO_FIELDS {
 					$val = preg_replace( "/\r\n/", "\n", $val );
 				}				
 
-				if (  $val !=='' && ($val !== FALSE && strlen( utf8_decode( $val ) ) > intval( $this->element['max_chars'] ) ) ) {
+				if ( $val !== '' && ( $val !== FALSE && ( function_exists( 'mb_strlen' ) ? mb_strlen( $val, 'UTF-8' ) : strlen( $val ) ) > intval( $this->element['max_chars'] ) ) ) {
 					$passed = FALSE;
 					$message[] = sprintf( __( 'You cannot enter more than %s characters for "%s".', 'woocommerce-tm-extra-product-options' ), intval( $this->element['max_chars'] ), $this->element['label'] );
 					break;
