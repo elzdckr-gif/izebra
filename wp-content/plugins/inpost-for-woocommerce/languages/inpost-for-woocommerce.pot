@@ -273,6 +273,33 @@ msgstr ""
 msgid "Set default dimensions for courier shipments"
 msgstr ""
 
+msgid "Enable the display of dimensions in CM in the shipment creation metabox."
+msgstr ""
+
+msgid "If you change this setting, please note: existing template and default dimension values are not converted automatically. Please update them to the correct values."
+msgstr ""
+
+msgid "I understand"
+msgstr ""
+
+msgid "Box length (cm)"
+msgstr ""
+
+msgid "Box width (cm)"
+msgstr ""
+
+msgid "Box height (cm)"
+msgstr ""
+
+msgid "Length (cm)"
+msgstr ""
+
+msgid "Width (cm)"
+msgstr ""
+
+msgid "Height (cm)"
+msgstr ""
+
 #: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:280
 msgid "Box length (mm)"
 msgstr ""
@@ -589,6 +616,12 @@ msgid "Height (mm)"
 msgstr ""
 
 #: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php:1047
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:249
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:225
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:233
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:233
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:282
+#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:333
 msgid "Weight (kg)"
 msgstr ""
 
@@ -694,6 +727,11 @@ msgstr ""
 #: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:283
 #: src/InspireLabs/WoocommerceInpost/admin/views/html-shipment-manager.php:121
 msgid "Tracking number"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:365
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php:252
+msgid "Return:"
 msgstr ""
 
 #: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Shipment_Manager_List_Table.php:284
@@ -1166,7 +1204,7 @@ msgstr ""
 #: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:114
 #: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:108
 #: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:218
-msgid "Insurance"
+msgid "Additional insurance"
 msgstr ""
 
 #: src/InspireLabs/WoocommerceInpost/EasyPack.php:1364
@@ -1180,7 +1218,7 @@ msgstr ""
 #: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:122
 #: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:116
 #: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:226
-msgid "Default insurance amount"
+msgid "Default additional insurance amount"
 msgstr ""
 
 #: src/InspireLabs/WoocommerceInpost/EasyPack.php:1504
@@ -1697,12 +1735,6 @@ msgstr ""
 msgid "Price"
 msgstr ""
 
-#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier.php:249
-#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_C2C.php:225
-#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Method_Courier_COD.php:233
-#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Economy.php:233
-#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shipping_Parcel_Machines_Weekend.php:282
-#: src/InspireLabs/WoocommerceInpost/shipping/EasyPack_Shippng_Parcel_Machines.php:330
 #: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-cod.php:219
 #: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier-esmartmix.php:165
 #: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-courier.php:206
@@ -2146,6 +2178,10 @@ msgstr ""
 msgid "Tracking number:"
 msgstr ""
 
+#: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-return-tracking.php:34
+msgid "Return tracking number:"
+msgstr ""
+
 #: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy-cod.php:136
 #: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-economy.php:136
 #: src/InspireLabs/WoocommerceInpost/shipping/views/html-order-metabox-parcel-machines-weekend-cod.php:143
@@ -2368,7 +2404,16 @@ msgstr ""
 
 #: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-insurance.php:18
 #: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-insurance.php:25
-msgid "Insurance amount: "
+msgid "Additional insurance amount: "
+msgstr ""
+
+msgid "Select additional insurance (for values over 200 PLN). COD always requires additional insurance equal to the order value."
+msgstr ""
+
+msgid "Skip additional insurance up to 200 PLN"
+msgstr ""
+
+msgid "When enabled, additional insurance is not added for non-COD orders with a total of 200 PLN or less (statutory cover). COD always keeps additional insurance equal to the order value. Above 200 PLN, insurance is calculated as before (full order value or method default)."
 msgstr ""
 
 #: src/InspireLabs/WoocommerceInpost/shipping/views/services/html-service-view-additional-package.php:19
@@ -2488,4 +2533,105 @@ msgstr ""
 #: resources/assets/js/build/js/inpostpl-block/block.json
 msgctxt "block description"
 msgid "Adds map button and add input to save delivery point data."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php
+msgid "Insurance amount:"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php
+msgid "Edit insurance amount"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php
+msgid "Save"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php
+msgid "Cancel"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Helper.php
+msgid "Value cannot be lower than the COD amount."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php
+msgid "Please enter a valid insurance amount."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php
+msgid "Could not save insurance amount."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPackBulkOrders.php
+msgid "Invalid order."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Helper.php
+msgid "Insurance amount cannot be negative."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/admin/EasyPack_Settings_General.php
+msgid "•••••••• saved - leave empty to keep"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_AJAX.php
+#, php-format
+msgid "Pick-up point %s was selected by the customer on the order confirmation page."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_AJAX.php
+#, php-format
+msgid "Pick-up point was changed by the customer on the order confirmation page from %1$s to %2$s."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php
+msgid "You are not allowed to edit products."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack.php
+msgid "You are not allowed to edit this product."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Privacy.php
+msgid "InPost PL order data"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Privacy.php
+#, php-format
+msgid "InPost PL data within order %s has been retained."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Privacy.php
+#, php-format
+msgid "Removed InPost PL data from order %s."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Privacy.php
+msgid "InPost PL shipments"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Privacy.php
+msgid "Pick-up point and shipment data of your orders delivered by InPost."
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Privacy.php
+msgid "Pick-up point"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Privacy.php
+msgid "Pick-up point description"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Privacy.php
+msgid "Return tracking number"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Privacy.php
+msgid "InPost shipment ID"
+msgstr ""
+
+#: src/InspireLabs/WoocommerceInpost/EasyPack_Privacy.php
+msgid "Order number"
 msgstr ""

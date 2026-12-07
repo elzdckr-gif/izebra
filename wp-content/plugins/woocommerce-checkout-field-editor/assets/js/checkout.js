@@ -1,4 +1,4 @@
-jQuery(document).ready(function($) {
+jQuery( document ).ready( function( $ ) {
 
 	// Frontend Chosen selects
 	if ( $().select2 ) {
@@ -14,9 +14,11 @@ jQuery(document).ready(function($) {
 	$( '.checkout-date-picker' ).datepicker({
 		dateFormat: wc_checkout_fields.date_format,
 		numberOfMonths: 1,
+		ignoreReadonly: true,
+		allowInputToggle: true,
 		showButtonPanel: true,
 		changeMonth: true,
-      	changeYear: true,
+		changeYear: true,
 		yearRange: "-100:+1"
 	});
 

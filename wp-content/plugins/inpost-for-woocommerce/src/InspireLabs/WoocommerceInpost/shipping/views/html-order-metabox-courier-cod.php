@@ -40,6 +40,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View included into function scope.
+
 $status_service = EasyPack()->get_shipment_status_service();
 
 if ( true === $wrong_api_env ) {
@@ -113,6 +115,8 @@ if ( ! empty( $shipment instanceof ShipX_Shipment_Model && $shipment->getInterna
 	<?php
 }
 
+require 'html-order-metabox-return-tracking.php';
+
 require 'costs/html-order-metabox-costs.php';
 ?>
 
@@ -160,25 +164,26 @@ require 'costs/html-order-metabox-costs.php';
 				<ul id="easypack_parcels" class="easypack_courier_std" style="list-style:none">
 					<li>
 						<?php
-						$length = array(
+						$dim_unit_label = EasyPack_Helper()->get_courier_dimension_unit_label();
+						$length         = array(
 							'type'        => 'number',
 							'class'       => array( 'easypack_parcel' ),
 							'input_class' => array( 'easypack_parcel' ),
-							'label'       => __( 'Length:', 'inpost-for-woocommerce' ) . ' (' . $parcel->getDimensions()->getUnit() . ')',
+							'label'       => __( 'Length:', 'inpost-for-woocommerce' ) . ' (' . $dim_unit_label . ')',
 							'required'    => true,
 						);
-						$width  = array(
+						$width          = array(
 							'type'        => 'number',
 							'class'       => array( 'easypack_parcel' ),
 							'input_class' => array( 'easypack_parcel' ),
-							'label'       => __( 'Width:', 'inpost-for-woocommerce' ) . ' (' . $parcel->getDimensions()->getUnit() . ')',
+							'label'       => __( 'Width:', 'inpost-for-woocommerce' ) . ' (' . $dim_unit_label . ')',
 							'required'    => true,
 						);
-						$height = array(
+						$height         = array(
 							'type'        => 'number',
 							'class'       => array( 'easypack_parcel' ),
 							'input_class' => array( 'easypack_parcel' ),
-							'label'       => __( 'Height:', 'inpost-for-woocommerce' ) . ' (' . $parcel->getDimensions()->getUnit() . ')',
+							'label'       => __( 'Height:', 'inpost-for-woocommerce' ) . ' (' . $dim_unit_label . ')',
 							'required'    => true,
 						);
 
@@ -205,20 +210,33 @@ require 'costs/html-order-metabox-costs.php';
 						?>
 					</li>
 				</ul>
-			<?php } else { ?>
+				<?php
+			} else {
+				$cod_amount = '<b style="color:#c51313">N/A</b>';
+				if ( is_object( $shipment ) && is_object( $shipment->getCod() ) ) {
+					$cod_amount = $shipment->getCod()->getAmount();
+					$cod_amount = '<b style="color:#42b809">' . $cod_amount . '</b>';
+				}
+				?>
 				<ul id="easypack_parcels" class="easypack_courier_std" style="list-style:none">
 					<li>
-						<?php esc_html_e( 'Length', 'inpost-for-woocommerce' ); ?>: <?php echo esc_html( $parcel->getDimensions()->getLength() ); ?> <?php echo esc_html( $parcel->getDimensions()->getUnit() ); ?>
+						<?php
+						$display_dim_unit = EasyPack_Helper()->get_courier_dimension_unit_label();
+						$display_length   = EasyPack_Helper()->mm_to_ui_dimension( $parcel->getDimensions()->getLength() );
+						$display_width    = EasyPack_Helper()->mm_to_ui_dimension( $parcel->getDimensions()->getWidth() );
+						$display_height   = EasyPack_Helper()->mm_to_ui_dimension( $parcel->getDimensions()->getHeight() );
+						?>
+						<?php esc_html_e( 'Length', 'inpost-for-woocommerce' ); ?>: <?php echo esc_html( $display_length ); ?> <?php echo esc_html( $display_dim_unit ); ?>
 						<br>
-						<?php esc_html_e( 'Width', 'inpost-for-woocommerce' ); ?>: <?php echo esc_html( $parcel->getDimensions()->getWidth() ); ?> <?php echo esc_html( $parcel->getDimensions()->getUnit() ); ?>
+						<?php esc_html_e( 'Width', 'inpost-for-woocommerce' ); ?>: <?php echo esc_html( $display_width ); ?> <?php echo esc_html( $display_dim_unit ); ?>
 						<br>
-						<?php esc_html_e( 'Height', 'inpost-for-woocommerce' ); ?>: <?php echo esc_html( $parcel->getDimensions()->getHeight() ); ?> <?php echo esc_html( $parcel->getDimensions()->getUnit() ); ?>
+						<?php esc_html_e( 'Height', 'inpost-for-woocommerce' ); ?>: <?php echo esc_html( $display_height ); ?> <?php echo esc_html( $display_dim_unit ); ?>
 						<br>
 						<?php esc_html_e( 'Non standard', 'inpost-for-woocommerce' ); ?>: <?php echo true === $parcel->is_non_standard() ? esc_html__( 'yes', 'inpost-for-woocommerce' ) : esc_html__( 'no', 'inpost-for-woocommerce' ); ?>
 						<br>
 						<?php esc_html_e( 'Weight', 'inpost-for-woocommerce' ); ?>: <?php echo esc_html( $parcel->getWeight()->getAmount() ); ?> <?php echo esc_html( $parcel->getWeight()->getUnit() ); ?>
 						<br>
-						<?php esc_html_e( 'COD amount', 'inpost-for-woocommerce' ); ?>: <?php echo esc_html( $shipment->getCod()->getAmount() ); ?>
+						<b><?php esc_html_e( 'COD amount', 'inpost-for-woocommerce' ); ?>:</b> <?php echo wp_kses_post( $cod_amount ); ?>
 					</li>
 				</ul>
 				<?php
@@ -398,11 +416,12 @@ require 'html-send-method.php';
 					insurance_amounts: insurance_amounts,
 					easypack_sms: jQuery(metabox).find('#easypack_sms_enabled').is(':checked'),
 					easypack_email: jQuery(metabox).find('#easypack_email_enabled').is(':checked'),
+					easypack_return_documents: jQuery(metabox).find('#easypack_return_documents_enabled').is(':checked'),
 					reference_number: jQuery(metabox).find('#reference_number').val(),
 					easypack_additional_package: jQuery(metabox).find('#easypack_additional_package').val(),
 					cod_amounts: cod_amounts,
 					shipping_method_changed: shipping_method_changed,
-                    selected_inpost_method: jQuery(metabox).find('#easypack_change_first_parcel').val(),
+					selected_inpost_method: jQuery(metabox).find('#easypack_change_first_parcel').val(),
 				};
 			} else {
 				data = {
@@ -420,6 +439,7 @@ require 'html-send-method.php';
 					insurance_amounts: insurance_amounts,
 					easypack_sms: jQuery(metabox).find('#easypack_sms_enabled').is(':checked'),
 					easypack_email: jQuery(metabox).find('#easypack_email_enabled').is(':checked'),
+					easypack_return_documents: jQuery(metabox).find('#easypack_return_documents_enabled').is(':checked'),
 					reference_number: jQuery(metabox).find('#reference_number').val(),
 					easypack_additional_package: jQuery(metabox).find('#easypack_additional_package').val(),
 					cod_amounts: cod_amounts

@@ -34,6 +34,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View included into function scope.
+
 $status_service = EasyPack()->get_shipment_status_service();
 if ( true === $wrong_api_env ) {
 
@@ -131,6 +133,8 @@ if ( $disabled ) {
 	<div class="padding-bottom15"></div>
 	<?php } ?>
 
+<?php require 'html-order-metabox-return-tracking.php'; ?>
+
 <?php require 'costs/html-order-metabox-costs.php'; ?>
 
 <p>
@@ -151,10 +155,9 @@ if ( $disabled ) {
 						'label'       => '',
 					);
 
-					$saved_meta_data    = get_post_meta( $order_id, '_easypack_parcels', true );
-					$saved_package_size = $saved_meta_data[0]['package_size'] ?? Easypack_Helper()->get_parcel_size_from_settings( $order_id );
+					$saved_package_size = Easypack_Helper()->get_parcel_size_from_settings( $order_id );
 					woocommerce_form_field( 'parcel[]', $params, $saved_package_size );
-					$cod_amount = $saved_meta_data[0]['cod_amount'] ?? $order->get_total();
+					$cod_amount = $order->get_total();
 					?>
 
 					<?php esc_html_e( 'COD amount: ', 'inpost-for-woocommerce' ); ?>
@@ -169,13 +172,20 @@ if ( $disabled ) {
 							<?php esc_html_e( 'Remove', 'inpost-for-woocommerce' ); ?>
 						</button>
 					<?php } ?>
-				<?php } else { ?>
+					<?php
+				} else {
+					$cod_amount = '<b style="color:#c51313">N/A</b>';
+					if ( is_object( $shipment ) && is_object( $shipment->getCod() ) ) {
+						$cod_amount = $shipment->getCod()->getAmount();
+						$cod_amount = '<b style="color:#42b809">' . $cod_amount . '</b>';
+					}
+					?>
 					<?php esc_html_e( 'Size', 'inpost-for-woocommerce' ); ?>:
 					<?php echo '<span style="font-size: 16px">'; ?>
 					<?php echo esc_html( EasyPack_Helper()->convert_size_to_symbol( $parcel->getTemplate() ) ); ?>
 					<?php echo '</span>'; ?>
 					<br>
-					<?php esc_html_e( 'COD amount', 'inpost-for-woocommerce' ); ?>: <?php echo esc_html( $shipment->getCod()->getAmount() ); ?>
+					<b><?php esc_html_e( 'COD amount', 'inpost-for-woocommerce' ); ?>:</b> <?php echo wp_kses_post( $cod_amount ); ?>
 				<?php } ?>
 			</li>
 			<?php $first_parcel = false; ?>
@@ -271,7 +281,7 @@ if ( $disabled ) {
 			reference_number: jQuery(metabox).find('#reference_number').val(),
 			easypack_additional_package: jQuery(metabox).find('#easypack_additional_package').val(),
 			shipping_method_changed: shipping_method_changed,
-            selected_inpost_method: jQuery(metabox).find('#easypack_change_first_parcel').val(),
+			selected_inpost_method: jQuery(metabox).find('#easypack_change_first_parcel').val(),
 		};
 
 		console.log('PWW COD data');

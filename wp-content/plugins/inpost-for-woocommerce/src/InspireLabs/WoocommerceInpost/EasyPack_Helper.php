@@ -93,8 +93,11 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 			$ret = array( 'status' => 'ok' );
 
 			if ( null === $orders ) {
-				$orders = isset( $_POST['easypack_parcel'] ) ? (array) $_POST['easypack_parcel'] : array();
-				$orders = array_map( 'sanitize_text_field', $orders );
+				// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in EasyPack_Shipment_Manager::print_stickers() (check_admin_referer) or EasyPack_AJAX::ajax_easypack() (easypack_nonce) before call.
+				$orders = isset( $_POST['easypack_parcel'] )
+					? array_map( 'sanitize_text_field', wp_unslash( (array) $_POST['easypack_parcel'] ) )
+					: array();
+				// phpcs:enable WordPress.Security.NonceVerification.Missing
 			}
 
 			$selected_shipments_ids = array();
@@ -160,19 +163,44 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 				}
 
 				if ( ! isset( $results['headers'] ) ) {
-					if ( isset( $_POST['easypack_action'] ) && 'easypack_create_bulk_labels' === $_POST['easypack_action'] ) {
+					// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in EasyPack_Shipment_Manager::print_stickers() or EasyPack_AJAX::ajax_easypack() before print_stickers() runs.
+					$is_bulk_labels_request = isset( $_POST['easypack_action'] ) && 'easypack_create_bulk_labels' === $_POST['easypack_action'];
+					// phpcs:enable WordPress.Security.NonceVerification.Missing
+					if ( $is_bulk_labels_request ) {
 
 						\wc_get_logger()->debug( 'Inpost IDs for labels: ', array( 'source' => 'inpost-label-log' ) );
+						// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 						\wc_get_logger()->debug( print_r( $selected_shipments_ids, true ), array( 'source' => 'inpost-label-log' ) );
 						\wc_get_logger()->debug( 'API response: ', array( 'source' => 'inpost-label-log' ) );
+						// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 						\wc_get_logger()->debug( print_r( $results, true ), array( 'source' => 'inpost-label-log' ) );
 
-						echo wp_json_encode(
-							array(
-								'status'  => isset( $results['status'] ) ? $results['status'] : 'Błąd',
-								'details' => isset( $results['details'] ) ? $results['details'] : 'Opóźnienie odpowiedzi API - odśwież stronę i spróbuj ponownie (lub później)',
-							)
+						$error_payload = array(
+							'status'  => isset( $results['status'] ) ? $results['status'] : 'Błąd',
+							'details' => isset( $results['details'] ) ? $results['details'] : 'Opóźnienie odpowiedzi API - odśwież stronę i spróbuj ponownie (lub później)',
 						);
+
+						if ( isset( $results['message'] ) ) {
+							$error_payload['message'] = $results['message'];
+						}
+
+						if ( isset( $results['error'] ) ) {
+							$error_payload['error'] = $results['error'];
+						}
+
+						$shipment_id = null;
+						if ( isset( $results['details'] ) && is_array( $results['details'] ) && isset( $results['details']['shipment_id'] ) ) {
+							$shipment_id = $results['details']['shipment_id'];
+						}
+
+						if ( null !== $shipment_id && is_array( $orders ) ) {
+							$resolved_order_id = $this->resolve_order_id_by_inpost_shipment_id( $shipment_id, $orders );
+							if ( $resolved_order_id ) {
+								$error_payload['order_id'] = $resolved_order_id;
+							}
+						}
+
+						echo wp_json_encode( $error_payload );
 					}
 					return;
 
@@ -224,7 +252,9 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 				} else {
 
 					\wc_get_logger()->debug( 'Inpost post_confirmation_pdf: ', array( 'source' => 'inpost-pl-confirmation-pdf-log' ) );
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $shipment_ids, true ), array( 'source' => 'inpost-pl-confirmation-pdf-log' ) );
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $results, true ), array( 'source' => 'inpost-pl-confirmation-pdf-log' ) );
 
 					if ( isset( $results['error'] ) ) {
@@ -560,6 +590,161 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 
 
 		/**
+		 * Gets the class name for a shipping method by its API service ID.
+		 *
+		 * @param string $api_service_id ShipX service ID (e.g. inpost_courier_standard).
+		 * @param bool   $cod            Whether the shipment uses COD.
+		 * @return string The class name for the shipping method.
+		 *
+		 * @since 1.7.6
+		 * @access public
+		 */
+		public function get_class_name_by_api_service_id( $api_service_id, $cod = false ) {
+
+			$class_name = '';
+
+			switch ( $api_service_id ) {
+				case ShipX_Shipment_Model::SERVICE_INPOST_LOCKER_ECONOMY:
+					$class_name = $cod
+						? 'EasyPack_Shipping_Parcel_Machines_Economy_COD'
+						: 'EasyPack_Shipping_Parcel_Machines_Economy';
+					break;
+				case ShipX_Shipment_Model::SERVICE_INPOST_COURIER_C2C_COD:
+					$class_name = 'EasyPack_Shipping_Method_Courier_C2C_COD';
+					break;
+				case ShipX_Shipment_Model::SERVICE_INPOST_COURIER_C2C:
+					$class_name = $cod
+						? 'EasyPack_Shipping_Method_Courier_C2C_COD'
+						: 'EasyPack_Shipping_Method_Courier_C2C';
+					break;
+				case ShipX_Shipment_Model::SERVICE_INPOST_LOCKER_STANDARD:
+					$class_name = $cod
+						? 'EasyPack_Shippng_Parcel_Machines_COD'
+						: 'EasyPack_Shippng_Parcel_Machines';
+					break;
+				case ShipX_Shipment_Model::SERVICE_INPOST_COURIER_STANDARD:
+					$class_name = $cod
+						? 'EasyPack_Shipping_Method_Courier_COD'
+						: 'EasyPack_Shipping_Method_Courier';
+					break;
+				case ShipX_Shipment_Model::SERVICE_INPOST_COURIER_LOCAL_EXPRESS:
+					$class_name = $cod
+						? 'EasyPack_Shipping_Method_Courier_Local_Express_COD'
+						: 'EasyPack_Shipping_Method_Courier_Local_Express';
+					break;
+				case ShipX_Shipment_Model::SERVICE_INPOST_COURIER_LOCAL_STANDARD:
+					$class_name = $cod
+						? 'EasyPack_Shipping_Method_Courier_Local_Standard_COD'
+						: 'EasyPack_Shipping_Method_Courier_Local_Standard';
+					break;
+				case ShipX_Shipment_Model::SERVICE_INPOST_COURIER_LOCAL_SUPER_EXPRESS:
+					$class_name = $cod
+						? 'EasyPack_Shipping_Method_Courier_LSE_COD'
+						: 'EasyPack_Shipping_Method_Courier_LSE';
+					break;
+				case ShipX_Shipment_Model::SERVICE_INPOST_COURIER_PALETTE:
+					$class_name = $cod
+						? 'EasyPack_Shipping_Method_Courier_Palette_COD'
+						: 'EasyPack_Shipping_Method_Courier_Palette';
+					break;
+				case ShipX_Shipment_Model::SERVICE_INPOST_COURIER_ESMARTMIX:
+					$class_name = 'EasyPack_Shipping_Method_EsmartMix';
+					break;
+			}
+
+			return $class_name;
+		}
+
+
+		/**
+		 * Whether courier dimensions should be shown in centimetres in admin UI.
+		 *
+		 * @return bool
+		 */
+		public function is_courier_dimensions_ui_in_cm() {
+			return 'yes' === get_option( 'easypack_courier_dimensions_in_cm' );
+		}
+
+
+		/**
+		 * Unit label for courier dimension fields in admin UI.
+		 *
+		 * @return string 'cm' or 'mm'
+		 */
+		public function get_courier_dimension_unit_label() {
+			return $this->is_courier_dimensions_ui_in_cm() ? 'cm' : 'mm';
+		}
+
+
+		/**
+		 * Convert a millimetre value to the admin UI unit.
+		 *
+		 * @param float|int|string $mm Dimension in mm.
+		 * @return float
+		 */
+		public function mm_to_ui_dimension( $mm ) {
+			$mm = is_numeric( $mm ) ? (float) $mm : 0.0;
+			if ( $mm <= 0 ) {
+				return 0.0;
+			}
+			return $this->is_courier_dimensions_ui_in_cm() ? ( $mm / 10 ) : $mm;
+		}
+
+
+		/**
+		 * Convert a value from the admin UI unit to millimetres (for ShipX API).
+		 *
+		 * @param float|int|string $value Dimension from UI.
+		 * @return float
+		 */
+		public function ui_dimension_to_mm( $value ) {
+			$value = is_numeric( $value ) ? (float) $value : 0.0;
+			if ( $value <= 0 ) {
+				return 0.0;
+			}
+			return $this->is_courier_dimensions_ui_in_cm() ? ( $value * 10 ) : $value;
+		}
+
+
+		/**
+		 * Convert length/width/height keys from mm to UI units.
+		 *
+		 * @param array $dimensions Dimensions array with length/width/height in mm.
+		 * @return array
+		 */
+		public function convert_dimensions_array_mm_to_ui( $dimensions ) {
+			if ( ! is_array( $dimensions ) ) {
+				return $dimensions;
+			}
+			foreach ( array( 'length', 'width', 'height' ) as $key ) {
+				if ( isset( $dimensions[ $key ] ) && is_numeric( $dimensions[ $key ] ) ) {
+					$dimensions[ $key ] = $this->mm_to_ui_dimension( $dimensions[ $key ] );
+				}
+			}
+			return $dimensions;
+		}
+
+
+		/**
+		 * Convert length/width/height keys from UI units to mm for ShipX API.
+		 *
+		 * @param array $dimensions Dimensions array with length/width/height from UI.
+		 * @return array
+		 */
+		public function convert_dimensions_array_ui_to_mm( $dimensions ) {
+			if ( ! is_array( $dimensions ) ) {
+				return $dimensions;
+			}
+			foreach ( array( 'length', 'width', 'height' ) as $key ) {
+				if ( isset( $dimensions[ $key ] ) && '' !== $dimensions[ $key ] && is_numeric( $dimensions[ $key ] ) ) {
+					$dimensions[ $key ] = $this->ui_dimension_to_mm( $dimensions[ $key ] );
+				}
+			}
+			return $dimensions;
+		}
+
+
+		/**
 		 * Inline CSS for button
 		 *
 		 * @return void
@@ -657,6 +842,28 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 
 
 		/**
+		 * Converts a weight value from the store unit to kilograms.
+		 *
+		 * @param mixed $value Weight value in WooCommerce store units.
+		 * @return float Converted value in kg.
+		 *
+		 * @since 1.7.6
+		 * @access public
+		 */
+		public function convert_weight_to_kg( $value ) {
+			if ( '' === $value || null === $value ) {
+				return 0;
+			}
+
+			if ( ! function_exists( 'wc_get_weight' ) ) {
+				return (float) $value;
+			}
+
+			return (float) wc_get_weight( (float) $value, 'kg' );
+		}
+
+
+		/**
 		 * Calculates the total weight of an order.
 		 *
 		 * @param int $order_id The order id.
@@ -681,7 +888,7 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 						if ( is_object( $item ) ) {
 							$_product = $item->get_product();
 							if ( ! $_product->is_virtual() ) {
-								$weight += (float) $_product->get_weight() * (int) $item['qty'];
+								$weight += $this->convert_weight_to_kg( $_product->get_weight() ) * (int) $item['qty'];
 							}
 						}
 					}
@@ -727,9 +934,11 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 			}
 
 			if ( is_a( $current_screen, 'WP_Screen' ) && 'woocommerce_page_wc-settings' === $current_screen->id ) {
+				// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Admin settings tab routing for modal scripts; read-only.
 				if ( isset( $_GET['tab'] ) && 'easypack_general' === $_GET['tab'] ) {
 					return true;
 				}
+				// phpcs:enable WordPress.Security.NonceVerification.Recommended
 			}
 
 			return false;
@@ -934,8 +1143,11 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 		 * @access public
 		 */
 		public function print_posting_confirmation() {
-			$orders = isset( $_POST['easypack_parcel'] ) ? (array) $_POST['easypack_parcel'] : array();
-			$orders = array_map( 'sanitize_text_field', $orders );
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in EasyPack_Shipment_Manager::print_stickers() (check_admin_referer) before print_posting_confirmation() runs.
+			$orders = isset( $_POST['easypack_parcel'] )
+				? array_map( 'sanitize_text_field', wp_unslash( (array) $_POST['easypack_parcel'] ) )
+				: array();
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 			if ( empty( $orders ) ) {
 				return;
@@ -957,25 +1169,36 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 
 
 		/**
-		 * Check if used any Sequential Order Numbers
+		 * Get shipment reference number for an order.
 		 *
-		 * @param int $order_id $order_id.
+		 * @param int $order_id Order ID.
 		 * @return mixed
 		 */
 		public function get_maybe_custom_reference_number( $order_id ) {
 
 			$reference_number = $order_id;
+			$order            = wc_get_order( $order_id );
 
-			if ( class_exists( 'Wt_Advanced_Order_Number' ) || class_exists( 'WC_Seq_Order_Number' ) ) {
-				$order = wc_get_order( $order_id );
-				if ( $order && ! is_wp_error( $order ) ) {
-					if ( ! empty( $order->get_meta( '_order_number' ) ) ) {
-						$reference_number = $order->get_meta( '_order_number' );
-					}
-				}
+			if ( $order && ! is_wp_error( $order ) ) {
+				$reference_number = $order->get_order_number();
+			} else {
+				$order = null;
 			}
 
-			return $reference_number;
+			/**
+			 * Filter the shipment reference number (metabox, bulk create, auto-send).
+			 *
+			 * Default value is the WooCommerce order ID (or sequential `_order_number`
+			 * when a sequential order number plugin is active). Use this to append
+			 * customer name or other order data before the value is shown / sent to ShipX.
+			 *
+			 * Note: InPost reference field is limited (UI maxlength 100).
+			 *
+			 * @param string|int    $reference_number Default reference value.
+			 * @param int           $order_id         WooCommerce order ID.
+			 * @param WC_Order|null $order            Order object when available.
+			 */
+			return apply_filters( 'inpost_pl_modify_label_reference_info', $reference_number, $order_id, $order );
 		}
 
 
@@ -985,6 +1208,51 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 		 * @param array $arr $arr.
 		 * @return array
 		 */
+		/**
+		 * Resolve WooCommerce order ID by InPost shipment ID.
+		 *
+		 * @param int|string $shipment_id InPost shipment ID from API error/details.
+		 * @param array      $order_ids   Order IDs included in the bulk labels request.
+		 *
+		 * @return int|null
+		 */
+		public function resolve_order_id_by_inpost_shipment_id( $shipment_id, array $order_ids ) {
+			$shipment_id      = (string) $shipment_id;
+			$shipment_service = EasyPack()->get_shipment_service();
+
+			foreach ( $order_ids as $order_id ) {
+				$order_id = absint( $order_id );
+				if ( ! $order_id ) {
+					continue;
+				}
+
+				$inpost_internal_data = $shipment_service->get_shipment_by_order_id( $order_id );
+				if ( $inpost_internal_data && is_object( $inpost_internal_data ) ) {
+					$inpost_id = $inpost_internal_data->getInternalData()->getInpostId();
+					if ( ! empty( $inpost_id ) && (string) $inpost_id === $shipment_id ) {
+						return $order_id;
+					}
+				}
+
+				$additional_packages = $this->get_saved_additional_packages( $order_id );
+				if ( is_array( $additional_packages ) && ! empty( $additional_packages ) ) {
+					foreach ( $additional_packages as $additional_package ) {
+						if ( ! is_array( $additional_package ) ) {
+							continue;
+						}
+						foreach ( $additional_package as $data ) {
+							if ( isset( $data['inpost_id'] ) && (string) $data['inpost_id'] === $shipment_id ) {
+								return $order_id;
+							}
+						}
+					}
+				}
+			}
+
+			return null;
+		}
+
+
 		public function validate_order_ids_before_get_labels_from_api( array $arr ): array {
 			// we need validate chosen orders if they already has status which is allowing to get labels.
 			$validated_ids = array();
@@ -1012,6 +1280,184 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 
 
 		/**
+		 * Statutory / included insurance threshold in PLN (postal law).
+		 *
+		 * @return float
+		 */
+		public function get_insurance_statutory_threshold() {
+			/**
+			 * Filter the PLN threshold under which additional insurance can be skipped.
+			 *
+			 * @param float $threshold Default 200.
+			 */
+			return (float) apply_filters( 'inpost_pl_insurance_statutory_threshold', 200.0 );
+		}
+
+		/**
+		 * Whether order shipping method is an InPost COD method.
+		 *
+		 * @param \WC_Order $order Order.
+		 * @return bool
+		 */
+		public function is_order_inpost_cod( $order ) {
+			if ( ! $order || is_wp_error( $order ) ) {
+				return false;
+			}
+
+			$fs_linked = $order->get_meta( '_fs_easypack_method_name' );
+			if ( ! empty( $fs_linked ) && $this->is_inpost_cod_method_id( (string) $fs_linked ) ) {
+				return true;
+			}
+
+			foreach ( $order->get_shipping_methods() as $shipping_method ) {
+				$method_id = (string) $shipping_method->get_method_id();
+				if ( $this->is_inpost_cod_method_id( $method_id ) ) {
+					return true;
+				}
+
+				if ( 0 === strpos( $method_id, 'flexible_shipping' ) ) {
+					$linked = $this->get_method_linked_to_fs_by_instance_id( $shipping_method->get_instance_id() );
+					if ( ! empty( $linked ) && $this->is_inpost_cod_method_id( (string) $linked ) ) {
+						return true;
+					}
+				}
+			}
+
+			return false;
+		}
+
+		/**
+		 * Check if a WooCommerce shipping method ID is InPost COD.
+		 *
+		 * @param string $method_id Method ID.
+		 * @return bool
+		 */
+		public function is_inpost_cod_method_id( $method_id ) {
+			$method_id = (string) $method_id;
+
+			if ( '' === $method_id ) {
+				return false;
+			}
+
+			$cod_methods = array(
+				'easypack_parcel_machines_cod',
+				'easypack_parcel_machines_economy_cod',
+				'easypack_parcel_machines_weekend_cod',
+				'easypack_shipping_courier_c2c_cod',
+				'easypack_cod_shipping_courier',
+				'easypack_shipping_courier_le_cod',
+				'easypack_shipping_courier_local_standard_cod',
+				'easypack_shipping_courier_lse_cod',
+				'easypack_shipping_courier_palette_cod',
+			);
+
+			if ( in_array( $method_id, $cod_methods, true ) ) {
+				return true;
+			}
+
+			return ( false !== strpos( $method_id, '_cod' ) || false !== strpos( $method_id, 'cod_' ) );
+		}
+
+		/**
+		 * Meta key for manual insurance amount override (orders list / bulk).
+		 *
+		 * @return string
+		 */
+		public function get_insurance_override_meta_key() {
+			return '_easypack_insurance_amount_override';
+		}
+
+		/**
+		 * Whether order has a saved insurance amount override.
+		 *
+		 * @param \WC_Order $order Order.
+		 * @return bool
+		 */
+		public function order_has_insurance_override( $order ) {
+			if ( ! $order || is_wp_error( $order ) ) {
+				return false;
+			}
+
+			return $order->meta_exists( $this->get_insurance_override_meta_key() );
+		}
+
+		/**
+		 * Get saved insurance override amount, or null when not set.
+		 *
+		 * @param int|\WC_Order $order_or_id Order or ID.
+		 * @return float|null
+		 */
+		public function get_insurance_amount_override( $order_or_id ) {
+			$order = ( $order_or_id instanceof \WC_Order ) ? $order_or_id : wc_get_order( $order_or_id );
+			if ( ! $order || is_wp_error( $order ) || ! $this->order_has_insurance_override( $order ) ) {
+				return null;
+			}
+
+			return (float) wc_format_decimal( $order->get_meta( $this->get_insurance_override_meta_key() ), 2 );
+		}
+
+		/**
+		 * Save insurance amount override for an order.
+		 *
+		 * @param int   $order_id Order ID.
+		 * @param float $amount   Amount.
+		 * @return bool
+		 */
+		public function set_insurance_amount_override( $order_id, $amount ) {
+			$order = wc_get_order( $order_id );
+			if ( ! $order || is_wp_error( $order ) ) {
+				return false;
+			}
+
+			$order->update_meta_data( $this->get_insurance_override_meta_key(), wc_format_decimal( $amount, 2 ) );
+			$order->save();
+
+			return true;
+		}
+
+		/**
+		 * COD amount for validation (order total for InPost COD methods).
+		 *
+		 * @param \WC_Order $order Order.
+		 * @return float
+		 */
+		public function get_order_cod_amount_for_insurance( $order ) {
+			if ( ! $order || is_wp_error( $order ) || ! $this->is_order_inpost_cod( $order ) ) {
+				return 0.0;
+			}
+
+			return (float) $order->get_total();
+		}
+
+		/**
+		 * Validate insurance amount against COD minimum.
+		 *
+		 * @param \WC_Order $order  Order.
+		 * @param float     $amount Insurance amount.
+		 * @return true|\WP_Error
+		 */
+		public function validate_insurance_amount_for_order( $order, $amount ) {
+			$amount    = (float) $amount;
+			$cod_amount = $this->get_order_cod_amount_for_insurance( $order );
+
+			if ( $cod_amount > 0 && $amount + 0.00001 < $cod_amount ) {
+				return new \WP_Error(
+					'inpost_insurance_below_cod',
+					esc_html__( 'Value cannot be lower than the COD amount.', 'inpost-for-woocommerce' )
+				);
+			}
+
+			if ( $amount < 0 ) {
+				return new \WP_Error(
+					'inpost_insurance_negative',
+					esc_html__( 'Insurance amount cannot be negative.', 'inpost-for-woocommerce' )
+				);
+			}
+
+			return true;
+		}
+
+		/**
 		 * Get insurance amount
 		 *
 		 * @param int $order_id $order_id.
@@ -1022,18 +1468,39 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 
 			/**
 			 * Priority to get insurance:
-			 * 1) from shipping method settings if method linked to FS.
-			 * 2) from shipping method settings.
-			 * 3) from old settings (deleted already).
+			 * 1) draft from bulk list edit (POST insurance_amount).
+			 * 2) saved override meta from orders list.
+			 * 3) from shipping method settings if method linked to FS.
+			 * 4) from shipping method settings.
+			 * 5) from old settings (deleted already).
+			 * 6) optional auto-skip under statutory 200 PLN for non-COD.
 			 */
-
-			$insurance_amount = false;
 
 			$order = wc_get_order( $order_id );
 
 			if ( ! $order || is_wp_error( $order ) ) {
 				return false;
 			}
+
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- Called from AJAX handlers that already verified nonce.
+			$bulk_draft_insurance = isset( $_POST['insurance_amount'] )
+				? sanitize_text_field( wp_unslash( $_POST['insurance_amount'] ) )
+				: '';
+			if ( isset( $_POST['action'] )
+				&& 'easypack_bulk_create_shipments' === sanitize_text_field( wp_unslash( $_POST['action'] ) )
+				&& '' !== $bulk_draft_insurance
+				&& is_numeric( $bulk_draft_insurance )
+			) {
+				return (float) wc_format_decimal( $bulk_draft_insurance, 2 );
+			}
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
+
+			$override = $this->get_insurance_amount_override( $order );
+			if ( null !== $override ) {
+				return $override;
+			}
+
+			$insurance_amount = false;
 
 			$shipping_method_name = '';
 			$method_instance_id   = '';
@@ -1077,7 +1544,19 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 				}
 			}
 
-			return $insurance_amount ? $insurance_amount : 0.00;
+			$insurance_amount = $insurance_amount ? (float) $insurance_amount : 0.00;
+
+			if ( 'yes' === get_option( 'easypack_auto_skip_insurance_under_200', 'no' ) ) {
+				$order_total = (float) $order->get_total();
+				$threshold   = $this->get_insurance_statutory_threshold();
+				$is_cod      = $this->is_order_inpost_cod( $order );
+
+				if ( ! $is_cod && $order_total <= $threshold ) {
+					$insurance_amount = 0.00;
+				}
+			}
+
+			return $insurance_amount;
 		}
 
 
@@ -1104,15 +1583,17 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 
 			$order_id = null;
 
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Admin order/settings page routing for assets/metabox; read-only.
 			if ( 'shop_order' === $post_type || 'shop_order_placehold' === $post_type || 'shop_order' === $current_screen->post_type ) {
-				if ( isset( $_GET['action'] ) && 'edit' === $_GET['action'] ) {
-					if ( isset( $_GET['page'] ) && 'wc-orders' === $_GET['page'] ) {
-						$order_id = $_GET['id'] ? $_GET['id'] : null;
-					} elseif ( isset( $_GET['post'] ) && is_numeric( $_GET['post'] ) ) {
-						$order_id = $_GET['post'];
+				if ( isset( $_GET['action'] ) && 'edit' === sanitize_text_field( wp_unslash( $_GET['action'] ) ) ) {
+					if ( isset( $_GET['page'] ) && 'wc-orders' === sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) {
+						$order_id = isset( $_GET['id'] ) ? absint( wp_unslash( $_GET['id'] ) ) : null;
+					} elseif ( isset( $_GET['post'] ) ) {
+						$order_id = absint( wp_unslash( $_GET['post'] ) );
 					}
 				}
 			}
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 			if ( $order_id ) {
 				$order = wc_get_order( $order_id );
@@ -1128,9 +1609,11 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 			}
 
 			if ( is_a( $current_screen, 'WP_Screen' ) && 'woocommerce_page_wc-settings' === $current_screen->id ) {
+				// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Admin settings tab routing; read-only.
 				if ( isset( $_GET['tab'] ) && 'easypack_general' === $_GET['tab'] ) {
 					return true;
 				}
+				// phpcs:enable WordPress.Security.NonceVerification.Recommended
 			}
 
 			return false;
@@ -1196,6 +1679,37 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 			}
 
 			return $locker_id;
+		}
+
+
+		/**
+		 * Normalizes and strictly validates an InPost pick-up point ID.
+		 *
+		 * Allowed IDs: letters, digits, "-" and "_" (e.g. KRA010, WAW22M, POP-KRA123),
+		 * optionally prefixed with "PL_" (the prefix is stripped).
+		 * Validates the raw value - sanitize_text_field() alone is not enough,
+		 * it keeps e.g. "< div ...>" which later becomes markup in wp_kses_post().
+		 *
+		 * @param mixed $value Raw (unslashed) value.
+		 *
+		 * @return string Normalized point ID, or empty string when the value is invalid.
+		 */
+		public function normalize_locker_id( $value ): string {
+			if ( ! is_string( $value ) ) {
+				return '';
+			}
+
+			$value = trim( $value );
+
+			if ( 'PL_' === substr( $value, 0, 3 ) ) {
+				$value = substr( $value, 3 );
+			}
+
+			if ( ! preg_match( '/^[A-Za-z0-9][A-Za-z0-9_-]{1,31}$/', $value ) ) {
+				return '';
+			}
+
+			return $value;
 		}
 
 
@@ -1444,7 +1958,7 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 			$weight = 0;
 			foreach ( $items as $item ) {
 				if ( ! empty( $item['data']->get_weight() ) ) {
-					$weight += floatval( $item['data']->get_weight() ) * $item['quantity'];
+					$weight += $this->convert_weight_to_kg( $item['data']->get_weight() ) * $item['quantity'];
 				}
 			}
 
@@ -1503,6 +2017,14 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 		 */
 		public function refresh_shipment_status( $order_id ) {
 
+			// One refresh per order per request: the order edit page refreshes early (before rendering,
+			// see EasyPack::refresh_shipment_before_order_edit_page()) and the metabox calls this again.
+			static $refreshed = array();
+			$order_id         = absint( $order_id );
+			if ( isset( $refreshed[ $order_id ] ) ) {
+				return $refreshed[ $order_id ];
+			}
+
 			$response = array();
 
 			$shipment = $this->get_woo_order_meta( $order_id, '_shipx_shipment_object' );
@@ -1521,6 +2043,8 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 
 			$status_srv = EasyPack()->get_shipment_status_service();
 			$response   = $status_srv->refreshStatus( $shipment );
+
+			$refreshed[ $order_id ] = $response;
 
 			return $response;
 		}
@@ -1743,11 +2267,10 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 			if ( is_object( $product ) ) {
 				$quantity = (int) $item->get_quantity();
 
-				// Get weight in kg.
-				$weight       = $product->get_weight();
-				$total_weight = ( $weight && is_numeric( $weight ) ) ? floatval( $weight ) * $quantity : 0;
+				// Get weight and convert to kg using shop unit (woocommerce_weight_unit).
+				$total_weight = $this->convert_weight_to_kg( $product->get_weight() ) * $quantity;
 
-				// Get dimensions in cm (WooCommerce default) and validate.
+				// Get dimensions and convert to mm using shop unit (woocommerce_dimension_unit).
 				$length = $product->get_length();
 				$width  = $product->get_width();
 				$height = $product->get_height();
@@ -1756,10 +2279,9 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 				$width  = ( $width && is_numeric( $width ) ) ? floatval( $width ) : 0;
 				$height = ( $height && is_numeric( $height ) ) ? floatval( $height ) : 0;
 
-				// Convert cm to mm.
-				$length_mm = $length * 10;
-				$width_mm  = $width * 10;
-				$height_mm = $height * 10;
+				$length_mm = $length > 0 ? wc_get_dimension( $length, 'mm' ) : 0;
+				$width_mm  = $width > 0 ? wc_get_dimension( $width, 'mm' ) : 0;
+				$height_mm = $height > 0 ? wc_get_dimension( $height, 'mm' ) : 0;
 
 				// For multiple quantities, arrange in most compact way.
 				if ( $quantity > 1 && $length_mm > 0 && $width_mm > 0 && $height_mm > 0 ) {
@@ -1815,12 +2337,13 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 				if ( is_object( $product ) ) {
 					$quantity = (int) $item->get_quantity();
 
-					// Get weight.
-					$weight        = $product->get_weight();
-					$weight        = ( $weight && is_numeric( $weight ) ) ? floatval( $weight ) : 0;
-					$total_weight += $weight * $quantity;
+					// Get weight and convert to kg using shop unit (woocommerce_weight_unit).
+					$product_weight = $this->convert_weight_to_kg( $product->get_weight() );
+					if ( $product_weight > 0 ) {
+						$total_weight += $product_weight * $quantity;
+					}
 
-					// Get dimensions and validate.
+					// Get dimensions and convert to mm using shop unit (woocommerce_dimension_unit).
 					$length = $product->get_length();
 					$width  = $product->get_width();
 					$height = $product->get_height();
@@ -1829,13 +2352,17 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 					$width  = ( $width && is_numeric( $width ) ) ? floatval( $width ) : 0;
 					$height = ( $height && is_numeric( $height ) ) ? floatval( $height ) : 0;
 
+					$length_mm = $length > 0 ? wc_get_dimension( $length, 'mm' ) : 0;
+					$width_mm  = $width > 0 ? wc_get_dimension( $width, 'mm' ) : 0;
+					$height_mm = $height > 0 ? wc_get_dimension( $height, 'mm' ) : 0;
+
 					// Calculate volume only if all dimensions are present.
-					if ( $length > 0 && $width > 0 && $height > 0 ) {
-						$item_volume   = $length * $width * $height * $quantity;
+					if ( $length_mm > 0 && $width_mm > 0 && $height_mm > 0 ) {
+						$item_volume   = $length_mm * $width_mm * $height_mm * $quantity;
 						$total_volume += $item_volume;
 
-						$max_length = max( $max_length, $length );
-						$max_width  = max( $max_width, $width );
+						$max_length = max( $max_length, $length_mm );
+						$max_width  = max( $max_width, $width_mm );
 					}
 				}
 			}
@@ -1853,11 +2380,6 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 					$calculated_height = $temp;
 				}
 			}
-
-			// Convert from cm to mm.
-			$calculated_length = $calculated_length * 10;
-			$calculated_width  = $calculated_width * 10;
-			$calculated_height = $calculated_height * 10;
 
 			return array(
 				'length' => round( $calculated_length, 1 ),
@@ -1911,16 +2433,17 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 				return $shipment_array;
 			}
 
+			if ( ! $this->is_pww_time() ) {
+				return $shipment_array;
+			}
+
 			$point = $shipment_array['custom_attributes']['target_point'];
 			// $point = 'POP-RYP8'; example - not 24/7 point.
 
 			if ( ! empty( $point ) ) {
 				$point_data = $this->get_point_data( $point );
-				if ( ! empty( $point_data['items'][0]['opening_hours'] ) ) {
-					$opening_hours = $point_data['items'][0]['opening_hours'];
-					if ( strpos( $opening_hours, '24/7' ) !== false ) {
-						$is_pww_point = true;
-					}
+				if ( ! empty( $point_data['items'][0]['location_247'] ) ) {
+					$is_pww_point = true;
 				}
 			}
 
@@ -1928,9 +2451,7 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 				return $shipment_array;
 			}
 
-			if ( $this->is_pww_time() ) {
-				$shipment_array['end_of_week_collection'] = true;
-			}
+			$shipment_array['end_of_week_collection'] = true;
 
 			return $shipment_array;
 		}
@@ -1980,12 +2501,14 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 					if ( function_exists( 'wc_get_logger' ) ) {
 						\wc_get_logger()->debug( 'Error when get point data:', array( 'source' => 'inpost-pl-get-point' ) );
 						\wc_get_logger()->debug( 'Point :' . $point_name, array( 'source' => 'inpost-pl-get-point' ) );
+						// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 						\wc_get_logger()->debug( print_r( $e->getMessage(), true ), array( 'source' => 'inpost-pl-get-point' ) );
 					}
 				}
 			} elseif ( function_exists( 'wc_get_logger' ) ) {
 					\wc_get_logger()->debug( 'Error when get point data:', array( 'source' => 'inpost-pl-get-point' ) );
 					\wc_get_logger()->debug( 'Response code :' . $code, array( 'source' => 'inpost-pl-get-point' ) );
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $response, true ), array( 'source' => 'inpost-pl-get-point' ) );
 			}
 
@@ -2053,21 +2576,48 @@ if ( ! class_exists( 'EasyPack_Helper' ) ) :
 
 			$tracking_number = '';
 
-			if( ! $order_id ) {
+			if ( ! $order_id ) {
 				return $tracking_number;
 			}
 
 			$tracking_number = $this->get_woo_order_meta( $order_id, '_easypack_parcel_tracking' );
 
-			if( empty( $tracking_number ) ) {
+			if ( empty( $tracking_number ) ) {
 				$shipment = $this->get_woo_order_meta( $order_id, '_shipx_shipment_object' );
-				if( ! empty( $shipment ) && $shipment instanceof ShipX_Shipment_Model ) {
+				if ( ! empty( $shipment ) && $shipment instanceof ShipX_Shipment_Model ) {
 					$internal_tracking = $shipment->getInternalData()->getTrackingNumber();
-					$tracking_number = ! empty( $internal_tracking ) ? $internal_tracking : '';
+					$tracking_number   = ! empty( $internal_tracking ) ? $internal_tracking : '';
 				}
 			}
 
 			return $tracking_number;
+		}
+
+		/**
+		 * Get return tracking number from order meta or shipment object.
+		 *
+		 * @param int $order_id Order ID.
+		 * @return string
+		 */
+		public function get_return_tracking_number_from_meta( $order_id ) {
+
+			$return_tracking_number = '';
+
+			if ( ! $order_id ) {
+				return $return_tracking_number;
+			}
+
+			$return_tracking_number = $this->get_woo_order_meta( $order_id, '_easypack_return_tracking' );
+
+			if ( empty( $return_tracking_number ) ) {
+				$shipment = $this->get_woo_order_meta( $order_id, '_shipx_shipment_object' );
+				if ( ! empty( $shipment ) && $shipment instanceof ShipX_Shipment_Model ) {
+					$internal_return = $shipment->getInternalData()->getReturnTrackingNumber();
+					$return_tracking_number = ! empty( $internal_return ) ? $internal_return : '';
+				}
+			}
+
+			return $return_tracking_number;
 		}
 	}
 

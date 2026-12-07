@@ -103,7 +103,7 @@ if ( ! class_exists( 'EasyPack_Shipping_Method_Courier_C2C' ) ) {
 					'desc_tip' => false,
 				),
 				'insurance_inpost_pl'                    => array(
-					'title'       => __( 'Insurance', 'inpost-for-woocommerce' ),
+					'title'       => __( 'Additional insurance', 'inpost-for-woocommerce' ),
 					'label'       => __( 'Set from order amount', 'inpost-for-woocommerce' ),
 					'type'        => 'checkbox',
 					'description' => '',
@@ -111,7 +111,7 @@ if ( ! class_exists( 'EasyPack_Shipping_Method_Courier_C2C' ) ) {
 					'desc_tip'    => true,
 				),
 				'insurance_value_inpost_pl'              => array(
-					'title'             => __( 'Default insurance amount', 'inpost-for-woocommerce' ),
+					'title'             => __( 'Default additional insurance amount', 'inpost-for-woocommerce' ),
 					'type'              => 'number',
 					'custom_attributes' => array(
 						'step' => 'any',
@@ -222,7 +222,7 @@ if ( ! class_exists( 'EasyPack_Shipping_Method_Courier_C2C' ) ) {
 					'class'       => 'wc-enhanced-select easypack_based_on',
 					'options'     => array(
 						'price'       => esc_html__( 'Price', 'inpost-for-woocommerce' ),
-						'weight'      => esc_html__( 'Weight', 'inpost-for-woocommerce' ),
+						'weight'      => esc_html__( 'Weight (kg)', 'inpost-for-woocommerce' ),
 						'product_qty' => esc_html__( 'Products qty', 'inpost-for-woocommerce' ),
 						'size'        => esc_html__( 'Size (A, B, C)', 'inpost-for-woocommerce' ),
 					),
@@ -310,7 +310,8 @@ if ( ! class_exists( 'EasyPack_Shipping_Method_Courier_C2C' ) ) {
 		 */
 		public static function ajax_create_shipment_model() {
 
-			$order_id = (int) sanitize_text_field( wp_unslash( $_POST['order_id'] ) );
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in EasyPack_AJAX::ajax_easypack() (easypack_nonce) or EasyPackBulkOrders (easypack-bulk-actions).
+			$order_id = isset( $_POST['order_id'] ) ? (int) sanitize_text_field( wp_unslash( $_POST['order_id'] ) ) : 0;
 
 			$order = wc_get_order( $order_id );
 			if ( ! $order || is_wp_error( $order ) || ! is_object( $order ) ) {
@@ -326,16 +327,16 @@ if ( ! class_exists( 'EasyPack_Shipping_Method_Courier_C2C' ) ) {
 
 			// if Bulk create shipments.
 			if ( isset( $_POST['action'] ) && 'easypack_bulk_create_shipments' === $_POST['action'] ) {
+				$locker_size = isset( $_POST['locker_size'] ) ? sanitize_text_field( wp_unslash( $_POST['locker_size'] ) ) : '';
 
-				if ( 'easypack_bulk_create_shipments_A' === $_POST['locker_size'] ) {
+				if ( 'easypack_bulk_create_shipments_A' === $locker_size ) {
 					$parcels = array( 'small' );
-				} elseif ( 'easypack_bulk_create_shipments_B' === $_POST['locker_size'] ) {
+				} elseif ( 'easypack_bulk_create_shipments_B' === $locker_size ) {
 					$parcels = array( 'medium' );
-				} elseif ( 'easypack_bulk_create_shipments_C' === $_POST['locker_size'] ) {
+				} elseif ( 'easypack_bulk_create_shipments_C' === $locker_size ) {
 					$parcels = array( 'large' );
 				} else {
-					$parcels = Easypack_Helper()->get_woo_order_meta( $order_id, '_easypack_parcels' );
-					$parcels = ! empty( $parcels ) ? $parcels : array( Easypack_Helper()->get_parcel_size_from_settings( $order_id ) );
+					$parcels = array( Easypack_Helper()->get_parcel_size_from_settings( $order_id ) );
 				}
 
 				$insurance_amount = EasyPack_Helper()->get_insurance_amount( $order_id );
@@ -352,7 +353,7 @@ if ( ! class_exists( 'EasyPack_Shipping_Method_Courier_C2C' ) ) {
 			} else {
 
 				if ( isset( $_POST['insurance_amounts'] ) && is_array( $_POST['insurance_amounts'] ) ) {
-					$insurance_amounts = array_map( 'sanitize_text_field', $_POST['insurance_amounts'] );
+					$insurance_amounts = array_map( 'sanitize_text_field', wp_unslash( $_POST['insurance_amounts'] ) );
 
 					if ( isset( $insurance_amounts[0] ) && is_numeric( $insurance_amounts[0] ) && floatval( $insurance_amounts[0] ) > 0 ) {
 						$insurance_amount = $insurance_amounts[0];
@@ -360,17 +361,18 @@ if ( ! class_exists( 'EasyPack_Shipping_Method_Courier_C2C' ) ) {
 				}
 
 				$send_method = isset( $_POST['send_method'] )
-					? sanitize_text_field( $_POST['send_method'] )
+					? sanitize_text_field( wp_unslash( $_POST['send_method'] ) )
 					: 'parcel_machine';
 
 				$reference_number = isset( $_POST['reference_number'] )
-					? sanitize_text_field( $_POST['reference_number'] )
+					? sanitize_text_field( wp_unslash( $_POST['reference_number'] ) )
 					: $order_id;
 
 				$parcels = isset( $_POST['parcels'] )
-					? array_map( 'sanitize_text_field', $_POST['parcels'] )
+					? array_map( 'sanitize_text_field', wp_unslash( $_POST['parcels'] ) )
 					: array( EasyPack_Helper()->get_default_size_c2c( $order_id ) );
 			}
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 			$shipment = $shipmentService->create_shipment_object_by_shiping_data(
 				$parcels,
@@ -424,8 +426,11 @@ if ( ! class_exists( 'EasyPack_Shipping_Method_Courier_C2C' ) ) {
 
 				if ( function_exists( 'wc_get_logger' ) ) {
 					\wc_get_logger()->debug( 'INPOST create shipment Exception: ', array( 'source' => 'inpost-pl-create-shipment-exception-for-order-' . $order_id ) );
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $order_id, true ), array( 'source' => 'inpost-pl-create-shipment-exception-for-order-' . $order_id ) );
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $e->getMessage(), true ), array( 'source' => 'inpost-pl-create-shipment-exception-for-order-' . $order_id ) );
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $shipment_array, true ), array( 'source' => 'inpost-pl-create-shipment-exception-for-order-' . $order_id ) );
 				}
 
@@ -444,6 +449,7 @@ if ( ! class_exists( 'EasyPack_Shipping_Method_Courier_C2C' ) ) {
 
 				EasyPack_Helper()->set_order_status_completed( $order_id );
 
+				// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in EasyPack_AJAX::ajax_easypack() (easypack_nonce) or EasyPackBulkOrders (easypack-bulk-actions).
 				if ( isset( $_POST['action'] ) && $_POST['action'] === 'easypack_bulk_create_shipments' ) {
 					if ( isset( $shipment_data['tracking'] ) && ! empty( $shipment_data['tracking'] ) ) {
 						$ret['tracking_number'] = $shipment_data['tracking'];
@@ -460,6 +466,7 @@ if ( ! class_exists( 'EasyPack_Shipping_Method_Courier_C2C' ) ) {
 					$ret['ref_number'] = $shipment_array['reference'];
 					$ret['service']    = $shipment_data['service'];
 				}
+				// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 				if ( 'yes' === get_option( 'easypack_delivery_notice' ) ) {
 

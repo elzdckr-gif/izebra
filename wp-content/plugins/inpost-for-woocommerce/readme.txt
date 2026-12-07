@@ -2,9 +2,9 @@
 Contributors: inspirelabs
 Tags: inpost, paczkomaty, etykiety, przesyłki
 Requires at least: 5.3
-Tested up to: 7.0
-Requires PHP: 7.4
-Stable tag: 1.9.1
+Tested up to: 7.2
+Requires PHP: 8.2
+Stable tag: 2.0.2
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
  
@@ -42,6 +42,56 @@ Po zainstalowaniu wtyczki skonfiguruj sposób dostawy InPost oraz ceny poszczeg�
 
 
 == Changelog ==
+
+= 2.0.2 =
+* Fix CVE reported by Wordfence
+* Fix deprecated errors
+
+= 2.0.1 =
+* Fix: API keys masked in plugin settings (Organization ID, Token, Geowidget tokens)
+* Fix: webhook authorization moved to REST permission callback
+* Fix: shipping method changed in order metabox is used for Bulk shipment creation and shown in orders list
+* Fix: shipment status refreshed before order page loads
+* Feat: GDPR: InPost order data erased and exported with WordPress personal data tools
+
+= 2.0.0 =
+* Feat: output in UI additional tracking number for returned shipments
+* Fix: additional setting for Insurance
+* Feat: quick links in Bulk mode to edit insurance value
+
+= 1.9.9 =
+* Feat: filter for custom order statuses regarding webhook change status
+* Feat: new setting to change UI in plugin for Courier shipments from 'mm' to 'cm'
+
+= 1.9.8 =
+* Fix: webhook check allowed IP range
+* Fix: alternative JS mode for map button
+
+= 1.9.7 =
+* Fix: free shipping rule both with percent coupons
+* Fix: webhook request validation
+* Feat: parameter "rod" for courier shipments
+
+= 1.9.6 =
+* Fix: selection of orders for bulk actions
+
+= 1.9.5 =
+* Fix: fix order meta for non-locker methods
+* Fix: Courier pickup request
+
+= 1.9.4 =
+* Fix: locker point in emails when shipping method configured via Flexible Shipping
+* Fix: "_parcel_machine_desc" parameter for Checkout Blocks orders
+* Fix: prevent double click for bulk shipments creation
+* Fix: parameter to check is point eligible for PWW
+
+= 1.9.3 =
+* Fix: map behavior related to WCAG
+* Fix: calculation of product dimensions in mm/kg depending on Woo measurements settings
+
+= 1.9.2 =
+* Fix: webhook status update for HPOS
+* Fix: messages during Bulk creating and getting labels
 
 = 1.9.1 =
 * Fix: access control for update of "_parcel_machine_id" in method "update_locker_from_typ_page_callback"
@@ -378,3 +428,5 @@ Po zainstalowaniu wtyczki skonfiguruj sposób dostawy InPost oraz ceny poszczeg�
 
 = 1.0.0 =
 * wstępne wydanie.
+
+ksa9wqw77qsic33m8nh4qfohq2gtibs2

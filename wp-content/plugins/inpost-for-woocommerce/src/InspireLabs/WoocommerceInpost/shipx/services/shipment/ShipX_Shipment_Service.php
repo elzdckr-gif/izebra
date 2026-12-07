@@ -50,9 +50,15 @@ class ShipX_Shipment_Service {
 
 		$order = wc_get_order( $shipment->getInternalData()->getOrderId() );
 		if ( $order && ! is_wp_error( $order ) ) {
+			// Re-read meta.
+			$order->read_meta_data( true );
 			$order->update_meta_data( '_shipx_shipment_object', $shipment );
 			$tracking_number = $shipment->getInternalData()->getTrackingNumber();
 			$order->update_meta_data( '_easypack_parcel_tracking', $tracking_number );
+			$return_tracking_number = $shipment->getInternalData()->getReturnTrackingNumber();
+			if ( ! empty( $return_tracking_number ) ) {
+				$order->update_meta_data( '_easypack_return_tracking', $return_tracking_number );
+			}
 			$order->save();
 		}
 	}
@@ -63,7 +69,13 @@ class ShipX_Shipment_Service {
 	 * @return ShipX_Shipment_Model|null
 	 */
 	public function get_shipment_by_order_id( $order_id ) {
+		
 		$order           = wc_get_order( $order_id );
+		
+		if ( ! $order ) {
+			return null;
+		}
+		
 		$from_order_meta = null;
 
 		$from_order_meta = $order->get_meta( '_shipx_shipment_object' );
@@ -293,7 +305,7 @@ class ShipX_Shipment_Service {
 		$sender->setPhone( get_option( 'easypack_sender_phone' ) );
 		$sender->setCompanyName( get_option( 'easypack_sender_company_name' ) );
 		$senderAddress = new ShipX_Shipment_Sender_Address_Model();
-		$senderAddress->setCountryCode( EasyPack_API()->api_country() );
+		$senderAddress->setCountryCode( 'PL' );
 		$senderAddress->setCity( get_option( 'easypack_sender_city' ) );
 		$senderAddress->setStreet( get_option( 'easypack_sender_street' ) );
 		$senderAddress->setBuildingNumber( get_option( 'easypack_sender_building_no' ) );
@@ -335,12 +347,17 @@ class ShipX_Shipment_Service {
 
 		if ( true === $is_service_courier_type ) {
 
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in AJAX (easypack_nonce) or bulk (easypack-bulk-actions) before create_shipment_object_by_shiping_data.
 			if ( isset( $_POST['easypack_sms'] ) && $_POST['easypack_sms'] === 'true' ) {
 				$additional_services[] = $shipment::ADDITIONAL_SERVICES_SMS;
 			}
 
 			if ( isset( $_POST['easypack_email'] ) && $_POST['easypack_email'] === 'true' ) {
 				$additional_services[] = $shipment::ADDITIONAL_SERVICES_EMAIL;
+			}
+
+			if ( isset( $_POST['easypack_return_documents'] ) && $_POST['easypack_return_documents'] === 'true' ) {
+				$additional_services[] = $shipment::ADDITIONAL_SERVICES_ROD;
 			}
 
 			if ( isset( $_POST['action'] ) && $_POST['action'] === 'easypack_bulk_create_shipments' ) {
@@ -361,6 +378,11 @@ class ShipX_Shipment_Service {
 				if ( isset( $shipping_method_settings['email'] ) ) {
 					if ( 'yes' === $shipping_method_settings['email'] ) {
 						$additional_services[] = $shipment::ADDITIONAL_SERVICES_EMAIL;
+					}
+				}
+				if ( isset( $shipping_method_settings['return_documents'] ) ) {
+					if ( 'yes' === $shipping_method_settings['return_documents'] ) {
+						$additional_services[] = $shipment::ADDITIONAL_SERVICES_ROD;
 					}
 				}
 			}
@@ -412,6 +434,7 @@ class ShipX_Shipment_Service {
 				$parcel->setIsNonstandard( $non_standard );
 				$parcelsCollection[] = $parcel;
 			}
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
 		} else {
 
 			foreach ( $parcels as $counter_id => $p ) {
@@ -471,7 +494,11 @@ class ShipX_Shipment_Service {
 				/**
 				 * @var ReflectionProperty $prop
 				 */
-				$prop->setAccessible( true );
+				// Since PHP 8.1 reflection can read private properties by default; setAccessible() is a no-op
+				// there and deprecated since PHP 8.5. Keep it only for older runtimes.
+				if ( PHP_VERSION_ID < 80100 ) {
+					$prop->setAccessible( true );
+				}
 
 				if ( 'shop_data' === $prop->getName() ) {
 					return null;
@@ -636,6 +663,27 @@ class ShipX_Shipment_Service {
 	}
 
 	/**
+	 * Build public tracking URL for a return tracking number.
+	 *
+	 * @param string $return_tracking_number Return tracking number.
+	 * @return string
+	 */
+	public function getReturnTrackingUrl( $return_tracking_number ) {
+		if ( empty( $return_tracking_number ) ) {
+			return '';
+		}
+
+		if ( EasyPack_API::COUNTRY_PL === EasyPack_API()->getCountry() ) {
+			return sprintf(
+				'https://inpost.pl/sledzenie-przesylek?number=%s',
+				rawurlencode( (string) $return_tracking_number )
+			);
+		}
+
+		return '';
+	}
+
+	/**
 	 * @param ShipX_Shipment_Model $shipment
 	 *
 	 * @return bool
@@ -786,23 +834,23 @@ class ShipX_Shipment_Service {
 					return null;
 				}
 				$weight_unit  = $weight->getUnit();
-				$dim_unit     = $dimensions->getUnit();
+				$dim_unit     = EasyPack_Helper()->get_courier_dimension_unit_label();
 				$length       = sprintf(
 					'%s: %s %s',
 					__( 'Length', 'inpost-for-woocommerce' ),
-					$dimensions->getLength(),
+					EasyPack_Helper()->mm_to_ui_dimension( $dimensions->getLength() ),
 					$dim_unit
 				);
 				$width        = sprintf(
 					'%s: %s %s',
 					__( 'Width', 'inpost-for-woocommerce' ),
-					$dimensions->getWidth(),
+					EasyPack_Helper()->mm_to_ui_dimension( $dimensions->getWidth() ),
 					$dim_unit
 				);
 				$height       = sprintf(
 					'%s: %s %s',
 					__( 'Height', 'inpost-for-woocommerce' ),
-					$dimensions->getHeight(),
+					EasyPack_Helper()->mm_to_ui_dimension( $dimensions->getHeight() ),
 					$dim_unit
 				);
 				$weight       = sprintf(

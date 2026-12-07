@@ -19,6 +19,7 @@ use ReflectionException;
 use WC_Eval_Math;
 use WC_Shipping_Method;
 use InspireLabs\WoocommerceInpost\EmailFilters\TrackingInfoEmail;
+use Automattic\WooCommerce\Utilities\NumberUtil;
 use Automattic\WooCommerce\Utilities\OrderUtil;
 
 
@@ -38,7 +39,7 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 		const SERVICE_ID = ShipX_Shipment_Model::SERVICE_INPOST_LOCKER_STANDARD;
 
 		const NONCE_ACTION = self::SERVICE_ID;
-		
+
 		const SHIPPING_METHOD_ID = 'easypack_parcel_machines';
 
 		static $prevent_duplicate = array();
@@ -218,7 +219,7 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 					'desc_tip'    => true,
 				),
 				'insurance_inpost_pl'                    => array(
-					'title'       => __( 'Insurance', 'inpost-for-woocommerce' ),
+					'title'       => __( 'Additional insurance', 'inpost-for-woocommerce' ),
 					'label'       => __( 'Set from order amount', 'inpost-for-woocommerce' ),
 					'type'        => 'checkbox',
 					'description' => '',
@@ -226,7 +227,7 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 					'desc_tip'    => true,
 				),
 				'insurance_value_inpost_pl'              => array(
-					'title'             => __( 'Default insurance amount', 'inpost-for-woocommerce' ),
+					'title'             => __( 'Default additional insurance amount', 'inpost-for-woocommerce' ),
 					'type'              => 'number',
 					'custom_attributes' => array(
 						'step' => 'any',
@@ -330,7 +331,7 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 					'class'       => 'wc-enhanced-select easypack_based_on',
 					'options'     => array(
 						'price'       => esc_html__( 'Price', 'inpost-for-woocommerce' ),
-						'weight'      => esc_html__( 'Weight', 'inpost-for-woocommerce' ),
+						'weight'      => esc_html__( 'Weight (kg)', 'inpost-for-woocommerce' ),
 						'product_qty' => esc_html__( 'Products qty', 'inpost-for-woocommerce' ),
 						'size'        => esc_html__( 'Size (A, B, C)', 'inpost-for-woocommerce' ),
 					),
@@ -487,29 +488,35 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 		public function process_admin_options() {
 			parent::process_admin_options();
 
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified by WooCommerce shipping settings save before woocommerce_update_options_shipping_{id}.
 			if ( isset( $_POST['rates'] ) && is_array( $_POST['rates'] ) ) {
 
 				$save_rates = array();
+				$rates      = map_deep( wp_unslash( $_POST['rates'] ), 'sanitize_text_field' );
 
-				foreach ( $_POST['rates'] as $key => $rate ) {
-					$save_rates[ (int) $key ] = array_map( 'sanitize_text_field', $rate );
+				foreach ( $rates as $key => $rate ) {
+					$save_rates[ (int) $key ] = $rate;
 				}
 
 				update_option( 'woocommerce_' . $this->id . '_' . $this->instance_id . '_rates', $save_rates, false );
 			}
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
 		}
 
 		public function calculate_shipping_free_shipping( $package ) {
 
 			$total = WC()->cart->get_displayed_subtotal();
 
-			if ( WC()->cart->display_prices_including_tax() ) {
-				$total = $total - WC()->cart->get_discount_tax();
-			}
-
+			// Align with WooCommerce free shipping: only subtract coupon amounts when
+			// "Apply minimum order rule before coupon discount" is unchecked.
 			if ( 'no' === $this->ignore_discounts ) {
 				$total = $total - WC()->cart->get_discount_total();
+				if ( WC()->cart->display_prices_including_tax() ) {
+					$total = $total - WC()->cart->get_discount_tax();
+				}
 			}
+
+			$total = NumberUtil::round( $total, wc_get_price_decimals() );
 
 			if ( ! empty( $this->free_shipping_cost )
 				&& $this->free_shipping_cost <= $total
@@ -825,6 +832,7 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 
 					if ( false === $this->is_method_courier() && $at_least_one_physical_product ) {
 
+						// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified by WooCommerce checkout before woocommerce_after_checkout_validation.
 						if ( empty( $_POST['parcel_machine_id'] ) ) {
 
 							if ( ! $alert_shown ) {
@@ -836,6 +844,7 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 								}
 							}
 						}
+						// phpcs:enable WordPress.Security.NonceVerification.Missing
 					}
 				}
 			}
@@ -998,16 +1007,29 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 				return;
 			}
 
+			$shipment_created                  = EasyPack_Helper()->get_woo_order_meta( $order_id, '_shipx_shipment_object' );
 			$fs_method_name                    = Easypack_Helper()->get_woo_order_meta( $order_id, '_fs_easypack_method_name' );
 			$inpost_pl_metabox_shipping_method = Easypack_Helper()->get_woo_order_meta( $order_id, '_inpost_pl_metabox_shipping_method' );
 
 			if ( ! empty( $inpost_pl_metabox_shipping_method ) ) {
-				$is_inpost_order            = true;
-				$metabox_id                 = 'easypack_shipment_changed';
-				$shipping_method_class_name = EasyPack_Helper()->get_class_name_by_shipping_id( $inpost_pl_metabox_shipping_method );
-				if ( empty( $shipping_method_class_name ) ) {
-					$inpost_method_name         = EasyPack_Helper()->get_method_linked_to_fs_by_instance_id( $inpost_pl_metabox_shipping_method );
-					$shipping_method_class_name = EasyPack_Helper()->get_class_name_by_shipping_id( $inpost_method_name );
+				$metabox_id = 'easypack_shipment_changed';
+
+				if ( is_object( $shipment_created ) && $shipment_created instanceof ShipX_Shipment_Model && property_exists( $shipment_created, 'service' ) ) {
+					$service_created = $shipment_created->getService();
+					$cod             = false;
+					if ( property_exists( $shipment_created, 'cod' ) && ! empty( $shipment_created->getCod() ) ) {
+						$cod = true;
+					}
+
+					$shipping_method_class_name = EasyPack_Helper()->get_class_name_by_api_service_id( $service_created, $cod );
+
+				} else {
+
+					$shipping_method_class_name = EasyPack_Helper()->get_class_name_by_shipping_id( $inpost_pl_metabox_shipping_method );
+					if ( empty( $shipping_method_class_name ) ) {
+						$inpost_method_name         = EasyPack_Helper()->get_method_linked_to_fs_by_instance_id( $inpost_pl_metabox_shipping_method );
+						$shipping_method_class_name = EasyPack_Helper()->get_class_name_by_shipping_id( $inpost_method_name );
+					}
 				}
 
 				$class_with_namespace = 'InspireLabs\WoocommerceInpost\shipping\\' . $shipping_method_class_name;
@@ -1020,9 +1042,9 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 			} else {
 
 				$shipping_method_used_in_order = 'easypack_parcel_machines';
-                foreach (  $order->get_shipping_methods() as $shipping_method ) {
-                    $shipping_method_used_in_order = $shipping_method->get_method_id();
-                }
+				foreach ( $order->get_shipping_methods() as $shipping_method ) {
+					$shipping_method_used_in_order = $shipping_method->get_method_id();
+				}
 
 				if ( $shipping_method_used_in_order === $class_obj->id || $fs_method_name === $class_obj->id ) {
 					$is_inpost_order = true;
@@ -1099,8 +1121,11 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 
 				if ( function_exists( 'wc_get_logger' ) ) {
 					\wc_get_logger()->debug( 'INPOST create shipment Exception: ', array( 'source' => 'inpost-pl-create-shipment-exception-for-order-' . $order_id ) );
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $order_id, true ), array( 'source' => 'inpost-pl-create-shipment-exception-for-order-' . $order_id ) );
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $e->getMessage(), true ), array( 'source' => 'inpost-pl-create-shipment-exception-for-order-' . $order_id ) );
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $shipment_array, true ), array( 'source' => 'inpost-pl-create-shipment-exception-for-order-' . $order_id ) );
 				}
 
@@ -1121,6 +1146,7 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 
 				EasyPack_Helper()->set_order_status_completed( $order_id );
 
+				// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in EasyPack_AJAX::ajax_easypack() (easypack_nonce) or EasyPackBulkOrders (easypack-bulk-actions).
 				if ( isset( $_POST['action'] ) && $_POST['action'] === 'easypack_bulk_create_shipments' ) {
 					if ( isset( $shipment_data['tracking'] ) && ! empty( $shipment_data['tracking'] ) ) {
 						$ret['tracking_number'] = $shipment_data['tracking'];
@@ -1137,6 +1163,7 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 					$ret['ref_number'] = $shipment_array['reference'];
 					$ret['service']    = $shipment_data['service'];
 				}
+				// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 				if ( 'yes' === get_option( 'easypack_delivery_notice' ) ) {
 					wp_schedule_single_event(
@@ -1278,7 +1305,8 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 		 */
 		public static function ajax_create_shipment_model() {
 
-			$order_id = (int) sanitize_text_field( wp_unslash( $_POST['order_id'] ) );
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in EasyPack_AJAX::ajax_easypack() (easypack_nonce) or EasyPackBulkOrders (easypack-bulk-actions).
+			$order_id = isset( $_POST['order_id'] ) ? (int) sanitize_text_field( wp_unslash( $_POST['order_id'] ) ) : 0;
 
 			$order = wc_get_order( $order_id );
 			if ( ! $order || is_wp_error( $order ) || ! is_object( $order ) ) {
@@ -1294,16 +1322,16 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 
 			// if Bulk create shipments.
 			if ( isset( $_POST['action'] ) && 'easypack_bulk_create_shipments' === $_POST['action'] ) {
+				$locker_size = isset( $_POST['locker_size'] ) ? sanitize_text_field( wp_unslash( $_POST['locker_size'] ) ) : '';
 
-				if ( 'easypack_bulk_create_shipments_A' === $_POST['locker_size'] ) {
+				if ( 'easypack_bulk_create_shipments_A' === $locker_size ) {
 					$parcels = array( 'small' );
-				} elseif ( 'easypack_bulk_create_shipments_B' === $_POST['locker_size'] ) {
+				} elseif ( 'easypack_bulk_create_shipments_B' === $locker_size ) {
 					$parcels = array( 'medium' );
-				} elseif ( 'easypack_bulk_create_shipments_C' === $_POST['locker_size'] ) {
+				} elseif ( 'easypack_bulk_create_shipments_C' === $locker_size ) {
 					$parcels = array( 'large' );
 				} else {
-					$parcels = Easypack_Helper()->get_woo_order_meta( $order_id, '_easypack_parcels' );
-					$parcels = ! empty( $parcels ) ? $parcels : array( Easypack_Helper()->get_parcel_size_from_settings( $order_id ) );
+					$parcels = array( Easypack_Helper()->get_parcel_size_from_settings( $order_id ) );
 				}
 
 				$parcel_machine_id = Easypack_Helper()->get_woo_order_meta( $order_id, '_parcel_machine_id' );
@@ -1326,7 +1354,7 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 						: '';
 
 				if ( isset( $_POST['insurance_amounts'] ) && is_array( $_POST['insurance_amounts'] ) ) {
-					$insurance_amounts = array_map( 'sanitize_text_field', $_POST['insurance_amounts'] );
+					$insurance_amounts = array_map( 'sanitize_text_field', wp_unslash( $_POST['insurance_amounts'] ) );
 
 					if ( isset( $insurance_amounts[0] ) && is_numeric( $insurance_amounts[0] ) && floatval( $insurance_amounts[0] ) > 0 ) {
 						$insurance_amount = $insurance_amounts[0];
@@ -1342,9 +1370,10 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 						: $order_id;
 
 				$parcels = isset( $_POST['parcels'] )
-						? array_map( 'sanitize_text_field', $_POST['parcels'] )
+						? array_map( 'sanitize_text_field', wp_unslash( $_POST['parcels'] ) )
 						: array( get_option( 'easypack_default_package_size' ) );
 			}
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 			$shipment = $shipmentService->create_shipment_object_by_shiping_data(
 				$parcels,
@@ -1371,7 +1400,9 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 				'status'  => 'ok',
 				'message' => '',
 			);
-			$order_id         = sanitize_text_field( $_POST['order_id'] );
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in EasyPack_AJAX::ajax_easypack() (easypack_nonce) before cancel callback.
+			$order_id         = isset( $_POST['order_id'] ) ? sanitize_text_field( wp_unslash( $_POST['order_id'] ) ) : '';
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
 			$order            = wc_get_order( $order_id );
 			$post             = get_post( $order_id );
 			$shipment_service = EasyPack::EasyPack()->get_shipment_service();
@@ -1561,59 +1592,6 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 					|| 'easypack_shipping_courier_palette_cod' === $this->id;
 		}
 
-		/**
-		 * Get single product dimensions
-		 *
-		 * @param int $wc_order_id
-		 *
-		 * @return ShipX_Shipment_Parcel_Dimensions_Model
-		 */
-		protected static function get_single_product_dimensions( int $wc_order_id ): ShipX_Shipment_Parcel_Dimensions_Model {
-			$order = wc_get_order( $wc_order_id );
-
-			$items = $order->get_items();
-
-			if ( count( $items ) > 1 ) {
-				return new ShipX_Shipment_Parcel_Dimensions_Model();
-			}
-
-			foreach ( $order->get_items() as $item_id => $item ) {
-				$product_id = $item->get_product_id();
-				$product    = wc_get_product( $product_id );
-
-				if ( $item->get_quantity() > 1 ) {
-					return new ShipX_Shipment_Parcel_Dimensions_Model();
-				}
-
-				if ( ! $product || is_wp_error( $product ) ) {
-					continue;
-				}
-
-				$height = (float) $product->get_height();
-				$width  = (float) $product->get_width();
-				$length = (float) $product->get_length();
-
-				if ( $height > 0 || $width > 0 || $length > 0 ) {
-					$dims = new ShipX_Shipment_Parcel_Dimensions_Model();
-					$dims->setHeight(
-						$height * 10
-					);
-					$dims->setWidth(
-						$width * 10
-					);
-					$dims->setLength(
-						$length * 10
-					);
-					$dims->setUnit( 'mm' );
-
-					return $dims;
-				}
-			}
-
-			return new ShipX_Shipment_Parcel_Dimensions_Model();
-		}
-
-
 
 		/**
 		 * Inline CSS for buttons in My Orders section
@@ -1802,6 +1780,7 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 				return $shipment_data;
 			}
 
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in EasyPack_AJAX::ajax_easypack() (easypack_nonce) or EasyPackBulkOrders (easypack-bulk-actions) before save_to_order_meta.
 			if ( isset( $_POST['shipping_method_changed'] ) && 'true' === $_POST['shipping_method_changed'] ) {
 				$selected_inpost_method = '';
 				if ( ! empty( $_POST['selected_inpost_method'] ) ) {
@@ -1822,8 +1801,10 @@ if ( ! class_exists( 'EasyPack_Shippng_Parcel_Machines' ) ) {
 			if ( isset( $_POST['easypack_additional_package'] ) && 'true' === $_POST['easypack_additional_package'] ) {
 				$is_additional_package_processing = true;
 			}
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 			if ( ! $is_additional_package_processing ) {
+
 				$order->update_meta_data( '_easypack_parcel_create_args', $shipment_array );
 
 			} else {

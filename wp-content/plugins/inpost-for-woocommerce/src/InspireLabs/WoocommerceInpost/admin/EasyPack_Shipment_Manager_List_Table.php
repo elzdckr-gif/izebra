@@ -107,6 +107,25 @@ if ( ! class_exists( 'EasyPack_Shipment_Manager_List_Table' ) ) {
 		 *
 		 * @return bool
 		 */
+		/**
+		 * Refresh shipment status from API when local copy may be stale.
+		 * Must run before filter matching so status filters (e.g. confirmed) work.
+		 *
+		 * @param ShipX_Shipment_Model           $shipment        Shipment.
+		 * @param ShipX_Shipment_Status_Service $status_service Status service.
+		 */
+		private function refresh_shipment_status_if_needed( ShipX_Shipment_Model $shipment, ShipX_Shipment_Status_Service $status_service ) {
+			$maybe_update_statuses = array(
+				'created',
+				'offers_prepared',
+				'offer_selected',
+			);
+
+			if ( in_array( $shipment->getInternalData()->getStatus(), $maybe_update_statuses, true ) ) {
+				$status_service->refreshStatus( $shipment );
+			}
+		}
+
 		private function isShipmentMatchedToFilters( ShipX_Shipment_Model $shipment ) {
 			$send_method = EasyPack_Shipment_Manager::getSendingMethodFilterFromRequest();
 
@@ -320,23 +339,39 @@ if ( ! class_exists( 'EasyPack_Shipment_Manager_List_Table' ) ) {
 		private function get_tracking_number_link( ShipX_Shipment_Model $shipment ) {
 
 			$tracking_number = $shipment->getInternalData()->getTrackingNumber();
+			$order_id        = $shipment->getInternalData()->getOrderId();
 
 			if ( empty( $tracking_number ) ) {
-				$order_id        = $shipment->getInternalData()->getOrderId();
 				$tracking_number = EasyPack_Helper()->get_tracking_number_from_meta( $order_id );
 			}
 
 			$tracking_url = EasyPack_Helper()->get_tracking_url();
+			$html         = '';
 
 			if ( ! empty( $tracking_number ) ) {
-				return sprintf(
+				$html = sprintf(
 					'<a target="_blank" href="%s">%s</a>',
 					esc_url( $tracking_url . $tracking_number ),
-					$tracking_number
+					esc_html( $tracking_number )
 				);
 			}
 
-			return '';
+			$return_tracking_number = $shipment->getInternalData()->getReturnTrackingNumber();
+			if ( empty( $return_tracking_number ) ) {
+				$return_tracking_number = EasyPack_Helper()->get_return_tracking_number_from_meta( $order_id );
+			}
+
+			if ( ! empty( $return_tracking_number ) ) {
+				$return_label = esc_html__( 'Return:', 'inpost-for-woocommerce' );
+				$return_link  = sprintf(
+					'<a target="_blank" href="%s">%s</a>',
+					esc_url( $tracking_url . $return_tracking_number ),
+					esc_html( $return_tracking_number )
+				);
+				$html        .= ( '' !== $html ? '<br>' : '' ) . '<span style="font-weight:bold">' . $return_label . '</span> ' . $return_link;
+			}
+
+			return $html;
 		}
 
 		public function get_hidden_columns() {
@@ -372,13 +407,22 @@ if ( ! class_exists( 'EasyPack_Shipment_Manager_List_Table' ) ) {
 			global $post;
 			$posts_per_page = 150;
 
-			$paged = isset( $_GET['shipments_page'] ) ? sanitize_text_field( $_GET['shipments_page'] ) : 1;
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Admin shipment list UI pagination; read-only.
+			$paged = isset( $_GET['shipments_page'] ) ? sanitize_text_field( wp_unslash( $_GET['shipments_page'] ) ) : 1;
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+			$refresh_statuses = false;
+			if ( isset( $_POST['refresh_statuses'] ) && '1' === $_POST['refresh_statuses'] ) {
+				check_admin_referer( EasyPack_Shipment_Manager::NONCE_ACTION, EasyPack_Shipment_Manager::NONCE_FIELD );
+				$refresh_statuses = true;
+			}
 
 			$args = array(
 				'post_type'      => 'shop_order',
 				'post_status'    => 'any',
 				'posts_per_page' => $posts_per_page,
 				'paged'          => $paged,
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 				'meta_query'     => array(
 					array(
 						'key'     => '_easypack_status',
@@ -422,9 +466,11 @@ if ( ! class_exists( 'EasyPack_Shipment_Manager_List_Table' ) ) {
 					continue;
 				}
 
-				if ( isset( $_POST['refresh_statuses'] ) && '1' === $_POST['refresh_statuses'] ) {
+				if ( $refresh_statuses ) {
 					$status_service->refreshStatus( $shipment );
 				}
+
+				$this->refresh_shipment_status_if_needed( $shipment, $status_service );
 
 				if ( false === $this->isShipmentMatchedToFilters( $shipment ) ) {
 					continue;
@@ -468,16 +514,6 @@ if ( ! class_exists( 'EasyPack_Shipment_Manager_List_Table' ) ) {
 						);
 
 						$current_inpost_api_status = $shipment->getInternalData()->getStatus();
-
-						$maybe_update_statuses = array(
-							'created',
-							'offers_prepared',
-							'offer_selected',
-						);
-						if ( in_array( $current_inpost_api_status, $maybe_update_statuses, true ) ) {
-							$status_service->refreshStatus( $shipment );
-							$current_inpost_api_status = $shipment->getInternalData()->getStatus();
-						}
 
 						$data['status'] = $shipment->getInternalData()->getStatusTitle() . ' (' . $current_inpost_api_status . ')';
 						/*
@@ -559,15 +595,24 @@ if ( ! class_exists( 'EasyPack_Shipment_Manager_List_Table' ) ) {
 		public function get_data_wc_orders() {
 
 			$posts_per_page = 150;
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Admin shipment list UI pagination; read-only.
 			$paged          = isset( $_GET['shipments_page'] )
 				? max( 1, (int) sanitize_text_field( wp_unslash( $_GET['shipments_page'] ) ) )
 				: 1;
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+			$refresh_statuses = false;
+			if ( isset( $_POST['refresh_statuses'] ) && '1' === $_POST['refresh_statuses'] ) {
+				check_admin_referer( EasyPack_Shipment_Manager::NONCE_ACTION, EasyPack_Shipment_Manager::NONCE_FIELD );
+				$refresh_statuses = true;
+			}
 
 			$query_args = array(
 				'limit'      => $posts_per_page,
 				'page'       => $paged,
 				'paginate'   => true,
 				'status'     => 'any',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 				'meta_query' => array(
 					array(
 						'key'     => '_easypack_status',
@@ -633,9 +678,11 @@ if ( ! class_exists( 'EasyPack_Shipment_Manager_List_Table' ) ) {
 						continue;
 					}
 
-					if ( isset( $_POST['refresh_statuses'] ) && '1' === $_POST['refresh_statuses'] ) {
+					if ( $refresh_statuses ) {
 						$status_service->refreshStatus( $shipment );
 					}
+
+					$this->refresh_shipment_status_if_needed( $shipment, $status_service );
 
 					if ( false === $this->isShipmentMatchedToFilters( $shipment ) ) {
 						continue;
@@ -680,16 +727,6 @@ if ( ! class_exists( 'EasyPack_Shipment_Manager_List_Table' ) ) {
 							);
 
 							$current_inpost_api_status = $shipment->getInternalData()->getStatus();
-
-							$maybe_update_statuses = array(
-								'created',
-								'offers_prepared',
-								'offer_selected',
-							);
-							if ( in_array( $current_inpost_api_status, $maybe_update_statuses, true ) ) {
-								$status_service->refreshStatus( $shipment );
-								$current_inpost_api_status = $shipment->getInternalData()->getStatus();
-							}
 
 							$data['status'] = $shipment->getInternalData()->getStatusTitle() . ' (' . $current_inpost_api_status . ')';
 

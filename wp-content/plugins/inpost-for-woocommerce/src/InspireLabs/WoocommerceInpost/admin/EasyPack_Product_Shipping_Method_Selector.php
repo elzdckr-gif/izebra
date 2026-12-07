@@ -196,6 +196,7 @@ class EasyPack_Product_Shipping_Method_Selector {
 	 */
 	public function action_woocommerce_admin_process_product_object( $product ): void {
 		$allowed_methods = array();
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified by WooCommerce product save before woocommerce_admin_process_product_object.
 		foreach ( EasyPack_Helper()->get_inpost_methods() as $method ) {
 			$post_key = $this->get_post_key_from_method_id( $method['method_title_with_id'] );
 			if ( isset( $_POST[ $post_key ] ) && $_POST[ $post_key ] === 'yes' ) {
@@ -206,8 +207,9 @@ class EasyPack_Product_Shipping_Method_Selector {
 		$product->update_meta_data( self::META_ID, $allowed_methods );
 
 		if ( isset( $_POST['easypack_parcel_dimensions'] ) && ! empty( $_POST['easypack_parcel_dimensions'] ) ) {
-			$product->update_meta_data( self::META_ID_SIZE, sanitize_text_field( $_POST['easypack_parcel_dimensions'] ) );
+			$product->update_meta_data( self::META_ID_SIZE, sanitize_text_field( wp_unslash( $_POST['easypack_parcel_dimensions'] ) ) );
 		}
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 		// clear shipping methods cache.
 		\WC_Cache_Helper::get_transient_version( 'shipping', true );
 	}
@@ -233,14 +235,14 @@ class EasyPack_Product_Shipping_Method_Selector {
 				$variant = wc_get_product( $cart_item['variation_id'] );
 				if ( ! $variant->is_virtual() /* && ! $variant->is_downloadable() */ ) {
 					$physical_goods_ids[] = $cart_item['product_id'];
-					$total_weight        += floatval( $variant->get_weight() ) * $cart_item['quantity'];
+					$total_weight        += EasyPack_Helper()->convert_weight_to_kg( $variant->get_weight() ) * $cart_item['quantity'];
 				}
 			} else {
 
 				$_product = wc_get_product( $cart_item['product_id'] );
 				if ( ! $_product->is_virtual() /* && ! $_product->is_downloadable() */ ) {
 					$physical_goods_ids[] = $cart_item['product_id'];
-					$total_weight        += floatval( $_product->get_weight() ) * $cart_item['quantity'];
+					$total_weight        += EasyPack_Helper()->convert_weight_to_kg( $_product->get_weight() ) * $cart_item['quantity'];
 				}
 			}
 		}
@@ -336,6 +338,8 @@ class EasyPack_Product_Shipping_Method_Selector {
 								|| 'easypack_shipping_courier_c2c' === $method_name
 								|| 'easypack_shipping_courier_c2c_cod' === $method_name
 								|| 'easypack_shipping_esmartmix' === $method_name
+								|| 'easypack_parcel_machines_weekend' === $method_name
+							    || 'easypack_parcel_machines_weekend_cod' === $method_name
 								|| 'easypack_parcel_machines_economy' === $method_name
 								|| 'easypack_parcel_machines_economy_cod' === $method_name ) {
 								unset( $config_by_product[ $key ] );
@@ -353,6 +357,8 @@ class EasyPack_Product_Shipping_Method_Selector {
 									|| 'easypack_shipping_courier_c2c' === $linked_method
 									|| 'easypack_shipping_courier_c2c_cod' === $linked_method
 									|| 'easypack_shipping_esmartmix' === $linked_method
+									|| 'easypack_parcel_machines_weekend' === $linked_method
+							        || 'easypack_parcel_machines_weekend_cod' === $linked_method
 									|| 'easypack_parcel_machines_economy' === $linked_method
 									|| 'easypack_parcel_machines_economy_cod' === $linked_method ) {
 									unset( $config_by_product[ $key ] );

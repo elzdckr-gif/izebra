@@ -217,6 +217,13 @@ class EasyPack extends inspire_Plugin4 {
 			( new EasyPackBulkOrders() )->hooks();
 			( new EasyPackCoupons() )->hooks();
 			( new EasyPack_Webhook() )->hooks();
+			( new EasyPack_Privacy() )->hooks();
+			// Refresh shipment status / tracking / return tracking before the order page is built (priority 1:
+			// before WooCommerce loads the order for the HPOS screen), so every box shows fresh data on first view.
+			add_action( 'load-post.php', array( $this, 'refresh_shipment_before_order_edit_page' ), 1 );
+			add_action( 'load-woocommerce_page_wc-orders', array( $this, 'refresh_shipment_before_order_edit_page' ), 1 );
+			add_action( 'load-admin_page_wc-orders', array( $this, 'refresh_shipment_before_order_edit_page' ), 1 );
+			add_action( 'init', array( $this, 'maybe_cleanup_orphan_options' ) );
 
 			// integration with Woocommerce blocks start.
 			add_action(
@@ -227,6 +234,7 @@ class EasyPack extends inspire_Plugin4 {
 			);
 
 			add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_block_script' ), 100 );
+			add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_typ_related_points_script' ), 101 );
 
 			add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( $this, 'block_checkout_save_parcel_locker_in_order_meta' ), 10, 2 );
 			// integration with Woocommerce blocks end.
@@ -241,6 +249,7 @@ class EasyPack extends inspire_Plugin4 {
 			( new EasyPack_Product_Shipping_Method_Selector() )->handle_product_edit_hooks();
 		} catch ( Exception $exception ) {
 			\wc_get_logger()->debug( 'INPOST Exception: ', array( 'source' => 'inpost-log' ) );
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 			\wc_get_logger()->debug( print_r( $exception->getMessage(), true ), array( 'source' => 'inpost-log' ) );
 
 		}
@@ -306,7 +315,7 @@ class EasyPack extends inspire_Plugin4 {
 			'easypack_parcel_machines_weekend_cod',
 		);
 
-		$fs_method_name = get_post_meta( $wc_order->get_id(), '_fs_easypack_method_name', true );
+		$fs_method_name = $wc_order->get_meta( '_fs_easypack_method_name' );
 
 		$shipping_method_id = '';
 
@@ -320,7 +329,7 @@ class EasyPack extends inspire_Plugin4 {
 			if ( isset( $items['shipping'] ) && ! empty( $parcel_machine_id ) ) {
 				$items['shipping']['value']
 					.= sprintf(
-						'<br>%1s:<br><span class="ep-chosen-parcel-machine">%1s</span><br><span class="italic">%3s</span>',
+						'<br>%1s:<br><span style="border-radius:3px; padding: 4px; background: #aaf8de" class="ep-chosen-parcel-machine">%1s</span><br><span class="italic">%3s</span>',
 						esc_html__( 'Selected parcel machine', 'inpost-for-woocommerce' ),
 						esc_attr( $parcel_machine_id ),
 						esc_html( $parcel_desc )
@@ -647,9 +656,46 @@ class EasyPack extends inspire_Plugin4 {
 	}
 
 
+	/**
+	 * Enqueue shared WCAG helpers for geowidget jBox modals.
+	 *
+	 * @return void
+	 */
+	public function enqueue_geowidget_modal_a11y_script() {
+		static $enqueued = false;
+
+		if ( $enqueued ) {
+			return;
+		}
+
+		$enqueued             = true;
+		$a11y_js_path         = WOOCOMMERCE_INPOST_PLUGIN_DIR . '/resources/assets/js/easypack-geowidget-modal-a11y.js';
+		$a11y_js_path_version = file_exists( $a11y_js_path ) ? filemtime( $a11y_js_path ) : WOOCOMMERCE_INPOST_PL_PLUGIN_VERSION;
+
+		wp_enqueue_script(
+			'easypack-geowidget-modal-a11y',
+			$this->getPluginJs() . 'easypack-geowidget-modal-a11y.js',
+			array( 'jquery', 'easypack-jquery-modal' ),
+			$a11y_js_path_version,
+			array( 'in_footer' => true )
+		);
+
+		wp_localize_script(
+			'easypack-geowidget-modal-a11y',
+			'easypack_geowidget_modal_a11y',
+			array(
+				'close_label'  => esc_html__( 'Close', 'inpost-for-woocommerce' ),
+				'dialog_label' => esc_html__( 'Select parcel locker', 'inpost-for-woocommerce' ),
+			)
+		);
+	}
+
+
 	public function enqueue_scripts() {
 		if ( is_cart() || is_checkout() || has_block( 'woocommerce/checkout' ) || 'yes' === get_option( 'easypack_debug_mode_enqueue_scripts' ) ) {
-			wp_enqueue_style( 'easypack-front', $this->getPluginCss() . 'front.css', array(), WOOCOMMERCE_INPOST_PL_PLUGIN_VERSION );
+			$front_css_path    = WOOCOMMERCE_INPOST_PLUGIN_DIR . '/resources/assets/css/front.css';
+			$front_css_version = file_exists( $front_css_path ) ? filemtime( $front_css_path ) : WOOCOMMERCE_INPOST_PL_PLUGIN_VERSION;
+			wp_enqueue_style( 'easypack-front', $this->getPluginCss() . 'front.css', array(), $front_css_version );
 		}
 
 		if ( is_checkout() || has_block( 'woocommerce/checkout' ) || get_option( 'easypack_debug_mode_enqueue_scripts' ) === 'yes' ) {
@@ -661,13 +707,17 @@ class EasyPack extends inspire_Plugin4 {
 				WOOCOMMERCE_INPOST_PL_PLUGIN_VERSION,
 				array( 'in_footer' => true )
 			);
+			$this->enqueue_geowidget_modal_a11y_script();
 
 			if ( get_option( 'easypack_js_map_button' ) === 'yes' && ! has_block( 'woocommerce/checkout' ) ) {
+				$this->register_typ_locker_script();
+				$front_js_path    = WOOCOMMERCE_INPOST_PLUGIN_DIR . '/resources/assets/js/front.js';
+				$front_js_version = file_exists( $front_js_path ) ? filemtime( $front_js_path ) : WOOCOMMERCE_INPOST_PL_PLUGIN_VERSION;
 				wp_enqueue_script(
 					'easypack-front-js',
 					$this->getPluginJs() . 'front.js',
-					array( 'jquery' ),
-					WOOCOMMERCE_INPOST_PL_PLUGIN_VERSION,
+					array( 'jquery', 'easypack-jquery-modal', 'easypack-geowidget-modal-a11y', 'geowidget-inpost', 'easypack-typ-locker' ),
+					$front_js_version,
 					array( 'in_footer' => true )
 				);
 				wp_localize_script(
@@ -705,7 +755,9 @@ class EasyPack extends inspire_Plugin4 {
 
 		if ( 'yes' === get_option( 'woocommerce_custom_orders_table_enabled' ) ) {
 			// HPOS usage is enabled.
-			$post_id = isset( $_GET['id'] ) ? sanitize_text_field( $_GET['id'] ) : null;
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Admin screen detection for asset enqueue; read-only.
+			$post_id = isset( $_GET['id'] ) ? sanitize_text_field( wp_unslash( $_GET['id'] ) ) : null;
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 			if ( $post_id ) {
 				$post_type = get_post_type( $post_id );
@@ -719,7 +771,9 @@ class EasyPack extends inspire_Plugin4 {
 			}
 		} else {
 
-			$post_id = isset( $_GET['post'] ) ? sanitize_text_field( $_GET['post'] ) : null;
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Admin screen detection for asset enqueue; read-only.
+			$post_id = isset( $_GET['post'] ) ? sanitize_text_field( wp_unslash( $_GET['post'] ) ) : null;
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 			if ( $post_id ) {
 				$post_type = get_post_type( $post_id );
@@ -755,7 +809,9 @@ class EasyPack extends inspire_Plugin4 {
 		}
 
 		if ( is_a( $current_screen, 'WP_Screen' ) && 'woocommerce_page_wc-settings' === $current_screen->id ) {
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Admin settings screen detection for asset enqueue; read-only.
 			if ( isset( $_GET['tab'] ) && 'easypack_general' === $_GET['tab'] ) {
+				// phpcs:enable WordPress.Security.NonceVerification.Recommended
 				wp_register_script(
 					'easypack-admin-settings-page',
 					$this->getPluginJs() . 'admin-settings-page.js',
@@ -768,13 +824,48 @@ class EasyPack extends inspire_Plugin4 {
 					'easypack-admin-settings-page',
 					'easypack_settings',
 					array(
-						'change_country_alert' => __( 'Are you sure to change the country?', 'inpost-for-woocommerce' ),
-						'debug_notice'         => __(
+						'change_country_alert'              => __( 'Are you sure to change the country?', 'inpost-for-woocommerce' ),
+						'debug_notice'                      => __(
 							'Does not work simultaneously with the option \'JS mode of map button\'',
 							'inpost-for-woocommerce'
 						),
-						'webhook_notice'       => __( 'Copied!', 'inpost-for-woocommerce' ),
-						'webhook_url'          => esc_url( EasyPack_Helper()->get_webhook_url() ),
+						'webhook_notice'                    => __( 'Copied!', 'inpost-for-woocommerce' ),
+						'webhook_url'                       => esc_url( EasyPack_Helper()->get_webhook_url() ),
+						'courier_dimensions_cm_notice'      => __(
+							'If you change this setting, please note: existing template and default dimension values are not converted automatically. Please update them to the correct values.',
+							'inpost-for-woocommerce'
+						),
+						'courier_dimensions_cm_notice_btn'  => __( 'I understand', 'inpost-for-woocommerce' ),
+						'dim_labels'                        => array(
+							'mm' => array(
+								'length'     => __( 'Length (mm)', 'inpost-for-woocommerce' ),
+								'width'      => __( 'Width (mm)', 'inpost-for-woocommerce' ),
+								'height'     => __( 'Height (mm)', 'inpost-for-woocommerce' ),
+								'box_length' => __( 'Box length (mm)', 'inpost-for-woocommerce' ),
+								'box_width'  => __( 'Box width (mm)', 'inpost-for-woocommerce' ),
+								'box_height' => __( 'Box height (mm)', 'inpost-for-woocommerce' ),
+							),
+							'cm' => array(
+								'length'     => __( 'Length (cm)', 'inpost-for-woocommerce' ),
+								'width'      => __( 'Width (cm)', 'inpost-for-woocommerce' ),
+								'height'     => __( 'Height (cm)', 'inpost-for-woocommerce' ),
+								'box_length' => __( 'Box length (cm)', 'inpost-for-woocommerce' ),
+								'box_width'  => __( 'Box width (cm)', 'inpost-for-woocommerce' ),
+								'box_height' => __( 'Box height (cm)', 'inpost-for-woocommerce' ),
+							),
+						),
+						'dim_max'                           => array(
+							'mm' => array(
+								'length' => 3500,
+								'width'  => 2400,
+								'height' => 2400,
+							),
+							'cm' => array(
+								'length' => 350,
+								'width'  => 240,
+								'height' => 240,
+							),
+						),
 					)
 				);
 
@@ -785,7 +876,9 @@ class EasyPack extends inspire_Plugin4 {
 		}
 
 		if ( is_a( $current_screen, 'WP_Screen' ) && 'woocommerce_page_wc-settings' === $current_screen->id ) {
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Admin settings screen detection for asset enqueue; read-only.
 			if ( isset( $_GET['tab'] ) && 'shipping' === $_GET['tab'] && isset( $_GET['instance_id'] ) ) {
+				// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 				wp_enqueue_media(); // logo upload dependency.
 
@@ -958,12 +1051,13 @@ class EasyPack extends inspire_Plugin4 {
 	 */
 	public function enqueue_block_script() {
 		if ( ( is_checkout() && has_block( 'woocommerce/checkout' ) ) || has_block( 'woocommerce/checkout' ) || 'yes' === get_option( 'easypack_debug_mode_enqueue_scripts' ) ) {
+			$this->enqueue_geowidget_modal_a11y_script();
 
 			$front_blocks_js_path = WOOCOMMERCE_INPOST_PLUGIN_DIR . '/resources/assets/js/front-blocks.js';
 			wp_enqueue_script(
 				'easypack-front-blocks-js',
 				$this->getPluginJs() . 'front-blocks.js',
-				array( 'jquery' ),
+				array( 'jquery', 'easypack-jquery-modal', 'easypack-geowidget-modal-a11y', 'geowidget-inpost' ),
 				file_exists( $front_blocks_js_path ) ? filemtime( $front_blocks_js_path ) : WOOCOMMERCE_INPOST_PL_PLUGIN_VERSION,
 				array( 'in_footer' => true )
 			);
@@ -984,6 +1078,164 @@ class EasyPack extends inspire_Plugin4 {
 			);
 
 		}
+	}
+
+	/**
+	 * Refresh the InPost shipment of the order being opened, before the edit screen renders.
+	 *
+	 * Without webhooks, status / tracking / return tracking are only refreshed when the order is viewed.
+	 * The refresh used to run inside the InPost metabox, i.e. after WooCommerce had already loaded the
+	 * order for the screen, so the "Custom Fields" box (and the metabox status) showed the previous data
+	 * until the page was reloaded. Running it here fixes that; the metabox call is then a no-op
+	 * (EasyPack_Helper::refresh_shipment_status() refreshes once per request).
+	 *
+	 * @return void
+	 */
+	public function refresh_shipment_before_order_edit_page(): void {
+		// Only when the page is displayed: on HPOS the order form also POSTs to page=wc-orders&action=edit,
+		// and refreshing there would add an API call to every order save.
+		if ( isset( $_SERVER['REQUEST_METHOD'] ) && 'GET' !== strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) ) {
+			return;
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only screen detection; no state change from request data.
+		$order_id = 0;
+
+		if ( isset( $_GET['page'] ) && 'wc-orders' === $_GET['page'] ) {
+			// HPOS: admin.php?page=wc-orders&action=edit&id=123.
+			if ( isset( $_GET['action'], $_GET['id'] ) && 'edit' === $_GET['action'] ) {
+				$order_id = absint( wp_unslash( $_GET['id'] ) );
+			}
+		} elseif ( isset( $_GET['post'], $_GET['action'] ) && 'edit' === $_GET['action'] ) {
+			// Legacy storage: post.php?post=123&action=edit.
+			$order_id = absint( wp_unslash( $_GET['post'] ) );
+			if ( $order_id && 'shop_order' !== get_post_type( $order_id ) ) {
+				$order_id = 0;
+			}
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		if ( ! $order_id || ! current_user_can( 'edit_shop_orders' ) ) {
+			return;
+		}
+
+		try {
+			EasyPack_Helper()->refresh_shipment_status( $order_id );
+		} catch ( \Throwable $e ) {
+			// Never break the order screen because of the InPost API.
+			if ( function_exists( 'wc_get_logger' ) ) {
+				\wc_get_logger()->debug( 'Early shipment refresh failed: ' . $e->getMessage(), array( 'source' => 'inpost-pl-refresh' ) );
+			}
+		}
+	}
+
+	/**
+	 * One-time removal of the plugin's own technical options that are no longer used (audit A8a/A8b).
+	 *
+	 * Only these exact wp_options rows are deleted - no settings in use, no order meta.
+	 * - easypack_api_login_error: write-only flag from ping() (never read),
+	 * - easypack_api_error_login: name read by the settings page but never written,
+	 * - easypack_api_url: settings field not used by the API (URL comes from the environment),
+	 * - inpost_pl_organisation_services_global: write-only copy of the ShipX services list.
+	 *
+	 * @return void
+	 */
+	public function maybe_cleanup_orphan_options(): void {
+		// Autoloaded on purpose: the check must not cost a DB query per request.
+		if ( get_option( 'inpost_pl_orphan_options_cleaned' ) ) {
+			return;
+		}
+
+		foreach ( array( 'easypack_api_login_error', 'easypack_api_error_login', 'easypack_api_url', 'inpost_pl_organisation_services_global' ) as $option ) {
+			delete_option( $option );
+		}
+
+		update_option( 'inpost_pl_orphan_options_cleaned', '1', true );
+	}
+
+	/**
+	 * Register the shared thank-you page module (typ-locker.js) used by every checkout mode:
+	 * inpost-pl.js, front.js and typ-related-points.js depend on it.
+	 *
+	 * @return void
+	 */
+	public function register_typ_locker_script(): void {
+		if ( wp_script_is( 'easypack-typ-locker', 'registered' ) ) {
+			return;
+		}
+
+		$path = WOOCOMMERCE_INPOST_PLUGIN_DIR . '/resources/assets/js/typ-locker.js';
+
+		wp_register_script(
+			'easypack-typ-locker',
+			$this->getPluginJs() . 'typ-locker.js',
+			array(),
+			file_exists( $path ) ? filemtime( $path ) : WOOCOMMERCE_INPOST_PL_PLUGIN_VERSION,
+			array( 'in_footer' => true )
+		);
+
+		wp_localize_script(
+			'easypack-typ-locker',
+			'easypack_typ_locker',
+			array(
+				'ajaxurl'      => admin_url( 'admin-ajax.php' ),
+				'security'     => wp_create_nonce( 'easypack_nonce' ),
+				'updated_text' => __( 'Pick up point has been successfuly written', 'inpost-for-woocommerce' ),
+				'error_text'   => __( 'Some error is occured', 'inpost-for-woocommerce' ),
+			)
+		);
+	}
+
+	/**
+	 * Enqueues thank-you page handlers for Blocks checkout + JS map button mode.
+	 *
+	 * In that configuration front.js is skipped (has_block) and inpost-pl.js is skipped
+	 * (easypack_js_map_button). This script covers nearest-point buttons and TYP map fallback.
+	 *
+	 * @return void
+	 */
+	public function enqueue_typ_related_points_script() {
+		$is_debug = 'yes' === get_option( 'easypack_debug_mode_enqueue_scripts' );
+
+		if ( ! is_checkout() && ! $is_debug ) {
+			return;
+		}
+
+		if ( 'yes' !== get_option( 'easypack_js_map_button' ) && ! $is_debug ) {
+			return;
+		}
+
+		if ( ! has_block( 'woocommerce/checkout' ) && ! $is_debug ) {
+			return;
+		}
+
+		$typ_js_path = WOOCOMMERCE_INPOST_PLUGIN_DIR . '/resources/assets/js/typ-related-points.js';
+
+		$this->enqueue_geowidget_modal_a11y_script();
+		$this->register_typ_locker_script();
+
+		wp_enqueue_script(
+			'easypack-typ-related-points-js',
+			$this->getPluginJs() . 'typ-related-points.js',
+			array( 'jquery', 'easypack-jquery-modal', 'easypack-geowidget-modal-a11y', 'geowidget-inpost', 'easypack-typ-locker' ),
+			file_exists( $typ_js_path ) ? filemtime( $typ_js_path ) : WOOCOMMERCE_INPOST_PL_PLUGIN_VERSION,
+			array( 'in_footer' => true )
+		);
+
+		wp_localize_script(
+			'easypack-typ-related-points-js',
+			'easypack_typ_map',
+			array(
+				'ajaxurl'            => admin_url( 'admin-ajax.php' ),
+				'security'           => wp_create_nonce( 'easypack_nonce' ),
+				'error_text'         => esc_html__( 'Some error is occured', 'inpost-for-woocommerce' ),
+				'updated_text'       => esc_html__( 'Pick up point has been successfuly written', 'inpost-for-woocommerce' ),
+				'geowidget_v5_token' => self::ENVIRONMENT_SANDBOX === self::get_environment()
+					? get_option( 'easypack_geowidget_sandbox_token' )
+					: get_option( 'easypack_geowidget_production_token' ),
+				'preloader'          => esc_url( $this->getPluginImages() . 'inpost-pl-loader.gif' ),
+			)
+		);
 	}
 
 
@@ -1029,38 +1281,38 @@ class EasyPack extends inspire_Plugin4 {
 
 		$request_body = json_decode( $request->get_body(), true );
 
-		if ( ! empty( $request_body['extensions']['inpost']['inpost-parcel-locker-id'] ) ) {
+		$needs_parcel_locker = (
+			( is_string( $shipping_method_id ) && 0 === strpos( $shipping_method_id, 'easypack_parcel_machines' ) )
+			|| ( is_string( $fs_method_name ) && 0 === strpos( $fs_method_name, 'easypack_parcel_machines' ) )
+		);
 
-			$parcel_machine_id = sanitize_text_field( $request_body['extensions']['inpost']['inpost-parcel-locker-id'] );
+		$parcel_machine_id = $needs_parcel_locker && isset( $request_body['extensions']['inpost']['inpost-parcel-locker-id'] )
+			? EasyPack_Helper()->normalize_locker_id( $request_body['extensions']['inpost']['inpost-parcel-locker-id'] )
+			: '';
 
-			if ( 'PL_' === substr( $parcel_machine_id, 0, 3 ) ) {
-				$parcel_machine_id = substr( $parcel_machine_id, 3 );
-			}
+		if ( '' !== $parcel_machine_id ) {
 
-			update_post_meta( $order_id, '_parcel_machine_id', $parcel_machine_id );
 			$order->update_meta_data( '_parcel_machine_id', $parcel_machine_id );
 
-		} else {
+			if ( ! empty( $request_body['extensions']['inpost']['inpost-parcel-locker-description'] ) ) {
+				$parcel_machine_description = sanitize_text_field( $request_body['extensions']['inpost']['inpost-parcel-locker-description'] );
+				$order->update_meta_data( '_parcel_machine_desc', $parcel_machine_description );
+			}
+		} elseif ( $needs_parcel_locker ) {
 
 			// additional check if used Google Pay payment method - we extract paczkomat number from WC session.
-			if ( 0 === strpos( $shipping_method_id, 'easypack_parcel_machines' ) || 0 === strpos( $fs_method_name, 'easypack_parcel_machines' ) ) {
+			if ( is_object( WC() ) && property_exists( WC(), 'session' ) ) {
+				$inpost_pl_paczkomat = EasyPack_Helper()->normalize_locker_id( WC()->session->get( 'inpost_pl_wc_paczkomat' ) );
 
-				if ( is_object( WC() ) && property_exists( WC(), 'session' ) ) {
-					$inpost_pl_paczkomat = WC()->session->get( 'inpost_pl_wc_paczkomat' );
-
-					if ( $inpost_pl_paczkomat ) {
-
-						if ( 'PL_' === substr( $inpost_pl_paczkomat, 0, 3 ) ) {
-							$inpost_pl_paczkomat = substr( $inpost_pl_paczkomat, 3 );
-						}
-
-						update_post_meta( $order_id, '_parcel_machine_id', $inpost_pl_paczkomat );
-						$order->update_meta_data( '_parcel_machine_id', $inpost_pl_paczkomat );
-					}
-					// Clear session data.
-					WC()->session->__unset( 'inpost_pl_wc_paczkomat' );
+				if ( '' !== $inpost_pl_paczkomat ) {
+					$order->update_meta_data( '_parcel_machine_id', $inpost_pl_paczkomat );
 				}
+				// Clear session data.
+				WC()->session->__unset( 'inpost_pl_wc_paczkomat' );
 			}
+		} elseif ( is_object( WC() ) && property_exists( WC(), 'session' ) ) {
+			// Clear locker data.
+			WC()->session->__unset( 'inpost_pl_wc_paczkomat' );
 		}
 
 		$order->save();
@@ -1131,8 +1383,13 @@ class EasyPack extends inspire_Plugin4 {
 
 		check_ajax_referer( 'inpost_product_table', 'security' );
 
+		// The nonce only proves the request came from the Products Settings screen; it does not authorize editing.
+		if ( ! current_user_can( 'edit_products' ) ) {
+			wp_send_json( array( 'error' => esc_html__( 'You are not allowed to edit products.', 'inpost-for-woocommerce' ) ), 403 );
+		}
+
 		if ( isset( $_POST['product_data'] ) && is_array( $_POST['product_data'] ) && isset( $_POST['product_id'] ) ) {
-			$product_id = sanitize_text_field( wp_unslash( $_POST['product_id'] ) );
+			$product_id = absint( wp_unslash( $_POST['product_id'] ) );
 
 			$wc_product = wc_get_product( $product_id );
 
@@ -1140,6 +1397,11 @@ class EasyPack extends inspire_Plugin4 {
 				$error = 'Product #' . $product_id . ' does not exist';
 				wp_send_json( array( 'error' => $error ) );
 				wp_die();
+			}
+
+			// Per-product check (e.g. multi-vendor roles that may edit only their own products).
+			if ( ! current_user_can( 'edit_product', $product_id ) ) {
+				wp_send_json( array( 'error' => esc_html__( 'You are not allowed to edit this product.', 'inpost-for-woocommerce' ) ), 403 );
 			}
 
 			$locker_size_meta_key     = self::ATTRIBUTE_PREFIX . '_parcel_dimensions';
@@ -1157,8 +1419,8 @@ class EasyPack extends inspire_Plugin4 {
 			}
 		}
 
-		if ( isset( $_POST['all_data'] ) ) {
-			$data_return = $_POST['all_data'];
+		if ( isset( $_POST['all_data'] ) && is_array( $_POST['all_data'] ) ) {
+			$data_return = map_deep( wp_unslash( $_POST['all_data'] ), 'sanitize_text_field' );
 		} else {
 			wp_send_json( array( 'error' => esc_html__( 'Error in data', 'inpost-for-woocommerce' ) ) );
 		}
@@ -1173,7 +1435,7 @@ class EasyPack extends inspire_Plugin4 {
 
 		if ( is_a( $current_screen, 'WP_Screen' ) && 'inpost_page_easypack_product_settings' === $current_screen->id ) {
 
-			$plugin_data            = new EasyPack();
+			$plugin_data            = EasyPack::EasyPack();
 			$product_table_css_path = dirname( WOOCOMMERCE_INPOST_PLUGIN_FILE ) . '/resources/assets/css/product-table.css';
 
 			$product_table_script     = dirname( WOOCOMMERCE_INPOST_PLUGIN_FILE ) . '/resources/js/product-table.js';
@@ -1370,7 +1632,7 @@ class EasyPack extends inspire_Plugin4 {
 			);
 
 			$settings['fs_insurance_inpost_pl'] = array(
-				'title'    => esc_html__( 'Insurance', 'inpost-for-woocommerce' )
+				'title'    => esc_html__( 'Additional insurance', 'inpost-for-woocommerce' )
 								. ' InPost PL: '
 								. esc_html__( 'set from order amount', 'inpost-for-woocommerce' ),
 				'type'     => 'checkbox',
@@ -1380,7 +1642,7 @@ class EasyPack extends inspire_Plugin4 {
 			);
 
 			$settings['fs_insurance_value_inpost_pl'] = array(
-				'title'             => esc_html__( 'Default insurance amount', 'inpost-for-woocommerce' ),
+				'title'             => esc_html__( 'Default additional insurance amount', 'inpost-for-woocommerce' ),
 				'type'              => 'number',
 				'custom_attributes' => array(
 					'step' => 'any',
@@ -1422,6 +1684,7 @@ class EasyPack extends inspire_Plugin4 {
 	 * @return void
 	 */
 	public function load_plugin_textdomain() {
+		// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Required for WordPress + Bedrock where automatic textdomain loading may not apply.
 		load_plugin_textdomain(
 			'inpost-for-woocommerce',
 			false,
@@ -1485,7 +1748,14 @@ class EasyPack extends inspire_Plugin4 {
 					$api_url = 'https://sandbox-api-gateway-pl.easypack24.net/v1/points';
 				}
 
-				$url = $api_url . '?relative_post_code=' . $zip_code . '&max_distance=3000&limit=5';
+				$url = add_query_arg(
+					array(
+						'relative_post_code' => rawurlencode( $zip_code ),
+						'max_distance'       => 3000,
+						'limit'              => 5,
+					),
+					$api_url
+				);
 
 				$args = array(
 					'method'  => 'GET',
@@ -1616,32 +1886,45 @@ class EasyPack extends inspire_Plugin4 {
 			return;
 		}
 
-		$fs_instance_id = '';
+		$shipping_method_id = null;
+		$fs_instance_id     = '';
+		$fs_method_name     = '';
 
-		if ( ! empty( $_POST['parcel_machine_id'] ) ) {
-			$paczkomat_id = sanitize_text_field( wp_unslash( $_POST['parcel_machine_id'] ) );
-			if ( 'PL_' === substr( $paczkomat_id, 0, 3 ) ) {
-				$paczkomat_id = substr( $paczkomat_id, 3 );
-			}
-			$order->update_meta_data( '_parcel_machine_id', $paczkomat_id );
-		}
-
-		if ( ! empty( $_POST['parcel_machine_desc'] ) ) {
-			$paczkomat_desc = sanitize_text_field( wp_unslash( $_POST['parcel_machine_desc'] ) );
-			$order->update_meta_data( '_parcel_machine_desc', $paczkomat_desc );
+		foreach ( $order->get_shipping_methods() as $shipping_method ) {
+			$shipping_method_id = $shipping_method->get_method_id();
+			$fs_instance_id     = $shipping_method->get_instance_id();
 		}
 
 		// save easypack method name in metadata to show later required metabox in order details.
 		if ( EasyPack_Helper()->is_flexible_shipping_activated() ) {
-			foreach ( $order->get_shipping_methods() as $shipping_method ) {
-				$fs_instance_id = $shipping_method->get_instance_id();
-			}
-
 			$fs_method_name = EasyPack_Helper()->get_method_linked_to_fs_by_instance_id( $fs_instance_id );
 			if ( ! empty( $fs_method_name ) ) {
 				$order->update_meta_data( '_fs_easypack_method_name', $fs_method_name );
 			}
 		}
+
+		$needs_parcel_locker = (
+			( is_string( $shipping_method_id ) && 0 === strpos( $shipping_method_id, 'easypack_parcel_machines' ) )
+			|| ( is_string( $fs_method_name ) && 0 === strpos( $fs_method_name, 'easypack_parcel_machines' ) )
+		);
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified by WooCommerce checkout before woocommerce_checkout_update_order_meta.
+		$paczkomat_id = $needs_parcel_locker && isset( $_POST['parcel_machine_id'] )
+			? EasyPack_Helper()->normalize_locker_id( wp_unslash( $_POST['parcel_machine_id'] ) ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strictly validated by normalize_locker_id().
+			: '';
+
+		if ( '' !== $paczkomat_id ) {
+			$order->update_meta_data( '_parcel_machine_id', $paczkomat_id );
+
+			if ( ! empty( $_POST['parcel_machine_desc'] ) ) {
+				$paczkomat_desc = sanitize_text_field( wp_unslash( $_POST['parcel_machine_desc'] ) );
+				$order->update_meta_data( '_parcel_machine_desc', $paczkomat_desc );
+			}
+		} elseif ( is_object( WC() ) && property_exists( WC(), 'session' ) ) {
+			// Clear locker data.
+			WC()->session->__unset( 'inpost_pl_wc_paczkomat' );
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		$order->save();
 	}
@@ -1698,7 +1981,9 @@ class EasyPack extends inspire_Plugin4 {
 			);
 
 			if ( in_array( $selected_shipping_method_name, $locker_require_methods, true ) || in_array( $fs_method_name, $locker_require_methods, true ) ) {
-				if ( empty( $_POST['parcel_machine_id'] ) ) {
+				// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified by WooCommerce checkout before woocommerce_checkout_process.
+				if ( '' === EasyPack_Helper()->normalize_locker_id( isset( $_POST['parcel_machine_id'] ) ? wp_unslash( $_POST['parcel_machine_id'] ) : '' ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strictly validated by normalize_locker_id().
+					// phpcs:enable WordPress.Security.NonceVerification.Missing
 					if ( ! $alert_shown ) {
 						$alert_shown = true;
 						if ( 'pl-PL' === get_bloginfo( 'language' ) ) {
@@ -1863,8 +2148,9 @@ class EasyPack extends inspire_Plugin4 {
 		$service                 = '';
 		$ship_method_name        = '';
 		$ship_method_instance_id = '';
-		$sms_service             = false;
-		$email_service           = false;
+		$sms_service               = false;
+		$email_service             = false;
+		$return_documents_service  = false;
 
 		$order = wc_get_order( $order_id );
 		foreach ( $order->get_items( 'shipping' ) as $item_id => $item ) {
@@ -1883,6 +2169,11 @@ class EasyPack extends inspire_Plugin4 {
 		if ( isset( $shipping_method_settings['email'] ) ) {
 			if ( 'yes' === $shipping_method_settings['email'] ) {
 				$email_service = true;
+			}
+		}
+		if ( isset( $shipping_method_settings['return_documents'] ) ) {
+			if ( 'yes' === $shipping_method_settings['return_documents'] ) {
+				$return_documents_service = true;
 			}
 		}
 
@@ -1941,6 +2232,9 @@ class EasyPack extends inspire_Plugin4 {
 				if ( $is_service_courier_type ) {
 					$courier_parcel_source = EasyPack_Helper()->get_source_of_courier_dimensions( $order_id );
 					$courier_parcel_data   = EasyPack_Helper()->get_courier_parcel_dimensions( $order_id, $courier_parcel_source );
+					if ( 'courier_dimensions_from_product' !== $courier_parcel_source ) {
+						$courier_parcel_data = EasyPack_Helper()->convert_dimensions_array_ui_to_mm( $courier_parcel_data );
+					}
 				}
 
 				$shipment_model = $shipment_service->create_shipment_object_by_shiping_data(
@@ -1982,6 +2276,10 @@ class EasyPack extends inspire_Plugin4 {
 						$additional_services[]                   = $shipment_model::ADDITIONAL_SERVICES_EMAIL;
 						$shipment_array['additional_services'][] = 'email';
 					}
+					if ( $return_documents_service ) {
+						$additional_services[]                   = $shipment_model::ADDITIONAL_SERVICES_ROD;
+						$shipment_array['additional_services'][] = 'rod';
+					}
 				} else {
 
 					if ( 'easypack_parcel_machines_cod' === $class_instance::SHIPPING_METHOD_ID || 'easypack_parcel_machines' === $class_instance::SHIPPING_METHOD_ID ) {
@@ -2014,15 +2312,20 @@ class EasyPack extends inspire_Plugin4 {
 				if ( function_exists( 'wc_get_logger' ) ) {
 					\wc_get_logger()->debug( 'INPOST create_package automatically: ', array( 'source' => 'inpost-pl-auto-order-' . $order_id ) );
 					\wc_get_logger()->debug( 'DATA to API: ', array( 'source' => 'inpost-pl-auto-order-' . $order_id ) );
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $shipment_array, true ), array( 'source' => 'inpost-pl-auto-order-' . $order_id ) );
 					\wc_get_logger()->debug( 'RESPONSE from API: ', array( 'source' => 'inpost-pl-auto-order-' . $order_id ) );
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $response, true ), array( 'source' => 'inpost-pl-auto-order-' . $order_id ) );
 				}
 			} catch ( Exception $e ) {
 				if ( function_exists( 'wc_get_logger' ) ) {
 					\wc_get_logger()->debug( 'INPOST create_package automatically Exception: ', array( 'source' => 'inpost-pl-auto-order-' . $order_id ) );
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $order_id, true ), array( 'source' => 'inpost-pl-auto-order-' . $order_id ) );
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $e->getMessage(), true ), array( 'source' => 'inpost-pl-auto-order-' . $order_id ) );
+					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Structured debug output for WooCommerce logs.
 					\wc_get_logger()->debug( print_r( $shipment_array, true ), array( 'source' => 'inpost-pl-auto-order-' . $order_id ) );
 				}
 			}

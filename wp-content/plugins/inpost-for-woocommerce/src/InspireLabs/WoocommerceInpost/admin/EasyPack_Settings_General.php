@@ -31,6 +31,16 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 		private $status_service;
 
 		/**
+		 * Settings rendered as masked password fields.
+		 */
+		const MASKED_SECRET_FIELDS = array(
+			'easypack_organization_id',
+			'easypack_token',
+			'easypack_geowidget_production_token',
+			'easypack_geowidget_sandbox_token',
+		);
+
+		/**
 		 * Constructor.
 		 */
 		public function __construct() {
@@ -50,11 +60,7 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 		 * Output the settings
 		 */
 		public function output() {
-			$easypack_api_change = get_option( 'easypack_api_error_login', 0 );
 			?>
-			<input id="easypack_api_change" type="hidden"
-					name="easypack_api_change"
-					value="<?php echo esc_attr( $easypack_api_change ); ?>">
 			<style>
 				.form-table {
 					border-bottom: 1px solid #ccc;
@@ -131,51 +137,45 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 					'id'    => 'general_options',
 				),
 
-				array(
-					'title'             => __( 'API URL', 'inpost-for-woocommerce' ),
-					'id'                => 'easypack_api_url',
-					'css'               => 'min-width:300px;',
-					'default'           => 'https://sandbox-api-shipx-pl.easypack24.net',
-					'type'              => 'text',
-					'desc_tip'          => false,
-					'class'             => 'easypack-api-url',
-					'custom_attributes' => array( 'required' => 'required' ),
-				),
-				array(
-					'title'             => __( 'Organization ID', 'inpost-for-woocommerce' ),
-					'id'                => 'easypack_organization_id',
-					'css'               => 'min-width:300px;',
-					'default'           => '',
-					'type'              => 'text',
-					'desc_tip'          => false,
-					'custom_attributes' => array( 'required' => 'required' ),
+				$this->masked_secret_field(
+					array(
+						'title'             => __( 'Organization ID', 'inpost-for-woocommerce' ),
+						'id'                => 'easypack_organization_id',
+						'css'               => 'min-width:300px;',
+						'default'           => '',
+						'desc_tip'          => false,
+						'custom_attributes' => array( 'required' => 'required' ),
+					)
 				),
 
-				array(
-					'title'             => __( 'Token', 'inpost-for-woocommerce' ),
-					'id'                => 'easypack_token',
-					'css'               => 'min-width:300px;',
-					'default'           => '',
-					'type'              => 'text',
-					'desc_tip'          => false,
-					'custom_attributes' => array( 'required' => 'required' ),
+				$this->masked_secret_field(
+					array(
+						'title'             => __( 'Token', 'inpost-for-woocommerce' ),
+						'id'                => 'easypack_token',
+						'css'               => 'min-width:300px;',
+						'default'           => '',
+						'desc_tip'          => false,
+						'custom_attributes' => array( 'required' => 'required' ),
+					)
 				),
 
-				array(
-					'title'    => __( 'Geowidget production token', 'inpost-for-woocommerce' ),
-					'id'       => 'easypack_geowidget_production_token',
-					'css'      => 'min-width:300px;',
-					'default'  => '',
-					'type'     => 'text',
-					'desc_tip' => false,
+				$this->masked_secret_field(
+					array(
+						'title'    => __( 'Geowidget production token', 'inpost-for-woocommerce' ),
+						'id'       => 'easypack_geowidget_production_token',
+						'css'      => 'min-width:300px;',
+						'default'  => '',
+						'desc_tip' => false,
+					)
 				),
-				array(
-					'title'    => __( 'Geowidget sandbox token', 'inpost-for-woocommerce' ),
-					'id'       => 'easypack_geowidget_sandbox_token',
-					'css'      => 'min-width:300px;',
-					'default'  => '',
-					'type'     => 'text',
-					'desc_tip' => false,
+				$this->masked_secret_field(
+					array(
+						'title'    => __( 'Geowidget sandbox token', 'inpost-for-woocommerce' ),
+						'id'       => 'easypack_geowidget_sandbox_token',
+						'css'      => 'min-width:300px;',
+						'default'  => '',
+						'desc_tip' => false,
+					)
 				),
 
 				array(
@@ -277,7 +277,21 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 				),
 
 				array(
-					'title'    => __( 'Box length (mm)', 'inpost-for-woocommerce' ),
+					'title'    => __(
+						'Enable the display of dimensions in CM in the shipment creation metabox.',
+						'inpost-for-woocommerce'
+					),
+					'id'       => 'easypack_courier_dimensions_in_cm',
+					'type'     => 'checkbox',
+					'class'    => '',
+					'css'      => 'min-width: 300px;',
+					'desc_tip' => '',
+					'default'  => '',
+					'options'  => array(),
+				),
+
+				array(
+					'title'    => $this->get_box_dimension_setting_title( 'length' ),
 					'id'       => 'easypack_default_courier_dimensions[length]',
 					'css'      => 'min-width:300px;',
 					'default'  => '',
@@ -288,7 +302,7 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 				),
 
 				array(
-					'title'    => __( 'Box width (mm)', 'inpost-for-woocommerce' ),
+					'title'    => $this->get_box_dimension_setting_title( 'width' ),
 					'id'       => 'easypack_default_courier_dimensions[width]',
 					'css'      => 'min-width:300px;',
 					'default'  => '',
@@ -299,7 +313,7 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 				),
 
 				array(
-					'title'    => __( 'Box height (mm)', 'inpost-for-woocommerce' ),
+					'title'    => $this->get_box_dimension_setting_title( 'height' ),
 					'id'       => 'easypack_default_courier_dimensions[height]',
 					'css'      => 'min-width:300px;',
 					'default'  => '',
@@ -370,6 +384,23 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 					'type'  => 'title',
 					'desc'  => '',
 					'id'    => 'other_options',
+				),
+
+				array(
+					'title'    => __(
+						'Skip additional insurance up to 200 PLN',
+						'inpost-for-woocommerce'
+					),
+					'id'       => 'easypack_auto_skip_insurance_under_200',
+					'type'     => 'checkbox',
+					'class'    => '',
+					'css'      => 'min-width: 300px;',
+					'desc_tip' => __(
+						'When enabled, additional insurance is not added for non-COD orders with a total of 200 PLN or less (statutory cover). COD always keeps additional insurance equal to the order value. Above 200 PLN, insurance is calculated as before (full order value or method default).',
+						'inpost-for-woocommerce'
+					),
+					'default'  => 'no',
+					'options'  => array(),
 				),
 
 				array(
@@ -781,6 +812,33 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 		}
 
 		/**
+		 * Title for default box dimension settings (mm or cm).
+		 *
+		 * @param string $dimension One of length, width, height.
+		 * @return string
+		 */
+		private function get_box_dimension_setting_title( $dimension ) {
+			$unit = EasyPack_Helper()->get_courier_dimension_unit_label();
+
+			switch ( $dimension ) {
+				case 'width':
+					return 'cm' === $unit
+						? __( 'Box width (cm)', 'inpost-for-woocommerce' )
+						: __( 'Box width (mm)', 'inpost-for-woocommerce' );
+				case 'height':
+					return 'cm' === $unit
+						? __( 'Box height (cm)', 'inpost-for-woocommerce' )
+						: __( 'Box height (mm)', 'inpost-for-woocommerce' );
+				case 'length':
+				default:
+					return 'cm' === $unit
+						? __( 'Box length (cm)', 'inpost-for-woocommerce' )
+						: __( 'Box length (mm)', 'inpost-for-woocommerce' );
+			}
+		}
+
+
+		/**
 		 * Save settings
 		 *
 		 * @throws Exception
@@ -788,33 +846,72 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 		public function save() {
 			$settings = $this->get_settings();
 
+			foreach ( self::MASKED_SECRET_FIELDS as $option_id ) {
+				add_filter( 'woocommerce_admin_settings_sanitize_option_' . $option_id, array( $this, 'keep_saved_secret_on_empty' ), 10, 3 );
+			}
+
 			WC_Admin_Settings::save_fields( $settings );
 			EasyPack_API()->clear_cache();
 
-			if ( ! empty( $_REQUEST['easypack_organization_id'] ) && ! empty( $_REQUEST['easypack_token'] ) ) {
+			// Secret fields are rendered empty, so check the saved values rather than the request.
+			if ( '' !== (string) get_option( 'easypack_organization_id', '' ) && '' !== (string) get_option( 'easypack_token', '' ) ) {
 				$ping = EasyPack_API()->ping();
 				EasyPack()->get_merchant_services( true );
 			}
+		}
 
-			$easypack_api_change = sanitize_text_field( $_REQUEST['easypack_api_change'] );
+		/**
+		 * Render a secret setting as a masked password field.
+		 *
+		 * The stored value is never printed into the page ('value' => ''); an empty submit
+		 * keeps the saved value (see keep_saved_secret_on_empty()). Browser/password-manager
+		 * autofill is disabled so it cannot silently overwrite the secret with a login password.
+		 *
+		 * @param array $field WooCommerce settings field definition.
+		 * @return array
+		 */
+		private function masked_secret_field( array $field ): array {
+			$has_value = '' !== (string) get_option( $field['id'], '' );
 
-			if ( $easypack_api_change == '0' ) {
-				$args                       = array();
-				$args['first_name']         = get_option( 'easypack_sender_first_name' );
-				$args['last_name']          = get_option( 'easypack_sender_last_name' );
-				$args['company_name']       = get_option( 'easypack_sender_company_name' );
-				$args['phone']              = get_option( 'easypack_sender_phone' );
-				$args['email']              = get_option( 'easypack_sender_email' );
-				$args['default_machine_id'] = get_option( 'easypack_default_machine_id' );
-				$args['address']            = array();
+			$field['type']  = 'password';
+			$field['value'] = '';
 
-				if ( EasyPack_API()->api_country() !== EasyPack_API::COUNTRY_PL ) {
-					unset( $args['default_machine_id'] );
-				}
-				if ( isset( $args['default_machine_id'] ) && $args['default_machine_id'] == '' ) {
-					unset( $args['default_machine_id'] );
-				}
+			$attributes = isset( $field['custom_attributes'] ) && is_array( $field['custom_attributes'] ) ? $field['custom_attributes'] : array();
+			$attributes = array_merge(
+				$attributes,
+				array(
+					'autocomplete'   => 'new-password',
+					'spellcheck'     => 'false',
+					'data-1p-ignore' => 'true',
+					'data-lpignore'  => 'true',
+				)
+			);
+
+			if ( $has_value ) {
+				// Already saved: the field may stay empty, so it must not block form submit.
+				unset( $attributes['required'] );
+				$field['placeholder'] = __( '•••••••• saved - leave empty to keep', 'inpost-for-woocommerce' );
 			}
+
+			$field['custom_attributes'] = $attributes;
+
+			return $field;
+		}
+
+		/**
+		 * Keep the saved secret when its masked field is submitted empty.
+		 *
+		 * @param mixed $value     Sanitized value.
+		 * @param array $option    Field definition.
+		 * @param mixed $raw_value Raw submitted value.
+		 * @return mixed
+		 */
+		public function keep_saved_secret_on_empty( $value, $option, $raw_value ) {
+			if ( ! is_string( $raw_value ) || '' === trim( $raw_value ) ) {
+				return get_option( $option['id'], '' );
+			}
+
+			return is_string( $value ) ? trim( $value ) : $value;
 		}
 
 		/**
@@ -1055,15 +1152,32 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 						</th>
 						<td class="forminp forminp-text">
 
+							<?php
+							$dim_unit_label = EasyPack_Helper()->get_courier_dimension_unit_label();
+							$max_length     = 'cm' === $dim_unit_label ? 350 : 3500;
+							$max_width      = 'cm' === $dim_unit_label ? 240 : 2400;
+							$max_height     = 'cm' === $dim_unit_label ? 240 : 2400;
+							$length_th      = 'cm' === $dim_unit_label
+								? __( 'Length (cm)', 'inpost-for-woocommerce' )
+								: __( 'Length (mm)', 'inpost-for-woocommerce' );
+							$width_th       = 'cm' === $dim_unit_label
+								? __( 'Width (cm)', 'inpost-for-woocommerce' )
+								: __( 'Width (mm)', 'inpost-for-woocommerce' );
+							$height_th      = 'cm' === $dim_unit_label
+								? __( 'Height (cm)', 'inpost-for-woocommerce' )
+								: __( 'Height (mm)', 'inpost-for-woocommerce' );
+							?>
 							<table id="<?php echo esc_attr( EasyPack::ATTRIBUTE_TEMPLATES_PREFIX ); ?>_ctemplate-cell">
 								<thead>
+								<tr>
 								<th><?php esc_html_e( 'Selected', 'inpost-for-woocommerce' ); ?></th>
 								<th><?php esc_html_e( 'Template name', 'inpost-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'Length (mm)', 'inpost-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'Width (mm)', 'inpost-for-woocommerce' ); ?></th>
-								<th><?php esc_html_e( 'Height (mm)', 'inpost-for-woocommerce' ); ?></th>
+								<th data-easypack-dim-header="length"><?php echo esc_html( $length_th ); ?></th>
+								<th data-easypack-dim-header="width"><?php echo esc_html( $width_th ); ?></th>
+								<th data-easypack-dim-header="height"><?php echo esc_html( $height_th ); ?></th>
 								<th><?php esc_html_e( 'Weight (kg)', 'inpost-for-woocommerce' ); ?></th>
 								<th><?php esc_html_e( 'Not standard?', 'inpost-for-woocommerce' ); ?></th>
+								</tr>
 								</thead>
 
 								<?php
@@ -1120,7 +1234,7 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 														type="number"
 														step="0.1"
 														min="0"
-														max="3500"
+														max="<?php echo esc_attr( $max_length ); ?>"
 														name="<?php echo esc_attr( EasyPack::ATTRIBUTE_TEMPLATES_PREFIX ); ?>_dmtemplates[<?php echo esc_attr( $k ); ?>][length]"
 												>
 											</td>
@@ -1132,7 +1246,7 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 														type="number"
 														step="0.1"
 														min="0"
-														max="2400"
+														max="<?php echo esc_attr( $max_width ); ?>"
 														name="<?php echo esc_attr( EasyPack::ATTRIBUTE_TEMPLATES_PREFIX ); ?>_dmtemplates[<?php echo esc_attr( $k ); ?>][width]"
 												>
 											</td>
@@ -1144,7 +1258,7 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 														type="number"
 														step="0.1"
 														min="0"
-														max="2400"
+														max="<?php echo esc_attr( $max_height ); ?>"
 														name="<?php echo esc_attr( EasyPack::ATTRIBUTE_TEMPLATES_PREFIX ); ?>_dmtemplates[<?php echo esc_attr( $k ); ?>][height]"
 												>
 											</td>
@@ -1218,7 +1332,7 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 													type="number"
 													step="0.1"
 													min="0"
-													max="3500"
+													max="<?php echo esc_attr( $max_length ); ?>"
 													name="<?php echo esc_attr( EasyPack::ATTRIBUTE_TEMPLATES_PREFIX ); ?>_dmtemplates[<?php echo esc_attr( $k ); ?>][length]"
 											>
 										</td>
@@ -1230,7 +1344,7 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 													type="number"
 													step="0.1"
 													min="0"
-													max="2400"
+													max="<?php echo esc_attr( $max_width ); ?>"
 													name="<?php echo esc_attr( EasyPack::ATTRIBUTE_TEMPLATES_PREFIX ); ?>_dmtemplates[<?php echo esc_attr( $k ); ?>][width]"
 											>
 										</td>
@@ -1242,7 +1356,7 @@ if ( ! class_exists( 'EasyPack_Settings_General' ) ) :
 													type="number"
 													step="0.1"
 													min="0"
-													max="2400"
+													max="<?php echo esc_attr( $max_height ); ?>"
 													name="<?php echo esc_attr( EasyPack::ATTRIBUTE_TEMPLATES_PREFIX ); ?>_dmtemplates[<?php echo esc_attr( $k ); ?>][height]"
 											>
 										</td>
