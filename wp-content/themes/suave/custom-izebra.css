@@ -2444,6 +2444,8 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
 }
 
 /* Koszyk (/koszyk/): piętrowy układ sekcji Przesyłka i równe górne wyrównanie na desktopie i mobile */
+.woocommerce-cart .main-container,
+.woocommerce-cart .entry-content,
 .woocommerce-cart .entry-content > .woocommerce,
 .woocommerce-cart .woocommerce > form,
 .woocommerce-cart .woocommerce-cart-form,
@@ -2454,6 +2456,11 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
 .woocommerce-cart .cart_totals {
   margin-top: 0 !important;
   padding-top: 0 !important;
+}
+
+.woocommerce-cart .content-area {
+  margin-top: 0 !important;
+  padding-top: 14px !important;
 }
 
 .woocommerce-cart table.shop_table.cart thead th {
@@ -3127,15 +3134,30 @@ body.woocommerce-checkout .required {
 }
 
 /* Kompaktowe powiadomienia WooCommerce / TM EPO ("Upload successful", "został dodany do koszyka") */
-.woocommerce-notices-wrapper {
-  margin-top: 20px !important;
-  margin-bottom: 14px !important;
+.cg-wc-messages {
+  background-color: #f7f7f7 !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
-.woocommerce-notices-wrapper:empty {
+.woocommerce-notices-wrapper,
+.woocommerce-cart .woocommerce-notices-wrapper,
+.woocommerce-page .woocommerce-notices-wrapper {
+  background-color: #f7f7f7 !important;
+  padding-top: 16px !important;
+  padding-bottom: 14px !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.woocommerce-notices-wrapper:empty,
+.woocommerce-cart .woocommerce-notices-wrapper:empty,
+.woocommerce-page .woocommerce-notices-wrapper:empty {
+  background-color: transparent !important;
   margin-top: 0 !important;
   margin-bottom: 0 !important;
   padding-top: 0 !important;
+  padding-bottom: 0 !important;
 }
 
 .woocommerce-notices-wrapper .woocommerce-message:last-child,
@@ -3242,18 +3264,24 @@ body.woocommerce-checkout .woocommerce-info {
 }
 
 @media (max-width: 768px) {
+  .woocommerce-notices-wrapper,
   .woocommerce-cart .woocommerce-notices-wrapper,
   .woocommerce-page .woocommerce-notices-wrapper {
-    margin-top: 20px !important;
-    padding-top: 0 !important;
-    margin-bottom: 14px !important;
+    background-color: #f7f7f7 !important;
+    padding-top: 16px !important;
+    padding-bottom: 14px !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
   }
 
+  .woocommerce-notices-wrapper:empty,
   .woocommerce-cart .woocommerce-notices-wrapper:empty,
   .woocommerce-page .woocommerce-notices-wrapper:empty {
+    background-color: transparent !important;
     margin-top: 0 !important;
-    padding-top: 0 !important;
     margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
   }
 
   .woocommerce-message,
