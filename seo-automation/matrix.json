@@ -1,0 +1,322 @@
+{
+  "version": "1.0",
+  "site_url": "https://izebra.pl",
+  "brand": {
+    "name": "Drukarnia iZebra.pl",
+    "address": "ul. Pełczyńskiego 15/7, 01-471 Warszawa (Bemowo/Wola)",
+    "delivery": "Kurier DPD (1-2 dni robocze), InPost Paczkomat 24/7, odbiór osobisty w Warszawie codziennie",
+    "express_cutoff": "12:00 (wysyłka tego samego dnia roboczego)",
+    "bleed_standard": "4 mm na stronę (min. 3 mm margines bezpieczny wewnątrz)",
+    "file_specs": "PDF / JPG / TIFF, przestrzeń barwna CMYK, 300 DPI, czcionki zamienione na krzywe",
+    "design_service": "Indywidualny projekt graficzny od 40–50 zł + bezpłatna weryfikacja plików przed drukiem"
+  },
+  "rotation_state": {
+    "next_product_index": 2,
+    "next_city_index": 2,
+    "next_guide_topic_index": 0,
+    "daily_quota": {
+      "guide_articles": 1,
+      "local_articles": 1
+    }
+  },
+  "products": [
+    {
+      "slug": "wizytowka",
+      "name": "Wizytówki",
+      "url": "/produkt/wizytowka/",
+      "formats": ["90×50 mm (standard polski)", "85×55 mm (Eurostandard)"],
+      "papers": ["Kreda mat 350g"],
+      "finishes": ["Bez folii", "Folia mat", "Folia błysk", "Folia Soft Touch (aksamitna)", "Zaokrąglone rogi"],
+      "print_sides": ["4+0 (jednostronny)", "4+4 (dwustronny)"],
+      "turnaround_standard": "2–3 dni robocze",
+      "turnaround_express": "Tego samego dnia do 12:00 (poprzez Wizytówki EXPRESS)",
+      "starting_price": "od 55 zł / 200 szt.",
+      "use_cases": ["B2B i networking", "Salony beauty i medycyna estetyczna", "Kancelarie i doradztwo", "Karty stałego klienta z kodem QR"]
+    },
+    {
+      "slug": "wizytowki-expres",
+      "name": "Wizytówki EXPRESS",
+      "url": "/produkt/wizytowki-expres/",
+      "formats": ["90×50 mm", "85×55 mm"],
+      "papers": ["Kreda mat 350g"],
+      "finishes": ["Bez folii", "Folia mat", "Folia błysk"],
+      "print_sides": ["4+0", "4+4"],
+      "turnaround_standard": "Wysyłka lub odbiór w Warszawie tego samego dnia roboczego przy zamówieniu do 12:00",
+      "turnaround_express": "Realizacja ekspresowa tego samego dnia",
+      "starting_price": "od ok. 75–95 zł / 200 szt.",
+      "use_cases": ["Pilne targi i konferencje", "Nagłe wyjazdy służbowe", "Szybkie uzupełnienie nakładu przed spotkaniem"]
+    },
+    {
+      "slug": "ulotki",
+      "name": "Ulotki",
+      "url": "/produkt/ulotki/",
+      "formats": ["A6 (105×148 mm)", "DL (99×210 mm)", "A5 (148×210 mm)", "A4 (210×297 mm)", "A3 (297×420 mm)", "Ulotki składane (bigowane)"],
+      "papers": ["Kreda błysk/mat 130g", "Kreda 170g", "Kreda 250g", "Kreda mat 350g"],
+      "finishes": ["Standardowy druk offset/cyfrowy", "Bigowanie (dla wersji składanych)"],
+      "print_sides": ["4+0 (jednostronny)", "4+4 (dwustronny)"],
+      "turnaround_standard": "2–4 dni robocze",
+      "turnaround_express": "Tego samego dnia do 12:00 (poprzez Ulotki EXPRESS)",
+      "starting_price": "Niskie i wysokie nakłady od 100 szt.",
+      "use_cases": ["Kolportaż lokalny i gazetki promocyjne", "Menu na wynos w gastronomii", "Wkładki do paczek e-commerce", "Akcje rabatowe w galeriach handlowych"]
+    },
+    {
+      "slug": "ulotki-express",
+      "name": "Ulotki EXPRESS",
+      "url": "/produkt/ulotki-express/",
+      "formats": ["A6", "DL", "A5", "A4"],
+      "papers": ["Kreda 130g / 170g / 250g"],
+      "finishes": ["Druk cyfrowy natychmiastowy"],
+      "print_sides": ["4+0", "4+4"],
+      "turnaround_standard": "Wysyłka lub odbiór w Warszawie tego samego dnia roboczego (zamówienia do 12:00)",
+      "turnaround_express": "Ekspres 24h / tego samego dnia",
+      "starting_price": "Szybka realizacja na cito",
+      "use_cases": ["Nagłe promocje weekendowe", "Eventy i akcje promocyjne last-minute", "Dodruk materiałów na konferencję"]
+    },
+    {
+      "slug": "naklejki",
+      "name": "Naklejki",
+      "url": "/produkt/naklejki/",
+      "formats": ["Dowolny wymiar prostokątny, kwadratowy, okrągły i nacinany po obrysie"],
+      "papers": ["Papier samoprzylepny błysk 200g (nacinany od spodu)", "Folia samoprzylepna odporna na wilgoć"],
+      "finishes": ["Nacinanie ułatwiające odklejanie", "Cięcie po kształcie / ploterowe"],
+      "print_sides": ["4+0"],
+      "turnaround_standard": "2–4 dni robocze",
+      "turnaround_express": "Realizacja przyspieszona w Warszawie",
+      "starting_price": "Od małych nakładów od 50–100 szt.",
+      "use_cases": ["Etykiety produktowe na słoiki, butelki i kosmetyki", "Plomby i naklejki z logo na opakowania e-commerce", "Wlepki reklamowe i oznaczenia BHP/serwisowe"]
+    },
+    {
+      "slug": "dyplomya4",
+      "name": "Dyplomy A4",
+      "url": "/produkt/dyplomya4/",
+      "formats": ["A4 (210×297 mm)"],
+      "papers": ["Sztywny karton kreda mat 300g / 350g", "Papiery ozdobne / satynowe"],
+      "finishes": ["Czyste cięcie pod drukarki biurowe do późniejszej personalizacji", "Pełna personalizacja druku"],
+      "print_sides": ["4+0", "4+4"],
+      "turnaround_standard": "1–3 dni robocze",
+      "turnaround_express": "Ekspresowa realizacja w Warszawie",
+      "starting_price": "Niskie nakłady od 10–25 szt.",
+      "use_cases": ["Certyfikaty ukończenia szkoleń i kursów", "Dyplomy sportowe i edukacyjne", "Podziękowania biznesowe i wyróżnienia HR"]
+    },
+    {
+      "slug": "bilety-perforowane-numerowane",
+      "name": "Bilety perforowane / numerowane",
+      "url": "/produkt/bilety-perforowane-numerowane/",
+      "formats": ["DL (99×210 mm)", "200×70 mm", "150×60 mm i wymiary niestandardowe"],
+      "papers": ["Kreda 170g / 250g / 300g", "Offset 120g"],
+      "finishes": ["Perforacja odrywana (kupon kontrolny)", "Numeracja sekwencyjna (0001, 0002...)", "Kody kreskowe / QR"],
+      "print_sides": ["4+0", "4+4"],
+      "turnaround_standard": "2–4 dni robocze",
+      "turnaround_express": "Szybki druk cyfrowy w Warszawie",
+      "starting_price": "Nakłady już od 50–100 szt.",
+      "use_cases": ["Koncerty, spektakle i imprezy klubowe", "Bilety wstępu do muzeów, parków rozrywki i na festyny", "Kupony rabatowe i loterie z oderwaną częścią"]
+    },
+    {
+      "slug": "banery",
+      "name": "Banery reklamowe",
+      "url": "/produkt/banery/",
+      "formats": ["Dowolny wymiar na metry kwadratowe (np. 200×100 cm, 300×100 cm, 400×150 cm)"],
+      "papers": ["Baner frontlit powlekany 510g odporny na UV i mróz"],
+      "finishes": ["Zgrzewanie krawędzi wzmacniające brzegi", "Oczkowanie nierdzewne co ok. 50 cm"],
+      "print_sides": ["4+0 (druk solwentowy / lateksowy odporny zewnętrznie)"],
+      "turnaround_standard": "2–3 dni robocze",
+      "turnaround_express": "Szybki druk wielkoformatowy Warszawa",
+      "starting_price": "Wycena za 1 m²",
+      "use_cases": ["Ogrodzenia placów budów i nieruchomości", "Szyldy nad lokalami usługowymi i sklepami", "Reklama na barierki targowe i wydarzenia plenerowe"]
+    },
+    {
+      "slug": "plakaty",
+      "name": "Plakaty",
+      "url": "/produkt/plakaty/",
+      "formats": ["A3 (297×420 mm)", "B3", "A2 (420×594 mm)", "B2 (500×700 mm)", "A1 (594×841 mm)", "B1 (700×1000 mm)", "B0"],
+      "papers": ["Plakatowy Blueback 115g", "Kreda błysk/mat 135g / 170g / 200g", "Papier fotograficzny satynowy"],
+      "finishes": ["Wysokonasycony druk wielkoformatowy / cyfrowy"],
+      "print_sides": ["4+0"],
+      "turnaround_standard": "1–3 dni robocze",
+      "turnaround_express": "Tego samego dnia do 12:00 (poprzez Plakaty EXPRESS)",
+      "starting_price": "Już od kilku sztuk",
+      "use_cases": ["Witryny sklepowe i gabloty miejskie", "Informacja o wydarzeniach kulturalnych i promocjach", "Plakaty wyborcze i szkoleniowe"]
+    },
+    {
+      "slug": "plakaty-express",
+      "name": "Plakaty EXPRESS",
+      "url": "/produkt/plakaty-express/",
+      "formats": ["A3", "A2", "B2", "A1", "B1"],
+      "papers": ["Papier plakatowy 150g–170g"],
+      "finishes": ["Ekspresowy druk i wysyłka"],
+      "print_sides": ["4+0"],
+      "turnaround_standard": "Wysyłka lub odbiór w Warszawie tego samego dnia roboczego (zamówienia do 12:00)",
+      "turnaround_express": "Druk w trybie natychmiastowym",
+      "starting_price": "Ekspresowy cennik od małych nakładów",
+      "use_cases": ["Nagłe zapowiedzi koncertów i akcji lokalnych", "Pilna podmiana oferty w witrynie sklepowej", "Zastępstwo zaginionych materiałów na konferencję"]
+    },
+    {
+      "slug": "teczki-ofertowe",
+      "name": "Teczki ofertowe",
+      "url": "/produkt/teczki-ofertowe/",
+      "formats": ["Pod dokumenty A4 (z grzbietem płaskim lub 5 mm oraz nacięciem na wizytówkę)"],
+      "papers": ["Karton 300g / Kreda mat 350g"],
+      "finishes": ["Folia mat", "Folia błysk", "Folia Soft Touch"],
+      "print_sides": ["4+0", "4+4"],
+      "turnaround_standard": "3–5 dni roboczych",
+      "turnaround_express": "Priorytetowa produkcja B2B",
+      "starting_price": "Od małych nakładów od 50–100 szt.",
+      "use_cases": ["Przekazywanie umów deweloperskich, kredytowych i ubezpieczeniowych", "Pakiety powitalne na konferencje i szkolenia", "Oferty przetargowe B2B"]
+    },
+    {
+      "slug": "kalendarze",
+      "name": "Kalendarze",
+      "url": "/produkt/kalendarze/",
+      "formats": ["Kalendarze listkowe (85×55 mm)", "Jednodzielne", "Trójdzielne", "Ścienne spiralowane"],
+      "papers": ["Karton 300–350g", "Kreda 170–250g"],
+      "finishes": ["Laminat mat/błysk", "Główka kaszerowana lub płaska (trójdzielne)", "Okienko przesuwne"],
+      "print_sides": ["4+0", "4+4"],
+      "turnaround_standard": "3–5 dni roboczych",
+      "turnaround_express": "Szybka produkcja sezonowa",
+      "starting_price": "Kalendarze listkowe i ścienne od małych nakładów",
+      "use_cases": ["Całoroczna reklama na biurku lub w portfelu klienta", "Upominki świąteczne B2B", "Terminarze dla przychodni, warsztatów i salonów"]
+    },
+    {
+      "slug": "papier-firmowy",
+      "name": "Papier firmowy",
+      "url": "/produkt/papier-firmowy/",
+      "formats": ["A4 (210×297 mm)"],
+      "papers": ["Papier offsetowy 90g / 100g / 120g (do drukarek laserowych i atramentowych)"],
+      "finishes": ["Niepowlekany papier zapewniający idealne przyjmowanie tonera i tuszu"],
+      "print_sides": ["4+0", "4+4"],
+      "turnaround_standard": "2–3 dni robocze",
+      "turnaround_express": "Sprawna wysyłka z Warszawy",
+      "starting_price": "Od 100–250 arkuszy",
+      "use_cases": ["Oficjalna korespondencja, umowy i kosztorysy", "Faktury oraz zaświadczenia w kancelariach i gabinetach", "Spójny zestaw z kopertami DL/C5/C4"]
+    },
+    {
+      "slug": "koperty-firmowe-2",
+      "name": "Koperty firmowe",
+      "url": "/produkt/koperty-firmowe-2/",
+      "formats": ["DL (110×220 mm)", "C5 (162×229 mm)", "C4 (229×324 mm)"],
+      "papers": ["Papier biały 80g / 90g z paskiem klejącym (HK)"],
+      "finishes": ["Wersja z oknem adresowym lub bez okna", "Nadruk logo w strefie bezpiecznej"],
+      "print_sides": ["4+0"],
+      "turnaround_standard": "2–4 dni robocze",
+      "turnaround_express": "Szybki druk adresowy i firmowy",
+      "starting_price": "Od 100 szt.",
+      "use_cases": ["Wysyłka umów, faktur i zaproszeń", "Direct mail B2B", "Pakowanie dyplomów i dokumentacji w formacie A4 (C4)"]
+    }
+  ],
+  "cities": [
+    "Warszawa",
+    "Kraków",
+    "Wrocław",
+    "Poznań",
+    "Gdańsk",
+    "Katowice",
+    "Łódź",
+    "Szczecin",
+    "Bydgoszcz",
+    "Lublin",
+    "Białystok",
+    "Rzeszów",
+    "Toruń",
+    "Kielce",
+    "Olsztyn",
+    "Gdynia",
+    "Częstochowa",
+    "Radom",
+    "Sosnowiec",
+    "Gliwice",
+    "Zabrze",
+    "Bielsko-Biała",
+    "Opole",
+    "Zielona Góra",
+    "Gorzów Wielkopolski"
+  ],
+  "guide_topics": [
+    {
+      "id": "ulotki-wymiary-skladanie",
+      "product_slug": "ulotki",
+      "topic": "Wymiary ulotek A6, A5, A4, DL i zasady bigowania ulotek składanych do druku"
+    },
+    {
+      "id": "naklejki-etykiety-klej-folia",
+      "product_slug": "naklejki",
+      "topic": "Naklejki na papierze błysk 200g czy na folii samoprzylepnej – jak dobrać etykiety do opakowań"
+    },
+    {
+      "id": "banery-montaz-oczkowanie-spady",
+      "product_slug": "banery",
+      "topic": "Jak przygotować duży baner frontlit 510g do druku – rozdzielczość, skala 1:10 i oczkowanie"
+    },
+    {
+      "id": "plakaty-formaty-papier-witryna",
+      "product_slug": "plakaty",
+      "topic": "Jaki format plakatu wybrać do witryny, gabloty i na słup ogłoszeniowy (A3, B2, B1)"
+    },
+    {
+      "id": "dyplomy-papier-personalizacja",
+      "product_slug": "dyplomya4",
+      "topic": "Jaki papier na dyplomy i certyfikaty A4 wybrać, by bez problemu nadrukować nazwiska w biurze"
+    },
+    {
+      "id": "teczki-ofertowe-wykrojnik-grzbiet",
+      "product_slug": "teczki-ofertowe",
+      "topic": "Teczki ofertowe z grzbietem czy płaskie – jak przygotować projekt na wykrojnik"
+    },
+    {
+      "id": "bilety-numeracja-perforacja-kontrola",
+      "product_slug": "bilety-perforowane-numerowane",
+      "topic": "Jak zaprojektować bilety perforowane i numerowane na wydarzenie – marginesy pod perforację i kody"
+    },
+    {
+      "id": "cmyk-rgb-bledy-druku",
+      "product_slug": "wizytowka",
+      "topic": "Najczęstsze błędy w plikach do druku: konwersja RGB na CMYK, czarny tekst i za małe spady"
+    },
+    {
+      "id": "papier-firmowy-koperty-spojny-biuro",
+      "product_slug": "papier-firmowy",
+      "topic": "Papier firmowy 90g czy 120g i koperty DL/C5/C4 – jak stworzyć spójną identyfikację biurową"
+    },
+    {
+      "id": "kalendarze-trojdzielne-listkowe-marketing",
+      "product_slug": "kalendarze",
+      "topic": "Kalendarze firmowe w marketingu offline – listkowe, jednodzielne czy trójdzielne dla klientów B2B"
+    },
+    {
+      "id": "express-druk-last-minute-checklista",
+      "product_slug": "ulotki-express",
+      "topic": "Druk materiałów reklamowych na ostatnią chwilę – jak przygotować bezbłędny plik na wysyłkę EXPRESS do 12:00"
+    },
+    {
+      "id": "druk-wielkoformatowy-plakaty-express-vs-banery",
+      "product_slug": "plakaty-express",
+      "topic": "Plakaty EXPRESS czy baner frontlit na event zewnętrzny – porównanie trwałości, kosztów i montażu"
+    }
+  ],
+  "published_log": [
+    { "post_id": 89561, "slug": "jak-zaprojektowac-wizytowki-ktore-naprawde-zapadaja-w-pamiec-klientom", "product_slug": "wizytowka", "city": null, "focus_keyword": "jak zaprojektować wizytówki", "type": "guide" },
+    { "post_id": 89591, "slug": "ulotki-reklamowe-dla-malej-firmy-jak-przygotowac-skuteczna-kampanie-lokalna", "product_slug": "ulotki", "city": null, "focus_keyword": "ulotki reklamowe dla małej firmy", "type": "guide" },
+    { "post_id": 89748, "slug": "jaki-papier-i-laminat-wybrac-na-wizytowki", "product_slug": "wizytowka", "city": null, "focus_keyword": "jaki papier i laminat wybrać na wizytówki", "type": "guide" },
+    { "post_id": 89750, "slug": "jak-przygotowac-plik-do-druku", "product_slug": "wizytowka", "city": null, "focus_keyword": "jak przygotować plik do druku", "type": "guide" },
+    { "post_id": 89761, "slug": "drukarnia-ekspresowa-warszawa", "product_slug": "wizytowki-expres", "city": "Warszawa", "focus_keyword": "drukarnia ekspresowa Warszawa", "type": "local" },
+    { "post_id": 89763, "slug": "druk-naklejek-warszawa", "product_slug": "naklejki", "city": "Warszawa", "focus_keyword": "etykiety samoprzylepne z logo warszawa", "type": "local" },
+    { "post_id": 89765, "slug": "druk-plakatow-warszawa", "product_slug": "plakaty", "city": "Warszawa", "focus_keyword": "formaty plakatów od a4 do b0 warszawa", "type": "local" },
+    { "post_id": 89767, "slug": "banery-reklamowe-i-dyplomy-warszawa", "product_slug": "banery", "city": "Warszawa", "focus_keyword": "banery reklamowe", "type": "local" },
+    { "post_id": 89769, "slug": "teczki-ofertowe-warszawa", "product_slug": "teczki-ofertowe", "city": "Warszawa", "focus_keyword": "teczki ofertowe", "type": "local" },
+    { "post_id": 89771, "slug": "papier-firmowy-i-koperty-warszawa", "product_slug": "papier-firmowy", "city": "Warszawa", "focus_keyword": "papier firmowy", "type": "local" },
+    { "post_id": 89773, "slug": "kalendarze-listkowe-i-scienne-warszawa", "product_slug": "kalendarze", "city": "Warszawa", "focus_keyword": "kalendarze listkowe", "type": "local" },
+    { "post_id": 89775, "slug": "bilety-perforowane-numerowane-warszawa", "product_slug": "bilety-perforowane-numerowane", "city": "Warszawa", "focus_keyword": "bilety perforowane numerowane", "type": "local" },
+    { "post_id": 89778, "slug": "drukarnia-internetowa-krakow", "product_slug": "wizytowka", "city": "Kraków", "focus_keyword": "drukarnia internetowa Kraków", "type": "local" },
+    { "post_id": 89780, "slug": "drukarnia-internetowa-poznan", "product_slug": "wizytowka", "city": "Poznań", "focus_keyword": "drukarnia internetowa Poznań", "type": "local" },
+    { "post_id": 89792, "slug": "drukarnia-internetowa-lodz-katowice", "product_slug": "wizytowka", "city": "Łódź", "focus_keyword": "drukarnia internetowa Łódź", "type": "local" },
+    { "post_id": 89794, "slug": "drukarnia-internetowa-gdansk-trojmiasto", "product_slug": "wizytowka", "city": "Gdańsk", "focus_keyword": "drukarnia internetowa Gdańsk", "type": "local" },
+    { "post_id": 90422, "slug": "drukarnia-warszawa-tanie-wizytowki-ulotki", "product_slug": "ulotki", "city": "Warszawa", "focus_keyword": "drukarnia Warszawa tanie wizytówki ulotki", "type": "local" },
+    { "post_id": 90444, "slug": "drukarnia-warszawa-cennik-2026", "product_slug": "wizytowka", "city": "Warszawa", "focus_keyword": "drukarnia Warszawa cennik", "type": "local" },
+    { "post_id": 90496, "slug": "drukarnia-warszawa-z-dostawa", "product_slug": "wizytowka", "city": "Warszawa", "focus_keyword": "drukarnia warszawa z dostawą", "type": "local" },
+    { "post_id": 90500, "slug": "materialy-reklamowe-na-targi-warszawa", "product_slug": "teczki-ofertowe", "city": "Warszawa", "focus_keyword": "materiały reklamowe na targi warszawa", "type": "local" },
+    { "post_id": 90505, "slug": "vouchery-i-bony-podarunkowe-warszawa", "product_slug": "wizytowka", "city": "Warszawa", "focus_keyword": "vouchery i bony podarunkowe warszawa", "type": "local" },
+    { "post_id": 90586, "slug": "wymiary-wizytowki-ze-spadem", "product_slug": "wizytowka", "city": null, "focus_keyword": "wymiary wizytówki ze spadem", "type": "guide" },
+    { "post_id": 90588, "slug": "wizytowki-soft-touch-czy-mat", "product_slug": "wizytowka", "city": null, "focus_keyword": "wizytówki soft touch czy mat", "type": "guide" },
+    { "post_id": 90590, "slug": "wizytowki-z-zaokraglonymi-rogami", "product_slug": "wizytowka", "city": null, "focus_keyword": "wizytówki z zaokrąglonymi rogami", "type": "guide" },
+    { "post_id": 90592, "slug": "co-powinno-byc-na-wizytowce-firmowej", "product_slug": "wizytowka", "city": null, "focus_keyword": "co powinno być na wizytówce firmowej", "type": "guide" }
+  ]
+}

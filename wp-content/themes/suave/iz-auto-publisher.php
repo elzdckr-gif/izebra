@@ -1,0 +1,506 @@
+<?php
+/**
+ * Stały, zabezpieczony moduł automatycznej publikacji SEO i audytu Rank Math dla iZebra.pl.
+ * Autoryzacja wyłącznie nagłówkiem HTTP X-IZ-SEO-TOKEN (weryfikacja przez SHA-256).
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+if ( ! defined( 'IZ_SEO_BOOTSTRAP_TOKEN_HASH' ) ) {
+    define( 'IZ_SEO_BOOTSTRAP_TOKEN_HASH', '9122939ad9cda7579fed43910df9dafa31a8e56f5cbb0a18ad06efb77fefb5ea' );
+}
+
+/**
+ * Odczytuje nagłówek X-IZ-SEO-TOKEN niezależnie od konfiguracji SAPI (Apache/FastCGI/Nginx).
+ */
+function iz_auto_seo_read_token() {
+    if ( ! empty( $_SERVER['HTTP_X_IZ_SEO_TOKEN'] ) ) {
+        return trim( (string) wp_unslash( $_SERVER['HTTP_X_IZ_SEO_TOKEN'] ) );
+    }
+    if ( ! empty( $_SERVER['REDIRECT_HTTP_X_IZ_SEO_TOKEN'] ) ) {
+        return trim( (string) wp_unslash( $_SERVER['REDIRECT_HTTP_X_IZ_SEO_TOKEN'] ) );
+    }
+    if ( function_exists( 'getallheaders' ) ) {
+        $headers = getallheaders();
+        if ( is_array( $headers ) ) {
+            foreach ( $headers as $k => $v ) {
+                if ( strcasecmp( (string) $k, 'X-IZ-SEO-TOKEN' ) === 0 ) {
+                    return trim( (string) $v );
+                }
+            }
+        }
+    }
+    return '';
+}
+
+/**
+ * Weryfikuje tajny token nagłówka przeciwko stałej w wp-config.php, opcji wp_options lub hash startowy.
+ */
+function iz_auto_seo_verify_token( $raw_token ) {
+    if ( $raw_token === '' ) {
+        return false;
+    }
+
+    $provided_hash = hash( 'sha256', $raw_token );
+
+    if ( defined( 'IZ_SEO_AUTO_TOKEN_HASH' ) && IZ_SEO_AUTO_TOKEN_HASH !== '' ) {
+        return hash_equals( strtolower( (string) IZ_SEO_AUTO_TOKEN_HASH ), $provided_hash );
+    }
+
+    $stored_hash = get_option( 'iz_seo_api_token_hash', '' );
+    if ( is_string( $stored_hash ) && $stored_hash !== '' ) {
+        return hash_equals( strtolower( $stored_hash ), $provided_hash );
+    }
+
+    if ( hash_equals( strtolower( IZ_SEO_BOOTSTRAP_TOKEN_HASH ), $provided_hash ) ) {
+        update_option( 'iz_seo_api_token_hash', $provided_hash, false );
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * Czyści pamięć podręczną Autoptimize, WP Fastest Cache oraz WordPress Object Cache.
+ */
+function iz_auto_seo_flush_all_caches() {
+    if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
+        autoptimizeCache::clearall();
+    }
+    if ( isset( $GLOBALS['wp_fastest_cache'] ) && is_object( $GLOBALS['wp_fastest_cache'] ) && method_exists( $GLOBALS['wp_fastest_cache'], 'deleteCache' ) ) {
+        $GLOBALS['wp_fastest_cache']->deleteCache( true );
+    } elseif ( function_exists( 'wpfc_clear_all_cache' ) ) {
+        wpfc_clear_all_cache( true );
+    }
+    if ( function_exists( 'wp_cache_flush' ) ) {
+        wp_cache_flush();
+    }
+}
+
+/**
+ * Zwraca listę zajętych fraz Rank Math, postów i produktów do kontroli anty-kanibalizacyjnej.
+ */
+function iz_auto_seo_build_audit_payload() {
+    global $wpdb;
+
+    $rm_rows = $wpdb->get_results(
+        "SELECT p.ID, p.post_type, p.post_status, p.post_title, p.post_name, pm.meta_value AS focus_keyword
+         FROM {$wpdb->postmeta} pm
+         INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+         WHERE pm.meta_key = 'rank_math_focus_keyword'
+           AND p.post_type IN ('post', 'page', 'product')
+           AND p.post_status IN ('publish', 'draft', 'private', 'pending', 'future')
+         ORDER BY p.post_type ASC, p.ID ASC",
+        ARRAY_A
+    );
+
+    $occupied_normalized = array();
+    $rank_math_items     = array();
+
+    foreach ( (array) $rm_rows as $row ) {
+        $pid = (int) $row['ID'];
+        $kw  = (string) $row['focus_keyword'];
+        $rank_math_items[] = array(
+            'ID'            => $pid,
+            'post_type'     => $row['post_type'],
+            'post_status'   => $row['post_status'],
+            'post_title'    => $row['post_title'],
+            'post_name'     => $row['post_name'],
+            'permalink'     => get_permalink( $pid ),
+            'focus_keyword' => $kw,
+        );
+        foreach ( explode( ',', $kw ) as $part ) {
+            $norm = trim( function_exists( 'mb_strtolower' ) ? mb_strtolower( $part, 'UTF-8' ) : strtolower( $part ) );
+            if ( $norm !== '' && ! in_array( $norm, $occupied_normalized, true ) ) {
+                $occupied_normalized[] = $norm;
+            }
+        }
+    }
+
+    $post_objs = get_posts( array(
+        'post_type'      => 'post',
+        'post_status'    => 'publish',
+        'posts_per_page' => -1,
+        'orderby'        => 'date',
+        'order'          => 'DESC',
+    ) );
+    $posts = array();
+    foreach ( $post_objs as $p ) {
+        $cats = wp_get_post_categories( $p->ID, array( 'fields' => 'slugs' ) );
+        $posts[] = array(
+            'ID'            => (int) $p->ID,
+            'post_title'    => $p->post_title,
+            'post_name'     => $p->post_name,
+            'permalink'     => get_permalink( $p->ID ),
+            'post_date'     => $p->post_date,
+            'categories'    => is_array( $cats ) ? $cats : array(),
+            'focus_keyword' => (string) get_post_meta( $p->ID, 'rank_math_focus_keyword', true ),
+        );
+    }
+
+    $prod_objs = get_posts( array(
+        'post_type'      => 'product',
+        'post_status'    => 'publish',
+        'posts_per_page' => -1,
+        'orderby'        => 'title',
+        'order'          => 'ASC',
+    ) );
+    $products = array();
+    foreach ( $prod_objs as $pr ) {
+        $products[] = array(
+            'ID'            => (int) $pr->ID,
+            'post_title'    => $pr->post_title,
+            'post_name'     => $pr->post_name,
+            'permalink'     => get_permalink( $pr->ID ),
+            'focus_keyword' => (string) get_post_meta( $pr->ID, 'rank_math_focus_keyword', true ),
+        );
+    }
+
+    return array(
+        'ok'                          => true,
+        'rank_math_version'           => defined( 'RANK_MATH_VERSION' ) ? RANK_MATH_VERSION : null,
+        'occupied_keywords_count'     => count( $occupied_normalized ),
+        'occupied_keywords_normalized'=> $occupied_normalized,
+        'rank_math_focus_keywords'    => $rank_math_items,
+        'posts'                       => $posts,
+        'products'                    => $products,
+    );
+}
+
+/**
+ * Importuje grafikę zakodowaną w base64 do Biblioteki Mediów i podpina jako Featured Image.
+ */
+function iz_auto_seo_import_featured_image( $post_id, $slug, $img_spec ) {
+    if ( empty( $img_spec ) || ! is_array( $img_spec ) || empty( $img_spec['base64'] ) ) {
+        return 0;
+    }
+
+    require_once ABSPATH . 'wp-admin/includes/image.php';
+    require_once ABSPATH . 'wp-admin/includes/file.php';
+    require_once ABSPATH . 'wp-admin/includes/media.php';
+
+    $asset_key    = sanitize_key( $slug );
+    $existing_att = get_posts( array(
+        'post_type'      => 'attachment',
+        'post_status'    => 'inherit',
+        'posts_per_page' => 1,
+        'meta_key'       => '_iz_seo_asset_key',
+        'meta_value'     => $asset_key,
+        'fields'         => 'ids',
+    ) );
+
+    $attach_id = ! empty( $existing_att ) ? (int) $existing_att[0] : 0;
+    $alt_text  = isset( $img_spec['alt'] ) ? sanitize_text_field( (string) $img_spec['alt'] ) : '';
+
+    if ( $attach_id === 0 ) {
+        $b64 = (string) $img_spec['base64'];
+        if ( strpos( $b64, 'base64,' ) !== false ) {
+            $parts = explode( 'base64,', $b64, 2 );
+            $b64   = $parts[1];
+        }
+        $binary = base64_decode( $b64, true );
+        if ( $binary === false || strlen( $binary ) < 100 ) {
+            return 0;
+        }
+
+        $filename = ! empty( $img_spec['filename'] ) ? sanitize_file_name( (string) $img_spec['filename'] ) : $asset_key . '.jpg';
+        $ext      = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
+        if ( ! in_array( $ext, array( 'jpg', 'jpeg', 'webp', 'png' ), true ) ) {
+            $filename = $asset_key . '.jpg';
+        }
+
+        $tmp_file = wp_tempnam( $filename );
+        if ( ! $tmp_file || file_put_contents( $tmp_file, $binary ) === false ) {
+            if ( $tmp_file && file_exists( $tmp_file ) ) {
+                @unlink( $tmp_file );
+            }
+            return 0;
+        }
+
+        $file_array = array(
+            'name'     => $filename,
+            'tmp_name' => $tmp_file,
+        );
+        $sideload_id = media_handle_sideload( $file_array, $post_id, $alt_text );
+        if ( is_wp_error( $sideload_id ) ) {
+            if ( file_exists( $tmp_file ) ) {
+                @unlink( $tmp_file );
+            }
+            return 0;
+        }
+        $attach_id = (int) $sideload_id;
+        update_post_meta( $attach_id, '_iz_seo_asset_key', $asset_key );
+    }
+
+    if ( $attach_id > 0 ) {
+        if ( $alt_text !== '' ) {
+            update_post_meta( $attach_id, '_wp_attachment_image_alt', $alt_text );
+        }
+        set_post_thumbnail( $post_id, $attach_id );
+    }
+
+    return $attach_id;
+}
+
+/**
+ * Dodaje kontekstowe linki obustronne do powiązanych starszych wpisów bez duplikowania URL-i.
+ */
+function iz_auto_seo_apply_bidirectional_links( $created_posts ) {
+    if ( empty( $created_posts ) ) {
+        return array();
+    }
+
+    $new_ids = array();
+    foreach ( $created_posts as $cp ) {
+        $new_ids[] = (int) $cp['ID'];
+    }
+
+    $candidates = get_posts( array(
+        'post_type'      => 'post',
+        'post_status'    => 'publish',
+        'posts_per_page' => -1,
+        'post__not_in'   => $new_ids,
+        'orderby'        => 'date',
+        'order'          => 'DESC',
+    ) );
+
+    $updated_ids = array();
+    $max_updates = 12;
+
+    foreach ( $candidates as $ep ) {
+        if ( count( $updated_ids ) >= $max_updates ) {
+            break;
+        }
+
+        $content      = (string) $ep->post_content;
+        $haystack     = function_exists( 'mb_strtolower' ) ? mb_strtolower( $ep->post_title . ' ' . $content, 'UTF-8' ) : strtolower( $ep->post_title . ' ' . $content );
+        $links_to_add = array();
+
+        foreach ( $created_posts as $cp ) {
+            $rel_url = '/' . trim( (string) $cp['slug'], '/' ) . '/';
+            if ( strpos( $content, $rel_url ) !== false ) {
+                continue;
+            }
+            $hint = ! empty( $cp['related_match'] ) ? (string) $cp['related_match'] : '';
+            if ( $hint !== '' ) {
+                $hint_low = function_exists( 'mb_strtolower' ) ? mb_strtolower( $hint, 'UTF-8' ) : strtolower( $hint );
+                if ( strpos( $haystack, $hint_low ) === false && count( $updated_ids ) >= 4 ) {
+                    continue;
+                }
+            }
+            $links_to_add[] = array(
+                'url'   => $rel_url,
+                'title' => (string) $cp['post_title'],
+            );
+        }
+
+        if ( empty( $links_to_add ) ) {
+            continue;
+        }
+
+        $items_html = '';
+        foreach ( $links_to_add as $lnk ) {
+            $items_html .= '<li><a href="' . esc_attr( $lnk['url'] ) . '"><strong>' . esc_html( $lnk['title'] ) . '</strong></a></li>' . "\n";
+        }
+
+        $is_gutenberg = ( strpos( $content, '<!-- wp:' ) !== false );
+        $block_inner  = '<div class="iz-auto-related-links">' . "\n"
+            . '<h3>Powiązane poradniki poligraficzne iZebra.pl</h3>' . "\n"
+            . '<ul>' . "\n" . $items_html . '</ul>' . "\n"
+            . '</div>';
+
+        $append_block = $is_gutenberg
+            ? "\n\n<!-- wp:html -->\n" . $block_inner . "\n<!-- /wp:html -->"
+            : "\n\n" . $block_inner;
+
+        $res = wp_update_post( array(
+            'ID'           => (int) $ep->ID,
+            'post_content' => $content . $append_block,
+        ), true );
+
+        if ( ! is_wp_error( $res ) ) {
+            $updated_ids[] = (int) $ep->ID;
+        }
+    }
+
+    return $updated_ids;
+}
+
+add_action( 'init', function() {
+    if ( ! isset( $_GET['iz_auto_seo'] ) || empty( $_GET['action'] ) ) {
+        return;
+    }
+
+    if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+        define( 'DONOTCACHEPAGE', true );
+    }
+
+    header( 'Content-Type: application/json; charset=utf-8' );
+    header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0' );
+    header( 'X-Robots-Tag: noindex, nofollow' );
+
+    $raw_token = iz_auto_seo_read_token();
+    if ( ! iz_auto_seo_verify_token( $raw_token ) ) {
+        status_header( 403 );
+        echo wp_json_encode( array( 'ok' => false, 'error' => 'Unauthorized' ), JSON_UNESCAPED_UNICODE );
+        exit;
+    }
+
+    $action = sanitize_key( (string) $_GET['action'] );
+
+    if ( $action === 'init_token' ) {
+        $hash = hash( 'sha256', $raw_token );
+        update_option( 'iz_seo_api_token_hash', $hash, false );
+        status_header( 200 );
+        echo wp_json_encode(
+            array(
+                'ok'                => true,
+                'token_initialized' => true,
+                'stored_hash_prefix'=> substr( $hash, 0, 12 ),
+            ),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+        exit;
+    }
+
+    if ( $action === 'audit' ) {
+        status_header( 200 );
+        echo wp_json_encode( iz_auto_seo_build_audit_payload(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'publish_batch' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+
+        $raw_body = file_get_contents( 'php://input' );
+        $payload  = json_decode( (string) $raw_body, true );
+        if ( ! is_array( $payload ) || empty( $payload['articles'] ) || ! is_array( $payload['articles'] ) ) {
+            status_header( 400 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Invalid JSON payload: articles array required' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+
+        $articles = array_slice( $payload['articles'], 0, 5 );
+        $audit    = iz_auto_seo_build_audit_payload();
+        $occupied = $audit['occupied_keywords_normalized'];
+
+        $created_posts = array();
+
+        foreach ( $articles as $art ) {
+            if ( ! is_array( $art ) || empty( $art['slug'] ) || empty( $art['post_title'] ) || empty( $art['content'] ) ) {
+                status_header( 400 );
+                echo wp_json_encode( array( 'ok' => false, 'error' => 'Each article requires slug, post_title, and content' ), JSON_UNESCAPED_UNICODE );
+                exit;
+            }
+
+            $slug          = sanitize_title( (string) $art['slug'] );
+            $focus_keyword = isset( $art['focus_keyword'] ) ? sanitize_text_field( (string) $art['focus_keyword'] ) : '';
+            $primary_kw    = trim( explode( ',', $focus_keyword )[0] );
+            $primary_norm  = function_exists( 'mb_strtolower' ) ? mb_strtolower( $primary_kw, 'UTF-8' ) : strtolower( $primary_kw );
+
+            $existing = get_page_by_path( $slug, OBJECT, 'post' );
+            if ( ! $existing && empty( $art['allow_duplicate_keyword'] ) && $primary_norm !== '' && in_array( $primary_norm, $occupied, true ) ) {
+                status_header( 409 );
+                echo wp_json_encode(
+                    array(
+                        'ok'    => false,
+                        'error' => 'Focus keyword cannibalization blocked: ' . $primary_kw,
+                        'slug'  => $slug,
+                    ),
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+                );
+                exit;
+            }
+
+            $cats = ! empty( $art['categories'] ) && is_array( $art['categories'] )
+                ? array_map( 'intval', $art['categories'] )
+                : array( 68, 1 );
+
+            $post_data = array(
+                'post_title'    => sanitize_text_field( (string) $art['post_title'] ),
+                'post_name'     => $slug,
+                'post_content'  => (string) $art['content'],
+                'post_status'   => 'publish',
+                'post_type'     => 'post',
+                'post_author'   => 18,
+                'post_category' => $cats,
+            );
+
+            if ( $existing && isset( $existing->ID ) ) {
+                $post_data['ID'] = (int) $existing->ID;
+                $post_id         = wp_update_post( $post_data, true );
+            } else {
+                $post_id = wp_insert_post( $post_data, true );
+            }
+
+            if ( is_wp_error( $post_id ) ) {
+                status_header( 500 );
+                echo wp_json_encode( array( 'ok' => false, 'error' => $post_id->get_error_message(), 'slug' => $slug ), JSON_UNESCAPED_UNICODE );
+                exit;
+            }
+
+            $attach_id = 0;
+            if ( ! empty( $art['image'] ) ) {
+                $attach_id = iz_auto_seo_import_featured_image( $post_id, $slug, $art['image'] );
+            }
+
+            if ( $focus_keyword !== '' ) {
+                update_post_meta( $post_id, 'rank_math_focus_keyword', $focus_keyword );
+            }
+            if ( ! empty( $art['seo_title'] ) ) {
+                update_post_meta( $post_id, 'rank_math_title', sanitize_text_field( (string) $art['seo_title'] ) );
+            }
+            if ( ! empty( $art['seo_desc'] ) ) {
+                update_post_meta( $post_id, 'rank_math_description', sanitize_text_field( (string) $art['seo_desc'] ) );
+            }
+            update_post_meta( $post_id, 'rank_math_robots', array( 'index' ) );
+            update_post_meta( $post_id, 'rank_math_rich_snippet', 'article' );
+            update_post_meta( $post_id, 'rank_math_snippet_article_type', ! empty( $art['schema_type'] ) ? sanitize_text_field( (string) $art['schema_type'] ) : 'BlogPosting' );
+
+            if ( $primary_norm !== '' ) {
+                $occupied[] = $primary_norm;
+            }
+
+            $words = preg_split( '/\s+/u', trim( wp_strip_all_tags( (string) $art['content'] ) ), -1, PREG_SPLIT_NO_EMPTY );
+
+            $created_posts[] = array(
+                'ID'            => (int) $post_id,
+                'post_title'    => $post_data['post_title'],
+                'slug'          => $slug,
+                'permalink'     => get_permalink( $post_id ),
+                'word_count'    => is_array( $words ) ? count( $words ) : 0,
+                'focus_keyword' => $focus_keyword,
+                'thumbnail_id'  => $attach_id,
+                'thumbnail_url' => $attach_id > 0 ? wp_get_attachment_url( $attach_id ) : '',
+                'related_match' => isset( $art['related_match'] ) ? (string) $art['related_match'] : '',
+            );
+        }
+
+        $bidirectional_enabled = ! isset( $payload['bidirectional_links'] ) || (bool) $payload['bidirectional_links'];
+        $updated_related_ids   = $bidirectional_enabled ? iz_auto_seo_apply_bidirectional_links( $created_posts ) : array();
+
+        iz_auto_seo_flush_all_caches();
+
+        status_header( 200 );
+        echo wp_json_encode(
+            array(
+                'ok'                  => true,
+                'published_at'        => current_time( 'mysql' ),
+                'created_posts'       => $created_posts,
+                'updated_related_ids' => $updated_related_ids,
+            ),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+        );
+        exit;
+    }
+
+    status_header( 400 );
+    echo wp_json_encode( array( 'ok' => false, 'error' => 'Unknown action' ), JSON_UNESCAPED_UNICODE );
+    exit;
+}, 20 );

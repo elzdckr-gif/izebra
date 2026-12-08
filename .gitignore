@@ -7,3 +7,6 @@ wp-content/upgrade/
 .htaccess.wpfc.lock
 *.zip
 *.tar.gz
+seo-automation/.env
+seo-automation/*.tmp.json
+seo-automation/tmp-*
