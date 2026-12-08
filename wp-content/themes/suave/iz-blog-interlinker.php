@@ -266,25 +266,34 @@ if ( ! function_exists( 'iz_blog_interlinker_audit_all' ) ) {
 
 if ( ! function_exists( 'iz_blog_interlinker_pick_peers' ) ) {
     /**
-     * Dobiera 3 powiązane tematycznie artykuły (zawsze mieszając starsze <-> najnowsze i eliminując duplikaty oraz bieżący wpis).
+     * Dobiera 3 powiązane tematycznie artykuły (mieszając starsze <-> najnowsze i unikając duplikatów względem treści wpisu).
      */
     function iz_blog_interlinker_pick_peers( $current_item, $all_items, $already_in_body_urls ) {
         $cid     = (int) $current_item['ID'];
         $cluster = (string) $current_item['cluster'];
         $is_new  = ( $cid >= 90586 );
 
+        $norm_body = array();
+        foreach ( (array) $already_in_body_urls as $u ) {
+            $p = untrailingslashit( strtolower( trim( (string) $u ) ) );
+            if ( $p !== '' ) {
+                $norm_body[ $p ] = true;
+            }
+        }
+
         $same_new_unlinked = array();
         $same_old_unlinked = array();
+        $dtp_unlinked      = array();
+        $other_unlinked    = array();
         $same_new_all      = array();
         $same_old_all      = array();
-        $dtp_fallback      = array();
 
         foreach ( $all_items as $item ) {
             if ( (int) $item['ID'] === $cid ) {
                 continue;
             }
-            $path = (string) parse_url( $item['permalink'], PHP_URL_PATH );
-            $used = in_array( $path, $already_in_body_urls, true );
+            $path   = untrailingslashit( strtolower( trim( (string) parse_url( $item['permalink'], PHP_URL_PATH ) ) ) );
+            $used   = isset( $norm_body[ $path ] );
             $it_new = ( (int) $item['ID'] >= 90586 );
 
             if ( $item['cluster'] === $cluster ) {
@@ -299,8 +308,12 @@ if ( ! function_exists( 'iz_blog_interlinker_pick_peers' ) ) {
                         $same_old_unlinked[] = $item;
                     }
                 }
-            } elseif ( $item['cluster'] === 'naklejki_dtp' ) {
-                $dtp_fallback[] = $item;
+            } elseif ( ! $used ) {
+                if ( $item['cluster'] === 'naklejki_dtp' ) {
+                    $dtp_unlinked[] = $item;
+                } else {
+                    $other_unlinked[] = $item;
+                }
             }
         }
 
@@ -319,7 +332,7 @@ if ( ! function_exists( 'iz_blog_interlinker_pick_peers' ) ) {
                 if ( isset( $chosen_ids[ (int) $cand['ID'] ] ) ) {
                     continue;
                 }
-                $chosen[]                      = $cand;
+                $chosen[]                        = $cand;
                 $chosen_ids[ (int) $cand['ID'] ] = true;
                 $added++;
                 if ( $added >= $limit || count( $chosen ) >= 3 ) {
@@ -329,18 +342,20 @@ if ( ! function_exists( 'iz_blog_interlinker_pick_peers' ) ) {
         };
 
         if ( $is_new ) {
-            // Nowsze wpisy linkują zwrotnie głównie do wartościowych starszych poradników (2 starsze + 1 uzupełniający z klastra)
-            $add_rotated( ! empty( $same_old_unlinked ) ? $same_old_unlinked : $same_old_all, 2 );
-            $add_rotated( ! empty( $same_new_unlinked ) ? $same_new_unlinked : $same_new_all, 1 );
+            $add_rotated( $same_old_unlinked, 2 );
+            $add_rotated( $same_new_unlinked, 1 );
         } else {
-            // Starsze wpisy zyskują 1-2 świeże odnośniki do najnowszych poradników + 1-2 powiązane w klastrze
-            $add_rotated( ! empty( $same_new_unlinked ) ? $same_new_unlinked : $same_new_all, 2 );
-            $add_rotated( ! empty( $same_old_unlinked ) ? $same_old_unlinked : $same_old_all, 2 );
+            $add_rotated( $same_new_unlinked, 2 );
+            $add_rotated( $same_old_unlinked, 2 );
         }
 
+        // Uzupełnij najpierw pozostałymi niepodlinkowanymi wpisami w klastrze/DTP, zanim użyjesz linków obecnych w treści
+        $add_rotated( $same_old_unlinked, 3 );
+        $add_rotated( $same_new_unlinked, 3 );
+        $add_rotated( $dtp_unlinked, 3 );
+        $add_rotated( $other_unlinked, 3 );
         $add_rotated( $same_old_all, 3 );
         $add_rotated( $same_new_all, 3 );
-        $add_rotated( $dtp_fallback, 3 );
 
         return array_slice( $chosen, 0, 3 );
     }
