@@ -201,9 +201,10 @@ class IZ_SEO_Scheduler {
             return array();
         }
         $stop = array(
-            'w', 'z', 'do', 'na', 'i', 'lub', 'czy', 'dla', 'jak', 'co', 'od', 'po', 'pod', 'przy', 'ze', 'we',
-            'o', 'u', 'sie', 'oraz', 'albo', 'jest', 'sa', 'nad', 'przed', 'za', 'aby', 'byl', 'byc', 'ktore',
-            'ktory', 'ktora', 'izebra', 'pl', 'drukarnia', 'drukarni', 'twoja', 'swoja', 'przez',
+            'w', 'z', 'do', 'na', 'i', 'lub', 'czy', 'dla', 'jak', 'jaki', 'jaka', 'jakie', 'jakich', 'jakim',
+            'co', 'czym', 'od', 'po', 'pod', 'przy', 'ze', 'we', 'o', 'u', 'sie', 'oraz', 'albo', 'jest', 'sa',
+            'nad', 'przed', 'za', 'aby', 'byl', 'byc', 'ktore', 'ktory', 'ktora', 'dlaczego', 'kiedy', 'gdzie',
+            'ile', 'izebra', 'pl', 'drukarnia', 'drukarni', 'twoja', 'swoja', 'przez',
         );
         $stems = array();
         foreach ( explode( ' ', $norm ) as $tok ) {
@@ -241,6 +242,25 @@ class IZ_SEO_Scheduler {
         }
         $union = count( array_unique( array_merge( $stems_a, $stems_b ) ) );
         return $union > 0 ? ( $inter / $union ) : 0.0;
+    }
+
+    public static function is_stem_collision( $stems_a, $stems_b, $threshold = 0.70 ) {
+        if ( empty( $stems_a ) || empty( $stems_b ) ) {
+            return false;
+        }
+        $inter = count( array_intersect( $stems_a, $stems_b ) );
+        if ( $inter === 0 ) {
+            return false;
+        }
+        $jaccard = self::stems_jaccard( $stems_a, $stems_b );
+        $overlap = $inter / min( count( $stems_a ), count( $stems_b ) );
+        if ( $jaccard >= $threshold ) {
+            return true;
+        }
+        if ( $inter >= 3 && $overlap >= 0.75 ) {
+            return true;
+        }
+        return ( count( $stems_a ) <= count( $stems_b ) && count( array_diff( $stems_a, $stems_b ) ) === 0 );
     }
 
     /**
@@ -353,7 +373,7 @@ class IZ_SEO_Scheduler {
                         continue;
                     }
                     $sim = self::stems_jaccard( $kw_stems, $p_stems );
-                    if ( $sim >= 0.72 || ( count( $kw_stems ) <= count( $p_stems ) && count( array_diff( $kw_stems, $p_stems ) ) === 0 ) ) {
+                    if ( self::is_stem_collision( $kw_stems, $p_stems, 0.70 ) ) {
                         return array(
                             'ok'     => false,
                             'reason' => sprintf(
@@ -375,7 +395,7 @@ class IZ_SEO_Scheduler {
                 $ep_title_stems = self::extract_polish_stems( (string) $ep['post_title'] );
                 $sim_title      = self::stems_jaccard( $title_stems, $ep_title_stems );
                 $sim_kw_title   = self::stems_jaccard( $kw_stems, $ep_title_stems );
-                if ( $sim_title >= 0.72 || $sim_kw_title >= 0.75 ) {
+                if ( self::is_stem_collision( $title_stems, $ep_title_stems, 0.70 ) || self::is_stem_collision( $kw_stems, $ep_title_stems, 0.72 ) ) {
                     return array(
                         'ok'     => false,
                         'reason' => sprintf(
