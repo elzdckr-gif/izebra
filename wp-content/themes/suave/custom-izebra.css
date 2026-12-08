@@ -634,6 +634,7 @@ body.single-product .woocommerce-product-details__short-description,
 .single-product div.product form.cart .single_variation_wrap {
   margin-top: 0 !important;
   padding-top: 0 !important;
+  border-top: none !important;
 }
 
 .single-product div.product form.cart .single_variation_wrap .woocommerce-variation,
@@ -641,28 +642,55 @@ body.single-product .woocommerce-product-details__short-description,
   display: block !important;
   visibility: visible !important;
   opacity: 1 !important;
+  float: none !important;
+  clear: both !important;
+  overflow: hidden !important;
+  border-top: none !important;
 }
 
 .single-product div.product form.cart .single_variation_wrap .single_variation,
 .single-product div.product form.cart .single_variation_wrap .woocommerce-variation {
   margin: 0 !important;
   padding: 0 !important;
+  border-top: none !important;
+  border-bottom: none !important;
 }
 
+.single-product div.product form.cart .single_variation_wrap .single_variation:has(.price) {
+  display: block !important;
+  overflow: hidden !important;
+  border-top: none !important;
+  border-bottom: 1px solid #eeeeee !important;
+  padding-top: 0 !important;
+  padding-bottom: 12px !important;
+  margin-top: 0 !important;
+  margin-bottom: 18px !important;
+}
+
+.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price,
 .single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price:not(:empty) {
   display: block !important;
-  margin-top: 0 !important;
-  padding-top: 0 !important;
-  margin-bottom: 28px !important;
-  padding-bottom: 14px !important;
-  border-bottom: 1px solid #eeeeee !important;
+  overflow: hidden !important;
+  float: none !important;
+  clear: both !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
 }
 
 .single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price,
-.single-product div.product form.cart .single_variation_wrap .price {
+.single-product div.product form.cart .single_variation_wrap .price,
+.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price .amount,
+.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price bdi {
+  display: block !important;
+  float: none !important;
+  clear: both !important;
+  border: none !important;
   margin: 0 !important;
   padding: 0 !important;
-  line-height: 1.2 !important;
+  font-size: 19px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
 }
 
 body.single-product div.product form.cart .tm-totals-form-main,
@@ -3305,22 +3333,25 @@ html body.single-product div.product form.cart .iz-custom-total-row > .iz-custom
   display: inline-block !important;
   margin-left: auto !important;
   color: #f40045 !important;
-  font-size: 21px !important;
+  font-size: 26px !important;
   font-weight: 700 !important;
-  line-height: 1.25 !important;
+  line-height: 1.2 !important;
   text-align: right !important;
   white-space: nowrap !important;
   visibility: visible !important;
   opacity: 1 !important;
 }
 
-/* Ukrycie oryginalnego #tm-epo-totals na produktach z .iz-custom-total-row (bez utraty ukrytych pól formularza) */
+/* Ukrycie oryginalnego #tm-epo-totals na produktach z .iz-custom-total-row (bez utraty ukrytych pól formularza i bez pustych odstępów flex) */
 html body.single-product div.product form.cart.iz-has-custom-total .tm-totals-form-main {
-  margin: 0 !important;
-  padding: 0 !important;
+  position: absolute !important;
+  width: 0 !important;
   height: 0 !important;
   min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
   overflow: hidden !important;
+  pointer-events: none !important;
 }
 
 html body.single-product div.product form.cart.iz-has-custom-total [id^="tm-epo-totals"],
@@ -3435,14 +3466,46 @@ body.single-product div.product form.cart .iz-epo-selects.iz-epo-stacked table.i
   body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation {
     margin: 0 !important;
     padding: 0 !important;
+    border-top: none !important;
+    border-bottom: none !important;
   }
 
-  body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price:not(:empty) {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-    margin-bottom: 28px !important;
-    padding-bottom: 14px !important;
+  body.single-product div.product form.cart .single_variation_wrap .single_variation:has(.price) {
+    display: block !important;
+    overflow: hidden !important;
+    border-top: none !important;
     border-bottom: 1px solid #eeeeee !important;
+    padding-top: 0 !important;
+    padding-bottom: 12px !important;
+    margin-top: 0 !important;
+    margin-bottom: 18px !important;
+  }
+
+  body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price,
+  body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price:not(:empty) {
+    display: block !important;
+    overflow: hidden !important;
+    float: none !important;
+    clear: both !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price,
+  body.single-product div.product form.cart .single_variation_wrap .price,
+  body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price .amount,
+  body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price bdi {
+    font-size: 19px !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+  }
+
+  html body.single-product div.product form.cart .iz-custom-total-row > .iz-custom-total-amount {
+    font-size: 26px !important;
+    font-weight: 700 !important;
+    color: #f40045 !important;
+    line-height: 1.2 !important;
   }
 
   body.single-product div.product form.cart .iz-epo-selects {

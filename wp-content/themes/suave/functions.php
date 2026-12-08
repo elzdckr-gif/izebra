@@ -751,6 +751,96 @@ function iz_enable_tm_epo_totals_box( $args ) {
     return $args;
 }
 
+if ( ! function_exists( 'iz_get_item_meta_sort_rank' ) ) {
+    /**
+     * Kolejność metadanych pozycji:
+     * 10 = wariant, 20 = Zaokrąglenie Rogów, 30 = Projekt Graficzny, 40 = Opis projektu, 50 = Załączone pliki.
+     */
+    function iz_get_item_meta_sort_rank( $label, $value_html ) {
+        $label_plain = mb_strtolower( trim( wp_strip_all_tags( (string) $label ) ), 'UTF-8' );
+        $val_str     = (string) $value_html;
+
+        if (
+            preg_match( '/za[łl][aą]cz\s*plik|plik\s*nr/iu', $label_plain ) ||
+            false !== stripos( $val_str, '<img' ) ||
+            false !== stripos( $val_str, 'tmcp_upload' ) ||
+            false !== stripos( $val_str, 'tc-upload' )
+        ) {
+            return 50;
+        }
+        if ( preg_match( '/opis\s+projektu|dodaj\s+informacje/iu', $label_plain ) ) {
+            return 40;
+        }
+        if ( preg_match( '/projekt\s*graficzn/iu', $label_plain ) ) {
+            return 30;
+        }
+        if ( preg_match( '/zaokr[aą]glen/iu', $label_plain ) ) {
+            return 20;
+        }
+        return 10;
+    }
+}
+
+if ( ! function_exists( 'iz_stable_sort_item_meta' ) ) {
+    function iz_stable_sort_item_meta( $items, $extract_fn ) {
+        if ( ! is_array( $items ) || count( $items ) < 2 ) {
+            return $items;
+        }
+        $rows = array();
+        $pos  = 0;
+        foreach ( $items as $key => $item ) {
+            $pair   = call_user_func( $extract_fn, $item );
+            $rank   = iz_get_item_meta_sort_rank( $pair[0], $pair[1] );
+            $rows[] = array(
+                'key'  => $key,
+                'item' => $item,
+                'rank' => $rank,
+                'pos'  => $pos++,
+            );
+        }
+        usort(
+            $rows,
+            function ( $a, $b ) {
+                if ( $a['rank'] !== $b['rank'] ) {
+                    return $a['rank'] - $b['rank'];
+                }
+                return $a['pos'] - $b['pos'];
+            }
+        );
+        $sorted = array();
+        foreach ( $rows as $row ) {
+            $sorted[ $row['key'] ] = $row['item'];
+        }
+        return $sorted;
+    }
+}
+
+add_filter( 'woocommerce_get_item_data', 'iz_sort_cart_item_data_attachments_last', 999, 2 );
+function iz_sort_cart_item_data_attachments_last( $item_data, $cart_item ) {
+    return iz_stable_sort_item_meta(
+        $item_data,
+        function ( $entry ) {
+            $k = isset( $entry['key'] ) ? $entry['key'] : ( isset( $entry['name'] ) ? $entry['name'] : '' );
+            $v = ( isset( $entry['display'] ) && '' !== $entry['display'] )
+                ? $entry['display']
+                : ( isset( $entry['value'] ) ? $entry['value'] : '' );
+            return array( $k, $v );
+        }
+    );
+}
+
+add_filter( 'woocommerce_order_item_get_formatted_meta_data', 'iz_sort_order_item_meta_attachments_last', 999, 2 );
+function iz_sort_order_item_meta_attachments_last( $formatted_meta, $item ) {
+    return iz_stable_sort_item_meta(
+        $formatted_meta,
+        function ( $meta ) {
+            $k = isset( $meta->display_key ) ? $meta->display_key : ( isset( $meta->key ) ? $meta->key : '' );
+            $v = isset( $meta->display_value ) ? $meta->display_value : ( isset( $meta->value ) ? $meta->value : '' );
+            return array( $k, $v );
+        }
+    );
+}
+
 if ( ! function_exists( 'iz_fix_tm_epo_variation_price' ) ) {
     add_action( 'woocommerce_before_calculate_totals', 'iz_fix_tm_epo_variation_price', 9999 );
     function iz_fix_tm_epo_variation_price( $cart ) {
