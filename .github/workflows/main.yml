@@ -20,3 +20,8 @@ jobs:
             cd ~/domains/izebra.pl/public_html
             git fetch origin main
             git reset --hard origin/main
+            if command -v wp >/dev/null 2>&1; then
+              wp autoptimize clear || true
+              wp fastest-cache clear all and minified || true
+              wp cache flush || true
+            fi

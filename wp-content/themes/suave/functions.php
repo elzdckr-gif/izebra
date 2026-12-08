@@ -664,6 +664,41 @@ function iz_enqueue_custom_styles() {
 add_action( 'wp_enqueue_scripts', 'iz_enqueue_custom_styles', 999 );
 
 /**
+ * Automatyczne czyszczenie cache Autoptimize, WP Fastest Cache i WordPressa po wdrożeniu zmian w motywie.
+ */
+function iz_auto_purge_cache_on_deploy() {
+    $theme_dir = get_template_directory();
+    $css_path  = $theme_dir . '/custom-izebra.css';
+    $fn_path   = $theme_dir . '/functions.php';
+
+    $css_mtime = file_exists( $css_path ) ? (string) filemtime( $css_path ) : '0';
+    $fn_mtime  = file_exists( $fn_path ) ? (string) filemtime( $fn_path ) : '0';
+    $current_hash = md5( $css_mtime . ':' . $fn_mtime );
+
+    if ( get_option( 'iz_last_deployed_assets_hash' ) === $current_hash ) {
+        return;
+    }
+
+    // Zapisz nowy hash przed czyszczeniem, aby ewentualny cache-warmer nie wywołał pętli.
+    update_option( 'iz_last_deployed_assets_hash', $current_hash, false );
+
+    if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
+        autoptimizeCache::clearall();
+    }
+
+    if ( isset( $GLOBALS['wp_fastest_cache'] ) && is_object( $GLOBALS['wp_fastest_cache'] ) && method_exists( $GLOBALS['wp_fastest_cache'], 'deleteCache' ) ) {
+        $GLOBALS['wp_fastest_cache']->deleteCache( true );
+    } elseif ( function_exists( 'wpfc_clear_all_cache' ) ) {
+        wpfc_clear_all_cache( true );
+    }
+
+    if ( function_exists( 'wp_cache_flush' ) ) {
+        wp_cache_flush();
+    }
+}
+add_action( 'init', 'iz_auto_purge_cache_on_deploy', 5 );
+
+/**
  * Add remove button over product thumbnail in cart.
  */
 add_filter( 'woocommerce_cart_item_thumbnail', 'iz_cart_item_thumbnail_remove_btn', 10, 3 );
