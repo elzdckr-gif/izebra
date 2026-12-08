@@ -274,6 +274,69 @@ class IZ_SEO_Gemini {
     }
 
     /**
+     * Zwraca pulę opisowych, naturalnych anchor textów dla linkowania produktów WooCommerce (opartych m.in. na frazach GSC).
+     */
+    public static function get_descriptive_anchor_pools() {
+        return array(
+            'wizytowka' => array(
+                'skonfiguruj wizytówki na papierze kredowym 350g',
+                'ekonomiczny druk wizytówek online z darmową weryfikacją pliku',
+                'zamów wydruk wizytówek firmowych w Warszawie',
+                'sprawdź cennik druku wizytówek w Warszawie i online',
+                'wyceń tanie wizytówki firmowe bez utraty jakości',
+                'zamów druk wizytówek w Warszawie z dostawą DPD lub InPost',
+                'sprawdź kalkulator wydruku wizytówek online',
+            ),
+            'wizytowki-expres' => array(
+                'ekspresowy druk wizytówek w Warszawie z realizacją do 12:00',
+                'wizytówki 24h z wysyłką tego samego dnia',
+                'wizytówki od ręki w Warszawie (odbiór na Bemowie/Woli)',
+                'sprawdź cennik wizytówek express z wysyłką tego samego dnia',
+                'zamów pilny wydruk wizytówek 24h online przed 12:00',
+                'skonfiguruj wizytówki od ręki w Warszawie na targi i spotkania',
+                'ekspresowy wydruk wizytówek 24h w warszawskiej drukarni',
+            ),
+            'ulotki' => array(
+                'zamów ulotki składane lub standardowe online',
+                'sprawdź cennik druku ulotek reklamowych w iZebra.pl',
+                'skonfiguruj ulotki promocyjne dla firmy w kalkulatorze online',
+            ),
+            'ulotki-express' => array(
+                'zamów ekspresowy druk ulotek z odbiorem lub wysyłką do 12:00',
+                'sprawdź pilny druk ulotek 24h na targi i wydarzenia',
+            ),
+            'naklejki' => array(
+                'dobierz naklejki firmowe na opakowania i słoiki',
+                'skonfiguruj samoprzylepne naklejki i etykiety z logo online',
+            ),
+            'dyplomya4' => array(
+                'sprawdź sztywne dyplomy i certyfikaty A4 350g',
+            ),
+            'plakaty' => array(
+                'zobacz ofertę druku plakatów reklamowych od A3 do B0',
+            ),
+            'teczki-ofertowe' => array(
+                'zamów teczki ofertowe A4 z miejscem na wizytówkę',
+            ),
+        );
+    }
+
+    /**
+     * Pobiera listę opisowych anchor textów dla wskazanego slugu produktu.
+     */
+    public static function get_descriptive_anchors_for_product( $product_slug ) {
+        $pools = self::get_descriptive_anchor_pools();
+        $slug  = sanitize_title( (string) $product_slug );
+        if ( isset( $pools[ $slug ] ) ) {
+            return $pools[ $slug ];
+        }
+        return array(
+            'skonfiguruj parametry wydruku w kalkulatorze online iZebra.pl',
+            'sprawdź cennik i terminy realizacji tego produktu online',
+        );
+    }
+
+    /**
      * Generuje kompletny artykuł SEO/E-E-A-T w formacie JSON przez Gemini 2.5 Flash.
      */
     public static function generate_article( $ctx ) {
@@ -315,7 +378,10 @@ class IZ_SEO_Gemini {
         $cross_sell_str = ! empty( $cross_sell_hint )
             ? implode( "\n", $cross_sell_hint )
             : "- Ulotki => https://izebra.pl/produkt/ulotki/ (przykładowy anchor: \"zamów ulotki składane online\")\n- Naklejki => https://izebra.pl/produkt/naklejki/ (przykładowy anchor: \"dobierz naklejki firmowe na opakowania\")";
-        $ac_str      = ! empty( $autocomplete_list ) ? implode( ', ', $autocomplete_list ) : '(brak dodatkowych podpowiedzi)';
+        $prod_slug           = isset( $product['slug'] ) ? (string) $product['slug'] : '';
+        $primary_anchors     = self::get_descriptive_anchors_for_product( $prod_slug );
+        $primary_anchors_str = '- "' . implode( "\"\n- \"", $primary_anchors ) . '"';
+        $ac_str              = ! empty( $autocomplete_list ) ? implode( ', ', $autocomplete_list ) : '(brak dodatkowych podpowiedzi)';
 
         $layout_instructions = array(
             'A' => 'UKŁAD A (Poradnik krok po kroku + Checklista DTP): bezpośredni wstęp z praktyki drukarni (z kontekstowym linkiem do głównego produktu już w 1. lub 2. akapicie <p>) -> poradnik krok po kroku (H2) -> wyróżniony blok <div class="iz-dtp-tip">Wskazówka z naszej drukarni w Warszawie</div> -> tabela porównawcza HTML <table> (formaty netto/brutto ze spadem 4 mm lub nakłady 100/250/500/1000 szt.) -> boks CTA <div class="iz-mid-cta-box">...</div> -> checklista przygotowania pliku do druku (<div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul>...</ul></div>) + sekcja z kontekstowym linkiem cross-sellingowym -> boks klastrowy "Zobacz także przed drukiem" -> sekcja <h2>Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
@@ -371,9 +437,11 @@ ZASADY GOOGLE E-E-A-T, TABELE, CHECKLISTA I ZAKAZ SZABLONOWOŚCI AI:
 5. Obowiązkowo zawrzyj krótką checklistę przygotowania pliku do druku w bloku <div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul><li>CMYK 300 DPI...</li><li>czcionki zamienione na krzywe...</li>...</ul></div>.
 6. LINKOWANIE PRODUKTOWE, NATURALNE ANCHORY, BOKS CTA I TOPIC CLUSTERS (OBOWIĄZKOWE!):
    - POZYCJA PIERWSZEGO LINKU: Pierwszy kontekstowy link do głównego produktu (https://izebra.pl{$product['url']}) MUSI pojawić się wysoko na stronie — już w 1. lub 2. akapicie (<p>) wstępu artykułu, a nie dopiero pod koniec!
+   - PULA OPISOWYCH ANCHOR TEXTÓW DLA GŁÓWNEGO PRODUKTU (wybieraj naturalne warianty dopasowane do kontekstu zdania):
+{$primary_anchors_str}
    - LICZBA LINKÓW PRODUKTOWYCH (2-3 W TREŚCI): W całych akapitach artykułu umieść łącznie 2-3 naturalne linki kontekstowe do kart produktów sklepu: główny produkt (https://izebra.pl{$product['url']}) oraz 1-2 pasujące merytorycznie produkty cross-sellingowe z poniższej listy:
 {$cross_sell_str}
-   - ROTACJA I NATURALNOŚĆ ANCHOR TEXTÓW: Każdy link produktowy MUSI mieć inny, opisowy, naturalnie brzmiący tekst zakotwiczenia dopasowany do zdania (np. "skonfiguruj wizytówki na papierze kredowym 350g", "sprawdź cennik wizytówek express", "zamów ulotki składane online", "dobierz naklejki firmowe na opakowania"). BEZWZGLĘDNY ZAKAZ powtarzania w kółko samej nazwy produktu jako anchora, używania gołych URL-i w treści linku czy pustych fraz ("tutaj", "kliknij", "zobacz").
+   - ROTACJA I NATURALNOŚĆ ANCHOR TEXTÓW: Każdy link produktowy MUSI mieć inny, opisowy, naturalnie brzmiący tekst zakotwiczenia dopasowany do zdania (np. "ekspresowy druk wizytówek w Warszawie", "wizytówki 24h z wysyłką tego samego dnia", "wizytówki od ręki w Warszawie", "ekonomiczny druk wizytówek online", "skonfiguruj wizytówki na papierze kredowym 350g", "zamów ulotki składane online", "dobierz naklejki firmowe na opakowania"). BEZWZGLĘDNY ZAKAZ powtarzania w kółko samej nazwy produktu jako anchora, używania gołych URL-i w treści linku czy pustych fraz ("tutaj", "kliknij", "zobacz").
    - BOKS CTA PO TABELI DTP: Bezpośrednio po zamykającym tagu </table> tabeli wstaw lekki boks CTA o strukturze:
      <div class="iz-mid-cta-box"><div class="iz-mid-cta-box__body"><h3 class="iz-mid-cta-box__title">Krótki nagłówek CTA dopasowany do produktu</h3><ul class="iz-mid-cta-box__benefits"><li>Szybka wycena online bez czekania na maila</li><li>Bezpłatna weryfikacja pliku pod kątem spadów 4 mm i CMYK</li><li>Realizacja Express tego samego dnia przy zamówieniu do 12:00</li></ul></div><div class="iz-mid-cta-box__action"><a class="iz-mid-cta-box__btn" href="https://izebra.pl{$product['url']}">Zróżnicowany przycisk CTA</a></div></div>
    - TOPIC CLUSTERS: Wpleć w treści lub w boksie <div class="iz-topic-cluster-box"><h3>Zobacz także przed drukiem</h3><ul>...</ul></div> poniższe 2-3 powiązane poradniki klastrowe tego samego produktu:

@@ -632,6 +632,26 @@ add_action( 'init', function() {
             update_post_meta( $post_id, 'rank_math_rich_snippet', 'article' );
             update_post_meta( $post_id, 'rank_math_snippet_article_type', ! empty( $art['schema_type'] ) ? sanitize_text_field( (string) $art['schema_type'] ) : 'BlogPosting' );
 
+            if ( ! empty( $art['meta_product_slug'] ) ) {
+                $prod_meta_slug = sanitize_title( (string) $art['meta_product_slug'] );
+                update_post_meta( $post_id, '_iz_seo_product_slug', $prod_meta_slug );
+                delete_transient( 'iz_prod_guides_' . sanitize_key( $prod_meta_slug ) );
+            }
+            if ( ! empty( $art['faq'] ) && is_array( $art['faq'] ) ) {
+                $clean_faq = array();
+                foreach ( array_slice( $art['faq'], 0, 6 ) as $fq ) {
+                    if ( ! empty( $fq['question'] ) && ! empty( $fq['answer'] ) ) {
+                        $clean_faq[] = array(
+                            'question' => trim( wp_strip_all_tags( (string) $fq['question'] ) ),
+                            'answer'   => trim( wp_strip_all_tags( (string) $fq['answer'] ) ),
+                        );
+                    }
+                }
+                if ( ! empty( $clean_faq ) ) {
+                    update_post_meta( $post_id, '_iz_seo_faq_items', $clean_faq );
+                }
+            }
+
             if ( $primary_norm !== '' ) {
                 $occupied[] = $primary_norm;
             }
