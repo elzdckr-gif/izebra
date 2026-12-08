@@ -1,0 +1,700 @@
+<?php
+/**
+ * Klient Google Gemini API (tekst: gemini-2.5-flash, grafika: Gemini Image API + fallback PHP GD/Imagick)
+ * uruchamiany wyłącznie po stronie serwera.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+class IZ_SEO_Gemini {
+
+    const TEXT_MODEL  = 'gemini-2.5-flash';
+    const IMAGE_MODEL = 'gemini-2.5-flash-image';
+
+    /**
+     * Odczytuje GEMINI_API_KEY z bezpiecznego pliku seo-cron/.env lub stałej/zmiennej środowiskowej.
+     */
+    public static function get_api_key() {
+        $env_file = __DIR__ . '/.env';
+        if ( file_exists( $env_file ) && is_readable( $env_file ) ) {
+            $lines = @file( $env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES );
+            if ( is_array( $lines ) ) {
+                foreach ( $lines as $line ) {
+                    $line = trim( (string) $line );
+                    if ( $line === '' || strpos( $line, '#' ) === 0 ) {
+                        continue;
+                    }
+                    if ( strpos( $line, 'GEMINI_API_KEY=' ) === 0 ) {
+                        $val = trim( substr( $line, strlen( 'GEMINI_API_KEY=' ) ) );
+                        $val = trim( $val, "\"' \t\r\n" );
+                        if ( $val !== '' ) {
+                            return $val;
+                        }
+                    }
+                }
+            }
+        }
+
+        if ( defined( 'IZ_GEMINI_API_KEY' ) && IZ_GEMINI_API_KEY !== '' ) {
+            return (string) IZ_GEMINI_API_KEY;
+        }
+
+        $env_val = getenv( 'GEMINI_API_KEY' );
+        return is_string( $env_val ) ? trim( $env_val ) : '';
+    }
+
+    /**
+     * Zapisuje bezpiecznie GEMINI_API_KEY do pliku seo-cron/.env (poza repozytorium Git).
+     */
+    public static function save_api_key_env( $api_key ) {
+        $api_key = trim( (string) $api_key, "\"' \t\r\n" );
+        if ( $api_key === '' ) {
+            return array( 'ok' => false, 'error' => 'Pusty klucz GEMINI_API_KEY.' );
+        }
+        $env_file = __DIR__ . '/.env';
+        $content  = "# iZebra Server SEO Cron Secrets (outside Git)\nGEMINI_API_KEY=" . $api_key . "\n";
+        $written  = @file_put_contents( $env_file, $content, LOCK_EX );
+        if ( false === $written ) {
+            return array( 'ok' => false, 'error' => 'Nie można zapisać pliku .env w seo-cron/.' );
+        }
+        @chmod( $env_file, 0600 );
+        return array(
+            'ok'         => true,
+            'env_exists' => file_exists( $env_file ),
+            'key_prefix' => substr( $api_key, 0, 8 ) . '...',
+        );
+    }
+
+    /**
+     * Wywołuje Gemini REST API generateContent.
+     */
+    public static function call_generate_content( $model, $payload, $timeout = 75 ) {
+        $api_key = self::get_api_key();
+        if ( $api_key === '' ) {
+            return array(
+                'ok'        => false,
+                'http_code' => 0,
+                'error'     => 'Brak klucza GEMINI_API_KEY w seo-cron/.env.',
+            );
+        }
+
+        $url  = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $model ) . ':generateContent';
+        $resp = wp_remote_post(
+            $url,
+            array(
+                'timeout' => $timeout,
+                'headers' => array(
+                    'Content-Type'   => 'application/json; charset=utf-8',
+                    'x-goog-api-key' => $api_key,
+                ),
+                'body'    => wp_json_encode( $payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
+            )
+        );
+
+        if ( is_wp_error( $resp ) ) {
+            return array(
+                'ok'        => false,
+                'http_code' => 0,
+                'error'     => 'WP_Error: ' . $resp->get_error_message(),
+            );
+        }
+
+        $code = (int) wp_remote_retrieve_response_code( $resp );
+        $body = (string) wp_remote_retrieve_body( $resp );
+        $json = json_decode( $body, true );
+
+        if ( $code < 200 || $code >= 300 || ! is_array( $json ) ) {
+            $err_msg = ( is_array( $json ) && ! empty( $json['error']['message'] ) )
+                ? (string) $json['error']['message']
+                : substr( trim( wp_strip_all_tags( $body ) ), 0, 260 );
+            return array(
+                'ok'        => false,
+                'http_code' => $code,
+                'error'     => $err_msg !== '' ? $err_msg : ( 'HTTP ' . $code ),
+                'raw'       => $json,
+            );
+        }
+
+        return array(
+            'ok'        => true,
+            'http_code' => $code,
+            'data'      => $json,
+        );
+    }
+
+    /**
+     * Weryfikuje połączenie i dostępność modeli tekstowego/graficznego oraz bibliotek GD/Imagick/czcionek.
+     */
+    public static function run_diagnostics_test() {
+        $key = self::get_api_key();
+        $out = array(
+            'env_file_exists' => file_exists( __DIR__ . '/.env' ),
+            'key_configured'  => ( $key !== '' ),
+            'key_prefix'      => $key !== '' ? ( substr( $key, 0, 8 ) . '...' ) : '',
+            'php_version'     => PHP_VERSION,
+            'gd_loaded'       => extension_loaded( 'gd' ) && function_exists( 'imagecreatetruecolor' ),
+            'imagick_loaded'  => class_exists( 'Imagick' ),
+            'ttf_font_path'   => (string) self::find_unicode_ttf_font(),
+            'text_api'        => array( 'ok' => false ),
+            'image_api'       => array( 'ok' => false, 'fallback_gd_ready' => false ),
+        );
+
+        if ( $key !== '' ) {
+            $text_res = self::call_generate_content(
+                self::TEXT_MODEL,
+                array(
+                    'contents'         => array(
+                        array(
+                            'parts' => array(
+                                array( 'text' => 'Odpowiedz wyłącznie poprawnym JSON: {"status":"ok","service":"iz-seo-gemini"}' ),
+                            ),
+                        ),
+                    ),
+                    'generationConfig' => array(
+                        'responseMimeType' => 'application/json',
+                        'temperature'      => 0.1,
+                        'maxOutputTokens'  => 64,
+                    ),
+                ),
+                30
+            );
+
+            $text_reply = '';
+            if ( $text_res['ok'] && ! empty( $text_res['data']['candidates'][0]['content']['parts'][0]['text'] ) ) {
+                $text_reply = trim( (string) $text_res['data']['candidates'][0]['content']['parts'][0]['text'] );
+            }
+            $out['text_api'] = array(
+                'ok'        => $text_res['ok'] && $text_reply !== '',
+                'model'     => self::TEXT_MODEL,
+                'http_code' => $text_res['http_code'],
+                'reply'     => $text_reply,
+                'error'     => isset( $text_res['error'] ) ? $text_res['error'] : '',
+            );
+
+            $img_res = self::call_generate_content(
+                self::IMAGE_MODEL,
+                array(
+                    'contents'         => array(
+                        array(
+                            'parts' => array(
+                                array( 'text' => 'Minimal photorealistic white business card mockup on wooden desk, Polish text Biuro Horizon Warszawa' ),
+                            ),
+                        ),
+                    ),
+                    'generationConfig' => array(
+                        'responseModalities' => array( 'TEXT', 'IMAGE' ),
+                    ),
+                ),
+                40
+            );
+
+            $has_img = false;
+            if ( $img_res['ok'] && ! empty( $img_res['data']['candidates'][0]['content']['parts'] ) ) {
+                foreach ( $img_res['data']['candidates'][0]['content']['parts'] as $part ) {
+                    if ( ! empty( $part['inlineData']['data'] ) ) {
+                        $has_img = true;
+                        break;
+                    }
+                }
+            }
+            $out['image_api'] = array(
+                'ok'        => $has_img,
+                'model'     => self::IMAGE_MODEL,
+                'http_code' => $img_res['http_code'],
+                'error'     => $has_img ? '' : ( isset( $img_res['error'] ) ? $img_res['error'] : 'No inlineData image returned' ),
+            );
+        }
+
+        // Test generatora fallback GD/Imagick w pamięci (bez zapisu do Mediów)
+        $gd_test = self::generate_gd_mockup_base64(
+            array(
+                'title'      => 'Wizytówki firmowe — test systemu E-E-A-T',
+                'product'    => 'Wizytówki',
+                'city'       => 'Warszawa',
+                'company'    => 'Biuro Projektowe Horizon',
+                'spec_line'  => '90x50 mm | Spad 4 mm | Kreda mat 350g',
+                'slot'       => 'guide',
+            )
+        );
+        $out['image_api']['fallback_gd_ready']  = ! empty( $gd_test['ok'] );
+        $out['image_api']['fallback_gd_engine'] = ! empty( $gd_test['engine'] ) ? $gd_test['engine'] : '';
+        $out['image_api']['fallback_gd_bytes']  = ! empty( $gd_test['base64'] ) ? strlen( base64_decode( $gd_test['base64'] ) ) : 0;
+
+        return $out;
+    }
+
+    /**
+     * Generuje kompletny artykuł SEO/E-E-A-T w formacie JSON przez Gemini 2.5 Flash.
+     */
+    public static function generate_article( $ctx ) {
+        $slot            = (string) $ctx['slot'];
+        $layout          = (string) $ctx['layout'];
+        $product         = $ctx['product'];
+        $city            = isset( $ctx['city'] ) ? (string) $ctx['city'] : '';
+        $topic_title     = isset( $ctx['topic'] ) ? (string) $ctx['topic'] : '';
+        $occupied_list   = array_slice( (array) $ctx['occupied_keywords'], 0, 140 );
+        $existing_posts  = array_slice( (array) $ctx['existing_posts'], 0, 20 );
+
+        $links_hint = array();
+        foreach ( $existing_posts as $ep ) {
+            if ( ! empty( $ep['permalink'] ) && ! empty( $ep['post_title'] ) ) {
+                $links_hint[] = '- ' . $ep['post_title'] . ' => ' . $ep['permalink'];
+            }
+        }
+
+        $layout_instructions = array(
+            'A' => 'UKŁAD A (Poradnik krok po kroku + Checklista DTP): bezpośredni wstęp z praktyki drukarni -> poradnik krok po kroku (H2) -> wyróżniony blok <div class="iz-dtp-tip">Wskazówka z naszej drukarni w Warszawie</div> -> checklista przed wysłaniem pliku do druku (UL) + tabela progów nakładów 100 / 250 / 500 / 1000 szt. -> sekcja FAQ (3-4 H3 + P).',
+            'B' => 'UKŁAD B (Porównanie wariantów + 3 branże): wstęp problemowy (kiedy firmy przepłacają lub wybierają zły papier) -> tabela porównawcza HTML <table> (Standard 2-3 dni vs Express do 12:00, papiery/folia Soft Touch/mat/błysk) -> rekomendacje dla 3 konkretnych branż -> blok <div class="iz-dtp-tip">Najczęstszy błąd klientów przy tym produkcie</div> + dostawa InPost/DPD -> sekcja FAQ (3-4 H3 + P).',
+            'C' => 'UKŁAD C (Scenariusz lokalny / Case study + Logistyka): wstęp osadzony w realiach miasta/wydarzenia -> 2-3 konkretne lokalne scenariusze firm i branż (dzielnice, targi, punkty usługowe — bez sztucznego spamowania nazwą miasta) -> blok <div class="iz-dtp-tip">Z praktyki drukarni iZebra w Warszawie</div> + tabela nakładów/wariantów -> logistyka dostawy z Warszawy (InPost Paczkomat 24/7, kurier DPD 1-2 dni robocze, Express do 12:00) -> sekcja FAQ (3-4 H3 + P).',
+            'D' => 'UKŁAD D (Błędy Przed vs Po + Specyfikacja techniczna): konkretny wstęp o problemach odrzucanych przez przygotowalnię DTP -> zestawienie najczęstszych błędów Przed poprawką vs Po poprawce w tabeli HTML (Canva PDF bez spadu, tekst <3 mm od linii cięcia, RGB zamiast CMYK, czcionki nie zamienione na krzywe) -> blok <div class="iz-dtp-tip">Wskazówka z naszej drukarni przy ul. Pełczyńskiego 15/7</div> -> pełna specyfikacja techniczna i nakłady iZebra.pl -> sekcja FAQ (3-4 H3 + P).',
+        );
+
+        $chosen_layout_desc = isset( $layout_instructions[ $layout ] ) ? $layout_instructions[ $layout ] : $layout_instructions['A'];
+
+        $product_json = wp_json_encode( $product, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+        $occ_str      = implode( ', ', $occupied_list );
+        $links_str    = implode( "\n", $links_hint );
+
+        $slot_scope = ( $slot === 'local' )
+            ? "SLOT: local (artykuł lokalny produkt + miasto: {$city}, bez schematu doorway; uwzględnij konkretne lokalne branże/eventy/dzielnice w {$city} i realny czas dostawy InPost/DPD z Warszawy)."
+            : ( ( $slot === 'specialist' )
+                ? "SLOT: specialist (ekspercki artykuł specjalistyczny/porównawczy na temat: {$topic_title})."
+                : "SLOT: guide (poradnik produktowy dla tematu: {$topic_title})." );
+
+        $prompt = <<<PROMPT
+Jesteś starszym doradcą poligraficznym i operatorem DTP w warszawskiej drukarni iZebra.pl (ul. Pełczyńskiego 15/7, 01-471 Warszawa). Napisz kompletny, unikalny ekspercki artykuł blogowy po polsku.
+
+{$slot_scope}
+
+WYMAGANY UKŁAD STRUKTURY (zachowaj tę kolejność sekcji):
+{$chosen_layout_desc}
+
+DANE PRODUKTU IZEBRA.PL (użyj dokładnych parametrów, link produktu: https://izebra.pl{$product['url']}):
+{$product_json}
+
+STAŁE PARAMETRY DRUKARNI:
+- Spady: 4 mm na stronę (min. 3 mm margines bezpieczny wewnątrz od linii cięcia).
+- Pliki: PDF / JPG / TIFF, przestrzeń barwna CMYK, 300 DPI, czcionki zamienione na krzywe.
+- Tryb EXPRESS: wysyłka lub odbiór w Warszawie tego samego dnia roboczego przy zamówieniu i opłaceniu pliku do godz. 12:00.
+- Dostawa: Paczkomaty InPost 24/7, kurier DPD (1-2 dni robocze na terenie Polski), odbiór osobisty Warszawa Bemowo/Wola.
+- Pomoc graficzna: bezpłatna weryfikacja techniczna pliku przed drukiem + możliwość zamówienia projektu graficznego.
+
+ZASADY GOOGLE E-E-A-T I ZAKAZ SZABLONOWOŚCI AI:
+1. Długość treści HTML w polu "content": 900 do 1200 słów. NIE umieszczaj znacznika <h1> w "content" (H1 generuje motyw z "post_title").
+2. Pisz językiem praktyka z przygotowalni DTP. ZAKAZ pustych frazesów AI takich jak: "W dzisiejszym dynamicznym świecie biznesu", "W erze cyfryzacji", "Współczesny rynek wymaga", "Podsumowując", "Reasumując", "Nie ulega wątpliwości, że", "Kluczową rolę odgrywa", "Warto również pamiętać, że".
+3. Obowiązkowo zawrzyj wyróżniony blok <div class="iz-dtp-tip"><strong>...</strong><p>...</p></div> opisujący realny przypadek z przygotowalni DTP (np. eksport z Canvy bez spadu, tekst przy linii cięcia, RGB zamiast CMYK, czcionki niezamienione na krzywe, dobranie gramatury pod aplę).
+4. Zawrzyj minimum jedną tabelę porównawczą <table> (parametry / warianty Standard vs Express / progi nakładów 100 / 250 / 500 / 1000 szt.).
+5. Linkowanie wewnętrzne w treści: umieść 1-2 naturalne linki sprzedażowe do karty produktu (https://izebra.pl{$product['url']}) oraz 2-3 naturalne linki do powiązanych wpisów blogowych spośród poniższych:
+{$links_str}
+
+ANTY-KANIBALIZACJA SEO (KRYTYCZNE!):
+Wybierz świeżą, naturalną frazę kluczową long-tail (focus_keyword, 3-5 słów, małe litery) NIEOBECNĄ na liście zajętych fraz Rank Math poniżej:
+{$occ_str}
+
+Umieść dokładną frazę główną w: "post_title", "slug", "seo_title" (50-60 znaków), "seo_desc" (145-158 znaków), w pierwszym akapicie treści, w jednym śródtytule <h2> oraz w "image_alt".
+
+Zwróć WYŁĄCZNIE poprawny obiekt JSON z dokładnie tymi polami:
+{
+  "post_title": "Tytuł artykułu (max 68 znaków)",
+  "slug": "przyjazny-slug-url-bez-polskich-znakow",
+  "focus_keyword": "główna fraza long tail",
+  "additional_keywords": ["fraza dodatkowa 1", "fraza dodatkowa 2"],
+  "seo_title": "Tytuł SEO 50-60 znaków | iZebra.pl",
+  "seo_desc": "Meta opis 145-158 znaków zachęcający do druku w iZebra.pl.",
+  "related_match": "krótkie słowo kluczowe produktu np. wizytówki",
+  "image_alt": "Opis grafiki zawierający focus_keyword",
+  "image_company": "Fikcyjna realistyczna polska firma + miasto (np. Pracownia Vektor Kraków)",
+  "image_spec_line": "Krótka linia parametrów np. 90x50 mm | Spad 4 mm | Kreda 350g",
+  "image_prompt": "Detailed English prompt for a photorealistic studio mockup on a designer wooden desk featuring Polish sample print materials for the company in image_company, sharp legible Polish text, natural daylight, 16:9",
+  "content": "<p>...</p><h2>...</h2>..."
+}
+PROMPT;
+
+        $res = self::call_generate_content(
+            self::TEXT_MODEL,
+            array(
+                'contents'         => array(
+                    array(
+                        'parts' => array(
+                            array( 'text' => $prompt ),
+                        ),
+                    ),
+                ),
+                'generationConfig' => array(
+                    'responseMimeType' => 'application/json',
+                    'temperature'      => 0.72,
+                    'maxOutputTokens'  => 8192,
+                ),
+            ),
+            90
+        );
+
+        if ( ! $res['ok'] ) {
+            return array(
+                'ok'    => false,
+                'error' => 'Błąd Gemini API (' . self::TEXT_MODEL . '): ' . ( isset( $res['error'] ) ? $res['error'] : 'Unknown' ),
+            );
+        }
+
+        $raw_text = '';
+        if ( ! empty( $res['data']['candidates'][0]['content']['parts'] ) ) {
+            foreach ( $res['data']['candidates'][0]['content']['parts'] as $p ) {
+                if ( isset( $p['text'] ) ) {
+                    $raw_text .= (string) $p['text'];
+                }
+            }
+        }
+
+        $clean_json = trim( $raw_text );
+        $clean_json = preg_replace( '/^```(?:json)?\s*|\s*```$/m', '', $clean_json );
+        $parsed     = json_decode( $clean_json, true );
+
+        if ( ! is_array( $parsed ) || empty( $parsed['post_title'] ) || empty( $parsed['content'] ) || empty( $parsed['slug'] ) ) {
+            return array(
+                'ok'    => false,
+                'error' => 'Nieprawidłowy JSON odpowiedzi z Gemini 2.5 Flash.',
+                'raw'   => substr( $clean_json, 0, 500 ),
+            );
+        }
+
+        $parsed['ok'] = true;
+        return $parsed;
+    }
+
+    /**
+     * Generuje grafikę wyróżniającą: najpierw Gemini Image API, a przy błędzie limitów/rozliczeń automatyczny fallback PHP GD/Imagick.
+     */
+    public static function generate_featured_image( $image_prompt, $fallback_meta ) {
+        $gemini_error = '';
+
+        if ( trim( (string) $image_prompt ) !== '' ) {
+            $img_res = self::call_generate_content(
+                self::IMAGE_MODEL,
+                array(
+                    'contents'         => array(
+                        array(
+                            'parts' => array(
+                                array( 'text' => (string) $image_prompt ),
+                            ),
+                        ),
+                    ),
+                    'generationConfig' => array(
+                        'responseModalities' => array( 'TEXT', 'IMAGE' ),
+                        'imageConfig'        => array(
+                            'aspectRatio' => '16:9',
+                        ),
+                    ),
+                ),
+                60
+            );
+
+            if ( $img_res['ok'] && ! empty( $img_res['data']['candidates'][0]['content']['parts'] ) ) {
+                foreach ( $img_res['data']['candidates'][0]['content']['parts'] as $part ) {
+                    if ( ! empty( $part['inlineData']['data'] ) ) {
+                        $bin = base64_decode( (string) $part['inlineData']['data'] );
+                        if ( $bin !== false && strlen( $bin ) > 2048 ) {
+                            $optimized = self::optimize_binary_to_jpeg_base64( $bin );
+                            return array(
+                                'ok'                 => true,
+                                'source'             => 'gemini_image_api',
+                                'mime'               => 'image/jpeg',
+                                'base64'             => $optimized !== '' ? $optimized : (string) $part['inlineData']['data'],
+                                'gemini_image_error' => '',
+                            );
+                        }
+                    }
+                }
+                $gemini_error = 'Gemini Image API nie zwróciło danych obrazu.';
+            } else {
+                $gemini_error = isset( $img_res['error'] ) ? (string) $img_res['error'] : 'Błąd Gemini Image API';
+            }
+        }
+
+        $gd_res = self::generate_gd_mockup_base64( $fallback_meta );
+        if ( ! empty( $gd_res['ok'] ) ) {
+            $gd_res['gemini_image_error'] = $gemini_error;
+            return $gd_res;
+        }
+
+        return array(
+            'ok'                 => false,
+            'error'              => 'Nie udało się wygenerować grafiki przez Gemini Image API ani PHP GD/Imagick.',
+            'gemini_image_error' => $gemini_error,
+        );
+    }
+
+    /**
+     * Skaluje i konwertuje binarny obraz z API do JPEG max 1200px szerokości.
+     */
+    private static function optimize_binary_to_jpeg_base64( $binary ) {
+        if ( ! function_exists( 'imagecreatefromstring' ) ) {
+            return '';
+        }
+        $src = @imagecreatefromstring( $binary );
+        if ( ! $src ) {
+            return '';
+        }
+        $w = imagesx( $src );
+        $h = imagesy( $src );
+        if ( $w > 1200 && $h > 0 ) {
+            $new_w = 1200;
+            $new_h = (int) round( $h * ( $new_w / $w ) );
+            $dst   = imagecreatetruecolor( $new_w, $new_h );
+            imagecopyresampled( $dst, $src, 0, 0, 0, 0, $new_w, $new_h, $w, $h );
+            imagedestroy( $src );
+            $src = $dst;
+        }
+        ob_start();
+        imagejpeg( $src, null, 85 );
+        $jpg_bin = ob_get_clean();
+        imagedestroy( $src );
+        return $jpg_bin ? base64_encode( $jpg_bin ) : '';
+    }
+
+    /**
+     * Szuka czcionki TTF obsługującej polskie znaki diakrytyczne na serwerze Linux/FreeBSD (MyDevil).
+     */
+    public static function find_unicode_ttf_font() {
+        $candidates = array(
+            __DIR__ . '/fonts/DejaVuSans-Bold.ttf',
+            __DIR__ . '/fonts/DejaVuSans.ttf',
+            '/usr/local/share/fonts/dejavu/DejaVuSans-Bold.ttf',
+            '/usr/local/share/fonts/dejavu/DejaVuSans.ttf',
+            '/usr/local/share/fonts/Liberation/LiberationSans-Bold.ttf',
+            '/usr/local/share/fonts/liberation-fonts-ttf/LiberationSans-Bold.ttf',
+            '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+            '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+            '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
+            '/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf',
+        );
+        foreach ( $candidates as $path ) {
+            if ( file_exists( $path ) && is_readable( $path ) ) {
+                return $path;
+            }
+        }
+        foreach ( array( '/usr/local/share/fonts', '/usr/share/fonts' ) as $root ) {
+            if ( is_dir( $root ) ) {
+                try {
+                    $it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $root, RecursiveDirectoryIterator::SKIP_DOTS ) );
+                    foreach ( $it as $file ) {
+                        if ( preg_match( '/(DejaVuSans|LiberationSans|FreeSans|NotoSans|OpenSans).*\.ttf$/i', $file->getFilename() ) ) {
+                            return $file->getPathname();
+                        }
+                    }
+                } catch ( \Throwable $e ) { }
+            }
+        }
+        return '';
+    }
+
+    private static function to_ascii_fallback( $text ) {
+        if ( function_exists( 'remove_accents' ) ) {
+            return remove_accents( (string) $text );
+        }
+        return strtr(
+            (string) $text,
+            array(
+                'ą' => 'a', 'ć' => 'c', 'ę' => 'e', 'ł' => 'l', 'ń' => 'n', 'ó' => 'o', 'ś' => 's', 'ź' => 'z', 'ż' => 'z',
+                'Ą' => 'A', 'Ć' => 'C', 'Ę' => 'E', 'Ł' => 'L', 'Ń' => 'N', 'Ó' => 'O', 'Ś' => 'S', 'Ź' => 'Z', 'Ż' => 'Z',
+                '×' => 'x', '—' => '-', '–' => '-',
+            )
+        );
+    }
+
+    /**
+     * Wbudowany generator estetycznych mockupów poligraficznych 1200x675 w PHP GD (fallback 0 zł).
+     */
+    public static function generate_gd_mockup_base64( $meta ) {
+        if ( ! function_exists( 'imagecreatetruecolor' ) ) {
+            return self::generate_imagick_mockup_base64( $meta );
+        }
+
+        $w   = 1200;
+        $h   = 675;
+        $img = imagecreatetruecolor( $w, $h );
+        if ( ! $img ) {
+            return array( 'ok' => false, 'error' => 'imagecreatetruecolor failed' );
+        }
+        imagealphablending( $img, true );
+
+        // 1. Gradient tła stołu projektowego (ciemny grafit -> głęboki antracyt)
+        for ( $y = 0; $y < $h; $y++ ) {
+            $ratio = $y / $h;
+            $r     = (int) round( 26 + 14 * $ratio );
+            $g     = (int) round( 30 + 14 * $ratio );
+            $b     = (int) round( 38 + 16 * $ratio );
+            $col   = imagecolorallocate( $img, $r, $g, $b );
+            imageline( $img, 0, $y, $w, $y, $col );
+        }
+
+        $grid_col   = imagecolorallocatealpha( $img, 255, 255, 255, 118 );
+        $red_col    = imagecolorallocate( $img, 255, 0, 58 );
+        $dark_col   = imagecolorallocate( $img, 20, 23, 30 );
+        $white_col  = imagecolorallocate( $img, 252, 252, 253 );
+        $light_gray = imagecolorallocate( $img, 238, 240, 244 );
+        $muted_col  = imagecolorallocate( $img, 108, 115, 128 );
+        $silver_col = imagecolorallocate( $img, 195, 202, 214 );
+        $shadow1    = imagecolorallocatealpha( $img, 0, 0, 0, 75 );
+        $shadow2    = imagecolorallocatealpha( $img, 0, 0, 0, 98 );
+
+        // Delikatna siatka kreślarska DTP w tle
+        for ( $gx = 40; $gx < $w; $gx += 40 ) {
+            imageline( $img, $gx, 0, $gx, $h, $grid_col );
+        }
+        for ( $gy = 40; $gy < $h; $gy += 40 ) {
+            imageline( $img, 0, $gy, $w, $gy, $grid_col );
+        }
+
+        // Górny pasek iZebra Red + etykieta drukarni
+        imagefilledrectangle( $img, 0, 0, $w, 8, $red_col );
+        imagefilledrectangle( $img, 60, 52, 320, 92, $red_col );
+
+        // Drugi arkusz w tle (efekt stosu wydruków po prawej)
+        imagefilledrectangle( $img, 636, 136, 1136, 566, $shadow2 );
+        imagefilledrectangle( $img, 646, 118, 1130, 548, $light_gray );
+        imagefilledrectangle( $img, 646, 118, 662, 548, $red_col );
+
+        // Główna karta wydruku z cieniem po prawej (mockup produktu)
+        imagefilledrectangle( $img, 588, 174, 1098, 594, $shadow1 );
+        imagefilledrectangle( $img, 578, 158, 1088, 578, $white_col );
+        imagerectangle( $img, 578, 158, 1088, 578, $silver_col );
+
+        // Znaczniki cięcia (crop marks) i linia bezpieczna wewnątrz karty
+        $crop_col = imagecolorallocate( $img, 45, 50, 60 );
+        $cm_len   = 22;
+        $cx1      = 578;
+        $cy1      = 158;
+        $cx2      = 1088;
+        $cy2      = 578;
+        imageline( $img, $cx1 - $cm_len - 6, $cy1, $cx1 - 6, $cy1, $crop_col );
+        imageline( $img, $cx1, $cy1 - $cm_len - 6, $cx1, $cy1 - 6, $crop_col );
+        imageline( $img, $cx2 + 6, $cy1, $cx2 + $cm_len + 6, $cy1, $crop_col );
+        imageline( $img, $cx2, $cy1 - $cm_len - 6, $cx2, $cy1 - 6, $crop_col );
+        imageline( $img, $cx1 - $cm_len - 6, $cy2, $cx1 - 6, $cy2, $crop_col );
+        imageline( $img, $cx1, $cy2 + 6, $cx1, $cy2 + $cm_len + 6, $crop_col );
+        imageline( $img, $cx2 + 6, $cy2, $cx2 + $cm_len + 6, $cy2, $crop_col );
+        imageline( $img, $cx2, $cy2 + 6, $cx2, $cy2 + $cm_len + 6, $crop_col );
+
+        // Strefa bezpieczna (przerywana ramka na karcie)
+        $safe_col = imagecolorallocatealpha( $img, 255, 0, 58, 90 );
+        imagerectangle( $img, $cx1 + 18, $cy1 + 18, $cx2 - 18, $cy2 - 18, $safe_col );
+
+        // Akcent na karcie i stylizowany blok QR vCard
+        imagefilledrectangle( $img, $cx1, $cy1, $cx2, $cy1 + 14, $red_col );
+        $qr_x = $cx2 - 135;
+        $qr_y = $cy2 - 135;
+        imagefilledrectangle( $img, $qr_x - 8, $qr_y - 8, $qr_x + 104, $qr_y + 104, $light_gray );
+        srand( crc32( (string) ( $meta['title'] . $meta['company'] ) ) );
+        for ( $r = 0; $r < 12; $r++ ) {
+            for ( $c = 0; $c < 12; $c++ ) {
+                $is_corner = ( $r < 3 && $c < 3 ) || ( $r < 3 && $c > 8 ) || ( $r > 8 && $c < 3 );
+                if ( $is_corner || ( rand( 0, 10 ) > 4 ) ) {
+                    imagefilledrectangle( $img, $qr_x + $c * 8, $qr_y + $r * 8, $qr_x + $c * 8 + 6, $qr_y + $r * 8 + 6, $dark_col );
+                }
+            }
+        }
+
+        // Teksty po lewej + wewnątrz karty
+        $font      = self::find_unicode_ttf_font();
+        $product   = ! empty( $meta['product'] ) ? (string) $meta['product'] : 'Druk online';
+        $city      = ! empty( $meta['city'] ) ? (string) $meta['city'] : 'Warszawa';
+        $company   = ! empty( $meta['company'] ) ? (string) $meta['company'] : 'Studio Projektowe Nova';
+        $spec_line = ! empty( $meta['spec_line'] ) ? (string) $meta['spec_line'] : '90x50 mm | Spady 4 mm | CMYK 300 DPI';
+        $title     = ! empty( $meta['title'] ) ? (string) $meta['title'] : $product;
+
+        $wrap_title = wordwrap( $title, 26, "\n", true );
+        $title_lines = array_slice( explode( "\n", $wrap_title ), 0, 4 );
+
+        if ( $font !== '' && function_exists( 'imagettftext' ) ) {
+            imagettftext( $img, 14, 0, 76, 78, $white_col, $font, 'DRUKARNIA IZEBRA.PL' );
+
+            $ty = 185;
+            foreach ( $title_lines as $tl ) {
+                imagettftext( $img, 26, 0, 60, $ty, $white_col, $font, $tl );
+                $ty += 42;
+            }
+
+            imagettftext( $img, 15, 0, 60, 420, $silver_col, $font, 'Produkt: ' . $product . ( $city ? '  |  Miasto: ' . $city : '' ) );
+            imagettftext( $img, 14, 0, 60, 462, $red_col, $font, $spec_line );
+            imagettftext( $img, 13, 0, 60, 590, $silver_col, $font, 'Wysyłka z Warszawy (InPost / DPD) • Express do 12:00' );
+
+            // Tekst na realistycznym mockupe karty
+            imagettftext( $img, 21, 0, $cx1 + 36, $cy1 + 78, $dark_col, $font, mb_substr( $company, 0, 26, 'UTF-8' ) );
+            imagettftext( $img, 13, 0, $cx1 + 36, $cy1 + 114, $red_col, $font, mb_strtoupper( $product, 'UTF-8' ) );
+            imagettftext( $img, 12, 0, $cx1 + 36, $cy1 + 195, $muted_col, $font, 'tel. +48 501 234 567' );
+            imagettftext( $img, 12, 0, $cx1 + 36, $cy1 + 225, $muted_col, $font, 'kontakt@twoja-firma.pl' );
+            imagettftext( $img, 12, 0, $cx1 + 36, $cy1 + 255, $muted_col, $font, $city . ', Polska' );
+            imagettftext( $img, 11, 0, $cx1 + 36, $cy2 - 34, $crop_col, $font, $spec_line );
+        } else {
+            imagestring( $img, 5, 76, 64, 'DRUKARNIA IZEBRA.PL', $white_col );
+            $ty = 165;
+            foreach ( $title_lines as $tl ) {
+                imagestring( $img, 5, 60, $ty, self::to_ascii_fallback( $tl ), $white_col );
+                $ty += 32;
+            }
+            imagestring( $img, 4, 60, 415, self::to_ascii_fallback( $product . ' | ' . $city ), $silver_col );
+            imagestring( $img, 4, 60, 455, self::to_ascii_fallback( $spec_line ), $red_col );
+            imagestring( $img, 5, $cx1 + 36, $cy1 + 65, self::to_ascii_fallback( $company ), $dark_col );
+            imagestring( $img, 4, $cx1 + 36, $cy1 + 110, self::to_ascii_fallback( $product ), $red_col );
+            imagestring( $img, 4, $cx1 + 36, $cy1 + 195, 'tel. +48 501 234 567', $muted_col );
+            imagestring( $img, 3, $cx1 + 36, $cy2 - 40, self::to_ascii_fallback( $spec_line ), $crop_col );
+        }
+
+        ob_start();
+        imagejpeg( $img, null, 88 );
+        $jpg = ob_get_clean();
+        imagedestroy( $img );
+
+        if ( ! $jpg ) {
+            return array( 'ok' => false, 'error' => 'imagejpeg returned empty' );
+        }
+
+        return array(
+            'ok'     => true,
+            'source' => 'php_gd_mockup',
+            'engine' => $font !== '' ? 'GD+TTF' : 'GD+Builtin',
+            'mime'   => 'image/jpeg',
+            'base64' => base64_encode( $jpg ),
+        );
+    }
+
+    /**
+     * Alternatywny generator fallback przez Imagick (gdy GD niedostępne).
+     */
+    private static function generate_imagick_mockup_base64( $meta ) {
+        if ( ! class_exists( 'Imagick' ) ) {
+            return array( 'ok' => false, 'error' => 'Brak bibliotek GD i Imagick w PHP.' );
+        }
+        try {
+            $im = new \Imagick();
+            $im->newImage( 1200, 675, new \ImagickPixel( '#1e222b' ) );
+            $im->setImageFormat( 'jpeg' );
+            $im->setImageCompressionQuality( 86 );
+            $draw = new \ImagickDraw();
+            $draw->setFillColor( '#ff003a' );
+            $draw->rectangle( 0, 0, 1200, 12 );
+            $draw->setFillColor( '#fcfcfd' );
+            $draw->rectangle( 580, 150, 1100, 560 );
+            $im->drawImage( $draw );
+
+            $txt = new \ImagickDraw();
+            $txt->setFillColor( '#ffffff' );
+            $txt->setFontSize( 32 );
+            $im->annotateImage( $txt, 60, 200, 0, (string) ( ! empty( $meta['title'] ) ? $meta['title'] : 'iZebra.pl' ) );
+            $blob = $im->getImageBlob();
+            $im->destroy();
+
+            return array(
+                'ok'     => true,
+                'source' => 'php_imagick_mockup',
+                'engine' => 'Imagick',
+                'mime'   => 'image/jpeg',
+                'base64' => base64_encode( $blob ),
+            );
+        } catch ( \Throwable $e ) {
+            return array( 'ok' => false, 'error' => $e->getMessage() );
+        }
+    }
+}

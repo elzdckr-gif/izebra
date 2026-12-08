@@ -14,3 +14,6 @@ seo-automation/outbox-queue/pending/*.json
 seo-automation/outbox-queue/sent/*.json
 seo-automation/outbox-queue/catchup-state.json
 seo-automation/outbox-queue/*.log
+wp-content/themes/suave/seo-cron/.env
+wp-content/themes/suave/seo-cron/*.log
+wp-content/themes/suave/seo-cron/tmp-*

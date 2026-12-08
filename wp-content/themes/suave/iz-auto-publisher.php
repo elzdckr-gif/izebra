@@ -409,6 +409,14 @@ function iz_auto_seo_notify_indexing( $created_posts ) {
     return $report;
 }
 
+if ( file_exists( __DIR__ . '/seo-cron/class-iz-seo-gemini.php' ) ) {
+    require_once __DIR__ . '/seo-cron/class-iz-seo-gemini.php';
+}
+if ( file_exists( __DIR__ . '/seo-cron/class-iz-seo-scheduler.php' ) ) {
+    require_once __DIR__ . '/seo-cron/class-iz-seo-scheduler.php';
+    IZ_SEO_Scheduler::register();
+}
+
 add_action( 'init', function() {
     if ( ! isset( $_GET['iz_auto_seo'] ) || empty( $_GET['action'] ) ) {
         return;
@@ -422,14 +430,23 @@ add_action( 'init', function() {
     header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0' );
     header( 'X-Robots-Tag: noindex, nofollow' );
 
+    $action = sanitize_key( (string) $_GET['action'] );
+
+    // Wewnętrzny loopback WP-Cron/tick autoryzowany sekretem jednorazowym tylko dla run_cron_slot.
+    $internal_ok = false;
+    if ( $action === 'run_cron_slot' && ! empty( $_GET['internal_key'] ) ) {
+        $stored_secret = (string) get_option( 'iz_seo_cron_internal_secret', '' );
+        if ( $stored_secret !== '' && hash_equals( $stored_secret, (string) $_GET['internal_key'] ) ) {
+            $internal_ok = true;
+        }
+    }
+
     $raw_token = iz_auto_seo_read_token();
-    if ( ! iz_auto_seo_verify_token( $raw_token ) ) {
+    if ( ! $internal_ok && ! iz_auto_seo_verify_token( $raw_token ) ) {
         status_header( 403 );
         echo wp_json_encode( array( 'ok' => false, 'error' => 'Unauthorized' ), JSON_UNESCAPED_UNICODE );
         exit;
     }
-
-    $action = sanitize_key( (string) $_GET['action'] );
 
     if ( $action === 'init_token' ) {
         $hash = hash( 'sha256', $raw_token );
@@ -642,6 +659,90 @@ add_action( 'init', function() {
                 'created_posts'       => $created_posts,
                 'updated_related_ids' => $updated_related_ids,
                 'indexing'            => $indexing_report,
+            ),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+        );
+        exit;
+    }
+
+    if ( $action === 'save_server_config' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $payload = json_decode( (string) file_get_contents( 'php://input' ), true );
+        if ( ! is_array( $payload ) || empty( $payload['gemini_api_key'] ) ) {
+            status_header( 400 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'gemini_api_key required' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $save_res = class_exists( 'IZ_SEO_Gemini' )
+            ? IZ_SEO_Gemini::save_api_key_env( (string) $payload['gemini_api_key'] )
+            : array( 'ok' => false, 'error' => 'IZ_SEO_Gemini not loaded' );
+        $state    = class_exists( 'IZ_SEO_Scheduler' ) ? IZ_SEO_Scheduler::seed_state_from_matrix( true ) : array();
+
+        status_header( ! empty( $save_res['ok'] ) ? 200 : 500 );
+        echo wp_json_encode(
+            array(
+                'ok'             => ! empty( $save_res['ok'] ),
+                'env'            => $save_res,
+                'seeded_cities'  => isset( $state['cities'] ) ? count( $state['cities'] ) : 0,
+                'seeded_products'=> isset( $state['products'] ) ? count( $state['products'] ) : 0,
+                'wp_cron_next'   => wp_next_scheduled( 'iz_seo_cron_heartbeat' ),
+            ),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+        );
+        exit;
+    }
+
+    if ( $action === 'test_gemini' ) {
+        if ( ! class_exists( 'IZ_SEO_Scheduler' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'IZ_SEO_Scheduler not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $res = IZ_SEO_Scheduler::run_slot( 'guide', true );
+        status_header( 200 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'run_cron_slot' ) {
+        if ( ! class_exists( 'IZ_SEO_Scheduler' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'IZ_SEO_Scheduler not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $slot    = isset( $_GET['slot'] ) ? sanitize_key( (string) $_GET['slot'] ) : 'auto';
+        $dry_run = ! empty( $_GET['dry_run'] );
+        $res     = IZ_SEO_Scheduler::run_slot( $slot, $dry_run );
+        status_header( 200 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'cron_status' ) {
+        $state   = class_exists( 'IZ_SEO_Scheduler' ) ? IZ_SEO_Scheduler::get_state() : array();
+        $history = get_option( 'iz_seo_cron_history', array() );
+        status_header( 200 );
+        echo wp_json_encode(
+            array(
+                'ok'               => true,
+                'warsaw_now'       => class_exists( 'IZ_SEO_Scheduler' ) ? IZ_SEO_Scheduler::get_warsaw_now()->format( 'Y-m-d H:i:s' ) : '',
+                'env_configured'   => class_exists( 'IZ_SEO_Gemini' ) ? ( IZ_SEO_Gemini::get_api_key() !== '' ) : false,
+                'disable_wp_cron'  => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
+                'wp_cron_next_utc' => wp_next_scheduled( 'iz_seo_cron_heartbeat' ) ? gmdate( 'Y-m-d H:i:s', wp_next_scheduled( 'iz_seo_cron_heartbeat' ) ) : null,
+                'rotation'         => array(
+                    'next_product_index'          => isset( $state['next_product_index'] ) ? (int) $state['next_product_index'] : 0,
+                    'next_city_index'             => isset( $state['next_city_index'] ) ? (int) $state['next_city_index'] : 0,
+                    'next_guide_topic_index'      => isset( $state['next_guide_topic_index'] ) ? (int) $state['next_guide_topic_index'] : 0,
+                    'next_specialist_topic_index' => isset( $state['next_specialist_topic_index'] ) ? (int) $state['next_specialist_topic_index'] : 0,
+                    'last_layout'                 => isset( $state['last_layout'] ) ? (string) $state['last_layout'] : '',
+                ),
+                'daily_slots'      => isset( $state['daily_slots'] ) ? $state['daily_slots'] : array(),
+                'published_count'  => isset( $state['published_log'] ) ? count( $state['published_log'] ) : 0,
+                'history'          => $history,
             ),
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
         );
