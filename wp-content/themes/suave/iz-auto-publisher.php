@@ -1051,6 +1051,24 @@ add_action( 'init', function() {
         exit;
     }
 
+    if ( $action === 'blog_interlink_apply' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        if ( ! function_exists( 'iz_blog_interlinker_execute' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_blog_interlinker_execute not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $dry_run = ! empty( $_GET['dry_run'] );
+        $res     = iz_blog_interlinker_execute( $dry_run );
+        status_header( ! empty( $res['ok'] ) ? 200 : 500 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
     status_header( 400 );
     echo wp_json_encode( array( 'ok' => false, 'error' => 'Unknown action' ), JSON_UNESCAPED_UNICODE );
     exit;
