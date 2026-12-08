@@ -632,6 +632,7 @@ body.single-product .woocommerce-product-details__short-description,
 }
 
 .single-product div.product form.cart .single_variation_wrap {
+  width: 100% !important;
   margin-top: 0 !important;
   padding-top: 0 !important;
   border-top: none !important;
@@ -640,16 +641,23 @@ body.single-product .woocommerce-product-details__short-description,
 .single-product div.product form.cart .single_variation_wrap .woocommerce-variation,
 .single-product div.product form.cart .woocommerce-variation-price {
   display: block !important;
+  width: 100% !important;
   visibility: visible !important;
   opacity: 1 !important;
   float: none !important;
   clear: both !important;
   overflow: hidden !important;
+  text-align: right !important;
+  padding-right: 0 !important;
+  margin-right: 0 !important;
   border-top: none !important;
 }
 
 .single-product div.product form.cart .single_variation_wrap .single_variation,
 .single-product div.product form.cart .single_variation_wrap .woocommerce-variation {
+  display: block !important;
+  width: 100% !important;
+  text-align: right !important;
   margin: 0 !important;
   padding: 0 !important;
   border-top: none !important;
@@ -658,39 +666,55 @@ body.single-product .woocommerce-product-details__short-description,
 
 .single-product div.product form.cart .single_variation_wrap .single_variation:has(.price) {
   display: block !important;
+  width: 100% !important;
   overflow: hidden !important;
+  text-align: right !important;
   border-top: none !important;
   border-bottom: 1px solid #eeeeee !important;
   padding-top: 0 !important;
+  padding-right: 0 !important;
   padding-bottom: 12px !important;
   margin-top: 0 !important;
+  margin-right: 0 !important;
   margin-bottom: 18px !important;
 }
 
 .single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price,
 .single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price:not(:empty) {
   display: block !important;
+  width: 100% !important;
   overflow: hidden !important;
   float: none !important;
   clear: both !important;
+  text-align: right !important;
   margin: 0 !important;
   padding: 0 !important;
   border: none !important;
 }
 
 .single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price,
-.single-product div.product form.cart .single_variation_wrap .price,
-.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price .amount,
-.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price bdi {
+.single-product div.product form.cart .single_variation_wrap .single_variation .price,
+.single-product div.product form.cart .single_variation_wrap .price {
   display: block !important;
+  width: 100% !important;
   float: none !important;
   clear: both !important;
   border: none !important;
+  text-align: right !important;
   margin: 0 !important;
   padding: 0 !important;
-  font-size: 19px !important;
-  font-weight: 600 !important;
-  line-height: 1.35 !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  color: #f40045 !important;
+}
+
+.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price .amount,
+.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price bdi {
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  color: #f40045 !important;
 }
 
 body.single-product div.product form.cart .tm-totals-form-main,
@@ -3464,6 +3488,9 @@ body.single-product div.product form.cart .iz-epo-selects.iz-epo-stacked table.i
 
   body.single-product div.product form.cart .single_variation_wrap .single_variation,
   body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation {
+    display: block !important;
+    width: 100% !important;
+    text-align: right !important;
     margin: 0 !important;
     padding: 0 !important;
     border-top: none !important;
@@ -3472,33 +3499,52 @@ body.single-product div.product form.cart .iz-epo-selects.iz-epo-stacked table.i
 
   body.single-product div.product form.cart .single_variation_wrap .single_variation:has(.price) {
     display: block !important;
+    width: 100% !important;
     overflow: hidden !important;
+    text-align: right !important;
     border-top: none !important;
     border-bottom: 1px solid #eeeeee !important;
     padding-top: 0 !important;
+    padding-right: 0 !important;
     padding-bottom: 12px !important;
     margin-top: 0 !important;
+    margin-right: 0 !important;
     margin-bottom: 18px !important;
   }
 
   body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price,
   body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price:not(:empty) {
     display: block !important;
+    width: 100% !important;
     overflow: hidden !important;
     float: none !important;
     clear: both !important;
+    text-align: right !important;
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
   }
 
   body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price,
-  body.single-product div.product form.cart .single_variation_wrap .price,
+  body.single-product div.product form.cart .single_variation_wrap .single_variation .price,
+  body.single-product div.product form.cart .single_variation_wrap .price {
+    display: block !important;
+    width: 100% !important;
+    text-align: right !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+    color: #f40045 !important;
+  }
+
   body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price .amount,
   body.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price bdi {
-    font-size: 19px !important;
-    font-weight: 600 !important;
-    line-height: 1.35 !important;
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+    color: #f40045 !important;
   }
 
   html body.single-product div.product form.cart .iz-custom-total-row > .iz-custom-total-amount {
