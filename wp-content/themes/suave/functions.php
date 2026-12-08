@@ -714,6 +714,10 @@ if ( file_exists( __DIR__ . '/iz-auto-publisher.php' ) ) {
     require_once __DIR__ . '/iz-auto-publisher.php';
 }
 
+if ( file_exists( __DIR__ . '/iz-upload-security.php' ) ) {
+    require_once __DIR__ . '/iz-upload-security.php';
+}
+
 /**
  * Add remove button over product thumbnail in cart.
  */
