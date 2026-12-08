@@ -390,6 +390,9 @@ PROMPT;
         $raw_text = '';
         if ( ! empty( $res['data']['candidates'][0]['content']['parts'] ) ) {
             foreach ( $res['data']['candidates'][0]['content']['parts'] as $p ) {
+                if ( ! empty( $p['thought'] ) ) {
+                    continue;
+                }
                 if ( isset( $p['text'] ) ) {
                     $raw_text .= (string) $p['text'];
                 }
@@ -403,7 +406,7 @@ PROMPT;
         if ( ! is_array( $parsed ) || empty( $parsed['post_title'] ) || empty( $parsed['content'] ) || empty( $parsed['slug'] ) ) {
             return array(
                 'ok'    => false,
-                'error' => 'Nieprawidłowy JSON odpowiedzi z Gemini 2.5 Flash.',
+                'error' => 'Nieprawidłowy JSON odpowiedzi z Gemini API.',
                 'raw'   => substr( $clean_json, 0, 500 ),
             );
         }

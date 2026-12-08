@@ -722,27 +722,125 @@ add_action( 'init', function() {
         exit;
     }
 
-    if ( $action === 'cron_status' ) {
-        $state   = class_exists( 'IZ_SEO_Scheduler' ) ? IZ_SEO_Scheduler::get_state() : array();
-        $history = get_option( 'iz_seo_cron_history', array() );
+    if ( $action === 'inspect_post' ) {
+        $post_id = isset( $_GET['post_id'] ) ? (int) $_GET['post_id'] : 0;
+        $p       = $post_id > 0 ? get_post( $post_id ) : null;
+        if ( ! $p || $p->post_type !== 'post' ) {
+            status_header( 404 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Post not found' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+
+        $content = (string) $p->post_content;
+        preg_match_all( '/<h2\b[^>]*>(.*?)<\/h2>/isu', $content, $h2_m );
+        preg_match_all( '/<h3\b[^>]*>(.*?)<\/h3>/isu', $content, $h3_m );
+        preg_match_all( '/<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)<\/a>/isu', $content, $a_m, PREG_SET_ORDER );
+
+        $h2_list = array();
+        foreach ( (array) $h2_m[1] as $h ) {
+            $h2_list[] = trim( wp_strip_all_tags( $h ) );
+        }
+        $h3_list = array();
+        foreach ( (array) $h3_m[1] as $h ) {
+            $h3_list[] = trim( wp_strip_all_tags( $h ) );
+        }
+
+        $product_links  = array();
+        $internal_links = array();
+        foreach ( $a_m as $lnk ) {
+            $href  = (string) $lnk[1];
+            $label = trim( wp_strip_all_tags( (string) $lnk[2] ) );
+            if ( strpos( $href, '/produkt/' ) !== false ) {
+                $product_links[] = array( 'href' => $href, 'text' => $label );
+            } elseif ( strpos( $href, 'izebra.pl' ) !== false || strpos( $href, '/' ) === 0 ) {
+                $internal_links[] = array( 'href' => $href, 'text' => $label );
+            }
+        }
+
+        $plain_text  = trim( wp_strip_all_tags( $content ) );
+        $word_arr    = preg_split( '/\s+/u', $plain_text, -1, PREG_SPLIT_NO_EMPTY );
+        $focus_kw    = (string) get_post_meta( $post_id, 'rank_math_focus_keyword', true );
+        $primary_kw  = trim( explode( ',', $focus_kw )[0] );
+        $kw_count    = 0;
+        if ( $primary_kw !== '' ) {
+            $kw_count = preg_match_all( '/' . preg_quote( $primary_kw, '/' ) . '/iu', $plain_text );
+        }
+
+        $thumb_id   = (int) get_post_thumbnail_id( $post_id );
+        $thumb_meta = $thumb_id > 0 ? wp_get_attachment_metadata( $thumb_id ) : array();
+        $thumb_file = $thumb_id > 0 ? get_attached_file( $thumb_id ) : '';
+        $thumb_size = ( $thumb_file && file_exists( $thumb_file ) ) ? @getimagesize( $thumb_file ) : false;
+
         status_header( 200 );
         echo wp_json_encode(
             array(
                 'ok'               => true,
-                'warsaw_now'       => class_exists( 'IZ_SEO_Scheduler' ) ? IZ_SEO_Scheduler::get_warsaw_now()->format( 'Y-m-d H:i:s' ) : '',
-                'env_configured'   => class_exists( 'IZ_SEO_Gemini' ) ? ( IZ_SEO_Gemini::get_api_key() !== '' ) : false,
-                'disable_wp_cron'  => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
-                'wp_cron_next_utc' => wp_next_scheduled( 'iz_seo_cron_heartbeat' ) ? gmdate( 'Y-m-d H:i:s', wp_next_scheduled( 'iz_seo_cron_heartbeat' ) ) : null,
-                'rotation'         => array(
+                'ID'               => $post_id,
+                'post_title'       => $p->post_title,
+                'post_status'      => $p->post_status,
+                'post_date'        => $p->post_date,
+                'slug'             => $p->post_name,
+                'permalink'        => get_permalink( $post_id ),
+                'edit_url'         => admin_url( 'post.php?post=' . $post_id . '&action=edit' ),
+                'preview_url'      => get_preview_post_link( $post_id ),
+                'word_count'       => is_array( $word_arr ) ? count( $word_arr ) : 0,
+                'has_polish_chars' => (bool) preg_match( '/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/u', $p->post_title . ' ' . $plain_text ),
+                'has_dtp_tip_box'  => ( strpos( $content, 'iz-dtp-tip' ) !== false ),
+                'has_table'        => ( stripos( $content, '<table' ) !== false ),
+                'h2_headings'      => $h2_list,
+                'h3_headings'      => $h3_list,
+                'product_links'    => $product_links,
+                'internal_links'   => $internal_links,
+                'seo_meta'         => array(
+                    'focus_keyword'      => $focus_kw,
+                    'primary_kw_hits'    => (int) $kw_count,
+                    'rank_math_title'    => (string) get_post_meta( $post_id, 'rank_math_title', true ),
+                    'rank_math_desc'     => (string) get_post_meta( $post_id, 'rank_math_description', true ),
+                    'rank_math_robots'   => get_post_meta( $post_id, 'rank_math_robots', true ),
+                ),
+                'thumbnail'        => array(
+                    'id'     => $thumb_id,
+                    'url'    => $thumb_id > 0 ? wp_get_attachment_url( $thumb_id ) : '',
+                    'alt'    => $thumb_id > 0 ? (string) get_post_meta( $thumb_id, '_wp_attachment_image_alt', true ) : '',
+                    'width'  => $thumb_size ? (int) $thumb_size[0] : ( isset( $thumb_meta['width'] ) ? (int) $thumb_meta['width'] : 0 ),
+                    'height' => $thumb_size ? (int) $thumb_size[1] : ( isset( $thumb_meta['height'] ) ? (int) $thumb_meta['height'] : 0 ),
+                ),
+            ),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+        );
+        exit;
+    }
+
+    if ( $action === 'cron_status' ) {
+        $state   = class_exists( 'IZ_SEO_Scheduler' ) ? IZ_SEO_Scheduler::get_state() : array();
+        $history = get_option( 'iz_seo_cron_history', array() );
+        $next_ts = wp_next_scheduled( 'iz_seo_cron_heartbeat' );
+        $next_pl = '';
+        if ( $next_ts ) {
+            $dt = new \DateTimeImmutable( '@' . $next_ts );
+            $next_pl = $dt->setTimezone( new \DateTimeZone( 'Europe/Warsaw' ) )->format( 'Y-m-d H:i:s' );
+        }
+        status_header( 200 );
+        echo wp_json_encode(
+            array(
+                'ok'                  => true,
+                'warsaw_now'          => class_exists( 'IZ_SEO_Scheduler' ) ? IZ_SEO_Scheduler::get_warsaw_now()->format( 'Y-m-d H:i:s' ) : '',
+                'env_configured'      => class_exists( 'IZ_SEO_Gemini' ) ? ( IZ_SEO_Gemini::get_api_key() !== '' ) : false,
+                'disable_wp_cron'     => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
+                'wp_cron_next_utc'    => $next_ts ? gmdate( 'Y-m-d H:i:s', $next_ts ) : null,
+                'wp_cron_next_warsaw' => $next_pl,
+                'wp_cron_schedule'    => wp_get_schedule( 'iz_seo_cron_heartbeat' ),
+                'daily_slots_config'  => class_exists( 'IZ_SEO_Scheduler' ) ? IZ_SEO_Scheduler::get_daily_slots() : array(),
+                'rotation'            => array(
                     'next_product_index'          => isset( $state['next_product_index'] ) ? (int) $state['next_product_index'] : 0,
                     'next_city_index'             => isset( $state['next_city_index'] ) ? (int) $state['next_city_index'] : 0,
                     'next_guide_topic_index'      => isset( $state['next_guide_topic_index'] ) ? (int) $state['next_guide_topic_index'] : 0,
                     'next_specialist_topic_index' => isset( $state['next_specialist_topic_index'] ) ? (int) $state['next_specialist_topic_index'] : 0,
                     'last_layout'                 => isset( $state['last_layout'] ) ? (string) $state['last_layout'] : '',
                 ),
-                'daily_slots'      => isset( $state['daily_slots'] ) ? $state['daily_slots'] : array(),
-                'published_count'  => isset( $state['published_log'] ) ? count( $state['published_log'] ) : 0,
-                'history'          => $history,
+                'daily_slots'         => isset( $state['daily_slots'] ) ? $state['daily_slots'] : array(),
+                'published_count'     => isset( $state['published_log'] ) ? count( $state['published_log'] ) : 0,
+                'history'             => $history,
             ),
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
         );
