@@ -409,6 +409,9 @@ function iz_auto_seo_notify_indexing( $created_posts ) {
     return $report;
 }
 
+if ( file_exists( __DIR__ . '/iz-db-cleaner.php' ) ) {
+    require_once __DIR__ . '/iz-db-cleaner.php';
+}
 if ( file_exists( __DIR__ . '/seo-cron/class-iz-seo-gemini.php' ) ) {
     require_once __DIR__ . '/seo-cron/class-iz-seo-gemini.php';
 }
@@ -963,6 +966,34 @@ add_action( 'init', function() {
             ),
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
         );
+        exit;
+    }
+
+    if ( $action === 'db_audit' ) {
+        if ( ! function_exists( 'iz_db_cleaner_audit' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz-db-cleaner.php not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        status_header( 200 );
+        echo wp_json_encode( iz_db_cleaner_audit(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'db_cleanup' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        if ( ! function_exists( 'iz_db_cleaner_execute' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz-db-cleaner.php not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $res = iz_db_cleaner_execute();
+        status_header( ! empty( $res['ok'] ) ? 200 : 500 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
         exit;
     }
 
