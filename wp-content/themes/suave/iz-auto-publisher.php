@@ -329,6 +329,86 @@ function iz_auto_seo_apply_bidirectional_links( $created_posts ) {
     return $updated_ids;
 }
 
+/**
+ * Zgłasza nowo opublikowane adresy URL do indeksacji (Rank Math Sitemap, Instant Indexing / IndexNow oraz ping XML).
+ */
+function iz_auto_seo_notify_indexing( $created_posts ) {
+    $urls = array();
+    foreach ( (array) $created_posts as $cp ) {
+        if ( ! empty( $cp['permalink'] ) ) {
+            $urls[] = (string) $cp['permalink'];
+        }
+    }
+
+    $report = array(
+        'urls'                 => $urls,
+        'sitemap_invalidated'  => false,
+        'hit_index_fired'      => false,
+        'indexnow_active'      => false,
+        'indexnow_submitted'   => false,
+        'indexnow_code'        => 0,
+        'indexnow_error'       => '',
+        'sitemap_url'          => '',
+        'sitemap_ping_queued'  => false,
+    );
+
+    if ( empty( $urls ) ) {
+        return $report;
+    }
+
+    try {
+        if ( class_exists( '\\RankMath\\Sitemap\\Cache_Watcher' ) ) {
+            \RankMath\Sitemap\Cache_Watcher::invalidate( 'post' );
+            $report['sitemap_invalidated'] = true;
+        }
+        do_action( 'rank_math/sitemap/invalidate_object_type', 'post' );
+        do_action( 'rank_math/sitemap/hit_index' );
+        $report['hit_index_fired'] = true;
+    } catch ( \Throwable $e ) {
+        $report['indexnow_error'] = $e->getMessage();
+    }
+
+    try {
+        if (
+            class_exists( '\\RankMath\\Helper' )
+            && \RankMath\Helper::is_module_active( 'instant-indexing' )
+            && class_exists( '\\RankMath\\Instant_Indexing\\Api' )
+        ) {
+            $report['indexnow_active'] = true;
+            $api = \RankMath\Instant_Indexing\Api::get();
+            if ( $api && method_exists( $api, 'submit' ) ) {
+                $ok = (bool) $api->submit( $urls, false );
+                $report['indexnow_submitted'] = $ok;
+                if ( method_exists( $api, 'get_response_code' ) ) {
+                    $report['indexnow_code'] = (int) $api->get_response_code();
+                }
+                if ( ! $ok && method_exists( $api, 'get_error' ) ) {
+                    $report['indexnow_error'] = (string) $api->get_error();
+                }
+            }
+        }
+    } catch ( \Throwable $e ) {
+        $report['indexnow_error'] = $e->getMessage();
+    }
+
+    $sitemap_url = home_url( '/sitemap_index.xml' );
+    if ( class_exists( '\\RankMath\\Sitemap\\Router' ) && class_exists( '\\RankMath\\Sitemap\\Sitemap' ) ) {
+        try {
+            $sitemap_url = (string) \RankMath\Sitemap\Router::get_base_url( \RankMath\Sitemap\Sitemap::get_sitemap_index_slug() . '.xml' );
+        } catch ( \Throwable $e ) { }
+    }
+    $report['sitemap_url'] = $sitemap_url;
+
+    // Odśwież cache mapy witryny (nieblokująco) oraz uruchom hooki/ping XML sitemap.
+    wp_remote_get( $sitemap_url, array( 'timeout' => 5, 'blocking' => false, 'sslverify' => false ) );
+    wp_remote_get( home_url( '/post-sitemap.xml' ), array( 'timeout' => 5, 'blocking' => false, 'sslverify' => false ) );
+    wp_remote_get( 'https://www.google.com/ping?sitemap=' . rawurlencode( $sitemap_url ), array( 'timeout' => 4, 'blocking' => false, 'sslverify' => false ) );
+    wp_remote_get( 'https://www.bing.com/ping?sitemap=' . rawurlencode( $sitemap_url ), array( 'timeout' => 4, 'blocking' => false, 'sslverify' => false ) );
+    $report['sitemap_ping_queued'] = true;
+
+    return $report;
+}
+
 add_action( 'init', function() {
     if ( ! isset( $_GET['iz_auto_seo'] ) || empty( $_GET['action'] ) ) {
         return;
@@ -552,6 +632,7 @@ add_action( 'init', function() {
         $updated_related_ids   = $bidirectional_enabled ? iz_auto_seo_apply_bidirectional_links( $created_posts ) : array();
 
         iz_auto_seo_flush_all_caches();
+        $indexing_report = iz_auto_seo_notify_indexing( $created_posts );
 
         status_header( 200 );
         echo wp_json_encode(
@@ -560,6 +641,7 @@ add_action( 'init', function() {
                 'published_at'        => current_time( 'mysql' ),
                 'created_posts'       => $created_posts,
                 'updated_related_ids' => $updated_related_ids,
+                'indexing'            => $indexing_report,
             ),
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
         );
