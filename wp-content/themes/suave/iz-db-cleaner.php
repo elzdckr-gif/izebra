@@ -35,28 +35,131 @@ if ( ! function_exists( 'iz_db_cleaner_get_backup_dir' ) ) {
 
 if ( ! function_exists( 'iz_db_cleaner_backup_database' ) ) {
     /**
-     * Tworzy pełny strumieniowy zrzut bazy MySQL (.sql.gz) w wp-content/uploads/iz-db-backups/.
+     * Usuwa niekompletne pliki .tmp z poprzednich przerwanych prób backupu.
      */
-    function iz_db_cleaner_backup_database() {
-        global $wpdb;
+    function iz_db_cleaner_cleanup_stale_temps( $dir ) {
+        $temps = glob( rtrim( $dir, '/' ) . '/*.tmp' );
+        if ( is_array( $temps ) ) {
+            foreach ( $temps as $tmp ) {
+                @unlink( $tmp );
+            }
+        }
+    }
 
-        if ( function_exists( 'set_time_limit' ) ) {
-            @set_time_limit( 300 );
+    /**
+     * Próbuje szybkiego zrzutu przez mysqldump (O(N), kilka sekund nawet dla baz >200 MB).
+     */
+    function iz_db_cleaner_mysqldump_stream( $filepath_tmp, $use_gz ) {
+        if ( ! function_exists( 'proc_open' ) || ! defined( 'DB_NAME' ) || ! defined( 'DB_USER' ) ) {
+            return array( 'ok' => false, 'reason' => 'proc_open_unavailable' );
+        }
+        $disabled = array_map( 'trim', explode( ',', (string) ini_get( 'disable_functions' ) ) );
+        if ( in_array( 'proc_open', $disabled, true ) ) {
+            return array( 'ok' => false, 'reason' => 'proc_open_disabled' );
         }
 
-        $dir = iz_db_cleaner_get_backup_dir();
-        if ( ! is_dir( $dir ) || ! is_writable( $dir ) ) {
-            return array( 'ok' => false, 'error' => 'Katalog backupu nie istnieje lub brak praw zapisu: ' . $dir );
+        $bin = '';
+        foreach ( array( '/usr/local/bin/mysqldump', '/usr/bin/mysqldump', 'mysqldump' ) as $candidate ) {
+            if ( strpos( $candidate, '/' ) === false || @is_executable( $candidate ) ) {
+                $bin = $candidate;
+                break;
+            }
+        }
+        if ( $bin === '' ) {
+            return array( 'ok' => false, 'reason' => 'mysqldump_not_found' );
         }
 
-        $use_gz   = function_exists( 'gzopen' ) && function_exists( 'gzwrite' ) && function_exists( 'gzclose' );
-        $ts       = gmdate( 'Ymd-His' );
-        $filename = 'izebra-db-preclean-' . $ts . ( $use_gz ? '.sql.gz' : '.sql' );
-        $filepath = $dir . '/' . $filename;
+        $host_raw = defined( 'DB_HOST' ) ? (string) DB_HOST : 'localhost';
+        $host_arg = $host_raw;
+        $port_arg = '';
+        $sock_arg = '';
+        if ( strpos( $host_raw, ':' ) !== false ) {
+            list( $h, $rest ) = explode( ':', $host_raw, 2 );
+            if ( strpos( $rest, '/' ) !== false ) {
+                $host_arg = $h !== '' ? $h : 'localhost';
+                $sock_arg = $rest;
+            } elseif ( is_numeric( $rest ) ) {
+                $host_arg = $h;
+                $port_arg = $rest;
+            }
+        }
 
-        $fh = $use_gz ? @gzopen( $filepath, 'wb6' ) : @fopen( $filepath, 'wb' );
+        $cmd = escapeshellcmd( $bin )
+            . ' --single-transaction --quick --lock-tables=false --default-character-set=utf8mb4'
+            . ' -u ' . escapeshellarg( (string) DB_USER )
+            . ' -h ' . escapeshellarg( $host_arg );
+        if ( $port_arg !== '' ) {
+            $cmd .= ' -P ' . escapeshellarg( $port_arg );
+        }
+        if ( $sock_arg !== '' ) {
+            $cmd .= ' -S ' . escapeshellarg( $sock_arg );
+        }
+        $cmd .= ' ' . escapeshellarg( (string) DB_NAME );
+
+        $env = array(
+            'PATH'      => getenv( 'PATH' ) ?: '/usr/local/bin:/usr/bin:/bin',
+            'MYSQL_PWD' => defined( 'DB_PASSWORD' ) ? (string) DB_PASSWORD : '',
+        );
+        $spec = array(
+            0 => array( 'pipe', 'r' ),
+            1 => array( 'pipe', 'w' ),
+            2 => array( 'pipe', 'w' ),
+        );
+
+        $proc = @proc_open( $cmd, $spec, $pipes, null, $env );
+        if ( ! is_resource( $proc ) ) {
+            return array( 'ok' => false, 'reason' => 'proc_open_failed' );
+        }
+        fclose( $pipes[0] );
+
+        $fh = $use_gz ? @gzopen( $filepath_tmp, 'wb4' ) : @fopen( $filepath_tmp, 'wb' );
         if ( ! $fh ) {
-            return array( 'ok' => false, 'error' => 'Nie można otworzyć pliku backupu do zapisu.' );
+            fclose( $pipes[1] );
+            fclose( $pipes[2] );
+            proc_close( $proc );
+            return array( 'ok' => false, 'reason' => 'file_open_failed' );
+        }
+
+        while ( ! feof( $pipes[1] ) ) {
+            $buf = fread( $pipes[1], 131072 );
+            if ( $buf !== false && $buf !== '' ) {
+                if ( $use_gz ) {
+                    gzwrite( $fh, $buf );
+                } else {
+                    fwrite( $fh, $buf );
+                }
+            }
+        }
+        $stderr = stream_get_contents( $pipes[2] );
+        fclose( $pipes[1] );
+        fclose( $pipes[2] );
+        if ( $use_gz ) {
+            gzclose( $fh );
+        } else {
+            fclose( $fh );
+        }
+
+        $code = proc_close( $proc );
+        if ( $code !== 0 ) {
+            @unlink( $filepath_tmp );
+            return array( 'ok' => false, 'reason' => 'mysqldump_exit_' . $code . ': ' . trim( (string) $stderr ) );
+        }
+        return array( 'ok' => true, 'method' => 'mysqldump' );
+    }
+
+    /**
+     * Szybki fallback strumieniowy na niebuforowanym mysqli (MYSQLI_USE_RESULT + multi-row INSERT).
+     */
+    function iz_db_cleaner_mysqli_stream_dump( $filepath_tmp, $use_gz ) {
+        global $wpdb;
+        $dbh = isset( $wpdb->dbh ) ? $wpdb->dbh : null;
+        if ( ! ( $dbh instanceof mysqli ) ) {
+            return array( 'ok' => false, 'reason' => 'mysqli_unavailable' );
+        }
+
+        $fh = $use_gz ? @gzopen( $filepath_tmp, 'wb4' ) : @fopen( $filepath_tmp, 'wb' );
+        if ( ! $fh ) {
+            return array( 'ok' => false, 'reason' => 'file_open_failed' );
         }
 
         $write = function( $chunk ) use ( $fh, $use_gz ) {
@@ -67,13 +170,13 @@ if ( ! function_exists( 'iz_db_cleaner_backup_database' ) ) {
             }
         };
 
-        $write( "-- iZebra.pl WordPress DB Backup (pre-cleanup)\n" );
+        $write( "-- iZebra.pl WordPress DB Backup (pre-cleanup, mysqli-stream)\n" );
         $write( "-- Generated UTC: " . gmdate( 'Y-m-d H:i:s' ) . "\n" );
         $write( "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n\n" );
 
-        $tables       = $wpdb->get_col( 'SHOW TABLES' );
-        $table_count  = 0;
-        $total_rows   = 0;
+        $tables      = $wpdb->get_col( 'SHOW TABLES' );
+        $table_count = 0;
+        $total_rows  = 0;
 
         foreach ( (array) $tables as $table ) {
             $safe_table = str_replace( '`', '', (string) $table );
@@ -85,30 +188,37 @@ if ( ! function_exists( 'iz_db_cleaner_backup_database' ) ) {
             $write( "DROP TABLE IF EXISTS `{$safe_table}`;\n" );
             $write( $create_row[1] . ";\n\n" );
 
-            $offset     = 0;
-            $batch_size = 400;
-            while ( true ) {
-                $rows = $wpdb->get_results( "SELECT * FROM `{$safe_table}` LIMIT {$batch_size} OFFSET {$offset}", ARRAY_A );
-                if ( empty( $rows ) ) {
-                    break;
-                }
-                foreach ( $rows as $row ) {
-                    $total_rows++;
-                    $vals = array();
-                    foreach ( $row as $val ) {
-                        if ( is_null( $val ) ) {
-                            $vals[] = 'NULL';
-                        } else {
-                            $vals[] = "'" . $wpdb->_real_escape( (string) $val ) . "'";
-                        }
-                    }
-                    $write( "INSERT INTO `{$safe_table}` VALUES(" . implode( ',', $vals ) . ");\n" );
-                }
-                if ( count( $rows ) < $batch_size ) {
-                    break;
-                }
-                $offset += $batch_size;
+            $res = $dbh->query( "SELECT * FROM `{$safe_table}`", MYSQLI_USE_RESULT );
+            if ( ! $res ) {
+                continue;
             }
+
+            $tuples = array();
+            $bytes_buf = 0;
+            while ( $row = $res->fetch_row() ) {
+                $total_rows++;
+                $vals = array();
+                foreach ( $row as $val ) {
+                    if ( is_null( $val ) ) {
+                        $vals[] = 'NULL';
+                    } else {
+                        $vals[] = "'" . $dbh->real_escape_string( (string) $val ) . "'";
+                    }
+                }
+                $tuple       = '(' . implode( ',', $vals ) . ')';
+                $tuples[]    = $tuple;
+                $bytes_buf  += strlen( $tuple );
+
+                if ( count( $tuples ) >= 100 || $bytes_buf >= 524288 ) {
+                    $write( "INSERT INTO `{$safe_table}` VALUES " . implode( ',', $tuples ) . ";\n" );
+                    $tuples    = array();
+                    $bytes_buf = 0;
+                }
+            }
+            if ( ! empty( $tuples ) ) {
+                $write( "INSERT INTO `{$safe_table}` VALUES " . implode( ',', $tuples ) . ";\n" );
+            }
+            $res->free();
             $write( "\n" );
         }
 
@@ -119,19 +229,73 @@ if ( ! function_exists( 'iz_db_cleaner_backup_database' ) ) {
             fclose( $fh );
         }
 
-        @chmod( $filepath, 0600 );
-        $bytes = file_exists( $filepath ) ? (int) filesize( $filepath ) : 0;
-        if ( $bytes < 1024 ) {
+        return array(
+            'ok'          => true,
+            'method'      => 'mysqli_stream',
+            'tables'      => $table_count,
+            'rows_dumped' => $total_rows,
+        );
+    }
+
+    /**
+     * Tworzy pełny strumieniowy zrzut bazy MySQL (.sql.gz) w wp-content/uploads/iz-db-backups/.
+     */
+    function iz_db_cleaner_backup_database() {
+        if ( function_exists( 'set_time_limit' ) ) {
+            @set_time_limit( 300 );
+        }
+        if ( function_exists( 'ignore_user_abort' ) ) {
+            @ignore_user_abort( true );
+        }
+
+        $dir = iz_db_cleaner_get_backup_dir();
+        if ( ! is_dir( $dir ) || ! is_writable( $dir ) ) {
+            return array( 'ok' => false, 'error' => 'Katalog backupu nie istnieje lub brak praw zapisu: ' . $dir );
+        }
+
+        iz_db_cleaner_cleanup_stale_temps( $dir );
+
+        $use_gz       = function_exists( 'gzopen' ) && function_exists( 'gzwrite' ) && function_exists( 'gzclose' );
+        $ts           = gmdate( 'Ymd-His' );
+        $filename     = 'izebra-db-preclean-' . $ts . ( $use_gz ? '.sql.gz' : '.sql' );
+        $filepath     = $dir . '/' . $filename;
+        $filepath_tmp = $filepath . '.tmp';
+
+        $dump_res = iz_db_cleaner_mysqldump_stream( $filepath_tmp, $use_gz );
+        if ( empty( $dump_res['ok'] ) ) {
+            $fallback_res = iz_db_cleaner_mysqli_stream_dump( $filepath_tmp, $use_gz );
+            if ( empty( $fallback_res['ok'] ) ) {
+                @unlink( $filepath_tmp );
+                return array(
+                    'ok'    => false,
+                    'error' => 'Backup failed (mysqldump: ' . ( $dump_res['reason'] ?? 'err' ) . '; mysqli: ' . ( $fallback_res['reason'] ?? 'err' ) . ')',
+                );
+            }
+            $dump_res = $fallback_res;
+        }
+
+        if ( ! file_exists( $filepath_tmp ) || (int) filesize( $filepath_tmp ) < 1024 ) {
+            $bytes = file_exists( $filepath_tmp ) ? (int) filesize( $filepath_tmp ) : 0;
+            @unlink( $filepath_tmp );
             return array( 'ok' => false, 'error' => 'Zrzut bazy danych ma nieprawidłowy rozmiar (' . $bytes . ' B).' );
         }
+
+        if ( ! @rename( $filepath_tmp, $filepath ) ) {
+            @unlink( $filepath_tmp );
+            return array( 'ok' => false, 'error' => 'Nie udało się sfinalizować pliku backupu.' );
+        }
+
+        @chmod( $filepath, 0600 );
+        $bytes = (int) filesize( $filepath );
 
         return array(
             'ok'          => true,
             'filename'    => $filename,
+            'method'      => $dump_res['method'] ?? 'unknown',
             'size_bytes'  => $bytes,
             'size_mb'     => round( $bytes / 1048576, 2 ),
-            'tables'      => $table_count,
-            'rows_dumped' => $total_rows,
+            'tables'      => $dump_res['tables'] ?? null,
+            'rows_dumped' => $dump_res['rows_dumped'] ?? null,
             'htaccess'    => file_exists( $dir . '/.htaccess' ),
         );
     }
