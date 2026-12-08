@@ -921,9 +921,16 @@ body.single-product div.product form.cart button.single_add_to_cart_button {
 }
 
 /* TM EPO 7.6.2: kolejność sekcji (radio -> textarea -> upload) */
+body.single-product .tm-extra-product-options {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
 body.single-product .tm-extra-product-options ul#tm-extra-product-options-fields {
   display: flex !important;
   flex-direction: column !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
 }
 
 body.single-product .tm-extra-product-options .cpf-section:has(.cpf-type-radio) {
@@ -934,16 +941,27 @@ body.single-product .tm-extra-product-options .cpf-section:has(.cpf-type-radio) 
 
 body.single-product .tm-extra-product-options .cpf-section:has(.cpf-type-textarea) {
   order: 2 !important;
-  margin-top: 14px !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
   visibility: visible !important;
   opacity: 1 !important;
 }
 
 body.single-product .tm-extra-product-options .cpf-section:has(.cpf-type-upload) {
   order: 3 !important;
-  margin-top: 10px !important;
+  margin-top: 16px !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
   visibility: visible !important;
   opacity: 1 !important;
+}
+
+body.single-product .tm-extra-product-options .cpf-type-textarea .tm-epo-element-label,
+body.single-product .tm-extra-product-options .cpf-section:has(.cpf-type-textarea) > .tm-epo-element-label {
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 body.single-product .tm-extra-product-options .tm-epo-element-label {
@@ -977,9 +995,25 @@ body.single-product div.product form.cart textarea#tmcp_textarea_1 {
   box-sizing: border-box !important;
 }
 
+body.single-product div.product form.cart .tm-extra-product-options .cpf-type-textarea ul.tmcp-ul-wrap,
+body.single-product div.product form.cart .tm-extra-product-options .cpf-type-textarea li.tmcp-field-wrap {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
 body.single-product div.product form.cart .tm-extra-product-options .cpf-type-textarea textarea.tmcp-textarea,
 body.single-product div.product form.cart textarea#tmcp_textarea_1 {
-  min-height: 115px !important;
+  height: 86px !important;
+  min-height: 86px !important;
+  padding: 10px 12px !important;
+  margin: 0 !important;
+}
+
+body.single-product div.product form.cart .tm-extra-product-options .cpf-type-textarea textarea.tmcp-textarea::placeholder,
+body.single-product div.product form.cart textarea#tmcp_textarea_1::placeholder {
+  color: #777777 !important;
+  opacity: 1 !important;
 }
 
 /* TM EPO 7.6.2: wyrównanie opcji radio / checkbox z równą kolumną cen i tooltipem po prawej */
@@ -1182,7 +1216,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload {
   clear: none !important;
   float: none !important;
   box-sizing: border-box !important;
-  margin: 0 0 110px 0 !important;
+  margin: 0 0 100px 0 !important;
   padding: 0 !important;
   position: relative !important;
   overflow: visible !important;
@@ -1202,7 +1236,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload .tm-description {
   display: block !important;
   position: absolute !important;
   left: 0 !important;
-  top: calc(100% + 28px) !important;
+  top: calc(100% + 26px) !important;
   width: calc(200% + 16px) !important;
   max-width: calc(200% + 16px) !important;
   margin: 0 !important;
@@ -1361,7 +1395,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     width: calc(50% - 5px) !important;
     max-width: calc(50% - 5px) !important;
     align-self: flex-end !important;
-    margin: 0 0 135px 0 !important;
+    margin: 0 0 118px 0 !important;
   }
 
   body.single-product .tm-extra-product-options .cpf-type-upload ~ .cpf-type-upload {
@@ -1383,7 +1417,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
   body.single-product .tm-extra-product-options .cpf-type-upload .tm-description {
     width: calc(200% + 10px) !important;
     max-width: calc(200% + 10px) !important;
-    top: calc(100% + 28px) !important;
+    top: calc(100% + 26px) !important;
     font-size: 13px !important;
   }
 
@@ -2140,18 +2174,24 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     box-sizing: border-box !important;
   }
 
+  .woocommerce-cart td.product-name dl.variation,
+  .woocommerce-cart td.product-name .tc-epo-metadata {
+    margin-bottom: 4px !important;
+    padding-bottom: 0 !important;
+  }
+
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-thumbnail {
     width: 105px !important;
     min-width: 105px !important;
     max-width: 105px !important;
     white-space: nowrap !important;
-    padding: 16px 12px 16px 0 !important;
+    padding: 12px 12px 12px 0 !important;
   }
 
   html body.woocommerce-cart #main-wrapper table.cart thead th.product-name,
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-name {
     width: 62% !important;
-    padding: 16px 10px !important;
+    padding: 12px 10px !important;
     text-align: left !important;
     white-space: normal !important;
     overflow-wrap: break-word !important;
@@ -2162,7 +2202,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     width: 18% !important;
     text-align: center !important;
     white-space: nowrap !important;
-    padding: 16px 8px !important;
+    padding: 12px 8px !important;
   }
 
   html body.woocommerce-cart #main-wrapper table.cart tbody tr.cart_item td.product-quantity .quantity {
@@ -2193,7 +2233,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     width: 20% !important;
     text-align: right !important;
     white-space: nowrap !important;
-    padding: 16px 0 16px 8px !important;
+    padding: 12px 0 12px 8px !important;
     font-weight: 600 !important;
   }
 
@@ -2274,7 +2314,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     align-items: center !important;
     justify-content: space-between !important;
     width: 100% !important;
-    padding: 16px 0 !important;
+    padding: 12px 0 !important;
     border: none !important;
     border-bottom: 1px solid #e5e5e5 !important;
     box-sizing: border-box !important;
@@ -2285,6 +2325,12 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
   html body.woocommerce-cart .woocommerce-cart-form__cart-item:first-child {
     margin-top: 0 !important;
     padding-top: 8px !important;
+  }
+
+  html body.woocommerce-cart table.cart td.product-name dl.variation,
+  html body.woocommerce-cart table.cart td.product-name .tc-epo-metadata {
+    margin-bottom: 4px !important;
+    padding-bottom: 0 !important;
   }
 
   html body.woocommerce-cart .woocommerce table.shop_table_responsive tbody tr.cart_item td,
@@ -2312,7 +2358,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     flex: 0 0 100% !important;
     display: block !important;
     width: 100% !important;
-    padding: 0 0 8px 0 !important;
+    padding: 0 0 6px 0 !important;
     text-align: left !important;
   }
 
@@ -2323,7 +2369,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     display: block !important;
     width: 100% !important;
     max-width: 100% !important;
-    padding: 0 0 14px 0 !important;
+    padding: 0 0 8px 0 !important;
     text-align: left !important;
     white-space: normal !important;
   }
@@ -2336,7 +2382,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     display: inline-flex !important;
     align-items: center !important;
     gap: 8px !important;
-    padding: 8px 0 0 0 !important;
+    padding: 4px 0 0 0 !important;
     text-align: left !important;
   }
 
@@ -2362,7 +2408,7 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     width: auto !important;
     display: block !important;
     margin-left: auto !important;
-    padding: 8px 0 0 0 !important;
+    padding: 4px 0 0 0 !important;
     text-align: right !important;
     font-size: 16px !important;
     font-weight: 700 !important;
@@ -2966,30 +3012,49 @@ body.woocommerce-checkout .required {
 .woocommerce-info,
 .woocommerce-notices-wrapper .woocommerce-message,
 .woocommerce-notices-wrapper .woocommerce-info {
+  position: relative !important;
   display: flex !important;
   flex-wrap: wrap !important;
   align-items: center !important;
-  justify-content: flex-start !important;
+  justify-content: space-between !important;
   gap: 6px 10px !important;
-  padding: 8px 14px !important;
+  min-height: 38px !important;
+  padding: 8px 14px 8px 34px !important;
   margin: 0 0 6px 0 !important;
   font-size: 13px !important;
-  line-height: 1.35 !important;
+  line-height: 1.3 !important;
   border-width: 1.5px !important;
   border-radius: 4px !important;
   box-sizing: border-box !important;
+}
+
+.woocommerce-message p,
+.woocommerce-message li,
+.woocommerce-message span,
+.woocommerce-message div,
+.woocommerce-notices-wrapper .woocommerce-message p,
+.woocommerce-notices-wrapper .woocommerce-message li,
+.woocommerce-notices-wrapper .woocommerce-message span,
+.woocommerce-notices-wrapper .woocommerce-message div {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: 1.3 !important;
 }
 
 .woocommerce-message::before,
 .woocommerce-info::before,
 .woocommerce-notices-wrapper .woocommerce-message::before,
 .woocommerce-notices-wrapper .woocommerce-info::before {
-  position: static !important;
-  top: auto !important;
-  left: auto !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 12px !important;
+  transform: translateY(-50%) !important;
   display: inline-block !important;
-  margin-right: 2px !important;
-  flex-shrink: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1 !important;
 }
 
 .woocommerce-message::after,
@@ -3002,6 +3067,7 @@ body.woocommerce-checkout .required {
 
 body.woocommerce-checkout .woocommerce-info {
   display: block !important;
+  min-height: 0 !important;
   padding: 4px 0 !important;
   margin: 0 0 6px 0 !important;
   font-size: 13px !important;
@@ -3015,8 +3081,10 @@ body.woocommerce-checkout .woocommerce-info {
   top: auto !important;
   right: auto !important;
   font-size: 13px !important;
-  line-height: 1.35 !important;
+  line-height: 1.3 !important;
   margin: 0 !important;
+  padding: 0 !important;
+  align-self: center !important;
 }
 
 .woocommerce-message a.button,
@@ -3035,6 +3103,7 @@ body.woocommerce-checkout .woocommerce-info {
   font-weight: 600 !important;
   line-height: 1.25 !important;
   border-bottom: none !important;
+  align-self: center !important;
 }
 
 @media (max-width: 768px) {
@@ -3058,10 +3127,14 @@ body.woocommerce-checkout .woocommerce-info {
   .woocommerce-notices-wrapper .woocommerce-info {
     width: 100% !important;
     max-width: 100% !important;
-    padding: 7px 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    min-height: 38px !important;
+    padding: 8px 14px 8px 34px !important;
     margin: 0 0 6px 0 !important;
     font-size: 13px !important;
-    line-height: 1.35 !important;
+    line-height: 1.3 !important;
   }
 
   .woocommerce-message a,
@@ -3071,14 +3144,20 @@ body.woocommerce-checkout .woocommerce-info {
     position: static !important;
     display: inline-block !important;
     margin: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
     font-size: 12.5px !important;
+    line-height: 1.3 !important;
+    align-self: center !important;
   }
 
   .woocommerce-message a.button,
   .woocommerce-notices-wrapper .woocommerce-message a.button,
   .woocommerce-notices-wrapper .woocommerce-message .button {
-    margin-left: auto !important;
+    margin: 0 0 0 auto !important;
     padding: 5px 10px !important;
+    line-height: 1.25 !important;
+    align-self: center !important;
   }
 }
 
@@ -3742,7 +3821,7 @@ html body.single-product div.product form.cart .iz-custom-total-row {
   gap: 12px !important;
   width: 100% !important;
   min-height: 28px !important;
-  margin: 16px 0 20px 0 !important;
+  margin: 16px 0 8px 0 !important;
   padding: 12px 0 !important;
   border-top: 1px solid #eeeeee !important;
   border-bottom: 1px solid #eeeeee !important;
@@ -3973,7 +4052,7 @@ body.single-product div.product form.cart .iz-epo-selects.iz-epo-stacked table.i
     justify-content: space-between !important;
     align-items: center !important;
     width: 100% !important;
-    margin: 16px 0 20px 0 !important;
+    margin: 16px 0 8px 0 !important;
     padding: 12px 0 !important;
     border-top: 1px solid #eeeeee !important;
     border-bottom: 1px solid #eeeeee !important;

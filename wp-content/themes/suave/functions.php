@@ -1957,7 +1957,48 @@ function iz_enqueue_frontend_ui_scripts() {
         props.forEach(function(p) { el.style.removeProperty(p); });
       }
 
+      function izEpoApplyTextareaPlaceholder(scope) {
+        var root = scope || document;
+        root.querySelectorAll('.tm-extra-product-options .cpf-type-textarea').forEach(function(wrap) {
+          var ta = wrap.querySelector('textarea.tmcp-textarea, textarea');
+          if (!ta) return;
+          var sec = wrap.closest('.cpf-section');
+          var labelEl = wrap.querySelector('.tm-epo-element-label') || (sec ? sec.querySelector('.tm-epo-element-label') : null);
+          var rawText = labelEl ? labelEl.textContent : '';
+          var cleanText = rawText ? rawText.replace(/\s*\*+\s*$/, '').replace(/\s+/g, ' ').trim() : '';
+          var placeholderText = cleanText || 'Dodaj informacje i opis projektu';
+          if (labelEl) {
+            labelEl.style.setProperty('display', 'none', 'important');
+          }
+          if (ta.getAttribute('placeholder') !== placeholderText) {
+            ta.setAttribute('placeholder', placeholderText);
+          }
+        });
+      }
+
+      function izEpoSyncUploadSpacing(form) {
+        var scope = form || document;
+        var seen = [];
+        scope.querySelectorAll('.tm-extra-product-options .cpf-type-upload').forEach(function(u) {
+          var row = u.parentElement;
+          if (!row || seen.indexOf(row) !== -1) return;
+          seen.push(row);
+          var uploads = Array.prototype.filter.call(row.children, function(ch) {
+            return ch.classList && ch.classList.contains('cpf-type-upload');
+          });
+          if (!uploads.length) return;
+          var desc = uploads[0].querySelector('.tm-description');
+          var descH = desc ? desc.offsetHeight : 0;
+          var mb = descH > 0 ? Math.ceil(26 + descH + 8) : 20;
+          uploads.forEach(function(boxEl) {
+            boxEl.style.setProperty('margin-bottom', mb + 'px', 'important');
+          });
+        });
+      }
+
       function izEpoSyncLayout(form, box) {
+        izEpoApplyTextareaPlaceholder(form);
+        izEpoSyncUploadSpacing(form);
         var isMobile = window.innerWidth <= 768;
         var vRow = form.querySelector('table.variations tbody tr') || form.querySelector('table.variations tr');
         var vLabel = vRow ? vRow.querySelector('th.label, td.label, th') : null;
@@ -2075,6 +2116,8 @@ function iz_enqueue_frontend_ui_scripts() {
       function izEpoBuild() {
         document.querySelectorAll('.single-product form.cart').forEach(function(form) {
           try {
+            izEpoApplyTextareaPlaceholder(form);
+            izEpoSyncUploadSpacing(form);
             izEpoObserveTotals(form);
             var varIdInput = form.querySelector('input.variation_id');
             if (varIdInput && varIdInput.value && !form.querySelector('.tm-extra-product-options-totals')) {
@@ -2166,7 +2209,12 @@ function iz_enqueue_frontend_ui_scripts() {
         setTimeout(izEpoBuild, 700);
         setTimeout(function() { izEpoScheduleSync(true); }, 1200);
       });
-      window.addEventListener('resize', function() { izEpoScheduleSync(false); });
+      window.addEventListener('resize', function() {
+        izEpoScheduleSync(false);
+        document.querySelectorAll('.single-product form.cart').forEach(function(form) {
+          izEpoSyncUploadSpacing(form);
+        });
+      });
       document.addEventListener('change', function(e) {
         if (!e.target) return;
         if (e.target.closest && e.target.closest('.cpf-type-textarea, .cpf-type-textfield')) return;
