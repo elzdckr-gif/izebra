@@ -412,6 +412,9 @@ function iz_auto_seo_notify_indexing( $created_posts ) {
 if ( file_exists( __DIR__ . '/iz-db-cleaner.php' ) ) {
     require_once __DIR__ . '/iz-db-cleaner.php';
 }
+if ( file_exists( __DIR__ . '/iz-blog-interlinker.php' ) ) {
+    require_once __DIR__ . '/iz-blog-interlinker.php';
+}
 if ( file_exists( __DIR__ . '/seo-cron/class-iz-seo-gemini.php' ) ) {
     require_once __DIR__ . '/seo-cron/class-iz-seo-gemini.php';
 }
@@ -1034,6 +1037,17 @@ add_action( 'init', function() {
         $res = iz_clear_all_caches();
         status_header( ! empty( $res['ok'] ) ? 200 : 500 );
         echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'blog_audit_all' ) {
+        if ( ! function_exists( 'iz_blog_interlinker_audit_all' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_blog_interlinker_audit_all not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        status_header( 200 );
+        echo wp_json_encode( iz_blog_interlinker_audit_all(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
         exit;
     }
 
