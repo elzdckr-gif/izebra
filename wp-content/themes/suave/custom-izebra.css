@@ -1727,12 +1727,28 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
   display: inline-flex !important;
   flex-direction: row !important;
   flex-wrap: wrap !important;
+  justify-content: flex-start !important;
   align-items: center !important;
-  gap: 8px !important;
+  gap: 10px !important;
+  float: none !important;
   vertical-align: middle !important;
   width: auto !important;
-  margin: 4px 8px 4px 0 !important;
+  max-width: 100% !important;
+  margin: 0 10px 6px 0 !important;
   padding: 0 !important;
+}
+
+.woocommerce-cart td.product-name dl.variation dd:has(img) > p,
+.woocommerce-checkout td.product-name dl.variation dd:has(img) > p,
+.woocommerce-order-received .woocommerce-order-details td.product-name dl.variation dd:has(img) > p,
+.woocommerce-cart td.product-name .tc-epo-metadata dd:has(img) .tc-epo-cart-upload,
+.woocommerce-checkout td.product-name .tc-epo-metadata dd:has(img) .tc-epo-cart-upload,
+.woocommerce-cart td.product-name dl.variation dd:has(img) a,
+.woocommerce-checkout td.product-name dl.variation dd:has(img) a,
+.woocommerce-order-received .woocommerce-order-details td.product-name dl.variation dd:has(img) a {
+  float: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
 }
 
 .woocommerce-cart td.product-name dl.variation dt:has(+ dd img),
@@ -1740,24 +1756,21 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
 .woocommerce-checkout td.product-name dl.variation dt:has(+ dd img),
 .woocommerce-checkout td.product-name .tc-epo-metadata dt:has(+ dd img),
 .woocommerce-order-received .woocommerce-order-details td.product-name dl.variation dt:has(+ dd img),
-.woocommerce-order-received .woocommerce-order-details td.product-name .tc-epo-metadata dt:has(+ dd img),
+.woocommerce-order-received .woocommerce-order-details td.product-name .tc-epo-metadata dt:has(+ dd img) {
+  display: block !important;
+  float: none !important;
+  clear: both !important;
+  width: 100% !important;
+  margin: 8px 0 6px 0 !important;
+  padding: 0 !important;
+}
+
 .woocommerce-cart td.product-name dl.variation dd:has(img) + dt:has(+ dd img),
 .woocommerce-cart td.product-name .tc-epo-metadata dd:has(img) + dt:has(+ dd img),
 .woocommerce-checkout td.product-name dl.variation dd:has(img) + dt:has(+ dd img),
 .woocommerce-checkout td.product-name .tc-epo-metadata dd:has(img) + dt:has(+ dd img),
 .woocommerce-order-received .woocommerce-order-details td.product-name dl.variation dd:has(img) + dt:has(+ dd img),
 .woocommerce-order-received .woocommerce-order-details td.product-name .tc-epo-metadata dd:has(img) + dt:has(+ dd img) {
-  display: inline-flex !important;
-  align-items: center !important;
-  clear: none !important;
-  width: auto !important;
-  vertical-align: middle !important;
-  margin: 4px 6px 4px 0 !important;
-}
-
-.woocommerce-cart td.product-name dl.variation dd:has(img) + dt:has(+ dd img):empty,
-.woocommerce-checkout td.product-name dl.variation dd:has(img) + dt:has(+ dd img):empty,
-.woocommerce-order-received .woocommerce-order-details td.product-name dl.variation dd:has(img) + dt:has(+ dd img):empty {
   display: none !important;
 }
 
@@ -1817,21 +1830,47 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
 @media (min-width: 769px) {
   .woocommerce-checkout table.woocommerce-checkout-review-order-table {
     width: 100% !important;
-    table-layout: fixed !important;
+    table-layout: auto !important;
   }
 
   .woocommerce-checkout table.woocommerce-checkout-review-order-table th.product-name,
   .woocommerce-checkout table.woocommerce-checkout-review-order-table td.product-name {
-    width: 74% !important;
+    width: auto !important;
     padding-right: 12px !important;
     text-align: left !important;
   }
 
   .woocommerce-checkout table.woocommerce-checkout-review-order-table th.product-total,
   .woocommerce-checkout table.woocommerce-checkout-review-order-table td.product-total {
-    width: 26% !important;
+    width: auto !important;
     text-align: right !important;
     white-space: nowrap !important;
+  }
+
+  .woocommerce-checkout table.woocommerce-checkout-review-order-table tr.woocommerce-shipping-totals th,
+  .woocommerce-checkout table.woocommerce-checkout-review-order-table tr.shipping th {
+    width: auto !important;
+    white-space: nowrap !important;
+    padding-right: 12px !important;
+    text-align: left !important;
+  }
+
+  .woocommerce-checkout table.woocommerce-checkout-review-order-table tr.woocommerce-shipping-totals td,
+  .woocommerce-checkout table.woocommerce-checkout-review-order-table tr.shipping td {
+    min-width: 240px !important;
+    width: auto !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    text-align: left !important;
+  }
+
+  .woocommerce-checkout table.woocommerce-checkout-review-order-table ul#shipping_method,
+  .woocommerce-checkout table.woocommerce-checkout-review-order-table ul#shipping_method li,
+  .woocommerce-checkout table.woocommerce-checkout-review-order-table ul#shipping_method li label {
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
   }
 
   .woocommerce-checkout .woocommerce-checkout-review-order-table dl.variation,
@@ -1878,21 +1917,34 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
 
   .woocommerce-checkout .woocommerce-checkout-review-order-table dl.variation dt:has(+ dd img),
   .woocommerce-checkout .woocommerce-checkout-review-order-table .tc-epo-metadata dt:has(+ dd img) {
-    display: inline-flex !important;
-    align-items: center !important;
-    vertical-align: middle !important;
-    margin: 4px 6px 4px 0 !important;
+    display: block !important;
+    float: none !important;
+    clear: both !important;
+    width: 100% !important;
+    margin: 8px 0 6px 0 !important;
+    padding: 0 !important;
+  }
+
+  .woocommerce-checkout .woocommerce-checkout-review-order-table dl.variation dd:has(img) + dt:has(+ dd img),
+  .woocommerce-checkout .woocommerce-checkout-review-order-table .tc-epo-metadata dd:has(img) + dt:has(+ dd img) {
+    display: none !important;
   }
 
   .woocommerce-checkout .woocommerce-checkout-review-order-table dl.variation dd:has(img),
-  .woocommerce-checkout .woocommerce-checkout-review-order-table .tc-epo-metadata dd:has(img) {
+  .woocommerce-checkout .woocommerce-checkout-review-order-table .tc-epo-metadata dd:has(img),
+  .woocommerce-checkout .woocommerce-checkout-review-order-table dl.variation dd:has(img) > p,
+  .woocommerce-checkout .woocommerce-checkout-review-order-table .tc-epo-metadata dd:has(img) .tc-epo-cart-upload {
     display: inline-flex !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
+    justify-content: flex-start !important;
     align-items: center !important;
-    gap: 8px !important;
-    vertical-align: middle !important;
-    margin: 4px 8px 4px 0 !important;
+    gap: 10px !important;
+    float: none !important;
+    width: auto !important;
+    max-width: 100% !important;
+    margin: 0 10px 6px 0 !important;
+    padding: 0 !important;
   }
 }
 
@@ -1902,17 +1954,21 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
   .woocommerce-checkout td.product-name dl.variation dt:has(+ dd img),
   .woocommerce-checkout td.product-name .tc-epo-metadata dt:has(+ dd img),
   .woocommerce-order-received .woocommerce-order-details td.product-name dl.variation dt:has(+ dd img),
-  .woocommerce-order-received .woocommerce-order-details td.product-name .tc-epo-metadata dt:has(+ dd img),
+  .woocommerce-order-received .woocommerce-order-details td.product-name .tc-epo-metadata dt:has(+ dd img) {
+    display: block !important;
+    float: none !important;
+    width: 100% !important;
+    margin: 8px 0 6px 0 !important;
+    clear: both !important;
+  }
+
   .woocommerce-cart td.product-name dl.variation dd:has(img) + dt:has(+ dd img),
   .woocommerce-cart td.product-name .tc-epo-metadata dd:has(img) + dt:has(+ dd img),
   .woocommerce-checkout td.product-name dl.variation dd:has(img) + dt:has(+ dd img),
   .woocommerce-checkout td.product-name .tc-epo-metadata dd:has(img) + dt:has(+ dd img),
   .woocommerce-order-received .woocommerce-order-details td.product-name dl.variation dd:has(img) + dt:has(+ dd img),
   .woocommerce-order-received .woocommerce-order-details td.product-name .tc-epo-metadata dd:has(img) + dt:has(+ dd img) {
-    display: block !important;
-    width: 100% !important;
-    margin: 6px 0 6px 0 !important;
-    clear: both !important;
+    display: none !important;
   }
 
   .woocommerce-cart td.product-name dl.variation .variation__row:has(img),
@@ -1927,12 +1983,15 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     display: inline-flex !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
+    justify-content: flex-start !important;
     align-items: center !important;
-    gap: 8px !important;
+    gap: 10px !important;
+    float: none !important;
     clear: none !important;
     vertical-align: middle !important;
     width: auto !important;
-    margin: 0 8px 6px 0 !important;
+    max-width: 100% !important;
+    margin: 0 10px 6px 0 !important;
     padding: 0 !important;
   }
 
