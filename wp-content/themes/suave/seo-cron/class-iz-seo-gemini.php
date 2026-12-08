@@ -10,8 +10,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class IZ_SEO_Gemini {
 
-    const TEXT_MODEL  = 'gemini-2.5-flash';
-    const IMAGE_MODEL = 'gemini-2.5-flash-image';
+    const TEXT_MODEL  = 'gemini-flash-latest';
+    const IMAGE_MODEL = 'gemini-3.1-flash-image-preview';
+
+    public static function get_text_models() {
+        return array(
+            'gemini-flash-latest',
+            'gemini-3.5-flash-lite',
+            'gemini-flash-lite-latest',
+            'gemini-3.5-flash',
+        );
+    }
+
+    public static function get_image_models() {
+        return array(
+            'gemini-3.1-flash-image-preview',
+            'gemini-3.1-flash-lite-image',
+            'gemini-2.5-flash-image',
+        );
+    }
 
     /**
      * Odczytuje GEMINI_API_KEY z bezpiecznego pliku seo-cron/.env lub stałej/zmiennej środowiskowej.
@@ -87,7 +104,7 @@ class IZ_SEO_Gemini {
                 'timeout' => $timeout,
                 'headers' => array(
                     'Content-Type'   => 'application/json; charset=utf-8',
-                    'x-goog-api-key' => $api_key,
+                    'X-goog-api-key' => $api_key,
                 ),
                 'body'    => wp_json_encode( $payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
             )
@@ -120,8 +137,34 @@ class IZ_SEO_Gemini {
         return array(
             'ok'        => true,
             'http_code' => $code,
+            'model'     => $model,
             'data'      => $json,
         );
+    }
+
+    /**
+     * Próbuje kolejnych modeli z listy na wypadek chwilowego przeciążenia (503/429) lub wycofania modelu (404).
+     */
+    public static function call_generate_content_with_fallback( $models, $payload, $timeout = 75 ) {
+        $last_err = array(
+            'ok'        => false,
+            'http_code' => 0,
+            'model'     => '',
+            'error'     => 'Brak modeli do wywołania.',
+        );
+        foreach ( (array) $models as $mdl ) {
+            $res          = self::call_generate_content( $mdl, $payload, $timeout );
+            $res['model'] = $mdl;
+            if ( ! empty( $res['ok'] ) ) {
+                return $res;
+            }
+            $last_err = $res;
+            // Jeśli klucz odrzucony (401/403), przerwanie pętli zamiast zbędnych zapytań.
+            if ( isset( $res['http_code'] ) && in_array( (int) $res['http_code'], array( 401, 403 ), true ) ) {
+                break;
+            }
+        }
+        return $last_err;
     }
 
     /**
@@ -142,8 +185,8 @@ class IZ_SEO_Gemini {
         );
 
         if ( $key !== '' ) {
-            $text_res = self::call_generate_content(
-                self::TEXT_MODEL,
+            $text_res = self::call_generate_content_with_fallback(
+                self::get_text_models(),
                 array(
                     'contents'         => array(
                         array(
@@ -162,19 +205,24 @@ class IZ_SEO_Gemini {
             );
 
             $text_reply = '';
-            if ( $text_res['ok'] && ! empty( $text_res['data']['candidates'][0]['content']['parts'][0]['text'] ) ) {
-                $text_reply = trim( (string) $text_res['data']['candidates'][0]['content']['parts'][0]['text'] );
+            if ( $text_res['ok'] && ! empty( $text_res['data']['candidates'][0]['content']['parts'] ) ) {
+                foreach ( $text_res['data']['candidates'][0]['content']['parts'] as $tp ) {
+                    if ( isset( $tp['text'] ) ) {
+                        $text_reply .= (string) $tp['text'];
+                    }
+                }
+                $text_reply = trim( $text_reply );
             }
             $out['text_api'] = array(
                 'ok'        => $text_res['ok'] && $text_reply !== '',
-                'model'     => self::TEXT_MODEL,
+                'model'     => ! empty( $text_res['model'] ) ? $text_res['model'] : self::TEXT_MODEL,
                 'http_code' => $text_res['http_code'],
                 'reply'     => $text_reply,
                 'error'     => isset( $text_res['error'] ) ? $text_res['error'] : '',
             );
 
-            $img_res = self::call_generate_content(
-                self::IMAGE_MODEL,
+            $img_res = self::call_generate_content_with_fallback(
+                self::get_image_models(),
                 array(
                     'contents'         => array(
                         array(
@@ -201,7 +249,7 @@ class IZ_SEO_Gemini {
             }
             $out['image_api'] = array(
                 'ok'        => $has_img,
-                'model'     => self::IMAGE_MODEL,
+                'model'     => ! empty( $img_res['model'] ) ? $img_res['model'] : self::IMAGE_MODEL,
                 'http_code' => $img_res['http_code'],
                 'error'     => $has_img ? '' : ( isset( $img_res['error'] ) ? $img_res['error'] : 'No inlineData image returned' ),
             );
@@ -312,8 +360,8 @@ Zwróć WYŁĄCZNIE poprawny obiekt JSON z dokładnie tymi polami:
 }
 PROMPT;
 
-        $res = self::call_generate_content(
-            self::TEXT_MODEL,
+        $res = self::call_generate_content_with_fallback(
+            self::get_text_models(),
             array(
                 'contents'         => array(
                     array(
@@ -332,9 +380,10 @@ PROMPT;
         );
 
         if ( ! $res['ok'] ) {
+            $used_mdl = ! empty( $res['model'] ) ? $res['model'] : self::TEXT_MODEL;
             return array(
                 'ok'    => false,
-                'error' => 'Błąd Gemini API (' . self::TEXT_MODEL . '): ' . ( isset( $res['error'] ) ? $res['error'] : 'Unknown' ),
+                'error' => 'Błąd Gemini API (' . $used_mdl . '): ' . ( isset( $res['error'] ) ? $res['error'] : 'Unknown' ),
             );
         }
 
@@ -370,8 +419,8 @@ PROMPT;
         $gemini_error = '';
 
         if ( trim( (string) $image_prompt ) !== '' ) {
-            $img_res = self::call_generate_content(
-                self::IMAGE_MODEL,
+            $img_res = self::call_generate_content_with_fallback(
+                self::get_image_models(),
                 array(
                     'contents'         => array(
                         array(
