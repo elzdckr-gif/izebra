@@ -178,9 +178,224 @@ class IZ_SEO_Scheduler {
     }
 
     /**
-     * Wybiera produkt, temat/miasto oraz kolejny układ A/B/C/D bez duplikacji i powtórzeń.
+     * Normalizuje polski tekst (małe litery bez znaków diakrytycznych i interpunkcji).
      */
-    private static function pick_assignment( $slot, $state ) {
+    public static function normalize_polish_text( $text ) {
+        $s = function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $text, 'UTF-8' ) : strtolower( (string) $text );
+        $s = strtr(
+            $s,
+            array(
+                'ą' => 'a', 'ć' => 'c', 'ę' => 'e', 'ł' => 'l', 'ń' => 'n', 'ó' => 'o', 'ś' => 's', 'ź' => 'z', 'ż' => 'z',
+            )
+        );
+        $s = preg_replace( '/[^a-z0-9\s]+/u', ' ', $s );
+        return trim( (string) preg_replace( '/\s+/', ' ', $s ) );
+    }
+
+    /**
+     * Wyciąga znormalizowane rdzenie słów (lekki stemmer języka polskiego do wykrywania duplikatów odmian).
+     */
+    public static function extract_polish_stems( $text ) {
+        $norm = self::normalize_polish_text( $text );
+        if ( $norm === '' ) {
+            return array();
+        }
+        $stop = array(
+            'w', 'z', 'do', 'na', 'i', 'lub', 'czy', 'dla', 'jak', 'co', 'od', 'po', 'pod', 'przy', 'ze', 'we',
+            'o', 'u', 'sie', 'oraz', 'albo', 'jest', 'sa', 'nad', 'przed', 'za', 'aby', 'byl', 'byc', 'ktore',
+            'ktory', 'ktora', 'izebra', 'pl', 'drukarnia', 'drukarni', 'twoja', 'swoja', 'przez',
+        );
+        $stems = array();
+        foreach ( explode( ' ', $norm ) as $tok ) {
+            if ( strlen( $tok ) < 3 || in_array( $tok, $stop, true ) ) {
+                continue;
+            }
+            $s = $tok;
+            if ( strlen( $s ) >= 7 ) {
+                $s = preg_replace( '/(ach|ami|owi|ego|emu|ych|ymi|cie|nie|owa|owe|owy)$/', '', $s );
+            }
+            if ( strlen( $s ) >= 6 ) {
+                $s = preg_replace( '/(ow|om|em|ej|ie)$/', '', $s );
+            }
+            if ( strlen( $s ) >= 5 ) {
+                $s = preg_replace( '/(a|e|i|o|u|y)$/', '', $s );
+            }
+            // Ujednolicenie końcówek typu wizytówek/wizytówce -> wizytowk, ulotek/ulotce -> ulotk
+            $s = preg_replace( '/(ek|ce)$/', 'k', $s );
+            if ( strlen( $s ) >= 3 ) {
+                $stems[ $s ] = true;
+            }
+        }
+        $keys = array_keys( $stems );
+        sort( $keys );
+        return $keys;
+    }
+
+    public static function stems_jaccard( $stems_a, $stems_b ) {
+        if ( empty( $stems_a ) || empty( $stems_b ) ) {
+            return 0.0;
+        }
+        $inter = count( array_intersect( $stems_a, $stems_b ) );
+        if ( $inter === 0 ) {
+            return 0.0;
+        }
+        $union = count( array_unique( array_merge( $stems_a, $stems_b ) ) );
+        return $union > 0 ? ( $inter / $union ) : 0.0;
+    }
+
+    /**
+     * Buduje listę głównych fraz transakcyjnych produktów WooCommerce zakazanych jako focus_keyword na blogu.
+     */
+    public static function build_forbidden_product_terms( $audit, $matrix_products ) {
+        $terms = array();
+        $add   = function( $t ) use ( &$terms ) {
+            $norm = self::normalize_polish_text( $t );
+            if ( $norm !== '' ) {
+                $terms[ $norm ] = true;
+            }
+        };
+
+        if ( ! empty( $audit['products'] ) && is_array( $audit['products'] ) ) {
+            foreach ( $audit['products'] as $pr ) {
+                if ( ! empty( $pr['post_title'] ) ) {
+                    $title = (string) $pr['post_title'];
+                    $add( $title );
+                    $add( 'druk ' . $title );
+                    $add( 'tanie ' . $title );
+                    $add( 'zamow ' . $title );
+                    $add( $title . ' online' );
+                    $add( $title . ' cena' );
+                    $add( $title . ' cennik' );
+                }
+                if ( ! empty( $pr['post_name'] ) ) {
+                    $add( str_replace( '-', ' ', (string) $pr['post_name'] ) );
+                }
+                if ( ! empty( $pr['focus_keyword'] ) ) {
+                    foreach ( explode( ',', (string) $pr['focus_keyword'] ) as $part ) {
+                        $add( $part );
+                    }
+                }
+            }
+        }
+
+        foreach ( (array) $matrix_products as $mp ) {
+            if ( ! empty( $mp['name'] ) ) {
+                $name = (string) $mp['name'];
+                $add( $name );
+                $add( 'druk ' . $name );
+                $add( $name . ' online' );
+                $add( $name . ' cena' );
+            }
+            if ( ! empty( $mp['slug'] ) ) {
+                $add( str_replace( '-', ' ', (string) $mp['slug'] ) );
+            }
+        }
+
+        // Jawne frazy sprzedażowe głównych kategorii
+        foreach ( array( 'wizytowki', 'druk wizytowek', 'wizytowki express', 'wizytowki online', 'ulotki', 'druk ulotek', 'ulotki express', 'ulotki reklamowe', 'naklejki', 'banery reklamowe', 'plakaty', 'plakaty express', 'dyplomy a4', 'teczki ofertowe', 'kalendarze', 'papier firmowy', 'koperty firmowe', 'bilety perforowane' ) as $base_t ) {
+            $add( $base_t );
+        }
+
+        return array_keys( $terms );
+    }
+
+    /**
+     * Weryfikuje kandydującą frazę kluczową i tytuł przeciwko produktom WooCommerce oraz wszystkim opublikowanym wpisom (rdzenie + exact).
+     */
+    public static function check_cannibalization( $candidate_kw, $candidate_title, $audit, $matrix_products = array() ) {
+        $kw_norm    = self::normalize_polish_text( $candidate_kw );
+        $kw_stems   = self::extract_polish_stems( $candidate_kw );
+        $title_stems = self::extract_polish_stems( $candidate_title );
+
+        if ( $kw_norm === '' || count( $kw_stems ) < 2 ) {
+            return array(
+                'ok'     => false,
+                'reason' => 'Fraza kluczowa "' . $candidate_kw . '" jest zbyt ogólna lub za krótka (wymagany long-tail >= 2 unikalne rdzenie, najlepiej 4-6 słów).',
+            );
+        }
+
+        // 1. Twarda blokada głównych fraz transakcyjnych produktów WooCommerce
+        $forbidden_prod = self::build_forbidden_product_terms( $audit, $matrix_products );
+        if ( in_array( $kw_norm, $forbidden_prod, true ) ) {
+            return array(
+                'ok'     => false,
+                'reason' => 'Kanibalizacja karty produktu: "' . $candidate_kw . '" jest chronioną frazą transakcyjną sklepu.',
+            );
+        }
+        foreach ( $forbidden_prod as $fp ) {
+            $fp_stems = self::extract_polish_stems( $fp );
+            if ( ! empty( $fp_stems ) && count( $kw_stems ) <= count( $fp_stems ) && count( array_diff( $kw_stems, $fp_stems ) ) === 0 ) {
+                return array(
+                    'ok'     => false,
+                    'reason' => 'Kanibalizacja karty produktu (zbieżne rdzenie z frazą sprzedażową "' . $fp . '").',
+                );
+            }
+        }
+
+        // 2. Dokładne dopasowanie z Rank Math wszystkich typów treści (post, page, product)
+        $occupied = ! empty( $audit['occupied_keywords_normalized'] ) ? (array) $audit['occupied_keywords_normalized'] : array();
+        foreach ( $occupied as $occ ) {
+            if ( self::normalize_polish_text( $occ ) === $kw_norm ) {
+                return array(
+                    'ok'     => false,
+                    'reason' => 'Fraza "' . $candidate_kw . '" jest już zajęta w rank_math_focus_keyword: "' . $occ . '".',
+                );
+            }
+        }
+
+        // 3. Podobieństwo rdzeni słów przeciwko wszystkim opublikowanym wpisom (tytuł + focus_keyword) i stronom/produktom
+        if ( ! empty( $audit['rank_math_focus_keywords'] ) && is_array( $audit['rank_math_focus_keywords'] ) ) {
+            foreach ( $audit['rank_math_focus_keywords'] as $rm ) {
+                $rm_parts = explode( ',', (string) $rm['focus_keyword'] );
+                foreach ( $rm_parts as $part ) {
+                    $p_stems = self::extract_polish_stems( $part );
+                    if ( empty( $p_stems ) ) {
+                        continue;
+                    }
+                    $sim = self::stems_jaccard( $kw_stems, $p_stems );
+                    if ( $sim >= 0.72 || ( count( $kw_stems ) <= count( $p_stems ) && count( array_diff( $kw_stems, $p_stems ) ) === 0 ) ) {
+                        return array(
+                            'ok'     => false,
+                            'reason' => sprintf(
+                                'Kanibalizacja rdzeni fraz z istniejącym %s #%d ("%s" / kw: "%s", podobieństwo %.0f%%).',
+                                (string) $rm['post_type'],
+                                (int) $rm['ID'],
+                                (string) $rm['post_title'],
+                                trim( (string) $part ),
+                                $sim * 100
+                            ),
+                        );
+                    }
+                }
+            }
+        }
+
+        if ( ! empty( $audit['posts'] ) && is_array( $audit['posts'] ) ) {
+            foreach ( $audit['posts'] as $ep ) {
+                $ep_title_stems = self::extract_polish_stems( (string) $ep['post_title'] );
+                $sim_title      = self::stems_jaccard( $title_stems, $ep_title_stems );
+                $sim_kw_title   = self::stems_jaccard( $kw_stems, $ep_title_stems );
+                if ( $sim_title >= 0.72 || $sim_kw_title >= 0.75 ) {
+                    return array(
+                        'ok'     => false,
+                        'reason' => sprintf(
+                            'Zbyt duże podobieństwo intencji/tytułu do opublikowanego wpisu #%d ("%s", podobieństwo %.0f%%).',
+                            (int) $ep['ID'],
+                            (string) $ep['post_title'],
+                            max( $sim_title, $sim_kw_title ) * 100
+                        ),
+                    );
+                }
+            }
+        }
+
+        return array( 'ok' => true, 'reason' => '' );
+    }
+
+    /**
+     * Wybiera produkt, temat/miasto oraz kolejny układ A/B/C/D bez duplikacji i powtórzeń z istniejącymi wpisami z bazy.
+     */
+    private static function pick_assignment( $slot, $state, $audit = null ) {
         $products = ! empty( $state['products'] ) ? $state['products'] : array();
         $cities   = ! empty( $state['cities'] ) ? $state['cities'] : array();
         $guides   = ! empty( $state['guide_topics'] ) ? $state['guide_topics'] : array();
@@ -207,11 +422,19 @@ class IZ_SEO_Scheduler {
         if ( $slot === 'guide' ) {
             $g_idx = isset( $state['next_guide_topic_index'] ) ? (int) $state['next_guide_topic_index'] : 0;
             if ( ! empty( $guides ) ) {
-                $g_item = $guides[ $g_idx % count( $guides ) ];
-                $topic  = (string) $g_item['topic'];
-                if ( ! empty( $g_item['product_slug'] ) ) {
+                $chosen_g = $guides[ $g_idx % count( $guides ) ];
+                for ( $attempt = 0; $attempt < count( $guides ); $attempt++ ) {
+                    $cand_g = $guides[ ( $g_idx + $attempt ) % count( $guides ) ];
+                    $chk    = $audit ? self::check_cannibalization( (string) $cand_g['topic'], (string) $cand_g['topic'], $audit, $products ) : array( 'ok' => true );
+                    if ( ! empty( $chk['ok'] ) ) {
+                        $chosen_g = $cand_g;
+                        break;
+                    }
+                }
+                $topic = (string) $chosen_g['topic'];
+                if ( ! empty( $chosen_g['product_slug'] ) ) {
                     foreach ( $products as $p ) {
-                        if ( $p['slug'] === $g_item['product_slug'] ) {
+                        if ( $p['slug'] === $chosen_g['product_slug'] ) {
                             $product = $p;
                             break;
                         }
@@ -222,14 +445,35 @@ class IZ_SEO_Scheduler {
             $used_pairs = array();
             foreach ( $log as $e ) {
                 if ( ! empty( $e['product_slug'] ) && ! empty( $e['city'] ) ) {
-                    $used_pairs[ $e['product_slug'] . '|' . $e['city'] ] = true;
+                    $used_pairs[ $e['product_slug'] . '|' . self::normalize_polish_text( (string) $e['city'] ) ] = true;
+                }
+            }
+            $existing_posts_norm = array();
+            if ( ! empty( $audit['posts'] ) && is_array( $audit['posts'] ) ) {
+                foreach ( $audit['posts'] as $ep ) {
+                    $existing_posts_norm[] = self::normalize_polish_text( $ep['post_title'] . ' ' . $ep['focus_keyword'] );
                 }
             }
             $c_idx = isset( $state['next_city_index'] ) ? (int) $state['next_city_index'] : 0;
             if ( ! empty( $cities ) ) {
+                $prod_stems = self::extract_polish_stems( (string) $product['name'] );
                 for ( $attempt = 0; $attempt < count( $cities ); $attempt++ ) {
                     $cand_city = (string) $cities[ ( $c_idx + $attempt ) % count( $cities ) ];
-                    if ( empty( $used_pairs[ $product['slug'] . '|' . $cand_city ] ) ) {
+                    $city_norm = self::normalize_polish_text( $cand_city );
+                    if ( ! empty( $used_pairs[ $product['slug'] . '|' . $city_norm ] ) ) {
+                        continue;
+                    }
+                    // Sprawdź także istniejące wpisy z bazy WordPressa po rdzeniach (produkt + miasto)
+                    $city_stems = self::extract_polish_stems( $cand_city );
+                    $db_dup     = false;
+                    foreach ( $existing_posts_norm as $ep_str ) {
+                        $ep_stems = self::extract_polish_stems( $ep_str );
+                        if ( ! empty( $city_stems ) && count( array_intersect( $city_stems, $ep_stems ) ) > 0 && count( array_intersect( $prod_stems, $ep_stems ) ) > 0 ) {
+                            $db_dup = true;
+                            break;
+                        }
+                    }
+                    if ( ! $db_dup ) {
                         $city = $cand_city;
                         break;
                     }
@@ -238,15 +482,23 @@ class IZ_SEO_Scheduler {
                     $city = (string) $cities[ $c_idx % count( $cities ) ];
                 }
             }
-            $topic = $product['name'] . ' z dostawą do miasta ' . $city;
+            $topic = $product['name'] . ' — logistyka dostawy i praktyczne wskazówki dla firm w mieście ' . $city;
         } else {
             $s_idx = isset( $state['next_specialist_topic_index'] ) ? (int) $state['next_specialist_topic_index'] : 0;
             if ( ! empty( $specs ) ) {
-                $s_item = $specs[ $s_idx % count( $specs ) ];
-                $topic  = (string) $s_item['topic'];
-                if ( ! empty( $s_item['product_slug'] ) ) {
+                $chosen_s = $specs[ $s_idx % count( $specs ) ];
+                for ( $attempt = 0; $attempt < count( $specs ); $attempt++ ) {
+                    $cand_s = $specs[ ( $s_idx + $attempt ) % count( $specs ) ];
+                    $chk    = $audit ? self::check_cannibalization( (string) $cand_s['topic'], (string) $cand_s['topic'], $audit, $products ) : array( 'ok' => true );
+                    if ( ! empty( $chk['ok'] ) ) {
+                        $chosen_s = $cand_s;
+                        break;
+                    }
+                }
+                $topic = (string) $chosen_s['topic'];
+                if ( ! empty( $chosen_s['product_slug'] ) ) {
                     foreach ( $products as $p ) {
-                        if ( $p['slug'] === $s_item['product_slug'] ) {
+                        if ( $p['slug'] === $chosen_s['product_slug'] ) {
                             $product = $p;
                             break;
                         }
@@ -308,8 +560,10 @@ class IZ_SEO_Scheduler {
                 );
             }
 
-            $assignment = self::pick_assignment( $slot, $state );
             $audit      = iz_auto_seo_build_audit_payload();
+            $assignment = self::pick_assignment( $slot, $state, $audit );
+            $products   = ! empty( $state['products'] ) ? $state['products'] : array();
+            $forbidden  = self::build_forbidden_product_terms( $audit, $products );
 
             if ( $dry_run ) {
                 $diag = IZ_SEO_Gemini::run_diagnostics_test();
@@ -324,33 +578,63 @@ class IZ_SEO_Scheduler {
                         'city'    => $assignment['city'],
                         'topic'   => $assignment['topic'],
                     ),
+                    'forbidden_product_terms_count' => count( $forbidden ),
                     'diagnostics' => $diag,
                 );
             }
 
-            // 1. Wygeneruj treść artykułu przez Gemini 2.5 Flash
-            $article = IZ_SEO_Gemini::generate_article(
-                array(
-                    'slot'              => $slot,
-                    'layout'            => $assignment['layout'],
-                    'product'           => $assignment['product'],
-                    'city'              => $assignment['city'],
-                    'topic'             => $assignment['topic'],
-                    'occupied_keywords' => $audit['occupied_keywords_normalized'],
-                    'existing_posts'    => $audit['posts'],
-                )
-            );
+            // 1. Wygeneruj treść artykułu przez Gemini z weryfikacją anty-kanibalizacyjną (maks. 2 próby)
+            $article         = null;
+            $rejected_reason = '';
+            $cannib_check    = array( 'ok' => false, 'reason' => '' );
 
-            if ( empty( $article['ok'] ) ) {
-                self::append_history( $slot, 'error', $article );
-                return $article;
+            for ( $gen_try = 1; $gen_try <= 2; $gen_try++ ) {
+                $article = IZ_SEO_Gemini::generate_article(
+                    array(
+                        'slot'                    => $slot,
+                        'layout'                  => $assignment['layout'],
+                        'product'                 => $assignment['product'],
+                        'city'                    => $assignment['city'],
+                        'topic'                   => $assignment['topic'],
+                        'occupied_keywords'       => $audit['occupied_keywords_normalized'],
+                        'existing_posts'          => $audit['posts'],
+                        'forbidden_product_terms' => $forbidden,
+                        'rejected_reason'         => $rejected_reason,
+                    )
+                );
+
+                if ( empty( $article['ok'] ) ) {
+                    self::append_history( $slot, 'error', $article );
+                    return $article;
+                }
+
+                $cannib_check = self::check_cannibalization(
+                    (string) $article['focus_keyword'],
+                    (string) $article['post_title'],
+                    $audit,
+                    $products
+                );
+
+                if ( ! empty( $cannib_check['ok'] ) ) {
+                    break;
+                }
+                $rejected_reason = (string) $cannib_check['reason'];
             }
 
-            $slug         = sanitize_title( (string) $article['slug'] );
-            $focus_kw     = sanitize_text_field( (string) $article['focus_keyword'] );
-            $primary_norm = function_exists( 'mb_strtolower' ) ? mb_strtolower( $focus_kw, 'UTF-8' ) : strtolower( $focus_kw );
+            if ( empty( $cannib_check['ok'] ) ) {
+                $blocked_err = array(
+                    'ok'     => false,
+                    'blocked_cannibalization' => true,
+                    'error'  => 'Zablokowano publikację (kanibalizacja SEO po 2 próbach): ' . $cannib_check['reason'],
+                );
+                self::append_history( $slot, 'blocked', $blocked_err );
+                return $blocked_err;
+            }
 
-            if ( get_page_by_path( $slug, OBJECT, 'post' ) || in_array( $primary_norm, $audit['occupied_keywords_normalized'], true ) ) {
+            $slug     = sanitize_title( (string) $article['slug'] );
+            $focus_kw = sanitize_text_field( (string) $article['focus_keyword'] );
+
+            if ( get_page_by_path( $slug, OBJECT, 'post' ) ) {
                 $slug .= '-' . substr( md5( $today . $slot . wp_rand() ), 0, 5 );
             }
 
@@ -403,7 +687,17 @@ class IZ_SEO_Scheduler {
 
             $all_kws = $focus_kw;
             if ( ! empty( $article['additional_keywords'] ) && is_array( $article['additional_keywords'] ) ) {
-                $all_kws .= ',' . implode( ',', array_map( 'sanitize_text_field', $article['additional_keywords'] ) );
+                $safe_additional = array();
+                foreach ( $article['additional_keywords'] as $ak ) {
+                    $ak_clean = sanitize_text_field( (string) $ak );
+                    $ak_check = self::check_cannibalization( $ak_clean, $ak_clean . ' poradnik', $audit, $products );
+                    if ( ! empty( $ak_check['ok'] ) ) {
+                        $safe_additional[] = $ak_clean;
+                    }
+                }
+                if ( ! empty( $safe_additional ) ) {
+                    $all_kws .= ',' . implode( ',', $safe_additional );
+                }
             }
 
             update_post_meta( $post_id, 'rank_math_focus_keyword', $all_kws );

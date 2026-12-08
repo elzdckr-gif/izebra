@@ -277,13 +277,15 @@ class IZ_SEO_Gemini {
      * Generuje kompletny artykuł SEO/E-E-A-T w formacie JSON przez Gemini 2.5 Flash.
      */
     public static function generate_article( $ctx ) {
-        $slot            = (string) $ctx['slot'];
-        $layout          = (string) $ctx['layout'];
-        $product         = $ctx['product'];
-        $city            = isset( $ctx['city'] ) ? (string) $ctx['city'] : '';
-        $topic_title     = isset( $ctx['topic'] ) ? (string) $ctx['topic'] : '';
-        $occupied_list   = array_slice( (array) $ctx['occupied_keywords'], 0, 140 );
-        $existing_posts  = array_slice( (array) $ctx['existing_posts'], 0, 20 );
+        $slot              = (string) $ctx['slot'];
+        $layout            = (string) $ctx['layout'];
+        $product           = $ctx['product'];
+        $city              = isset( $ctx['city'] ) ? (string) $ctx['city'] : '';
+        $topic_title       = isset( $ctx['topic'] ) ? (string) $ctx['topic'] : '';
+        $occupied_list     = array_slice( (array) $ctx['occupied_keywords'], 0, 260 );
+        $existing_posts    = array_slice( (array) $ctx['existing_posts'], 0, 60 );
+        $forbidden_prod    = isset( $ctx['forbidden_product_terms'] ) ? array_slice( (array) $ctx['forbidden_product_terms'], 0, 80 ) : array();
+        $rejected_feedback = isset( $ctx['rejected_reason'] ) ? trim( (string) $ctx['rejected_reason'] ) : '';
 
         $links_hint = array();
         foreach ( $existing_posts as $ep ) {
@@ -301,20 +303,26 @@ class IZ_SEO_Gemini {
 
         $chosen_layout_desc = isset( $layout_instructions[ $layout ] ) ? $layout_instructions[ $layout ] : $layout_instructions['A'];
 
-        $product_json = wp_json_encode( $product, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
-        $occ_str      = implode( ', ', $occupied_list );
-        $links_str    = implode( "\n", $links_hint );
+        $product_json  = wp_json_encode( $product, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+        $occ_str       = implode( ', ', $occupied_list );
+        $forbidden_str = implode( ', ', $forbidden_prod );
+        $links_str     = implode( "\n", $links_hint );
 
         $slot_scope = ( $slot === 'local' )
-            ? "SLOT: local (artykuł lokalny produkt + miasto: {$city}, bez schematu doorway; uwzględnij konkretne lokalne branże/eventy/dzielnice w {$city} i realny czas dostawy InPost/DPD z Warszawy)."
+            ? "SLOT: local (UNIKALNY poradnik logistyczno-zamówieniowy dla odbiorców w mieście {$city}, dotyczący produktu {$product['name']}). BEZWZGLĘDNY ZAKAZ DOORWAY PAGES: artykuł NIE może być szablonem z podmienioną nazwą miasta! Musi zawierać: (1) dokładny harmonogram dostawy z drukarni w Warszawie (wysyłka EXPRESS tego samego dnia do godz. 12:00, kurier DPD 1-2 dni robocze do {$city}, Paczkomaty InPost 24/7), (2) 2-3 autentyczne lokalne zastosowania biznesowe/eventowe specyficzne dla {$city} (konkretne dzielnice, strefy biznesowe, targi lub ulice), (3) unikalną wskazówkę DTP oraz lokalne FAQ. W meta_desc akcentuj szybką dostawę do {$city} (NIE powtarzaj schematycznego 'w naszej drukarni w Warszawie' jako głównego haczyka w opisie lokalnym!)."
             : ( ( $slot === 'specialist' )
                 ? "SLOT: specialist (ekspercki artykuł specjalistyczny/porównawczy na temat: {$topic_title})."
-                : "SLOT: guide (poradnik produktowy dla tematu: {$topic_title})." );
+                : "SLOT: guide (poradnik produktowy o intencji informacyjnej/DTP dla tematu: {$topic_title})." );
+
+        $retry_note = $rejected_feedback !== ''
+            ? "\nPOPRZEDNIA PRÓBA ZOSTAŁA ODRZUCONA PRZEZ SYSTEM ANTY-KANIBALIZACJI:\n{$rejected_feedback}\nMUSISZ wymyślić zupełnie inny kąt poradnikowy i świeżą, niepowtarzalną frazę kluczową long-tail (4-6 słów), która NIE pokrywa się rdzeniami z powyższym!\n"
+            : '';
 
         $prompt = <<<PROMPT
 Jesteś starszym doradcą poligraficznym i operatorem DTP w warszawskiej drukarni iZebra.pl (ul. Pełczyńskiego 15/7, 01-471 Warszawa). Napisz kompletny, unikalny ekspercki artykuł blogowy po polsku.
 
 {$slot_scope}
+{$retry_note}
 
 WYMAGANY UKŁAD STRUKTURY (zachowaj tę kolejność sekcji):
 {$chosen_layout_desc}
@@ -337,9 +345,12 @@ ZASADY GOOGLE E-E-A-T I ZAKAZ SZABLONOWOŚCI AI:
 5. Linkowanie wewnętrzne w treści: umieść 1-2 naturalne linki sprzedażowe do karty produktu (https://izebra.pl{$product['url']}) oraz 2-3 naturalne linki do powiązanych wpisów blogowych spośród poniższych:
 {$links_str}
 
-ANTY-KANIBALIZACJA SEO (KRYTYCZNE!):
-Wybierz świeżą, naturalną frazę kluczową long-tail (focus_keyword, 3-5 słów, małe litery) NIEOBECNĄ na liście zajętych fraz Rank Math poniżej:
-{$occ_str}
+ANTY-KANIBALIZACJA SEO — OCHRONA KART PRODUKTÓW I ISTNIEJĄCYCH WPISÓW (KRYTYCZNE!):
+1. BEZWZGLĘDNY ZAKAZ KANIBALIZACJI PRODUKTÓW: Wpis blogowy ma mieć intencję PORADNIKOWĄ / INFORMACYJNĄ / LOGISTYCZNĄ (jak wybrać, jak przygotować, jak szybko dostarczyć, błędy, porównanie), NIGDY czysto transakcyjną jak karta sklepu!
+   ZABRONIONE jako focus_keyword i główny tytuł są ogólne frazy sprzedażowe produktów WooCommerce:
+   {$forbidden_str}
+2. BEZWZGLĘDNY ZAKAZ POWIELANIA ISTNIEJĄCYCH WPISÓW: Wybierz świeżą frazę long-tail (4-6 słów, małe litery) o innych rdzeniach niż poniższe już zajęte frazy Rank Math i tytuły wpisów:
+   {$occ_str}
 
 Umieść dokładną frazę główną w: "post_title", "slug", "seo_title" (50-60 znaków), "seo_desc" (145-158 znaków), w pierwszym akapicie treści, w jednym śródtytule <h2> oraz w "image_alt".
 
@@ -347,10 +358,10 @@ Zwróć WYŁĄCZNIE poprawny obiekt JSON z dokładnie tymi polami:
 {
   "post_title": "Tytuł artykułu (max 68 znaków)",
   "slug": "przyjazny-slug-url-bez-polskich-znakow",
-  "focus_keyword": "główna fraza long tail",
-  "additional_keywords": ["fraza dodatkowa 1", "fraza dodatkowa 2"],
+  "focus_keyword": "główna fraza long tail o intencji poradnikowej",
+  "additional_keywords": ["fraza dodatkowa poradnikowa 1", "fraza dodatkowa 2"],
   "seo_title": "Tytuł SEO 50-60 znaków | iZebra.pl",
-  "seo_desc": "Meta opis 145-158 znaków zachęcający do druku w iZebra.pl.",
+  "seo_desc": "Meta opis 145-158 znaków dopasowany do intencji artykułu i iZebra.pl.",
   "related_match": "krótkie słowo kluczowe produktu np. wizytówki",
   "image_alt": "Opis grafiki zawierający focus_keyword",
   "image_company": "Fikcyjna realistyczna polska firma + miasto (np. Pracownia Vektor Kraków)",

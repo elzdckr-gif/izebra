@@ -847,6 +847,49 @@ add_action( 'init', function() {
         exit;
     }
 
+    if ( $action === 'test_cannibalization' ) {
+        if ( ! class_exists( 'IZ_SEO_Scheduler' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'IZ_SEO_Scheduler not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $state    = IZ_SEO_Scheduler::get_state();
+        $audit    = iz_auto_seo_build_audit_payload();
+        $products = ! empty( $state['products'] ) ? $state['products'] : array();
+        $cases    = array(
+            array( 'kw' => 'wizytówki', 'title' => 'Wizytówki online — szybki druk' ),
+            array( 'kw' => 'druk wizytówek', 'title' => 'Druk wizytówek w Warszawie' ),
+            array( 'kw' => 'ulotki express', 'title' => 'Ulotki express wysyłka dziś' ),
+            array( 'kw' => 'jakie są wymiary ulotek do bigowania', 'title' => 'Wymiary ulotek składanych oraz bigowanie' ),
+            array( 'kw' => 'wymiary wizytówki ze spadem', 'title' => 'Jakie wymiary ma wizytówka ze spadem 4 mm' ),
+            array( 'kw' => 'spad 4 mm eksport pdf canva dla ulotek dl', 'title' => 'Eksport pliku PDF z Canvy ze spadem 4 mm dla ulotek DL' ),
+            array( 'kw' => 'dostawa ulotek express kurierem dpd do wrocławia na targi', 'title' => 'Jak zamówić ulotki na targi we Wrocławiu z dostawą DPD w 24h' ),
+        );
+        $results = array();
+        foreach ( $cases as $c ) {
+            $chk       = IZ_SEO_Scheduler::check_cannibalization( $c['kw'], $c['title'], $audit, $products );
+            $results[] = array(
+                'kw'     => $c['kw'],
+                'title'  => $c['title'],
+                'allowed'=> ! empty( $chk['ok'] ),
+                'reason' => $chk['reason'],
+            );
+        }
+        status_header( 200 );
+        echo wp_json_encode(
+            array(
+                'ok'                      => true,
+                'audited_posts'           => count( $audit['posts'] ),
+                'audited_products'        => count( $audit['products'] ),
+                'occupied_keywords_count' => $audit['occupied_keywords_count'],
+                'forbidden_product_terms' => count( IZ_SEO_Scheduler::build_forbidden_product_terms( $audit, $products ) ),
+                'test_cases'              => $results,
+            ),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+        );
+        exit;
+    }
+
     status_header( 400 );
     echo wp_json_encode( array( 'ok' => false, 'error' => 'Unknown action' ), JSON_UNESCAPED_UNICODE );
     exit;
