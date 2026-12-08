@@ -19,17 +19,48 @@ class IZ_SEO_Scheduler {
     public static function register() {
         add_action( self::CRON_HOOK, array( __CLASS__, 'handle_wp_cron_heartbeat' ) );
         add_action( 'init', array( __CLASS__, 'maybe_schedule_and_tick' ), 30 );
+        add_action( 'wp_head', array( __CLASS__, 'output_faq_json_ld' ), 25 );
+        add_shortcode( 'iz_product_guides', array( __CLASS__, 'render_product_guides_shortcode' ) );
+        add_action( 'woocommerce_after_single_product_summary', array( __CLASS__, 'render_product_guides_hook' ), 14 );
     }
 
     public static function get_warsaw_now() {
         return new \DateTimeImmutable( 'now', new \DateTimeZone( 'Europe/Warsaw' ) );
     }
 
-    public static function get_daily_slots() {
+    /**
+     * Harmonogram 2 wpisy dziennie (60 miesięcznie):
+     * - 10:00 zawsze guide (poradnik)
+     * - 15:00 naprzemiennie co drugi dzień: specialist <-> local
+     */
+    public static function get_daily_slots( $date_str = null ) {
+        $today = $date_str ? (string) $date_str : self::get_warsaw_now()->format( 'Y-m-d' );
+        $state = get_option( self::STATE_OPTION, array() );
+
+        $afternoon = '';
+        if ( ! empty( $state['daily_slots'][ $today ] ) && is_array( $state['daily_slots'][ $today ] ) ) {
+            if ( ! empty( $state['daily_slots'][ $today ]['specialist'] ) ) {
+                $afternoon = 'specialist';
+            } elseif ( ! empty( $state['daily_slots'][ $today ]['local'] ) ) {
+                $afternoon = 'local';
+            }
+        }
+        if ( $afternoon === '' && ! empty( $state['last_afternoon_slot'] ) ) {
+            $last_date = ! empty( $state['last_afternoon_date'] ) ? (string) $state['last_afternoon_date'] : '';
+            if ( $last_date === $today ) {
+                $afternoon = (string) $state['last_afternoon_slot'];
+            } else {
+                $afternoon = ( $state['last_afternoon_slot'] === 'specialist' ) ? 'local' : 'specialist';
+            }
+        }
+        if ( $afternoon === '' ) {
+            $day_num   = (int) floor( strtotime( $today . ' 12:00:00 UTC' ) / 86400 );
+            $afternoon = ( $day_num % 2 === 0 ) ? 'specialist' : 'local';
+        }
+
         return array(
             array( 'time' => '10:00', 'slot' => 'guide' ),
-            array( 'time' => '13:00', 'slot' => 'local' ),
-            array( 'time' => '15:00', 'slot' => 'specialist' ),
+            array( 'time' => '15:00', 'slot' => $afternoon ),
         );
     }
 
@@ -162,11 +193,11 @@ class IZ_SEO_Scheduler {
             ? $state['daily_slots'][ $today ]
             : array();
 
-        if ( count( $today_map ) >= 3 ) {
+        if ( count( $today_map ) >= 2 ) {
             return '';
         }
 
-        foreach ( self::get_daily_slots() as $def ) {
+        foreach ( self::get_daily_slots( $today ) as $def ) {
             $slot      = $def['slot'];
             $slot_time = new \DateTimeImmutable( $today . ' ' . $def['time'] . ':00', new \DateTimeZone( 'Europe/Warsaw' ) );
             if ( $now >= $slot_time && empty( $today_map[ $slot ] ) ) {
@@ -572,18 +603,20 @@ class IZ_SEO_Scheduler {
                 ? $state['daily_slots'][ $today ]
                 : array();
 
-            if ( ! $dry_run && ( ! empty( $today_map[ $slot ] ) || count( $today_map ) >= 3 ) ) {
+            if ( ! $dry_run && ( ! empty( $today_map[ $slot ] ) || count( $today_map ) >= 2 ) ) {
                 return array(
                     'ok'      => true,
                     'skipped' => true,
-                    'reason'  => 'Slot ' . $slot . ' lub dzienny limit 3 wpisów został już wykorzystany (' . $today . ').',
+                    'reason'  => 'Slot ' . $slot . ' lub dzienny limit 2 wpisów został już wykorzystany (' . $today . ').',
                 );
             }
 
-            $audit      = iz_auto_seo_build_audit_payload();
-            $assignment = self::pick_assignment( $slot, $state, $audit );
-            $products   = ! empty( $state['products'] ) ? $state['products'] : array();
-            $forbidden  = self::build_forbidden_product_terms( $audit, $products );
+            $audit         = iz_auto_seo_build_audit_payload();
+            $assignment    = self::pick_assignment( $slot, $state, $audit );
+            $products      = ! empty( $state['products'] ) ? $state['products'] : array();
+            $forbidden     = self::build_forbidden_product_terms( $audit, $products );
+            $cluster_posts = self::find_cluster_posts( $assignment['product'], $audit, $state, 0, 3 );
+            $ac_ideas      = self::get_filtered_autocomplete_ideas( $assignment['product'], $assignment['city'], $audit, $products );
 
             if ( $dry_run ) {
                 $diag = IZ_SEO_Gemini::run_diagnostics_test();
@@ -598,15 +631,18 @@ class IZ_SEO_Scheduler {
                         'city'    => $assignment['city'],
                         'topic'   => $assignment['topic'],
                     ),
+                    'cluster_posts_found'           => count( $cluster_posts ),
+                    'autocomplete_ideas'            => $ac_ideas,
                     'forbidden_product_terms_count' => count( $forbidden ),
-                    'diagnostics' => $diag,
+                    'diagnostics'                   => $diag,
                 );
             }
 
-            // 1. Wygeneruj treść artykułu przez Gemini z weryfikacją anty-kanibalizacyjną (maks. 2 próby)
+            // 1. Wygeneruj treść artykułu przez Gemini z weryfikacją anty-kanibalizacyjną oraz Quality Gate (maks. 2 próby)
             $article         = null;
             $rejected_reason = '';
-            $cannib_check    = array( 'ok' => false, 'reason' => '' );
+            $validation_ok   = false;
+            $faq_items       = array();
 
             for ( $gen_try = 1; $gen_try <= 2; $gen_try++ ) {
                 $article = IZ_SEO_Gemini::generate_article(
@@ -618,6 +654,8 @@ class IZ_SEO_Scheduler {
                         'topic'                   => $assignment['topic'],
                         'occupied_keywords'       => $audit['occupied_keywords_normalized'],
                         'existing_posts'          => $audit['posts'],
+                        'cluster_posts'           => $cluster_posts,
+                        'autocomplete_ideas'      => $ac_ideas,
                         'forbidden_product_terms' => $forbidden,
                         'rejected_reason'         => $rejected_reason,
                     )
@@ -635,21 +673,32 @@ class IZ_SEO_Scheduler {
                     $products
                 );
 
-                if ( ! empty( $cannib_check['ok'] ) ) {
+                if ( empty( $cannib_check['ok'] ) ) {
+                    $rejected_reason = (string) $cannib_check['reason'];
+                    continue;
+                }
+
+                $faq_items   = self::extract_faq_items( $article );
+                $quality_res = self::validate_article_quality( $article, $assignment['product'], $faq_items );
+                if ( ! empty( $quality_res['ok'] ) ) {
+                    $validation_ok = true;
                     break;
                 }
-                $rejected_reason = (string) $cannib_check['reason'];
+                $rejected_reason = 'Quality Gate odrzucił szkic: ' . implode( '; ', $quality_res['errors'] );
             }
 
-            if ( empty( $cannib_check['ok'] ) ) {
+            if ( ! $validation_ok ) {
                 $blocked_err = array(
-                    'ok'     => false,
-                    'blocked_cannibalization' => true,
-                    'error'  => 'Zablokowano publikację (kanibalizacja SEO po 2 próbach): ' . $cannib_check['reason'],
+                    'ok'                      => false,
+                    'blocked_quality_or_seo'  => true,
+                    'error'                   => 'Zablokowano publikację po 2 próbach: ' . $rejected_reason,
                 );
                 self::append_history( $slot, 'blocked', $blocked_err );
                 return $blocked_err;
             }
+
+            // Upewnij się, że w treści widnieje boks klastrowy "Zobacz także przed drukiem" (jeśli brak >= 2 linków klastrowych)
+            $final_content = self::ensure_cluster_box_in_content( (string) $article['content'], $cluster_posts );
 
             $slug     = sanitize_title( (string) $article['slug'] );
             $focus_kw = sanitize_text_field( (string) $article['focus_keyword'] );
@@ -671,12 +720,12 @@ class IZ_SEO_Scheduler {
                 )
             );
 
-            // 3. Zapisz wpis jako opublikowany + Rank Math SEO + grafika + linkowanie + indeksacja
+            // 3. Zapisz wpis jako opublikowany + Rank Math SEO + FAQPage meta + klaster produktu + grafika + indeksacja
             $post_id = wp_insert_post(
                 array(
                     'post_title'    => sanitize_text_field( (string) $article['post_title'] ),
                     'post_name'     => $slug,
-                    'post_content'  => (string) $article['content'],
+                    'post_content'  => $final_content,
                     'post_status'   => 'publish',
                     'post_type'     => 'post',
                     'post_author'   => 18,
@@ -689,6 +738,11 @@ class IZ_SEO_Scheduler {
                 $err = array( 'ok' => false, 'error' => $post_id->get_error_message() );
                 self::append_history( $slot, 'error', $err );
                 return $err;
+            }
+
+            update_post_meta( $post_id, '_iz_seo_product_slug', sanitize_title( (string) $assignment['product']['slug'] ) );
+            if ( ! empty( $faq_items ) ) {
+                update_post_meta( $post_id, '_iz_seo_faq_items', $faq_items );
             }
 
             $attach_id = 0;
@@ -745,6 +799,7 @@ class IZ_SEO_Scheduler {
             );
 
             $updated_related = iz_auto_seo_apply_bidirectional_links( $created_posts );
+            delete_transient( 'iz_prod_guides_' . sanitize_key( (string) $assignment['product']['slug'] ) );
             iz_auto_seo_flush_all_caches();
             $indexing = iz_auto_seo_notify_indexing( $created_posts );
 
@@ -772,6 +827,11 @@ class IZ_SEO_Scheduler {
                 $state['next_specialist_topic_index'] = ( (int) $state['next_specialist_topic_index'] + 1 ) % count( $state['specialist_topics'] );
             }
 
+            if ( in_array( $slot, array( 'specialist', 'local' ), true ) ) {
+                $state['last_afternoon_slot'] = $slot;
+                $state['last_afternoon_date'] = $today;
+            }
+
             $state['last_layout']       = $assignment['layout'];
             $state['next_layout_index'] = ( (int) $state['next_layout_index'] + 1 ) % 4;
 
@@ -796,6 +856,8 @@ class IZ_SEO_Scheduler {
                 'slot'                => $slot,
                 'layout'              => $assignment['layout'],
                 'post'                => $created_posts[0],
+                'faq_count'           => count( $faq_items ),
+                'cluster_links_count' => count( $cluster_posts ),
                 'image_source'        => isset( $img_res['source'] ) ? $img_res['source'] : 'none',
                 'gemini_image_error'  => isset( $img_res['gemini_image_error'] ) ? $img_res['gemini_image_error'] : '',
                 'updated_related_ids' => $updated_related,
@@ -808,6 +870,410 @@ class IZ_SEO_Scheduler {
                 delete_transient( self::LOCK_TRANSIENT );
             }
         }
+    }
+
+    /**
+     * Pobiera 2-3 najnowsze opublikowane wpisy klastrowe powiązane z danym produktem WooCommerce.
+     */
+    public static function find_cluster_posts( $product, $audit, $state = array(), $exclude_post_id = 0, $limit = 3 ) {
+        $prod_slug   = isset( $product['slug'] ) ? (string) $product['slug'] : '';
+        $prod_name   = isset( $product['name'] ) ? (string) $product['name'] : '';
+        $prod_stems  = self::extract_polish_stems( $prod_name . ' ' . str_replace( '-', ' ', $prod_slug ) );
+        $log_map     = array();
+        if ( ! empty( $state['published_log'] ) && is_array( $state['published_log'] ) ) {
+            foreach ( $state['published_log'] as $le ) {
+                if ( ! empty( $le['post_id'] ) && ! empty( $le['product_slug'] ) ) {
+                    $log_map[ (int) $le['post_id'] ] = (string) $le['product_slug'];
+                }
+            }
+        }
+
+        $matched = array();
+        if ( ! empty( $audit['posts'] ) && is_array( $audit['posts'] ) ) {
+            foreach ( $audit['posts'] as $ep ) {
+                $eid = (int) $ep['ID'];
+                if ( $eid === (int) $exclude_post_id ) {
+                    continue;
+                }
+                $meta_prod = (string) get_post_meta( $eid, '_iz_seo_product_slug', true );
+                $is_match  = false;
+                if ( $meta_prod !== '' && $meta_prod === $prod_slug ) {
+                    $is_match = true;
+                } elseif ( isset( $log_map[ $eid ] ) && $log_map[ $eid ] === $prod_slug ) {
+                    $is_match = true;
+                } else {
+                    $ep_stems = self::extract_polish_stems( (string) $ep['post_title'] . ' ' . (string) $ep['focus_keyword'] );
+                    if ( ! empty( $prod_stems ) && count( array_intersect( $prod_stems, $ep_stems ) ) > 0 ) {
+                        $is_match = true;
+                    }
+                }
+                if ( $is_match ) {
+                    $matched[] = array(
+                        'ID'         => $eid,
+                        'post_title' => (string) $ep['post_title'],
+                        'permalink'  => (string) $ep['permalink'],
+                    );
+                    if ( count( $matched ) >= $limit ) {
+                        break;
+                    }
+                }
+            }
+        }
+        return $matched;
+    }
+
+    /**
+     * Wstrzykuje boks "Zobacz także przed drukiem" przed sekcją FAQ, jeśli w treści brak linków do klastra.
+     */
+    public static function ensure_cluster_box_in_content( $content, $cluster_posts ) {
+        if ( empty( $cluster_posts ) ) {
+            return $content;
+        }
+        $existing_hits = 0;
+        foreach ( $cluster_posts as $cp ) {
+            if ( ! empty( $cp['permalink'] ) && strpos( $content, (string) $cp['permalink'] ) !== false ) {
+                $existing_hits++;
+            }
+        }
+        if ( $existing_hits >= min( 2, count( $cluster_posts ) ) && strpos( $content, 'iz-topic-cluster-box' ) !== false ) {
+            return $content;
+        }
+        if ( strpos( $content, 'iz-topic-cluster-box' ) !== false ) {
+            return $content;
+        }
+
+        $items = '';
+        foreach ( array_slice( $cluster_posts, 0, 3 ) as $cp ) {
+            $items .= '<li><a href="' . esc_url( $cp['permalink'] ) . '">' . esc_html( $cp['post_title'] ) . '</a></li>' . "\n";
+        }
+        $box = '<div class="iz-topic-cluster-box">' . "\n"
+             . '<h3>Zobacz także przed drukiem</h3>' . "\n"
+             . '<ul>' . "\n" . $items . '</ul>' . "\n"
+             . '</div>' . "\n";
+
+        if ( preg_match( '/(<h2\b[^>]*>\s*Najczęstsze pytania)/iu', $content ) ) {
+            return preg_replace( '/(<h2\b[^>]*>\s*Najczęstsze pytania)/iu', $box . '$1', $content, 1 );
+        }
+        return $content . "\n" . $box;
+    }
+
+    /**
+     * Pobiera realne podpowiedzi fraz z Google Autocomplete (hl=pl).
+     */
+    public static function fetch_google_autocomplete( $query, $hl = 'pl' ) {
+        $q = trim( (string) $query );
+        if ( $q === '' ) {
+            return array();
+        }
+        $cache_key = 'iz_gac_' . md5( $hl . '|' . $q );
+        $cached    = get_transient( $cache_key );
+        if ( is_array( $cached ) ) {
+            return $cached;
+        }
+
+        $url  = 'https://suggestqueries.google.com/complete/search?client=firefox&hl=' . rawurlencode( $hl ) . '&gl=pl&q=' . rawurlencode( $q );
+        $resp = wp_remote_get(
+            $url,
+            array(
+                'timeout' => 7,
+                'headers' => array(
+                    'Accept-Language' => 'pl-PL,pl;q=0.9',
+                ),
+            )
+        );
+
+        if ( is_wp_error( $resp ) || (int) wp_remote_retrieve_response_code( $resp ) !== 200 ) {
+            return array();
+        }
+
+        $body = (string) wp_remote_retrieve_body( $resp );
+        // Odpowiedź może przyjść w UTF-8 lub ISO-8859-2 w starszych endpointach — upewnij się co do UTF-8
+        if ( function_exists( 'mb_check_encoding' ) && ! mb_check_encoding( $body, 'UTF-8' ) ) {
+            $body = mb_convert_encoding( $body, 'UTF-8', 'ISO-8859-2' );
+        }
+        $decoded = json_decode( $body, true );
+        $out     = array();
+        if ( is_array( $decoded ) && isset( $decoded[1] ) && is_array( $decoded[1] ) ) {
+            foreach ( $decoded[1] as $sug ) {
+                $s = trim( (string) $sug );
+                if ( $s !== '' && self::normalize_polish_text( $s ) !== self::normalize_polish_text( $q ) ) {
+                    $out[] = $s;
+                }
+            }
+        }
+
+        set_transient( $cache_key, $out, 12 * HOUR_IN_SECONDS );
+        return $out;
+    }
+
+    /**
+     * Zbiera podpowiedzi Google Autocomplete PL dla produktu/miasta i przepuszcza je przez filtr anty-kanibalizacyjny.
+     */
+    public static function get_filtered_autocomplete_ideas( $product, $city, $audit, $all_products ) {
+        $prod_name = isset( $product['name'] ) ? (string) $product['name'] : '';
+        $seeds     = array(
+            $prod_name . ' jak przygotować do druku',
+            $prod_name . ' wymiary spady',
+        );
+        if ( $city !== '' ) {
+            $seeds[] = $prod_name . ' ' . $city;
+        }
+
+        $filtered = array();
+        $seen     = array();
+        foreach ( $seeds as $seed ) {
+            $raw_sugs = self::fetch_google_autocomplete( $seed, 'pl' );
+            foreach ( $raw_sugs as $s ) {
+                $norm = self::normalize_polish_text( $s );
+                if ( $norm === '' || isset( $seen[ $norm ] ) ) {
+                    continue;
+                }
+                $seen[ $norm ] = true;
+                $chk           = self::check_cannibalization( $s, $s, $audit, $all_products );
+                if ( ! empty( $chk['ok'] ) ) {
+                    $filtered[] = $s;
+                    if ( count( $filtered ) >= 8 ) {
+                        return $filtered;
+                    }
+                }
+            }
+        }
+        return $filtered;
+    }
+
+    /**
+     * Ekstrahuje listę pytań/odpowiedzi FAQ z JSON-a Gemini lub bezpośrednio z HTML treści.
+     */
+    public static function extract_faq_items( $article ) {
+        $items = array();
+        if ( ! empty( $article['faq'] ) && is_array( $article['faq'] ) ) {
+            foreach ( $article['faq'] as $f ) {
+                if ( ! empty( $f['question'] ) && ! empty( $f['answer'] ) ) {
+                    $items[] = array(
+                        'question' => trim( wp_strip_all_tags( (string) $f['question'] ) ),
+                        'answer'   => trim( wp_strip_all_tags( (string) $f['answer'] ) ),
+                    );
+                }
+            }
+        }
+
+        if ( count( $items ) < 3 && ! empty( $article['content'] ) ) {
+            $content = (string) $article['content'];
+            $faq_pos = stripos( $content, 'Najczęstsze pytania' );
+            if ( false === $faq_pos ) {
+                $faq_pos = stripos( $content, 'FAQ' );
+            }
+            $slice = ( false !== $faq_pos ) ? substr( $content, $faq_pos ) : $content;
+            if ( preg_match_all( '/<h3\b[^>]*>(.*?)<\/h3>\s*<p\b[^>]*>(.*?)<\/p>/isu', $slice, $m, PREG_SET_ORDER ) ) {
+                $items = array();
+                foreach ( $m as $pair ) {
+                    $q = trim( wp_strip_all_tags( $pair[1] ) );
+                    $a = trim( wp_strip_all_tags( $pair[2] ) );
+                    if ( $q !== '' && $a !== '' ) {
+                        $items[] = array( 'question' => $q, 'answer' => $a );
+                    }
+                }
+            }
+        }
+        return array_slice( $items, 0, 6 );
+    }
+
+    /**
+     * Quality Gate przed wp_insert_post(): weryfikuje długość, tabelę HTML, link produktu, checklistę DTP, sekcję FAQ oraz brak frazesów AI.
+     */
+    public static function validate_article_quality( $article, $product, $faq_items ) {
+        $errors  = array();
+        $content = isset( $article['content'] ) ? (string) $article['content'] : '';
+        $plain   = trim( wp_strip_all_tags( $content ) );
+        $words   = preg_split( '/\s+/u', $plain, -1, PREG_SPLIT_NO_EMPTY );
+        $wc      = is_array( $words ) ? count( $words ) : 0;
+
+        if ( $wc < 650 ) {
+            $errors[] = 'Zbyt krótka treść (' . $wc . ' słów; wymagane min. 650, docelowo 900-1200)';
+        }
+        if ( stripos( $content, '<table' ) === false || stripos( $content, '</table>' ) === false ) {
+            $errors[] = 'Brak przejrzystej tabeli HTML <table> w treści';
+        }
+        $prod_url = isset( $product['url'] ) ? (string) $product['url'] : '/produkt/';
+        if ( strpos( $content, $prod_url ) === false ) {
+            $errors[] = 'Brak naturalnego linku wewnętrznego do karty produktu (' . $prod_url . ')';
+        }
+        if ( stripos( $content, 'Najczęstsze pytania' ) === false && stripos( $content, 'FAQ' ) === false ) {
+            $errors[] = 'Brak nagłówka sekcji FAQ';
+        }
+        if ( count( $faq_items ) < 3 ) {
+            $errors[] = 'Sekcja FAQ zawiera za mało pytań/odpowiedzi (' . count( $faq_items ) . '; wymagane 3-4)';
+        }
+        if ( stripos( $content, 'CMYK' ) === false || ( stripos( $content, 'krzyw' ) === false && stripos( $content, 'DPI' ) === false ) ) {
+            $errors[] = 'Brak checklisty / wymagań DTP (CMYK, krzywe, 300 DPI)';
+        }
+
+        $banned_ai = array(
+            'w dzisiejszym dynamicznym świecie',
+            'w erze cyfryzacji',
+            'współczesny rynek wymaga',
+            'podsumowując,',
+            'reasumując,',
+            'nie ulega wątpliwości, że',
+        );
+        $plain_low = function_exists( 'mb_strtolower' ) ? mb_strtolower( $plain, 'UTF-8' ) : strtolower( $plain );
+        foreach ( $banned_ai as $ban ) {
+            if ( strpos( $plain_low, $ban ) !== false ) {
+                $errors[] = 'Wykryto szablonowy zwrot AI: "' . $ban . '"';
+            }
+        }
+
+        return array(
+            'ok'         => empty( $errors ),
+            'word_count' => $wc,
+            'errors'     => $errors,
+        );
+    }
+
+    /**
+     * Wstrzykuje poprawny schemat JSON-LD FAQPage w <head> pojedynczego wpisu.
+     */
+    public static function output_faq_json_ld() {
+        if ( ! is_singular( 'post' ) ) {
+            return;
+        }
+        $post_id = get_queried_object_id();
+        if ( ! $post_id ) {
+            return;
+        }
+        $faq_items = get_post_meta( $post_id, '_iz_seo_faq_items', true );
+        if ( empty( $faq_items ) || ! is_array( $faq_items ) ) {
+            return;
+        }
+
+        $entities = array();
+        foreach ( $faq_items as $item ) {
+            if ( ! empty( $item['question'] ) && ! empty( $item['answer'] ) ) {
+                $entities[] = array(
+                    '@type'          => 'Question',
+                    'name'           => (string) $item['question'],
+                    'acceptedAnswer' => array(
+                        '@type' => 'Answer',
+                        'text'  => (string) $item['answer'],
+                    ),
+                );
+            }
+        }
+        if ( empty( $entities ) ) {
+            return;
+        }
+
+        $schema = array(
+            '@context'   => 'https://schema.org',
+            '@type'      => 'FAQPage',
+            'mainEntity' => $entities,
+        );
+        echo "\n<script type=\"application/ld+json\">" . wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . "</script>\n";
+    }
+
+    /**
+     * Shortcode [iz_product_guides] oraz hook pod opisem strony produktu WooCommerce wyświetlający 3 najnowsze poradniki.
+     */
+    public static function render_product_guides_hook() {
+        if ( function_exists( 'is_product' ) && is_product() ) {
+            echo self::render_product_guides_shortcode( array() );
+        }
+    }
+
+    public static function render_product_guides_shortcode( $atts = array() ) {
+        global $product;
+        $atts = shortcode_atts( array( 'product_id' => 0, 'limit' => 3 ), $atts );
+        $pid  = (int) $atts['product_id'];
+        if ( $pid <= 0 && $product && is_object( $product ) && method_exists( $product, 'get_id' ) ) {
+            $pid = (int) $product->get_id();
+        }
+        if ( $pid <= 0 && function_exists( 'get_queried_object_id' ) ) {
+            $pid = (int) get_queried_object_id();
+        }
+        $p_obj = $pid > 0 ? get_post( $pid ) : null;
+        if ( ! $p_obj || $p_obj->post_type !== 'product' ) {
+            return '';
+        }
+
+        $slug      = sanitize_title( (string) $p_obj->post_name );
+        $cache_key = 'iz_prod_guides_' . $slug;
+        $guides    = get_transient( $cache_key );
+
+        if ( ! is_array( $guides ) ) {
+            // 1. Szukaj po bezpośrednim meta _iz_seo_product_slug
+            $q1 = get_posts(
+                array(
+                    'post_type'      => 'post',
+                    'post_status'    => 'publish',
+                    'posts_per_page' => (int) $atts['limit'],
+                    'meta_key'       => '_iz_seo_product_slug',
+                    'meta_value'     => $slug,
+                    'orderby'        => 'date',
+                    'order'          => 'DESC',
+                )
+            );
+            $matched = array();
+            $seen    = array();
+            foreach ( $q1 as $gp ) {
+                $matched[]           = $gp;
+                $seen[ (int) $gp->ID ] = true;
+            }
+
+            // 2. Uzupełnij najnowszymi wpisami pasującymi po rdzeniu produktu lub linkiem /produkt/<slug>/
+            if ( count( $matched ) < (int) $atts['limit'] ) {
+                $prod_stems = self::extract_polish_stems( (string) $p_obj->post_title . ' ' . str_replace( '-', ' ', $slug ) );
+                $recent     = get_posts(
+                    array(
+                        'post_type'      => 'post',
+                        'post_status'    => 'publish',
+                        'posts_per_page' => 25,
+                        'orderby'        => 'date',
+                        'order'          => 'DESC',
+                    )
+                );
+                foreach ( $recent as $rp ) {
+                    if ( isset( $seen[ (int) $rp->ID ] ) ) {
+                        continue;
+                    }
+                    $hit = ( strpos( (string) $rp->post_content, '/produkt/' . $slug . '/' ) !== false );
+                    if ( ! $hit && ! empty( $prod_stems ) ) {
+                        $rp_stems = self::extract_polish_stems( (string) $rp->post_title );
+                        if ( count( array_intersect( $prod_stems, $rp_stems ) ) > 0 ) {
+                            $hit = true;
+                        }
+                    }
+                    if ( $hit ) {
+                        $matched[]             = $rp;
+                        $seen[ (int) $rp->ID ] = true;
+                        if ( count( $matched ) >= (int) $atts['limit'] ) {
+                            break;
+                        }
+                    }
+                }
+            }
+
+            $guides = array();
+            foreach ( array_slice( $matched, 0, (int) $atts['limit'] ) as $m ) {
+                $guides[] = array(
+                    'title'     => (string) $m->post_title,
+                    'permalink' => (string) get_permalink( $m->ID ),
+                );
+            }
+            set_transient( $cache_key, $guides, 15 * MINUTE_IN_SECONDS );
+        }
+
+        if ( empty( $guides ) ) {
+            return '';
+        }
+
+        $html  = '<div class="iz-product-guides">' . "\n";
+        $html .= '<h3 class="iz-product-guides__title">Poradniki DTP i wskazówki przed drukiem</h3>' . "\n";
+        $html .= '<ul class="iz-product-guides__list">' . "\n";
+        foreach ( $guides as $g ) {
+            $html .= '<li><a href="' . esc_url( $g['permalink'] ) . '">' . esc_html( $g['title'] ) . '</a></li>' . "\n";
+        }
+        $html .= '</ul>' . "\n</div>\n";
+        return $html;
     }
 
     private static function append_history( $slot, $status, $payload ) {

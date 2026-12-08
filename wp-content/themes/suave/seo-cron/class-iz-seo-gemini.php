@@ -284,6 +284,8 @@ class IZ_SEO_Gemini {
         $topic_title       = isset( $ctx['topic'] ) ? (string) $ctx['topic'] : '';
         $occupied_list     = array_slice( (array) $ctx['occupied_keywords'], 0, 260 );
         $existing_posts    = array_slice( (array) $ctx['existing_posts'], 0, 60 );
+        $cluster_posts     = isset( $ctx['cluster_posts'] ) ? array_slice( (array) $ctx['cluster_posts'], 0, 3 ) : array();
+        $autocomplete_list = isset( $ctx['autocomplete_ideas'] ) ? array_slice( (array) $ctx['autocomplete_ideas'], 0, 8 ) : array();
         $forbidden_prod    = isset( $ctx['forbidden_product_terms'] ) ? array_slice( (array) $ctx['forbidden_product_terms'], 0, 80 ) : array();
         $rejected_feedback = isset( $ctx['rejected_reason'] ) ? trim( (string) $ctx['rejected_reason'] ) : '';
 
@@ -294,11 +296,20 @@ class IZ_SEO_Gemini {
             }
         }
 
+        $cluster_hint = array();
+        foreach ( $cluster_posts as $cp ) {
+            if ( ! empty( $cp['permalink'] ) && ! empty( $cp['post_title'] ) ) {
+                $cluster_hint[] = '- ' . $cp['post_title'] . ' => ' . $cp['permalink'];
+            }
+        }
+        $cluster_str = ! empty( $cluster_hint ) ? implode( "\n", $cluster_hint ) : '(brak wcześniejszych wpisów klastrowych dla tego produktu — użyj 2-3 powiązanych poradników z ogólnej listy)';
+        $ac_str      = ! empty( $autocomplete_list ) ? implode( ', ', $autocomplete_list ) : '(brak dodatkowych podpowiedzi)';
+
         $layout_instructions = array(
-            'A' => 'UKŁAD A (Poradnik krok po kroku + Checklista DTP): bezpośredni wstęp z praktyki drukarni -> poradnik krok po kroku (H2) -> wyróżniony blok <div class="iz-dtp-tip">Wskazówka z naszej drukarni w Warszawie</div> -> checklista przed wysłaniem pliku do druku (UL) + tabela progów nakładów 100 / 250 / 500 / 1000 szt. -> sekcja FAQ (3-4 H3 + P).',
-            'B' => 'UKŁAD B (Porównanie wariantów + 3 branże): wstęp problemowy (kiedy firmy przepłacają lub wybierają zły papier) -> tabela porównawcza HTML <table> (Standard 2-3 dni vs Express do 12:00, papiery/folia Soft Touch/mat/błysk) -> rekomendacje dla 3 konkretnych branż -> blok <div class="iz-dtp-tip">Najczęstszy błąd klientów przy tym produkcie</div> + dostawa InPost/DPD -> sekcja FAQ (3-4 H3 + P).',
-            'C' => 'UKŁAD C (Scenariusz lokalny / Case study + Logistyka): wstęp osadzony w realiach miasta/wydarzenia -> 2-3 konkretne lokalne scenariusze firm i branż (dzielnice, targi, punkty usługowe — bez sztucznego spamowania nazwą miasta) -> blok <div class="iz-dtp-tip">Z praktyki drukarni iZebra w Warszawie</div> + tabela nakładów/wariantów -> logistyka dostawy z Warszawy (InPost Paczkomat 24/7, kurier DPD 1-2 dni robocze, Express do 12:00) -> sekcja FAQ (3-4 H3 + P).',
-            'D' => 'UKŁAD D (Błędy Przed vs Po + Specyfikacja techniczna): konkretny wstęp o problemach odrzucanych przez przygotowalnię DTP -> zestawienie najczęstszych błędów Przed poprawką vs Po poprawce w tabeli HTML (Canva PDF bez spadu, tekst <3 mm od linii cięcia, RGB zamiast CMYK, czcionki nie zamienione na krzywe) -> blok <div class="iz-dtp-tip">Wskazówka z naszej drukarni przy ul. Pełczyńskiego 15/7</div> -> pełna specyfikacja techniczna i nakłady iZebra.pl -> sekcja FAQ (3-4 H3 + P).',
+            'A' => 'UKŁAD A (Poradnik krok po kroku + Checklista DTP): bezpośredni wstęp z praktyki drukarni -> poradnik krok po kroku (H2) -> wyróżniony blok <div class="iz-dtp-tip">Wskazówka z naszej drukarni w Warszawie</div> -> tabela porównawcza HTML <table> (formaty netto/brutto ze spadem 4 mm lub nakłady 100/250/500/1000 szt.) -> checklista przygotowania pliku do druku (<div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul>...</ul></div>) -> boks klastrowy "Zobacz także przed drukiem" -> sekcja <h2>Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
+            'B' => 'UKŁAD B (Porównanie wariantów + 3 branże): wstęp problemowy (kiedy firmy przepłacają lub wybierają zły papier) -> tabela porównawcza HTML <table> (Standard 2-3 dni vs Express do 12:00, gramatury i folia Soft Touch/mat/błysk) -> rekomendacje dla 3 konkretnych branż -> blok <div class="iz-dtp-tip">Najczęstszy błąd klientów przy tym produkcie</div> -> krótka checklista DTP (<div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul>...</ul></div>) + dostawa InPost/DPD -> sekcja <h2>Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
+            'C' => 'UKŁAD C (Scenariusz lokalny / Case study + Logistyka): wstęp osadzony w realiach miasta/wydarzenia -> 2-3 konkretne lokalne scenariusze firm i branż (dzielnice, targi, punkty usługowe — bez sztucznego spamowania nazwą miasta) -> blok <div class="iz-dtp-tip">Z praktyki drukarni iZebra w Warszawie</div> + tabela czasów dostawy InPost/DPD oraz wariantów/nakładów <table> -> krótka checklista DTP (<div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul>...</ul></div>) -> sekcja <h2>Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
+            'D' => 'UKŁAD D (Błędy Przed vs Po + Specyfikacja techniczna): konkretny wstęp o problemach odrzucanych przez przygotowalnię DTP -> tabela HTML <table> zestawiająca błędy "Przed poprawką vs Po poprawce" (Canva PDF bez spadu, tekst <3 mm od linii cięcia, RGB zamiast CMYK, czcionki nie zamienione na krzywe) -> blok <div class="iz-dtp-tip">Wskazówka z naszej drukarni przy ul. Pełczyńskiego 15/7</div> -> pełna checklista DTP (<div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul>...</ul></div>) i dostawa InPost/DPD -> sekcja <h2>Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
         );
 
         $chosen_layout_desc = isset( $layout_instructions[ $layout ] ) ? $layout_instructions[ $layout ] : $layout_instructions['A'];
@@ -309,13 +320,13 @@ class IZ_SEO_Gemini {
         $links_str     = implode( "\n", $links_hint );
 
         $slot_scope = ( $slot === 'local' )
-            ? "SLOT: local (UNIKALNY poradnik logistyczno-zamówieniowy dla odbiorców w mieście {$city}, dotyczący produktu {$product['name']}). BEZWZGLĘDNY ZAKAZ DOORWAY PAGES: artykuł NIE może być szablonem z podmienioną nazwą miasta! Musi zawierać: (1) dokładny harmonogram dostawy z drukarni w Warszawie (wysyłka EXPRESS tego samego dnia do godz. 12:00, kurier DPD 1-2 dni robocze do {$city}, Paczkomaty InPost 24/7), (2) 2-3 autentyczne lokalne zastosowania biznesowe/eventowe specyficzne dla {$city} (konkretne dzielnice, strefy biznesowe, targi lub ulice), (3) unikalną wskazówkę DTP oraz lokalne FAQ. W meta_desc akcentuj szybką dostawę do {$city} (NIE powtarzaj schematycznego 'w naszej drukarni w Warszawie' jako głównego haczyka w opisie lokalnym!)."
+            ? "SLOT: local (UNIKALNY poradnik logistyczno-zamówieniowy dla odbiorców w mieście {$city}, dotyczący produktu {$product['name']}). BEZWZGLĘDNY ZAKAZ DOORWAY PAGES: artykuł NIE może być szablonem z podmienioną nazwą miasta! Musi zawierać: (1) dokładny harmonogram dostawy z drukarni w Warszawie (wysyłka EXPRESS tego samego dnia do godz. 12:00, kurier DPD 1-2 dni robocze do {$city}, Paczkomaty InPost 24/7), (2) 2-3 autentyczne lokalne zastosowania biznesowe/eventowe specyficzne dla {$city} (konkretne dzielnice, strefy biznesowe, targi lub ulice), (3) unikalną wskazówkę DTP, tabelę parametrów/dostawy, checklistę DTP oraz lokalne FAQ. W meta_desc akcentuj szybką dostawę do {$city} (NIE powtarzaj schematycznego 'w naszej drukarni w Warszawie' jako głównego haczyka w opisie lokalnym!)."
             : ( ( $slot === 'specialist' )
                 ? "SLOT: specialist (ekspercki artykuł specjalistyczny/porównawczy na temat: {$topic_title})."
                 : "SLOT: guide (poradnik produktowy o intencji informacyjnej/DTP dla tematu: {$topic_title})." );
 
         $retry_note = $rejected_feedback !== ''
-            ? "\nPOPRZEDNIA PRÓBA ZOSTAŁA ODRZUCONA PRZEZ SYSTEM ANTY-KANIBALIZACJI:\n{$rejected_feedback}\nMUSISZ wymyślić zupełnie inny kąt poradnikowy i świeżą, niepowtarzalną frazę kluczową long-tail (4-6 słów), która NIE pokrywa się rdzeniami z powyższym!\n"
+            ? "\nPOPRZEDNIA PRÓBA ZOSTAŁA ODRZUCONA PRZEZ QUALITY GATE / ANTY-KANIBALIZACJĘ:\n{$rejected_feedback}\nNAPRAW TEN BŁĄD BEZWZGLĘDNIE i wygeneruj poprawną, unikalną wersję spełniającą wszystkie wymogi!\n"
             : '';
 
         $prompt = <<<PROMPT
@@ -330,6 +341,9 @@ WYMAGANY UKŁAD STRUKTURY (zachowaj tę kolejność sekcji):
 DANE PRODUKTU IZEBRA.PL (użyj dokładnych parametrów, link produktu: https://izebra.pl{$product['url']}):
 {$product_json}
 
+REALNE PODPOWIEDZI UŻYTKOWNIKÓW Z GOOGLE AUTOCOMPLETE PL (uwzględnij w tematyce lub pytaniach FAQ, jeśli pasują bez kanibalizacji):
+{$ac_str}
+
 STAŁE PARAMETRY DRUKARNI:
 - Spady: 4 mm na stronę (min. 3 mm margines bezpieczny wewnątrz od linii cięcia).
 - Pliki: PDF / JPG / TIFF, przestrzeń barwna CMYK, 300 DPI, czcionki zamienione na krzywe.
@@ -337,13 +351,21 @@ STAŁE PARAMETRY DRUKARNI:
 - Dostawa: Paczkomaty InPost 24/7, kurier DPD (1-2 dni robocze na terenie Polski), odbiór osobisty Warszawa Bemowo/Wola.
 - Pomoc graficzna: bezpłatna weryfikacja techniczna pliku przed drukiem + możliwość zamówienia projektu graficznego.
 
-ZASADY GOOGLE E-E-A-T I ZAKAZ SZABLONOWOŚCI AI:
-1. Długość treści HTML w polu "content": 900 do 1200 słów. NIE umieszczaj znacznika <h1> w "content" (H1 generuje motyw z "post_title").
+ZASADY GOOGLE E-E-A-T, TABELE, CHECKLISTA I ZAKAZ SZABLONOWOŚCI AI:
+1. Długość treści HTML w polu "content": 900 do 1200 słów (bezwzględnie minimum 700 słów). NIE umieszczaj znacznika <h1> w "content" (H1 generuje motyw z "post_title").
 2. Pisz językiem praktyka z przygotowalni DTP. ZAKAZ pustych frazesów AI takich jak: "W dzisiejszym dynamicznym świecie biznesu", "W erze cyfryzacji", "Współczesny rynek wymaga", "Podsumowując", "Reasumując", "Nie ulega wątpliwości, że", "Kluczową rolę odgrywa", "Warto również pamiętać, że".
 3. Obowiązkowo zawrzyj wyróżniony blok <div class="iz-dtp-tip"><strong>...</strong><p>...</p></div> opisujący realny przypadek z przygotowalni DTP (np. eksport z Canvy bez spadu, tekst przy linii cięcia, RGB zamiast CMYK, czcionki niezamienione na krzywe, dobranie gramatury pod aplę).
-4. Zawrzyj minimum jedną tabelę porównawczą <table> (parametry / warianty Standard vs Express / progi nakładów 100 / 250 / 500 / 1000 szt.).
-5. Linkowanie wewnętrzne w treści: umieść 1-2 naturalne linki sprzedażowe do karty produktu (https://izebra.pl{$product['url']}) oraz 2-3 naturalne linki do powiązanych wpisów blogowych spośród poniższych:
+4. Obowiązkowo zawrzyj min. 1 przejrzystą tabelę HTML <table><thead>...</thead><tbody>...</tbody></table> (np. formaty netto/brutto ze spadem 4 mm, porównanie gramatur papieru lub czasów dostawy InPost/DPD i trybu Express).
+5. Obowiązkowo zawrzyj krótką checklistę przygotowania pliku do druku w bloku <div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul><li>CMYK 300 DPI...</li><li>czcionki zamienione na krzywe...</li>...</ul></div>.
+6. TOPIC CLUSTERS & LINKOWANIE WEWNĘTRZNE:
+   - Umieść 1-2 naturalne linki sprzedażowe do karty produktu (https://izebra.pl{$product['url']}).
+   - Wpleć w treści lub w boksie <div class="iz-topic-cluster-box"><h3>Zobacz także przed drukiem</h3><ul>...</ul></div> poniższe 2-3 powiązane poradniki klastrowe tego samego produktu:
+{$cluster_str}
+   - Opcjonalnie podeprzyj się dodatkowymi wpisami z bloga:
 {$links_str}
+7. SEKCJA FAQ NA KOŃCU WPISU (OBOWIĄZKOWA!):
+   - Na końcu treści HTML dodaj sekcję <h2>Najczęstsze pytania (FAQ)</h2> zawierającą dokładnie 3-4 konkretne pytania techniczne lub logistyczne oznaczone jako <h3>...</h3> z wyczerpującymi odpowiedziami w <p>...</p>.
+   - Te same 3-4 pytania i odpowiedzi umieść także w tablicy "faq" w zwracanym obiekcie JSON (pod schemat JSON-LD FAQPage).
 
 ANTY-KANIBALIZACJA SEO — OCHRONA KART PRODUKTÓW I ISTNIEJĄCYCH WPISÓW (KRYTYCZNE!):
 1. BEZWZGLĘDNY ZAKAZ KANIBALIZACJI PRODUKTÓW: Wpis blogowy ma mieć intencję PORADNIKOWĄ / INFORMACYJNĄ / LOGISTYCZNĄ (jak wybrać, jak przygotować, jak szybko dostarczyć, błędy, porównanie), NIGDY czysto transakcyjną jak karta sklepu!
@@ -367,6 +389,11 @@ Zwróć WYŁĄCZNIE poprawny obiekt JSON z dokładnie tymi polami:
   "image_company": "Fikcyjna realistyczna polska firma + miasto (np. Pracownia Vektor Kraków)",
   "image_spec_line": "Krótka linia parametrów np. 90x50 mm | Spad 4 mm | Kreda 350g",
   "image_prompt": "Detailed English prompt for a photorealistic studio mockup on a designer wooden desk featuring Polish sample print materials for the company in image_company, sharp legible Polish text, natural daylight, 16:9",
+  "faq": [
+    {"question": "Pytanie techniczne lub logistyczne 1?", "answer": "Konkretna odpowiedź..."},
+    {"question": "Pytanie techniczne lub logistyczne 2?", "answer": "Konkretna odpowiedź..."},
+    {"question": "Pytanie techniczne lub logistyczne 3?", "answer": "Konkretna odpowiedź..."}
+  ],
   "content": "<p>...</p><h2>...</h2>..."
 }
 PROMPT;

@@ -797,6 +797,8 @@ add_action( 'init', function() {
                     'rank_math_title'    => (string) get_post_meta( $post_id, 'rank_math_title', true ),
                     'rank_math_desc'     => (string) get_post_meta( $post_id, 'rank_math_description', true ),
                     'rank_math_robots'   => get_post_meta( $post_id, 'rank_math_robots', true ),
+                    'faq_items_count'    => is_array( get_post_meta( $post_id, '_iz_seo_faq_items', true ) ) ? count( get_post_meta( $post_id, '_iz_seo_faq_items', true ) ) : 0,
+                    'product_slug_meta'  => (string) get_post_meta( $post_id, '_iz_seo_product_slug', true ),
                 ),
                 'thumbnail'        => array(
                     'id'     => $thumb_id,
@@ -884,6 +886,51 @@ add_action( 'init', function() {
                 'occupied_keywords_count' => $audit['occupied_keywords_count'],
                 'forbidden_product_terms' => count( IZ_SEO_Scheduler::build_forbidden_product_terms( $audit, $products ) ),
                 'test_cases'              => $results,
+            ),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+        );
+        exit;
+    }
+
+    if ( $action === 'test_seo_features' ) {
+        if ( ! class_exists( 'IZ_SEO_Scheduler' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'IZ_SEO_Scheduler not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $state    = IZ_SEO_Scheduler::get_state();
+        $audit    = iz_auto_seo_build_audit_payload();
+        $products = ! empty( $state['products'] ) ? $state['products'] : array();
+        $sample_p = ! empty( $products ) ? $products[0] : array( 'slug' => 'wizytowka', 'name' => 'Wizytówki', 'url' => '/produkt/wizytowka/' );
+
+        $ac_raw      = IZ_SEO_Scheduler::fetch_google_autocomplete( 'wizytówki jak przygotować do druku', 'pl' );
+        $ac_filtered = IZ_SEO_Scheduler::get_filtered_autocomplete_ideas( $sample_p, 'Kraków', $audit, $products );
+        $cluster     = IZ_SEO_Scheduler::find_cluster_posts( $sample_p, $audit, $state, 0, 3 );
+
+        $bad_qg  = IZ_SEO_Scheduler::validate_article_quality( array( 'content' => '<p>Krótki tekst.</p>' ), $sample_p, array() );
+        $good_c  = str_repeat( 'Drukarnia iZebra Warszawa przygotowuje pliki CMYK 300 DPI i czcionki zamienione na krzywe ze spadem 4 mm. ', 55 )
+                 . '<table><tr><td>Format</td><td>90x50 mm</td></tr></table>'
+                 . '<a href="https://izebra.pl/produkt/wizytowka/">wizytówki</a>'
+                 . '<h2>Najczęstsze pytania (FAQ)</h2><h3>Pytanie 1?</h3><p>Odp 1</p>';
+        $faq_arr = array(
+            array( 'question' => 'P1?', 'answer' => 'A1' ),
+            array( 'question' => 'P2?', 'answer' => 'A2' ),
+            array( 'question' => 'P3?', 'answer' => 'A3' ),
+        );
+        $good_qg = IZ_SEO_Scheduler::validate_article_quality( array( 'content' => $good_c ), $sample_p, $faq_arr );
+
+        status_header( 200 );
+        echo wp_json_encode(
+            array(
+                'ok'                     => true,
+                'daily_slots_today'      => IZ_SEO_Scheduler::get_daily_slots( '2026-12-08' ),
+                'daily_slots_tomorrow'   => IZ_SEO_Scheduler::get_daily_slots( '2026-12-09' ),
+                'autocomplete_raw_count' => count( $ac_raw ),
+                'autocomplete_raw_top5'  => array_slice( $ac_raw, 0, 5 ),
+                'autocomplete_filtered'  => $ac_filtered,
+                'cluster_wizytowka'      => $cluster,
+                'quality_gate_bad'       => $bad_qg,
+                'quality_gate_good'      => $good_qg,
             ),
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
         );

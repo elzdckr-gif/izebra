@@ -4380,3 +4380,70 @@ html body.single-product div.product form.cart .tm-extra-product-options .cpf-se
     box-sizing: border-box !important;
   }
 }
+
+/* iZebra SEO Topic Clusters, DTP Tips, Checklists & Product Guides */
+.iz-dtp-tip,
+.iz-dtp-checklist,
+.iz-topic-cluster-box {
+  margin: 22px 0;
+  padding: 18px 22px;
+  border-radius: 6px;
+  background-color: #f7f7f7;
+  border-left: 4px solid #ff003a;
+}
+
+.iz-topic-cluster-box h3,
+.iz-dtp-checklist h3 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.iz-topic-cluster-box ul,
+.iz-dtp-checklist ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.iz-topic-cluster-box li,
+.iz-dtp-checklist li {
+  margin-bottom: 6px;
+}
+
+.iz-product-guides {
+  clear: both;
+  margin: 28px 0 22px 0;
+  padding: 20px 24px;
+  background: #f7f7f7;
+  border: 1px solid #e6e6e6;
+  border-left: 4px solid #ff003a;
+  border-radius: 6px;
+}
+
+.iz-product-guides__title {
+  margin: 0 0 12px 0 !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+}
+
+.iz-product-guides__list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.iz-product-guides__list li {
+  margin-bottom: 6px;
+}
+
+.iz-product-guides__list a {
+  color: #222222;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.iz-product-guides__list a:hover {
+  color: #ff003a;
+}
