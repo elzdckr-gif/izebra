@@ -680,6 +680,7 @@ class IZ_SEO_Scheduler {
             $products      = ! empty( $state['products'] ) ? $state['products'] : array();
             $forbidden     = self::build_forbidden_product_terms( $audit, $products );
             $cluster_posts = self::find_cluster_posts( $assignment['product'], $audit, $state, 0, 3 );
+            $cross_sell    = self::get_cross_sell_products( $assignment['product'], $products );
             $ac_ideas      = self::get_filtered_autocomplete_ideas( $assignment['product'], $assignment['city'], $audit, $products );
 
             if ( $dry_run ) {
@@ -719,6 +720,7 @@ class IZ_SEO_Scheduler {
                         'occupied_keywords'       => $audit['occupied_keywords_normalized'],
                         'existing_posts'          => $audit['posts'],
                         'cluster_posts'           => $cluster_posts,
+                        'cross_sell_products'     => $cross_sell,
                         'autocomplete_ideas'      => $ac_ideas,
                         'forbidden_product_terms' => $forbidden,
                         'rejected_reason'         => $rejected_reason,
@@ -761,8 +763,9 @@ class IZ_SEO_Scheduler {
                 return $blocked_err;
             }
 
-            // Upewnij się, że w treści widnieje boks klastrowy "Zobacz także przed drukiem" (jeśli brak >= 2 linków klastrowych)
-            $final_content = self::ensure_cluster_box_in_content( (string) $article['content'], $cluster_posts );
+            // Upewnij się, że po tabeli DTP widnieje wyróżniony boks CTA oraz boks klastrowy przed FAQ
+            $final_content = self::ensure_mid_cta_box_in_content( (string) $article['content'], $assignment['product'] );
+            $final_content = self::ensure_cluster_box_in_content( $final_content, $cluster_posts );
 
             $slug     = sanitize_title( (string) $article['slug'] );
             $focus_kw = sanitize_text_field( (string) $article['focus_keyword'] );
@@ -1023,6 +1026,112 @@ class IZ_SEO_Scheduler {
     }
 
     /**
+     * Dobiera 2-3 powiązane cross-sellingowo produkty WooCommerce oraz przykładowe opisowe anchory.
+     */
+    public static function get_cross_sell_products( $primary_product, $all_products ) {
+        $primary_slug = isset( $primary_product['slug'] ) ? (string) $primary_product['slug'] : 'wizytowka';
+        $by_slug      = array();
+        foreach ( (array) $all_products as $p ) {
+            if ( ! empty( $p['slug'] ) ) {
+                $by_slug[ (string) $p['slug'] ] = $p;
+            }
+        }
+
+        $cross_map = array(
+            'wizytowka'        => array( 'wizytowki-expres', 'ulotki', 'naklejki' ),
+            'wizytowki-expres' => array( 'wizytowka', 'ulotki-express', 'naklejki' ),
+            'ulotki'           => array( 'wizytowka', 'ulotki-express', 'naklejki' ),
+            'ulotki-express'   => array( 'ulotki', 'wizytowki-expres', 'naklejki' ),
+            'naklejki'         => array( 'wizytowka', 'ulotki', 'plakaty' ),
+            'dyplomya4'        => array( 'wizytowka', 'ulotki', 'naklejki' ),
+        );
+        $anchor_examples = array(
+            'wizytowka'        => 'skonfiguruj wizytówki na papierze kredowym 350g',
+            'wizytowki-expres' => 'sprawdź cennik wizytówek express z wysyłką tego samego dnia',
+            'ulotki'           => 'zamów ulotki składane lub standardowe online',
+            'ulotki-express'   => 'zamów ekspresowy druk ulotek z odbiorem lub wysyłką do 12:00',
+            'naklejki'         => 'dobierz naklejki firmowe na opakowania i słoiki',
+            'dyplomya4'        => 'sprawdź sztywne dyplomy i certyfikaty A4 350g',
+            'plakaty'          => 'zobacz ofertę druku plakatów reklamowych od A3 do B0',
+        );
+
+        $targets = isset( $cross_map[ $primary_slug ] )
+            ? $cross_map[ $primary_slug ]
+            : array( 'wizytowka', 'ulotki', 'naklejki' );
+
+        $out = array();
+        foreach ( $targets as $slug ) {
+            if ( $slug === $primary_slug ) {
+                continue;
+            }
+            $prod = isset( $by_slug[ $slug ] ) ? $by_slug[ $slug ] : array(
+                'slug' => $slug,
+                'name' => ucfirst( str_replace( '-', ' ', $slug ) ),
+                'url'  => '/produkt/' . $slug . '/',
+            );
+            $prod['anchor_example'] = isset( $anchor_examples[ $slug ] )
+                ? $anchor_examples[ $slug ]
+                : 'sprawdź konfigurator druku ' . mb_strtolower( (string) $prod['name'], 'UTF-8' );
+            $out[] = $prod;
+        }
+        return array_slice( $out, 0, 3 );
+    }
+
+    /**
+     * Gwarantuje obecność estetycznego boksu CTA (.iz-mid-cta-box) bezpośrednio po pierwszej tabeli HTML.
+     */
+    public static function ensure_mid_cta_box_in_content( $content, $product ) {
+        $content   = (string) $content;
+        $prod_slug = isset( $product['slug'] ) ? (string) $product['slug'] : 'wizytowka';
+        $prod_name = isset( $product['name'] ) ? (string) $product['name'] : 'Wizytówki';
+        $prod_url  = isset( $product['url'] ) ? (string) $product['url'] : '/produkt/wizytowka/';
+        if ( strpos( $prod_url, 'http' ) !== 0 ) {
+            $prod_url = 'https://izebra.pl/' . ltrim( $prod_url, '/' );
+        }
+
+        if ( strpos( $content, 'iz-mid-cta-box' ) !== false ) {
+            return $content;
+        }
+
+        $cta_labels = array(
+            'wizytowka'        => 'Skonfiguruj wizytówki i sprawdź cenę online',
+            'wizytowki-expres' => 'Zamów wizytówki EXPRESS do godz. 12:00',
+            'ulotki'           => 'Oblicz cenę ulotek w kalkulatorze online',
+            'ulotki-express'   => 'Zamów ulotki EXPRESS z ekspresową wysyłką',
+            'naklejki'         => 'Wyceniaj i zamów naklejki firmowe online',
+            'dyplomya4'        => 'Skonfiguruj dyplomy i certyfikaty A4 350g',
+        );
+        $btn_label = isset( $cta_labels[ $prod_slug ] )
+            ? $cta_labels[ $prod_slug ]
+            : 'Sprawdź cennik i zamów ' . mb_strtolower( $prod_name, 'UTF-8' );
+
+        $cta_box = '<div class="iz-mid-cta-box">' . "\n"
+            . '<div class="iz-mid-cta-box__body">' . "\n"
+            . '<h3 class="iz-mid-cta-box__title">Gotowy plik do druku? Zamów ' . esc_html( mb_strtolower( $prod_name, 'UTF-8' ) ) . ' w iZebra.pl</h3>' . "\n"
+            . '<ul class="iz-mid-cta-box__benefits">' . "\n"
+            . '<li>Natychmiastowa wycena online według nakładu, papieru i uszlachetnień</li>' . "\n"
+            . '<li>Bezpłatna weryfikacja pliku pod kątem spadów 4 mm, CMYK i krzywych</li>' . "\n"
+            . '<li>Wysyłka kurierem DPD, Paczkomaty InPost 24/7 lub tryb Express do 12:00</li>' . "\n"
+            . '</ul>' . "\n"
+            . '</div>' . "\n"
+            . '<div class="iz-mid-cta-box__action">' . "\n"
+            . '<a class="iz-mid-cta-box__btn" href="' . esc_url( $prod_url ) . '">' . esc_html( $btn_label ) . '</a>' . "\n"
+            . '</div>' . "\n"
+            . '</div>' . "\n";
+
+        if ( preg_match( '/<\/table>/i', $content ) ) {
+            return preg_replace( '/(<\/table>)/i', '$1' . "\n" . $cta_box, $content, 1 );
+        }
+        if ( preg_match( '/(<div\b[^>]*class=["\'][^"\']*iz-dtp-checklist)/i', $content ) ) {
+            return preg_replace( '/(<div\b[^>]*class=["\'][^"\']*iz-dtp-checklist)/i', $cta_box . '$1', $content, 1 );
+        }
+        if ( preg_match( '/(<h2\b[^>]*>\s*Najczęstsze pytania)/iu', $content ) ) {
+            return preg_replace( '/(<h2\b[^>]*>\s*Najczęstsze pytania)/iu', $cta_box . '$1', $content, 1 );
+        }
+        return $content . "\n" . $cta_box;
+    }
+
+    /**
      * Pobiera realne podpowiedzi fraz z Google Autocomplete (hl=pl).
      */
     public static function fetch_google_autocomplete( $query, $hl = 'pl' ) {
@@ -1162,6 +1271,45 @@ class IZ_SEO_Scheduler {
         $prod_url = isset( $product['url'] ) ? (string) $product['url'] : '/produkt/';
         if ( strpos( $content, $prod_url ) === false ) {
             $errors[] = 'Brak naturalnego linku wewnętrznego do karty produktu (' . $prod_url . ')';
+        }
+
+        // 1) Główny produkt musi być podlinkowany kontekstowo w 1. lub 2. akapicie <p>
+        $p_matches = array();
+        preg_match_all( '/<p\b[^>]*>.*?<\/p>/isu', $content, $p_matches );
+        $first_two_p = ! empty( $p_matches[0] ) ? implode( ' ', array_slice( $p_matches[0], 0, 2 ) ) : '';
+        if ( $first_two_p === '' || strpos( $first_two_p, $prod_url ) === false ) {
+            $errors[] = 'Główny produkt (' . $prod_url . ') musi być podlinkowany kontekstowo już w 1. lub 2. akapicie <p> na początku wpisu';
+        }
+
+        // 2) W treści (poza przyciskiem boksu CTA) powinny być łącznie >= 2 kontekstowe linki /produkt/ o zróżnicowanych, opisowych anchorach
+        $prod_link_matches = array();
+        preg_match_all( '/<a\b[^>]*href=["\']([^"\']*\/produkt\/[^"\']+)["\'][^>]*>(.*?)<\/a>/isu', $content, $prod_link_matches, PREG_SET_ORDER );
+        $ctx_links          = array();
+        $ctx_anchors_norm   = array();
+        $bad_anchors        = array();
+        $generic_anchors    = array( 'tutaj', 'kliknij', 'kliknij tutaj', 'zobacz', 'sprawdź', 'więcej', 'link', 'produkt', 'karta produktu' );
+        foreach ( $prod_link_matches as $plm ) {
+            if ( stripos( $plm[0], 'iz-mid-cta-box__btn' ) !== false ) {
+                continue;
+            }
+            $anchor_txt = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $plm[2] ) ) );
+            $anchor_low = function_exists( 'mb_strtolower' ) ? mb_strtolower( $anchor_txt, 'UTF-8' ) : strtolower( $anchor_txt );
+            $ctx_links[] = array( 'href' => $plm[1], 'anchor' => $anchor_txt );
+            if ( $anchor_low !== '' ) {
+                $ctx_anchors_norm[] = $anchor_low;
+            }
+            $anchor_len = function_exists( 'mb_strlen' ) ? mb_strlen( $anchor_txt, 'UTF-8' ) : strlen( $anchor_txt );
+            if ( $anchor_len < 8 || strpos( $anchor_low, 'http' ) === 0 || in_array( $anchor_low, $generic_anchors, true ) ) {
+                $bad_anchors[] = $anchor_txt;
+            }
+        }
+        if ( count( $ctx_links ) < 2 ) {
+            $errors[] = 'Za mało kontekstowych linków do produktów w treści (' . count( $ctx_links ) . '; wymagane 2-3: główny produkt + cross-selling)';
+        } elseif ( count( array_unique( $ctx_anchors_norm ) ) < 2 ) {
+            $errors[] = 'Powtarzalny anchor text linków produktowych — użyj zróżnicowanych, opisowych fraz dopasowanych do zdania';
+        }
+        if ( ! empty( $bad_anchors ) ) {
+            $errors[] = 'Zbyt ogólny lub surowy anchor linku produktowego (' . implode( ', ', $bad_anchors ) . ') — zastosuj opisowy anchor text';
         }
         if ( stripos( $content, 'Najczęstsze pytania' ) === false && stripos( $content, 'FAQ' ) === false ) {
             $errors[] = 'Brak nagłówka sekcji FAQ';

@@ -4447,3 +4447,74 @@ html body.single-product div.product form.cart .tm-extra-product-options .cpf-se
 .iz-product-guides__list a:hover {
   color: #ff003a;
 }
+
+.iz-mid-cta-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 26px 0;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #fff6f7 0%, #f7f7f7 100%);
+  border: 1px solid #f0cfd4;
+  border-left: 4px solid #ff003a;
+  border-radius: 6px;
+}
+
+.iz-mid-cta-box__body {
+  flex: 1 1 320px;
+}
+
+.iz-mid-cta-box__title {
+  margin: 0 0 8px 0 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+}
+
+.iz-mid-cta-box__benefits {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  color: #333333;
+}
+
+.iz-mid-cta-box__benefits li {
+  margin-bottom: 4px;
+}
+
+.iz-mid-cta-box__action {
+  flex: 0 0 auto;
+}
+
+a.iz-mid-cta-box__btn,
+.iz-mid-cta-box__btn {
+  display: inline-block;
+  padding: 12px 22px;
+  background-color: #ff003a;
+  color: #ffffff !important;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none !important;
+  border-radius: 4px;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+a.iz-mid-cta-box__btn:hover,
+.iz-mid-cta-box__btn:hover {
+  background-color: #d90032;
+  color: #ffffff !important;
+}
+
+@media (max-width: 640px) {
+  .iz-mid-cta-box {
+    padding: 16px 18px;
+  }
+  .iz-mid-cta-box__action,
+  a.iz-mid-cta-box__btn {
+    width: 100%;
+    text-align: center;
+    box-sizing: border-box;
+  }
+}

@@ -774,6 +774,11 @@ add_action( 'init', function() {
         $thumb_file = $thumb_id > 0 ? get_attached_file( $thumb_id ) : '';
         $thumb_size = ( $thumb_file && file_exists( $thumb_file ) ) ? @getimagesize( $thumb_file ) : false;
 
+        $p_early_m = array();
+        preg_match_all( '/<p\b[^>]*>.*?<\/p>/isu', $content, $p_early_m );
+        $first_two_html = ! empty( $p_early_m[0] ) ? implode( ' ', array_slice( $p_early_m[0], 0, 2 ) ) : '';
+        $has_early_prod = ( strpos( $first_two_html, '/produkt/' ) !== false );
+
         status_header( 200 );
         echo wp_json_encode(
             array(
@@ -789,6 +794,8 @@ add_action( 'init', function() {
                 'word_count'       => is_array( $word_arr ) ? count( $word_arr ) : 0,
                 'has_polish_chars' => (bool) preg_match( '/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/u', $p->post_title . ' ' . $plain_text ),
                 'has_dtp_tip_box'  => ( strpos( $content, 'iz-dtp-tip' ) !== false ),
+                'has_mid_cta_box'  => ( strpos( $content, 'iz-mid-cta-box' ) !== false ),
+                'has_early_prod_link' => $has_early_prod,
                 'has_table'        => ( stripos( $content, '<table' ) !== false ),
                 'h2_headings'      => $h2_list,
                 'h3_headings'      => $h3_list,
@@ -911,16 +918,19 @@ add_action( 'init', function() {
         $cluster     = IZ_SEO_Scheduler::find_cluster_posts( $sample_p, $audit, $state, 0, 3 );
 
         $bad_qg  = IZ_SEO_Scheduler::validate_article_quality( array( 'content' => '<p>Krótki tekst.</p>' ), $sample_p, array() );
-        $good_c  = str_repeat( 'Drukarnia iZebra Warszawa przygotowuje pliki CMYK 300 DPI i czcionki zamienione na krzywe ze spadem 4 mm. ', 55 )
+        $good_c  = '<p>W pierwszym akapicie poradnika warto <a href="https://izebra.pl/produkt/wizytowka/">skonfigurować wizytówki na papierze kredowym 350g</a> zgodnie ze spadem 4 mm.</p>'
+                 . '<p>' . str_repeat( 'Drukarnia iZebra Warszawa przygotowuje pliki CMYK 300 DPI i czcionki zamienione na krzywe ze spadem 4 mm. ', 50 ) . '</p>'
                  . '<table><tr><td>Format</td><td>90x50 mm</td></tr></table>'
-                 . '<a href="https://izebra.pl/produkt/wizytowka/">wizytówki</a>'
+                 . '<p>Do pakietu targowego możesz od razu <a href="https://izebra.pl/produkt/ulotki/">zamówić ulotki składane online</a> lub <a href="https://izebra.pl/produkt/naklejki/">dobrać naklejki firmowe na opakowania</a>.</p>'
                  . '<h2>Najczęstsze pytania (FAQ)</h2><h3>Pytanie 1?</h3><p>Odp 1</p>';
         $faq_arr = array(
             array( 'question' => 'P1?', 'answer' => 'A1' ),
             array( 'question' => 'P2?', 'answer' => 'A2' ),
             array( 'question' => 'P3?', 'answer' => 'A3' ),
         );
-        $good_qg = IZ_SEO_Scheduler::validate_article_quality( array( 'content' => $good_c ), $sample_p, $faq_arr, 'guide' );
+        $good_qg     = IZ_SEO_Scheduler::validate_article_quality( array( 'content' => $good_c ), $sample_p, $faq_arr, 'guide' );
+        $cta_injected = IZ_SEO_Scheduler::ensure_mid_cta_box_in_content( $good_c, $sample_p );
+        $cross_sell  = IZ_SEO_Scheduler::get_cross_sell_products( $sample_p, $products );
 
         $sim_10_guide = array();
         $sim_10_local = array();
@@ -963,6 +973,8 @@ add_action( 'init', function() {
                 'cluster_wizytowka'      => $cluster,
                 'quality_gate_bad'       => $bad_qg,
                 'quality_gate_good'      => $good_qg,
+                'mid_cta_after_table'    => ( strpos( $cta_injected, '</table>' . "\n" . '<div class="iz-mid-cta-box">' ) !== false ),
+                'cross_sell_for_wizytowka' => array_map( function( $c ) { return array( 'slug' => $c['slug'], 'anchor_example' => $c['anchor_example'] ); }, $cross_sell ),
             ),
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
         );
