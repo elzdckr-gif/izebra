@@ -3,6 +3,7 @@
  * Notice displayed in admin panel.
  *
  * @var string $ajax_url     URL of admin-ajax.
+ * @var string $ajax_nonce   Token for AJAX request.
  * @var string $close_action Action using in WP Ajax.
  * @var string $settings_url URL of plugin settings page (default view).
  *
@@ -18,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	data-notice="webp-converter-for-media"
 	data-notice-action="<?php echo esc_attr( $close_action ); ?>"
 	data-notice-url="<?php echo esc_url( $ajax_url ); ?>"
+	data-notice-nonce="<?php echo esc_attr( $ajax_nonce ); ?>"
 >
 	<div class="webpcContent webpcContent--notice">
 		<h4>

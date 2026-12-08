@@ -78,7 +78,6 @@ class BlackFridayNotice extends NoticeAbstract implements NoticeInterface {
 	 */
 	public function get_vars_for_view(): array {
 		return [
-			'ajax_url'       => admin_url( 'admin-ajax.php' ),
 			'close_action'   => self::NOTICE_OPTION,
 			'coupon_code'    => 'BF2026',
 			'discount_value' => '50%',

@@ -78,7 +78,6 @@ class TokenInactiveNotice extends NoticeAbstract implements NoticeInterface {
 	 */
 	public function get_vars_for_view(): array {
 		return [
-			'ajax_url'     => admin_url( 'admin-ajax.php' ),
 			'close_action' => self::NOTICE_OPTION,
 			'settings_url' => PageIntegrator::get_settings_page_url(),
 		];

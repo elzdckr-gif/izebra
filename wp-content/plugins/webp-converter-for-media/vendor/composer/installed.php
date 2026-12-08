@@ -3,7 +3,7 @@
         'name' => 'gbiorczyk/webp-converter-for-media',
         'pretty_version' => 'dev-master',
         'version' => 'dev-master',
-        'reference' => '974553c1c16f37fe0c4a581ca888da1082ccd002',
+        'reference' => '7f1bcd3256fbe1bca8c27899f0ac46f8d95a605d',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         'gbiorczyk/webp-converter-for-media' => array(
             'pretty_version' => 'dev-master',
             'version' => 'dev-master',
-            'reference' => '974553c1c16f37fe0c4a581ca888da1082ccd002',
+            'reference' => '7f1bcd3256fbe1bca8c27899f0ac46f8d95a605d',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

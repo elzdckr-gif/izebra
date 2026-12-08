@@ -1,5 +1,9 @@
 == Changelog ==
 
+= 6.7.5 (2026-12-07) =
+* `[Security]` Added permission checks to AJAX handlers used for dismissing admin notices
+* `[Added]` Support for WordPress 7.2
+
 = 6.7.4 (2026-11-24) =
 * `[Fixed]` Detection of .htaccess-protected directories so rules inside root directories like /uploads are ignored
 
