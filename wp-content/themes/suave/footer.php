@@ -78,7 +78,7 @@ if ( $cg_below_body_widget == 'yes' ) {
                     <?php
                     if ( $cg_footer_message ) {
                         echo '<div class="footer-copyright">';
-                        echo $cg_footer_message;
+                        echo apply_filters( 'iz_footer_copyright_html', $cg_footer_message );
                         echo '</div>';
                     }
                     ?>

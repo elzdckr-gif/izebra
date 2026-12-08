@@ -975,6 +975,36 @@ if ( ! function_exists( 'iz_cf7_prefix_tel_in_mail_body' ) ) {
     }
 }
 
+if ( ! function_exists( 'iz_format_footer_copyright_links' ) ) {
+    add_filter( 'iz_footer_copyright_html', 'iz_format_footer_copyright_links', 10 );
+    function iz_format_footer_copyright_links( $html ) {
+        if ( ! is_string( $html ) || $html === '' ) {
+            return $html;
+        }
+        $home_url    = home_url( '/' );
+        $privacy_url = function_exists( 'get_privacy_policy_url' ) ? get_privacy_policy_url() : '';
+        if ( empty( $privacy_url ) ) {
+            $privacy_url = home_url( '/polityka-prywatnosci/' );
+        }
+
+        $html = preg_replace_callback(
+            '/<a\b[^>]*>.*?<\/a>|(Poligrafia internetowa)|(Polityka prywatności)/isu',
+            function( $matches ) use ( $home_url, $privacy_url ) {
+                if ( ! empty( $matches[1] ) ) {
+                    return '<a href="' . esc_url( $home_url ) . '">' . esc_html( $matches[1] ) . '</a>';
+                }
+                if ( ! empty( $matches[2] ) ) {
+                    return '<a href="' . esc_url( $privacy_url ) . '">' . esc_html( $matches[2] ) . '</a>';
+                }
+                return $matches[0];
+            },
+            $html
+        );
+
+        return $html;
+    }
+}
+
 /**
  * Product SEO fixes: Rank Math JSON-LD, WC structured data, and legacy theme microdata cleanup.
  */

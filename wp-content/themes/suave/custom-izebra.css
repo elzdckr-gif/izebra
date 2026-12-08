@@ -2860,28 +2860,54 @@ html body .vc_custom_1423572743766 {
   padding-top: 15px !important;
 }
 
-/* Dolna stopka: kontrast na czarnym tle */
+/* Strona Kontakt (/kontakt/): odstęp między treścią a czarną stopką na desktopie i mobile */
+body.page-id-1928 .content-area {
+  padding-bottom: 50px !important;
+}
+
+@media (max-width: 768px) {
+  body.page-id-1928 .content-area {
+    padding-bottom: 45px !important;
+  }
+}
+
+/* Dolna stopka: kontrast na czarnym tle i spójne linki bez podkreśleń */
 footer .subfooter,
 footer .subfooter p,
 footer .subfooter span,
-footer .footer-copyright,
-footer .footer-copyright p,
-.subfooter,
-.footer-copyright {
+.subfooter {
   color: #cccccc !important;
 }
 
+footer .footer-copyright,
+footer .footer-copyright p,
+footer .footer-copyright span,
+.footer-copyright {
+  color: #ffffff !important;
+}
+
 footer .subfooter a,
-footer .footer-copyright a,
-.subfooter a,
-.footer-copyright a {
+.subfooter a {
   color: #ffffff !important;
   text-decoration: underline !important;
 }
 
 footer .subfooter a:hover,
-footer .footer-copyright a:hover,
-.subfooter a:hover,
-.footer-copyright a:hover {
+.subfooter a:hover {
   color: #e30613 !important;
+}
+
+footer .footer-copyright a,
+.footer-copyright a {
+  color: #ffffff !important;
+  text-decoration: none !important;
+  font-weight: inherit !important;
+  transition: opacity 0.2s ease, color 0.2s ease !important;
+}
+
+footer .footer-copyright a:hover,
+.footer-copyright a:hover {
+  color: #ffffff !important;
+  opacity: 0.78 !important;
+  text-decoration: none !important;
 }
