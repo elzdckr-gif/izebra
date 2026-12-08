@@ -10,3 +10,7 @@ wp-content/upgrade/
 seo-automation/.env
 seo-automation/*.tmp.json
 seo-automation/tmp-*
+seo-automation/outbox-queue/pending/*.json
+seo-automation/outbox-queue/sent/*.json
+seo-automation/outbox-queue/catchup-state.json
+seo-automation/outbox-queue/*.log
