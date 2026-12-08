@@ -182,7 +182,8 @@ function iz_auto_seo_import_featured_image( $post_id, $slug, $img_spec ) {
     require_once ABSPATH . 'wp-admin/includes/media.php';
 
     $asset_key    = sanitize_key( $slug );
-    $existing_att = get_posts( array(
+    $force_new    = ! empty( $img_spec['force_new'] );
+    $existing_att = $force_new ? array() : get_posts( array(
         'post_type'      => 'attachment',
         'post_status'    => 'inherit',
         'posts_per_page' => 1,
@@ -368,6 +369,71 @@ add_action( 'init', function() {
     if ( $action === 'audit' ) {
         status_header( 200 );
         echo wp_json_encode( iz_auto_seo_build_audit_payload(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'replace_thumbnails' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+
+        $raw_body = file_get_contents( 'php://input' );
+        $payload  = json_decode( (string) $raw_body, true );
+        if ( ! is_array( $payload ) || empty( $payload['items'] ) || ! is_array( $payload['items'] ) ) {
+            status_header( 400 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Invalid JSON payload: items array required' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+
+        $replaced = array();
+        foreach ( $payload['items'] as $item ) {
+            $post_id = isset( $item['post_id'] ) ? (int) $item['post_id'] : 0;
+            $slug    = ! empty( $item['slug'] ) ? sanitize_title( (string) $item['slug'] ) : '';
+            if ( $post_id <= 0 && $slug !== '' ) {
+                $found_p = get_page_by_path( $slug, OBJECT, 'post' );
+                if ( $found_p && isset( $found_p->ID ) ) {
+                    $post_id = (int) $found_p->ID;
+                }
+            }
+            if ( $post_id <= 0 || empty( $item['image'] ) || ! is_array( $item['image'] ) ) {
+                continue;
+            }
+
+            $old_thumb_id         = (int) get_post_thumbnail_id( $post_id );
+            $img_spec             = $item['image'];
+            $img_spec['force_new'] = true;
+            $asset_slug           = ( $slug !== '' ? $slug : 'post-' . $post_id ) . '-' . substr( md5( wp_rand() . microtime() ), 0, 6 );
+            $new_thumb_id         = iz_auto_seo_import_featured_image( $post_id, $asset_slug, $img_spec );
+
+            if ( $new_thumb_id > 0 ) {
+                $deleted_old = false;
+                if ( $old_thumb_id > 0 && $old_thumb_id !== $new_thumb_id ) {
+                    $del_res     = wp_delete_attachment( $old_thumb_id, true );
+                    $deleted_old = ( false !== $del_res && null !== $del_res );
+                }
+                $replaced[] = array(
+                    'post_id'          => $post_id,
+                    'old_thumbnail_id' => $old_thumb_id,
+                    'deleted_old'      => $deleted_old,
+                    'new_thumbnail_id' => $new_thumb_id,
+                    'new_thumbnail_url'=> wp_get_attachment_url( $new_thumb_id ),
+                    'alt'              => (string) get_post_meta( $new_thumb_id, '_wp_attachment_image_alt', true ),
+                );
+            }
+        }
+
+        iz_auto_seo_flush_all_caches();
+
+        status_header( 200 );
+        echo wp_json_encode(
+            array(
+                'ok'       => true,
+                'replaced' => $replaced,
+            ),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+        );
         exit;
     }
 

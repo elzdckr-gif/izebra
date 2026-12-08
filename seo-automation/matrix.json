@@ -14,10 +14,13 @@
     "next_product_index": 2,
     "next_city_index": 2,
     "next_guide_topic_index": 0,
-    "daily_quota": {
-      "guide_articles": 1,
-      "local_articles": 1
-    }
+    "next_specialist_topic_index": 0,
+    "timezone": "Europe/Warsaw",
+    "daily_slots": [
+      { "time": "10:00", "slot": "guide", "description": "Wpis poradnikowo-produktowy (rotacja produktów)" },
+      { "time": "13:00", "slot": "local", "description": "Wpis lokalny dla kolejnego z 25 miast (anty-doorway)" },
+      { "time": "15:00", "slot": "specialist", "description": "Wpis specjalistyczny / porównawczy (papiery, uszlachetnienia, DTP/CMYK, zastosowania)" }
+    ]
   },
   "products": [
     {
@@ -290,6 +293,48 @@
       "id": "druk-wielkoformatowy-plakaty-express-vs-banery",
       "product_slug": "plakaty-express",
       "topic": "Plakaty EXPRESS czy baner frontlit na event zewnętrzny – porównanie trwałości, kosztów i montażu"
+    }
+  ],
+  "specialist_topics": [
+    {
+      "id": "gramatura-papieru-130-170-250-350g",
+      "product_slug": "ulotki",
+      "topic": "Kreda 130g, 170g, 250g czy 350g – jaką gramaturę papieru wybrać pod ulotki, plakaty i wizytówki"
+    },
+    {
+      "id": "folia-mat-blysk-soft-touch-porownanie",
+      "product_slug": "teczki-ofertowe",
+      "topic": "Folia mat, błysk czy soft touch na drukach firmowych – porównanie wyglądu, ścieralności i prestiżu"
+    },
+    {
+      "id": "przygotowanie-pdf-cmyk-spady-krzywe",
+      "product_slug": "wizytowka",
+      "topic": "Jak wyeksportować plik PDF do druku z Canvy, Illustratora i Corela – spady 4 mm, CMYK i krzywe"
+    },
+    {
+      "id": "kolory-rgb-vs-cmyk-czern-100k",
+      "product_slug": "plakaty",
+      "topic": "Dlaczego kolory po druku wyglądają inaczej niż na ekranie – profil CMYK i głęboka czerń w poligrafii"
+    },
+    {
+      "id": "naklejki-papier-blysk-vs-folia-wodoodporna",
+      "product_slug": "naklejki",
+      "topic": "Etykiety na słoiki, kosmetyki i paczki – naklejki na papierze błysk 200g czy na folii samoprzylepnej"
+    },
+    {
+      "id": "baner-oczkowanie-zgrzewanie-skala-1-10",
+      "product_slug": "banery",
+      "topic": "Baner reklamowy na ogrodzenie i elewację – jak dobrać gęstość oczek, zgrzewanie i rozdzielczość"
+    },
+    {
+      "id": "druk-express-do-12-checklista",
+      "product_slug": "wizytowki-expres",
+      "topic": "Druk w trybie EXPRESS do godziny 12:00 – jakie produkty wyjdą z Warszawy jeszcze tego samego dnia"
+    },
+    {
+      "id": "identyfikacja-biurowa-papier-koperty-teczki",
+      "product_slug": "papier-firmowy",
+      "topic": "Spójny pakiet biurowy B2B: papier firmowy 90g/120g, koperty DL/C5/C4 i teczki ofertowe z logo"
     }
   ],
   "published_log": [

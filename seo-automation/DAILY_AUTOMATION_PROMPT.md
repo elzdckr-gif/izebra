@@ -1,40 +1,45 @@
-# Codzienna Automatyzacja Publikacji SEO — iZebra.pl (2 wpisy dziennie)
+# Codzienna Automatyzacja Publikacji SEO — iZebra.pl (3 wpisy dziennie: 10:00, 13:00, 15:00)
 
-## Konfiguracja w zakładce Automations w Antigravity
-- **Częstotliwość (Cadence):** Codziennie o `09:00` (`CRON_TZ=Europe/Warsaw 0 9 * * *`)
-- **Workspace:** `f:\github izebra`
-- **Wymagane uprawnienia:** dostęp do `f:\github izebra`, narzędzie `search_web`, subagent `image-generator` oraz uruchamianie `seo-automation/publish_batch.ps1` (z `BypassSandbox: true` przy wywołaniu sieciowym do `izebra.pl`).
+System publikuje **3 unikalne artykuły dziennie** w 3 niezależnych oknach czasowych (strefa `Europe/Warsaw`), przy czym **każde uruchomienie publikuje 1 kompletny artykuł** z realistycznym mockupem graficznym i pełnym linkowaniem obustronnym:
+- **Slot 1 (`10:00`) — `guide`:** wpis poradnikowo-produktowy (rotacja produktów z `products` i tematów `guide_topics` w `seo-automation/matrix.json`).
+- **Slot 2 (`13:00`) — `local`:** wpis lokalny produkt + miasto dla kolejnego z 25 miast w `cities` (anty-doorway: konkretne dzielnice/wydarzenia/branże lokalne + czas dostawy InPost Paczkomat 24/7 i kurierem DPD z Warszawy).
+- **Slot 3 (`15:00`) — `specialist`:** wpis specjalistyczny / porównawczy z `specialist_topics` (gramatury papierów, uszlachetnienia soft touch/mat/błysk, spady 4 mm / CMYK / DTP, lub porównanie produktów).
 
 ---
 
-## Gotowy prompt do wklejenia w Automations
+## Wspólne zasady dla każdego uruchomienia (10:00, 13:00, 15:00)
+1. **Audyt anty-kanibalizacyjny:** uruchom `powershell -ExecutionPolicy Bypass -File "f:\github izebra\seo-automation\publish_batch.ps1" -Action audit` i odczytaj `seo-automation/audit-latest.tmp.json`. Wyklucz wszystkie frazy z `occupied_keywords_normalized`.
+2. **Wybór tematu z `seo-automation/matrix.json`:** odczytaj `rotation_state` oraz `published_log`, aby nigdy nie powtórzyć tej samej kombinacji `(produkt, miasto, focus_keyword)`.
+3. **Analiza podpowiedzi Google / konkurencji:** użyj `search_web` dla wybranego produktu/miasta/tematu, aby dobrać naturalną główną frazę long-tail, 2–3 frazy dodatkowe oraz rzeczywiste pytania użytkowników do sekcji FAQ.
+4. **Realistyczna grafika wyróżniająca (mockup z polskimi tekstami):**
+   - Użyj subagenta `image-generator`, aby stworzyć **fotorealistyczny mockup gotowych wydruków poligraficznych** (wizytówek, ulotek, dyplomów, naklejek, banerów, teczek lub plakatów) leżących na biurku/stole projektowym z naturalnym światłocieniem i widoczną fakturą papieru.
+   - **Obowiązkowe elementy na wydruku:** czytelne, realistyczne **polskie przykładowe teksty i dane firmowe** dopasowane do produktu, branży i miasta z artykułu (fikcyjne imię i nazwisko lub firma, numer telefonu, adres www, ewentualnie kod QR, oznaczenia formatu np. `90×50 mm`, `spad 4 mm` lub wyraźne hasło reklamowe). **Nie generuj pustych kartoników ani losowych zniekształconych znaków.**
+   - Wskaż wygenerowany plik w JSON w `image.local_path` (skrypt `publish_batch.ps1` zoptymalizuje go do max `1200 px` JPG i zakoduje do base64) oraz ustaw `image.alt` z główną frazą kluczową.
+5. **Treść artykułu (900–1200 słów, czysty HTML bez H1 w `content`):**
+   - Fraza główna w `post_title` (H1), slugu URL (`slug`), `seo_title` (50–60 zn.), `seo_desc` (145–158 zn.), w pierwszych 100 słowach, w jednym z śródtytułów `<h2>` oraz w `image.alt`.
+   - Dokładne parametry iZebra.pl z `matrix.json`: gramatury, formaty, spad **4 mm**, CMYK **300 DPI**, krzywe, tryb EXPRESS do godz. **12:00**, dostawa Kurier DPD / InPost Paczkomat 24/7 / odbiór w Warszawie przy ul. Pełczyńskiego 15/7.
+   - Sekcja FAQ (3–4 pytania `<h3>` + wyczerpujące odpowiedzi `<p>`).
+   - Linkowanie wewnętrzne: 2–3 naturalne linki do istniejących wpisów blogowych z audytu + 1–2 linki sprzedażowe do kart produktów (`/produkt/.../`).
+6. **Publikacja i weryfikacja:**
+   - Zapisz plik `seo-automation/batch.tmp.json` (`articles: [ ... ]` z polami `meta_product_slug`, `meta_city`, `meta_type`, `post_title`, `slug`, `focus_keyword`, `seo_title`, `seo_desc`, `related_match`, `content`, `image: { local_path, alt }`).
+   - Uruchom `powershell -ExecutionPolicy Bypass -File "f:\github izebra\seo-automation\publish_batch.ps1" -Action publish -Slot <guide|local|specialist> -PayloadFile "f:\github izebra\seo-automation\batch.tmp.json"`.
+   - Usuń `seo-automation/*.tmp.json` i potwierdź status `HTTP 200` nowego adresu URL oraz grafiki.
 
+---
+
+## Gotowe komendy do wklejenia w zakładkę Automations
+
+### Slot 1 — 10:00 (`CRON_TZ=Europe/Warsaw 0 10 * * *`) — Wpis poradnikowo-produktowy
 ```text
-Wykonaj dzisiejszą publikację 2 nowych wpisów SEO na blogu iZebra.pl według procedury z seo-automation/:
+Wykonaj poranną publikację (slot 10:00 - guide) 1 nowego wpisu poradnikowo-produktowego na blogu iZebra.pl zgodnie z f:\github izebra\seo-automation\DAILY_AUTOMATION_PROMPT.md: wykonaj audyt przez publish_batch.ps1 -Action audit, wybierz kolejny produkt i temat z guide_topics w seo-automation/matrix.json bez kanibalizacji i duplikatów, sprawdź frazy long-tail przez search_web, wygeneruj realistyczny mockup wydruku poligraficznego z czytelnymi polskimi danymi firmowymi/formatowymi przez image-generator, napisz artykuł ekspercki 900-1200 słów z parametrami iZebra.pl, FAQ i linkowaniem wewnętrznym, opublikuj przez publish_batch.ps1 -Action publish -Slot guide -PayloadFile ... i potwierdź HTTP 200 nowego URL oraz grafiki.
+```
 
-1. Pobierz aktualny audyt zajętych fraz z serwera:
-   Uruchom `powershell -ExecutionPolicy Bypass -File "f:\github izebra\seo-automation\publish_batch.ps1" -Action audit` i odczytaj plik `seo-automation/audit-latest.tmp.json`.
+### Slot 2 — 13:00 (`CRON_TZ=Europe/Warsaw 0 13 * * *`) — Wpis lokalny dla kolejnego miasta
+```text
+Wykonaj południową publikację (slot 13:00 - local) 1 nowego wpisu lokalnego produkt + miasto na blogu iZebra.pl zgodnie z f:\github izebra\seo-automation\DAILY_AUTOMATION_PROMPT.md: wykonaj audyt przez publish_batch.ps1 -Action audit, wybierz kolejne miasto z 25 miast oraz produkt z seo-automation/matrix.json bez powtórzeń, zbadaj lokalne frazy przez search_web, wygeneruj realistyczny mockup gotowego wydruku z polską fikcyjną firmą osadzoną w tym mieście przez image-generator, napisz unikalny artykuł anty-doorway 900-1200 słów (konkretne lokalne zastosowania, dzielnice/eventy, czas dostawy InPost/DPD z Warszawy, parametry iZebra.pl, FAQ, linkowanie wewnętrzne), opublikuj przez publish_batch.ps1 -Action publish -Slot local -PayloadFile ... i potwierdź HTTP 200.
+```
 
-2. Wybierz kolejne tematy z `seo-automation/matrix.json`:
-   - Sprawdź `rotation_state`, `products`, `cities`, `guide_topics` oraz `published_log`, aby nigdy nie powtórzyć kombinacji (produkt + miasto + fraza kluczowa) ani żadnej frazy z `occupied_keywords_normalized`.
-   - Artykuł 1 (poradnikowo-produktowy): kolejny temat z `guide_topics` lub unikalny temat poradnikowy dla kolejnego produktu.
-   - Artykuł 2 (lokalno-produktowy, anty-doorway): połączenie kolejnego produktu z kolejnym miastem z `cities` (np. ulotki/naklejki/banery/dyplomy/bilety + miasto).
-
-3. Zbadaj aktualne zapytania w Google:
-   - Użyj `search_web` dla obu wybranych tematów, aby dobrać naturalne frazy long-tail i pytania użytkowników (FAQ), które nie występują jeszcze w `occupied_keywords_normalized`.
-
-4. Wygeneruj 2 unikalne grafiki wyróżniające:
-   - Użyj subagenta `image-generator` (fotorealistyczna stylistyka nowoczesnej poligrafii, zero zniekształconych napisów na obrazach).
-   - Zapisz ścieżki plików i wskaż je w JSON w polu `image.local_path` (skrypt `publish_batch.ps1` automatycznie zmniejszy je do max 1200 px i zakoduje do base64).
-
-5. Napisz 2 eksperckie artykuły (każdy 900–1200 słów, czysty HTML bez powielonego H1 w treści):
-   - Zasady SEO Rank Math: główna fraza kluczowa w H1 (`post_title`), slugu, `seo_title` (50–60 zn.), `seo_desc` (145–158 zn.), w pierwszych 100 słowach, w jednym z H2 oraz w `image.alt`.
-   - Konkretne dane iZebra.pl z `matrix.json`: właściwe gramatury, formaty, spad 4 mm, CMYK 300 DPI, realizacja EXPRESS do 12:00, dostawa DPD/InPost 24/7.
-   - Zasada anty-doorway dla artykułu lokalnego: dodaj konkretne, realne zastosowania w danym mieście (dzielnice biznesowe, eventy, handel/usługi, branże dominujące lokalnie) i unikalną sekcję FAQ (3–4 pytania).
-   - Linkowanie wewnętrzne: w każdym artykule wpleć 2–3 linki do istniejących wpisów z audytu, link wzajemny między nowymi artykułami oraz 1–2 linki do kart produktów (np. `/produkt/ulotki/`, `/produkt/wizytowka/`).
-
-6. Wyślij paczkę i zweryfikuj wynik:
-   - Zapisz paczkę JSON do pliku tymczasowego `seo-automation/batch.tmp.json` (z polami `meta_product_slug`, `meta_city`, `meta_type`, `post_title`, `slug`, `focus_keyword`, `seo_title`, `seo_desc`, `related_match`, `content`, `image: { local_path, alt }`).
-   - Uruchom `powershell -ExecutionPolicy Bypass -File "f:\github izebra\seo-automation\publish_batch.ps1" -Action publish -PayloadFile "f:\github izebra\seo-automation\batch.tmp.json"`.
-   - Usuń pliki `.tmp.json`, upewnij się, że oba nowe URL-e zwracają HTTP 200 i zapisz w raporcie ID opublikowanych wpisów, URL-e oraz zaktualizowane indeksy w `seo-automation/matrix.json`.
+### Slot 3 — 15:00 (`CRON_TZ=Europe/Warsaw 0 15 * * *`) — Wpis specjalistyczny / porównawczy
+```text
+Wykonaj popołudniową publikację (slot 15:00 - specialist) 1 nowego wpisu specjalistycznego/porównawczego na blogu iZebra.pl zgodnie z f:\github izebra\seo-automation\DAILY_AUTOMATION_PROMPT.md: wykonaj audyt przez publish_batch.ps1 -Action audit, wybierz kolejny temat z specialist_topics w seo-automation/matrix.json bez kanibalizacji fraz, zweryfikuj pytania użytkowników przez search_web, wygeneruj realistyczny mockup poligraficzny prezentujący omawiane papiery/uszlachetnienia/parametry druku z czytelnymi polskimi napisami przez image-generator, napisz ekspercki poradnik porównawczy 900-1200 słów z tabelą, FAQ i linkowaniem wewnętrznym, opublikuj przez publish_batch.ps1 -Action publish -Slot specialist -PayloadFile ... i potwierdź HTTP 200.
 ```
