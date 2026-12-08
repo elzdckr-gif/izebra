@@ -469,3 +469,104 @@ if ( ! function_exists( 'iz_db_cleaner_execute' ) ) {
         );
     }
 }
+
+if ( ! function_exists( 'iz_plugins_audit' ) ) {
+    /**
+     * Pobiera aktualną listę wtyczek oraz dostępnych aktualizacji z WordPressa (read-only).
+     */
+    function iz_plugins_audit() {
+        require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        require_once ABSPATH . 'wp-admin/includes/update.php';
+
+        delete_site_transient( 'update_plugins' );
+        wp_update_plugins();
+
+        $all_plugins = get_plugins();
+        $updates     = get_site_transient( 'update_plugins' );
+        $response    = ( is_object( $updates ) && ! empty( $updates->response ) && is_array( $updates->response ) )
+            ? $updates->response
+            : array();
+        $no_update   = ( is_object( $updates ) && ! empty( $updates->no_update ) && is_array( $updates->no_update ) )
+            ? $updates->no_update
+            : array();
+
+        $updates_list = array();
+        $active_count = 0;
+
+        foreach ( $all_plugins as $plugin_file => $data ) {
+            $is_active = is_plugin_active( $plugin_file );
+            if ( $is_active ) {
+                $active_count++;
+            }
+            if ( isset( $response[ $plugin_file ] ) ) {
+                $u = $response[ $plugin_file ];
+                $pkg = is_object( $u ) && ! empty( $u->package ) ? (string) $u->package : '';
+                $updates_list[] = array(
+                    'plugin_file'     => $plugin_file,
+                    'slug'            => is_object( $u ) && isset( $u->slug ) ? (string) $u->slug : dirname( $plugin_file ),
+                    'name'            => isset( $data['Name'] ) ? (string) $data['Name'] : $plugin_file,
+                    'active'          => $is_active,
+                    'current_version' => isset( $data['Version'] ) ? (string) $data['Version'] : '',
+                    'new_version'     => is_object( $u ) && isset( $u->new_version ) ? (string) $u->new_version : '',
+                    'has_package'     => $pkg !== '',
+                    'package_url'     => $pkg,
+                    'requires_php'    => is_object( $u ) && isset( $u->requires_php ) ? (string) $u->requires_php : '',
+                    'requires_wp'     => is_object( $u ) && isset( $u->requires ) ? (string) $u->requires : '',
+                    'tested'          => is_object( $u ) && isset( $u->tested ) ? (string) $u->tested : '',
+                );
+            }
+        }
+
+        $ao_stats = ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'stats' ) )
+            ? autoptimizeCache::stats()
+            : null;
+
+        return array(
+            'ok'                => true,
+            'php_version'       => PHP_VERSION,
+            'wp_version'        => get_bloginfo( 'version' ),
+            'total_plugins'     => count( $all_plugins ),
+            'active_plugins'    => $active_count,
+            'updates_count'     => count( $updates_list ),
+            'updates_available' => $updates_list,
+            'up_to_date_count'  => count( $no_update ),
+            'autoptimize_stats' => $ao_stats,
+        );
+    }
+}
+
+if ( ! function_exists( 'iz_clear_all_caches' ) ) {
+    /**
+     * Czyści pamięć podręczną Autoptimize, WP Fastest Cache oraz cache obiektów WordPressa.
+     */
+    function iz_clear_all_caches() {
+        $ao_cleared = false;
+        $ao_before  = ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'stats' ) )
+            ? autoptimizeCache::stats()
+            : null;
+        if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
+            $ao_cleared = (bool) autoptimizeCache::clearall( true );
+        }
+        $ao_after = ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'stats' ) )
+            ? autoptimizeCache::stats()
+            : null;
+
+        $wpfc_cleared = false;
+        if ( isset( $GLOBALS['wp_fastest_cache'] ) && is_object( $GLOBALS['wp_fastest_cache'] ) && method_exists( $GLOBALS['wp_fastest_cache'], 'deleteCache' ) ) {
+            $GLOBALS['wp_fastest_cache']->deleteCache( true );
+            $wpfc_cleared = true;
+        }
+
+        if ( function_exists( 'wp_cache_flush' ) ) {
+            wp_cache_flush();
+        }
+
+        return array(
+            'ok'                 => true,
+            'autoptimize_before' => $ao_before,
+            'autoptimize_cleared'=> $ao_cleared,
+            'autoptimize_after'  => $ao_after,
+            'wpfc_cleared'       => $wpfc_cleared,
+        );
+    }
+}
