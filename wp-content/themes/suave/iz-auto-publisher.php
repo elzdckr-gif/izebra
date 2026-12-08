@@ -357,6 +357,16 @@ function iz_auto_seo_notify_indexing( $created_posts ) {
     }
 
     try {
+        if ( ! function_exists( 'WP_Filesystem' ) ) {
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+        }
+        if ( function_exists( 'WP_Filesystem' ) ) {
+            WP_Filesystem();
+        }
+        if ( class_exists( '\\RankMath\\Sitemap\\Cache' ) && method_exists( '\\RankMath\\Sitemap\\Cache', 'invalidate_storage' ) ) {
+            \RankMath\Sitemap\Cache::invalidate_storage( null );
+            $report['sitemap_invalidated'] = true;
+        }
         if ( class_exists( '\\RankMath\\Sitemap\\Cache_Watcher' ) ) {
             \RankMath\Sitemap\Cache_Watcher::invalidate( 'post' );
             $report['sitemap_invalidated'] = true;
@@ -1057,6 +1067,41 @@ add_action( 'init', function() {
         $res = iz_clear_all_caches();
         status_header( ! empty( $res['ok'] ) ? 200 : 500 );
         echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'refresh_sitemap' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $recent = get_posts(
+            array(
+                'post_type'      => 'post',
+                'post_status'    => 'publish',
+                'posts_per_page' => 4,
+                'orderby'        => 'date',
+                'order'          => 'DESC',
+            )
+        );
+        $target_posts = array();
+        foreach ( $recent as $rp ) {
+            $target_posts[] = array(
+                'ID'        => (int) $rp->ID,
+                'permalink' => (string) get_permalink( (int) $rp->ID ),
+            );
+        }
+        $indexing_report = iz_auto_seo_notify_indexing( $target_posts );
+        iz_auto_seo_flush_all_caches();
+        status_header( 200 );
+        echo wp_json_encode(
+            array(
+                'ok'       => true,
+                'indexing' => $indexing_report,
+            ),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+        );
         exit;
     }
 
