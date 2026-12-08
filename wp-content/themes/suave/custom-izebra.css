@@ -4518,3 +4518,107 @@ a.iz-mid-cta-box__btn:hover,
     box-sizing: border-box;
   }
 }
+
+/* Footer social channels & blog social promo box */
+.iz-footer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.iz-footer-social {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.iz-footer-social__label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+a.iz-footer-social__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 4px;
+  color: #ffffff !important;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+a.iz-footer-social__link:hover {
+  background-color: #ff003a;
+  border-color: #ff003a;
+  color: #ffffff !important;
+}
+
+@media (max-width: 768px) {
+  .iz-footer-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.iz-social-promo-box {
+  margin: 26px 0;
+  padding: 22px 24px;
+  background: linear-gradient(135deg, #1b1f27 0%, #262b35 100%);
+  color: #ffffff;
+  border-left: 4px solid #ff003a;
+  border-radius: 6px;
+}
+
+.iz-social-promo-box__title {
+  margin: 0 0 8px 0 !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+}
+
+.iz-social-promo-box__desc {
+  margin: 0 0 16px 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #dce1ea;
+}
+
+.iz-social-promo-box__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+a.iz-social-promo-box__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none !important;
+  color: #ffffff !important;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+
+a.iz-social-promo-box__btn--ig {
+  background: linear-gradient(135deg, #e1306c 0%, #c13584 100%);
+}
+
+a.iz-social-promo-box__btn--fb {
+  background-color: #1877f2;
+}
+
+a.iz-social-promo-box__btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+  color: #ffffff !important;
+}

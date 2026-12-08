@@ -1151,6 +1151,101 @@ if ( ! function_exists( 'iz_format_footer_copyright_links' ) ) {
 }
 
 /**
+ * Oficjalne kanały społecznościowe marki iZebra.pl (wspólne źródło dla stopki oraz schema.org sameAs).
+ */
+if ( ! function_exists( 'iz_get_official_social_profiles' ) ) {
+    function iz_get_official_social_profiles() {
+        return array(
+            'instagram' => 'https://www.instagram.com/poligrafia_izebra/',
+            'facebook'  => 'https://www.facebook.com/izebrapl',
+        );
+    }
+}
+
+add_action( 'init', 'iz_sync_rank_math_social_profiles', 25 );
+function iz_sync_rank_math_social_profiles() {
+    if ( get_option( 'iz_rm_social_synced_v1', '' ) === '1' ) {
+        return;
+    }
+
+    $titles_opt = get_option( 'rank-math-options-titles', array() );
+    if ( ! is_array( $titles_opt ) ) {
+        $titles_opt = array();
+    }
+
+    $profiles = iz_get_official_social_profiles();
+    $titles_opt['social_url_facebook'] = $profiles['facebook'];
+
+    $existing_raw = isset( $titles_opt['social_additional_profiles'] ) ? (string) $titles_opt['social_additional_profiles'] : '';
+    $lines        = preg_split( '/\r\n|\r|\n/', $existing_raw );
+    $clean_lines  = array();
+    $seen         = array();
+
+    foreach ( (array) $lines as $line ) {
+        $u = trim( (string) $line );
+        if ( $u === '' ) {
+            continue;
+        }
+        $norm = untrailingslashit( strtolower( $u ) );
+        if ( ! isset( $seen[ $norm ] ) ) {
+            $seen[ $norm ] = true;
+            $clean_lines[] = $u;
+        }
+    }
+
+    $ig_norm = untrailingslashit( strtolower( $profiles['instagram'] ) );
+    if ( ! isset( $seen[ $ig_norm ] ) ) {
+        array_unshift( $clean_lines, $profiles['instagram'] );
+    }
+
+    $titles_opt['social_additional_profiles'] = implode( "\n", $clean_lines );
+    update_option( 'rank-math-options-titles', $titles_opt );
+    update_option( 'iz_rm_social_synced_v1', '1', false );
+}
+
+add_filter( 'rank_math/json_ld', 'iz_ensure_brand_social_sameas_json_ld', 998, 2 );
+function iz_ensure_brand_social_sameas_json_ld( $data, $jsonld ) {
+    if ( ! is_array( $data ) ) {
+        return $data;
+    }
+
+    $official = array_values( iz_get_official_social_profiles() );
+
+    foreach ( $data as $key => $schema ) {
+        if ( ! is_array( $schema ) ) {
+            continue;
+        }
+        $types    = isset( $schema['@type'] ) ? (array) $schema['@type'] : array();
+        $id_str   = isset( $schema['@id'] ) ? (string) $schema['@id'] : '';
+        $is_brand = in_array( 'Organization', $types, true )
+            || in_array( 'LocalBusiness', $types, true )
+            || ( substr( $id_str, -13 ) === '#organization' );
+
+        if ( ! $is_brand ) {
+            continue;
+        }
+
+        $same_as = isset( $schema['sameAs'] ) && is_array( $schema['sameAs'] ) ? $schema['sameAs'] : array();
+        $merged  = array();
+        $seen    = array();
+        foreach ( array_merge( $official, $same_as ) as $url ) {
+            $u = trim( (string) $url );
+            if ( $u === '' ) {
+                continue;
+            }
+            $norm = untrailingslashit( strtolower( $u ) );
+            if ( ! isset( $seen[ $norm ] ) ) {
+                $seen[ $norm ] = true;
+                $merged[]      = $u;
+            }
+        }
+        $data[ $key ]['sameAs'] = $merged;
+    }
+
+    return $data;
+}
+
+/**
  * Product SEO fixes: Rank Math JSON-LD, WC structured data, and legacy theme microdata cleanup.
  */
 add_filter( 'rank_math/json_ld', 'iz_clean_rank_math_product_json_ld', 999, 2 );
