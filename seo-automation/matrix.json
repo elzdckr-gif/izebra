@@ -223,17 +223,65 @@
     "Kielce",
     "Olsztyn",
     "Gdynia",
-    "Częstochowa",
-    "Radom",
-    "Sosnowiec",
-    "Gliwice",
-    "Zabrze",
     "Bielsko-Biała",
-    "Opole",
-    "Zielona Góra",
-    "Gorzów Wielkopolski"
+    "Opole"
+  ],
+  "top_b2b_cities": [
+    "Warszawa",
+    "Kraków",
+    "Wrocław",
+    "Poznań",
+    "Gdańsk",
+    "Katowice",
+    "Łódź",
+    "Szczecin",
+    "Bydgoszcz",
+    "Lublin",
+    "Białystok",
+    "Rzeszów",
+    "Toruń",
+    "Kielce",
+    "Olsztyn",
+    "Gdynia",
+    "Bielsko-Biała",
+    "Opole"
   ],
   "guide_topics": [
+    {
+      "id": "wizytowki-canva-eksport-spady",
+      "product_slug": "wizytowka",
+      "topic": "Projekt wizytówki w Canvie do druku – jak ustawić spady 4 mm, czcionki i eksport PDF"
+    },
+    {
+      "id": "wizytowki-dla-kancelarii-prawnej-i-biur",
+      "product_slug": "wizytowka",
+      "topic": "Wizytówki dla kancelarii prawnej, notariusza i biura rachunkowego – papier, kolorystyka i minimalizm"
+    },
+    {
+      "id": "wizytowki-beauty-medycyna-estetyczna",
+      "product_slug": "wizytowka",
+      "topic": "Wizytówki dla salonu beauty, fryzjera i gabinetu medycyny estetycznej – folia Soft Touch i terminarz"
+    },
+    {
+      "id": "wizytowki-express-na-targi-konferencje",
+      "product_slug": "wizytowki-expres",
+      "topic": "Wizytówki EXPRESS na targi i konferencje – jak zamówić do 12:00 i zdążyć z wysyłką tego samego dnia"
+    },
+    {
+      "id": "wizytowki-nieruchomosci-deweloperzy",
+      "product_slug": "wizytowka",
+      "topic": "Wizytówki dla pośrednika nieruchomości i doradcy kredytowego – format, zdjęcie i kod QR do oferty"
+    },
+    {
+      "id": "wizytowki-dwustronne-czy-jednostronne",
+      "product_slug": "wizytowka",
+      "topic": "Wizytówki jednostronne 4+0 czy dwustronne 4+4 – jak zaplanować rewers pod kod QR lub kartę stałego klienta"
+    },
+    {
+      "id": "cmyk-rgb-bledy-druku",
+      "product_slug": "wizytowka",
+      "topic": "Najczęstsze błędy w plikach wizytówek do druku: konwersja RGB na CMYK, czarny tekst i za małe spady"
+    },
     {
       "id": "ulotki-wymiary-skladanie",
       "product_slug": "ulotki",
@@ -245,76 +293,46 @@
       "topic": "Naklejki na papierze błysk 200g czy na folii samoprzylepnej – jak dobrać etykiety do opakowań"
     },
     {
-      "id": "banery-montaz-oczkowanie-spady",
-      "product_slug": "banery",
-      "topic": "Jak przygotować duży baner frontlit 510g do druku – rozdzielczość, skala 1:10 i oczkowanie"
-    },
-    {
-      "id": "plakaty-formaty-papier-witryna",
-      "product_slug": "plakaty",
-      "topic": "Jaki format plakatu wybrać do witryny, gabloty i na słup ogłoszeniowy (A3, B2, B1)"
-    },
-    {
       "id": "dyplomy-papier-personalizacja",
       "product_slug": "dyplomya4",
       "topic": "Jaki papier na dyplomy i certyfikaty A4 wybrać, by bez problemu nadrukować nazwiska w biurze"
-    },
-    {
-      "id": "teczki-ofertowe-wykrojnik-grzbiet",
-      "product_slug": "teczki-ofertowe",
-      "topic": "Teczki ofertowe z grzbietem czy płaskie – jak przygotować projekt na wykrojnik"
-    },
-    {
-      "id": "bilety-numeracja-perforacja-kontrola",
-      "product_slug": "bilety-perforowane-numerowane",
-      "topic": "Jak zaprojektować bilety perforowane i numerowane na wydarzenie – marginesy pod perforację i kody"
-    },
-    {
-      "id": "cmyk-rgb-bledy-druku",
-      "product_slug": "wizytowka",
-      "topic": "Najczęstsze błędy w plikach do druku: konwersja RGB na CMYK, czarny tekst i za małe spady"
-    },
-    {
-      "id": "papier-firmowy-koperty-spojny-biuro",
-      "product_slug": "papier-firmowy",
-      "topic": "Papier firmowy 90g czy 120g i koperty DL/C5/C4 – jak stworzyć spójną identyfikację biurową"
-    },
-    {
-      "id": "kalendarze-trojdzielne-listkowe-marketing",
-      "product_slug": "kalendarze",
-      "topic": "Kalendarze firmowe w marketingu offline – listkowe, jednodzielne czy trójdzielne dla klientów B2B"
-    },
-    {
-      "id": "express-druk-last-minute-checklista",
-      "product_slug": "ulotki-express",
-      "topic": "Druk materiałów reklamowych na ostatnią chwilę – jak przygotować bezbłędny plik na wysyłkę EXPRESS do 12:00"
-    },
-    {
-      "id": "druk-wielkoformatowy-plakaty-express-vs-banery",
-      "product_slug": "plakaty-express",
-      "topic": "Plakaty EXPRESS czy baner frontlit na event zewnętrzny – porównanie trwałości, kosztów i montażu"
     }
   ],
   "specialist_topics": [
     {
-      "id": "gramatura-papieru-130-170-250-350g",
-      "product_slug": "ulotki",
-      "topic": "Kreda 130g, 170g, 250g czy 350g – jaką gramaturę papieru wybrać pod ulotki, plakaty i wizytówki"
+      "id": "wizytowki-kreda-350g-grubosc-sztywnosc",
+      "product_slug": "wizytowka",
+      "topic": "Papier kreda mat 350g na wizytówki – dlaczego gramatura decyduje o odbiorze marki w B2B"
     },
     {
-      "id": "folia-mat-blysk-soft-touch-porownanie",
-      "product_slug": "teczki-ofertowe",
-      "topic": "Folia mat, błysk czy soft touch na drukach firmowych – porównanie wyglądu, ścieralności i prestiżu"
+      "id": "wizytowki-eurostandard-85x55-vs-90x50",
+      "product_slug": "wizytowka",
+      "topic": "Wizytówki 90×50 mm czy Eurostandard 85×55 mm – porównanie formatów, portfeli i etui"
+    },
+    {
+      "id": "wizytowki-folia-mat-vs-blysk-vs-soft-touch",
+      "product_slug": "wizytowka",
+      "topic": "Laminowanie wizytówek: bez folii, folia mat, błysk czy Soft Touch – test ścieralności i efektu dotykowego"
     },
     {
       "id": "przygotowanie-pdf-cmyk-spady-krzywe",
       "product_slug": "wizytowka",
-      "topic": "Jak wyeksportować plik PDF do druku z Canvy, Illustratora i Corela – spady 4 mm, CMYK i krzywe"
+      "topic": "Jak wyeksportować plik PDF wizytówki z Canvy, Illustratora i Corela – spady 4 mm, CMYK i krzywe"
     },
     {
-      "id": "kolory-rgb-vs-cmyk-czern-100k",
-      "product_slug": "plakaty",
-      "topic": "Dlaczego kolory po druku wyglądają inaczej niż na ekranie – profil CMYK i głęboka czerń w poligrafii"
+      "id": "druk-express-do-12-checklista",
+      "product_slug": "wizytowki-expres",
+      "topic": "Druk wizytówek w trybie EXPRESS do godziny 12:00 – jak przygotować bezbłędny plik na wysyłkę tego samego dnia"
+    },
+    {
+      "id": "wizytowki-apla-czern-100k-rich-black",
+      "product_slug": "wizytowka",
+      "topic": "Ciemne i czarne wizytówki w druku cyfrowym – składowa CMYK (Rich Black) zamiast samego 100% K"
+    },
+    {
+      "id": "gramatura-papieru-130-170-250-350g",
+      "product_slug": "ulotki",
+      "topic": "Kreda 130g, 170g, 250g czy 350g – jaką gramaturę papieru wybrać pod ulotki i materiały firmowe"
     },
     {
       "id": "naklejki-papier-blysk-vs-folia-wodoodporna",
@@ -322,19 +340,9 @@
       "topic": "Etykiety na słoiki, kosmetyki i paczki – naklejki na papierze błysk 200g czy na folii samoprzylepnej"
     },
     {
-      "id": "baner-oczkowanie-zgrzewanie-skala-1-10",
-      "product_slug": "banery",
-      "topic": "Baner reklamowy na ogrodzenie i elewację – jak dobrać gęstość oczek, zgrzewanie i rozdzielczość"
-    },
-    {
-      "id": "druk-express-do-12-checklista",
-      "product_slug": "wizytowki-expres",
-      "topic": "Druk w trybie EXPRESS do godziny 12:00 – jakie produkty wyjdą z Warszawy jeszcze tego samego dnia"
-    },
-    {
-      "id": "identyfikacja-biurowa-papier-koperty-teczki",
-      "product_slug": "papier-firmowy",
-      "topic": "Spójny pakiet biurowy B2B: papier firmowy 90g/120g, koperty DL/C5/C4 i teczki ofertowe z logo"
+      "id": "dyplomy-karton-300-350g-szkolenia-b2b",
+      "product_slug": "dyplomya4",
+      "topic": "Certyfikaty i dyplomy A4 dla firm szkoleniowych – karton 300g/350g pod druk laserowy i atramentowy"
     }
   ],
   "published_log": [

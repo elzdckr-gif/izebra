@@ -10,11 +10,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class IZ_SEO_Scheduler {
 
-    const STATE_OPTION   = 'iz_seo_cron_state';
-    const HISTORY_OPTION = 'iz_seo_cron_history';
-    const LOCK_TRANSIENT = 'iz_seo_cron_running_lock';
-    const TICK_TRANSIENT = 'iz_seo_cron_last_tick';
-    const CRON_HOOK      = 'iz_seo_cron_heartbeat';
+    const STATE_OPTION    = 'iz_seo_cron_state';
+    const HISTORY_OPTION  = 'iz_seo_cron_history';
+    const LOCK_TRANSIENT  = 'iz_seo_cron_running_lock';
+    const TICK_TRANSIENT  = 'iz_seo_cron_last_tick';
+    const CRON_HOOK       = 'iz_seo_cron_heartbeat';
+    const MATRIX_SYNC_VER = '20261208_70_30';
 
     public static function register() {
         add_action( self::CRON_HOOK, array( __CLASS__, 'handle_wp_cron_heartbeat' ) );
@@ -66,14 +67,21 @@ class IZ_SEO_Scheduler {
     }
 
     /**
-     * Ładuje lub inicjalizuje stan rotacji z seo-automation/matrix.json do wp_options.
+     * Ładuje lub inicjalizuje stan rotacji z seo-automation/matrix.json do wp_options,
+     * automatycznie synchronizując pule tematów/miast bez utraty historii i liczników.
      */
     public static function get_state() {
         $state = get_option( self::STATE_OPTION, null );
-        if ( is_array( $state ) && ! empty( $state['products'] ) && ! empty( $state['cities'] ) ) {
+        if (
+            is_array( $state )
+            && ! empty( $state['products'] )
+            && ! empty( $state['top_b2b_cities'] )
+            && isset( $state['matrix_sync_ver'] )
+            && $state['matrix_sync_ver'] === self::MATRIX_SYNC_VER
+        ) {
             return $state;
         }
-        return self::seed_state_from_matrix( false );
+        return self::seed_state_from_matrix( true );
     }
 
     public static function seed_state_from_matrix( $preserve_counters = true ) {
@@ -87,13 +95,17 @@ class IZ_SEO_Scheduler {
             }
         }
 
-        $rot = isset( $matrix['rotation_state'] ) && is_array( $matrix['rotation_state'] ) ? $matrix['rotation_state'] : array();
+        $rot       = isset( $matrix['rotation_state'] ) && is_array( $matrix['rotation_state'] ) ? $matrix['rotation_state'] : array();
+        $top_cities = ! empty( $matrix['top_b2b_cities'] ) ? $matrix['top_b2b_cities'] : ( ! empty( $matrix['cities'] ) ? array_slice( $matrix['cities'], 0, 18 ) : array() );
         $new_state = array(
+            'matrix_sync_ver'             => self::MATRIX_SYNC_VER,
             'products'                    => ! empty( $matrix['products'] ) ? $matrix['products'] : array(),
-            'cities'                      => ! empty( $matrix['cities'] ) ? $matrix['cities'] : array(),
+            'cities'                      => ! empty( $matrix['cities'] ) ? $matrix['cities'] : $top_cities,
+            'top_b2b_cities'              => $top_cities,
             'guide_topics'                => ! empty( $matrix['guide_topics'] ) ? $matrix['guide_topics'] : array(),
             'specialist_topics'           => ! empty( $matrix['specialist_topics'] ) ? $matrix['specialist_topics'] : array(),
             'next_product_index'          => isset( $rot['next_product_index'] ) ? (int) $rot['next_product_index'] : 0,
+            'next_weight_index'           => 0,
             'next_city_index'             => isset( $rot['next_city_index'] ) ? (int) $rot['next_city_index'] : 0,
             'next_guide_topic_index'      => isset( $rot['next_guide_topic_index'] ) ? (int) $rot['next_guide_topic_index'] : 0,
             'next_specialist_topic_index' => isset( $rot['next_specialist_topic_index'] ) ? (int) $rot['next_specialist_topic_index'] : 0,
@@ -105,7 +117,7 @@ class IZ_SEO_Scheduler {
         );
 
         if ( $preserve_counters && is_array( $existing ) && ! empty( $existing ) ) {
-            foreach ( array( 'next_product_index', 'next_city_index', 'next_guide_topic_index', 'next_specialist_topic_index', 'next_layout_index', 'last_layout', 'daily_slots' ) as $k ) {
+            foreach ( array( 'next_product_index', 'next_weight_index', 'next_city_index', 'next_guide_topic_index', 'next_specialist_topic_index', 'next_layout_index', 'last_layout', 'last_afternoon_slot', 'last_afternoon_date', 'daily_slots' ) as $k ) {
                 if ( isset( $existing[ $k ] ) ) {
                     $new_state[ $k ] = $existing[ $k ];
                 }
@@ -445,11 +457,56 @@ class IZ_SEO_Scheduler {
     }
 
     /**
-     * Wybiera produkt, temat/miasto oraz kolejny układ A/B/C/D bez duplikacji i powtórzeń z istniejącymi wpisami z bazy.
+     * Cykl wagowy 70% / 30%:
+     * - 70% artykułów (7 na 10) dotyczy flagowych wizytówek ('wizytowka' / 'wizytowki-expres'),
+     * - 30% artykułów (3 na 10) przypada na ofertę uzupełniającą ('ulotki', 'naklejki', 'dyplomya4').
      */
-    private static function pick_assignment( $slot, $state, $audit = null ) {
+    public static function get_weighted_product_cycle( $slot = 'guide' ) {
+        if ( $slot === 'local' ) {
+            return array(
+                'wizytowki-expres',
+                'wizytowka',
+                'wizytowki-expres',
+                'ulotki',
+                'wizytowka',
+                'wizytowki-expres',
+                'naklejki',
+                'wizytowka',
+                'wizytowki-expres',
+                'dyplomya4',
+            );
+        }
+        return array(
+            'wizytowka',
+            'wizytowka',
+            'ulotki',
+            'wizytowki-expres',
+            'wizytowka',
+            'naklejki',
+            'wizytowka',
+            'wizytowki-expres',
+            'dyplomya4',
+            'wizytowka',
+        );
+    }
+
+    public static function pick_weighted_product( $products, $weight_idx, $slot ) {
+        $cycle       = self::get_weighted_product_cycle( $slot );
+        $target_slug = $cycle[ ( (int) $weight_idx ) % count( $cycle ) ];
+        foreach ( (array) $products as $p ) {
+            if ( isset( $p['slug'] ) && $p['slug'] === $target_slug ) {
+                return $p;
+            }
+        }
+        return ! empty( $products ) ? $products[0] : array( 'slug' => 'wizytowka', 'name' => 'Wizytówki', 'url' => '/produkt/wizytowka/' );
+    }
+
+    /**
+     * Wybiera produkt (z priorytetem 70% dla wizytówek), temat/miasto (top 18 B2B) oraz kolejny układ A/B/C/D bez duplikacji.
+     */
+    public static function pick_assignment( $slot, $state, $audit = null ) {
         $products = ! empty( $state['products'] ) ? $state['products'] : array();
-        $cities   = ! empty( $state['cities'] ) ? $state['cities'] : array();
+        $cities   = ! empty( $state['top_b2b_cities'] ) ? $state['top_b2b_cities'] : ( ! empty( $state['cities'] ) ? array_slice( $state['cities'], 0, 18 ) : array() );
         $guides   = ! empty( $state['guide_topics'] ) ? $state['guide_topics'] : array();
         $specs    = ! empty( $state['specialist_topics'] ) ? $state['specialist_topics'] : array();
         $log      = ! empty( $state['published_log'] ) ? $state['published_log'] : array();
@@ -465,35 +522,64 @@ class IZ_SEO_Scheduler {
             $layout = 'C';
         }
 
-        $p_idx = isset( $state['next_product_index'] ) ? (int) $state['next_product_index'] : 0;
-        $product = ! empty( $products ) ? $products[ $p_idx % count( $products ) ] : array( 'slug' => 'wizytowka', 'name' => 'Wizytówki', 'url' => '/produkt/wizytowka/' );
+        $w_idx   = isset( $state['next_weight_index'] ) ? (int) $state['next_weight_index'] : 0;
+        $product = self::pick_weighted_product( $products, $w_idx, $slot );
+        $is_wiz  = in_array( $product['slug'], array( 'wizytowka', 'wizytowki-expres' ), true );
 
         $city  = '';
         $topic = '';
 
-        if ( $slot === 'guide' ) {
-            $g_idx = isset( $state['next_guide_topic_index'] ) ? (int) $state['next_guide_topic_index'] : 0;
-            if ( ! empty( $guides ) ) {
-                $chosen_g = $guides[ $g_idx % count( $guides ) ];
-                for ( $attempt = 0; $attempt < count( $guides ); $attempt++ ) {
-                    $cand_g = $guides[ ( $g_idx + $attempt ) % count( $guides ) ];
-                    $chk    = $audit ? self::check_cannibalization( (string) $cand_g['topic'], (string) $cand_g['topic'], $audit, $products ) : array( 'ok' => true );
+        if ( $slot === 'guide' || $slot === 'specialist' ) {
+            $pool    = ( $slot === 'guide' ) ? $guides : $specs;
+            $idx_key = ( $slot === 'guide' ) ? 'next_guide_topic_index' : 'next_specialist_topic_index';
+            $t_idx   = isset( $state[ $idx_key ] ) ? (int) $state[ $idx_key ] : 0;
+
+            $chosen = null;
+            if ( ! empty( $pool ) ) {
+                // 1. Szukaj wolnego tematu dokładnie dla wybranego produktu z cyklu 70/30 (lub grupy wizytówek)
+                for ( $attempt = 0; $attempt < count( $pool ); $attempt++ ) {
+                    $cand      = $pool[ ( $t_idx + $attempt ) % count( $pool ) ];
+                    $cand_slug = isset( $cand['product_slug'] ) ? (string) $cand['product_slug'] : '';
+                    $match_prd = ( $cand_slug === $product['slug'] ) || ( $is_wiz && in_array( $cand_slug, array( 'wizytowka', 'wizytowki-expres' ), true ) );
+                    if ( ! $match_prd ) {
+                        continue;
+                    }
+                    $chk = $audit ? self::check_cannibalization( (string) $cand['topic'], (string) $cand['topic'], $audit, $products ) : array( 'ok' => true );
                     if ( ! empty( $chk['ok'] ) ) {
-                        $chosen_g = $cand_g;
+                        $chosen = $cand;
                         break;
                     }
                 }
-                $topic = (string) $chosen_g['topic'];
-                if ( ! empty( $chosen_g['product_slug'] ) ) {
+            }
+
+            if ( $chosen ) {
+                $topic = (string) $chosen['topic'];
+                if ( ! empty( $chosen['product_slug'] ) ) {
                     foreach ( $products as $p ) {
-                        if ( $p['slug'] === $chosen_g['product_slug'] ) {
+                        if ( $p['slug'] === $chosen['product_slug'] ) {
                             $product = $p;
                             break;
                         }
                     }
                 }
+            } else {
+                // Fallback dla zachowania proporcji 70/30 po wyczerpaniu statycznych tematów z puli
+                $industries = array(
+                    'branża nieruchomości i agencje deweloperskie',
+                    'gabinet stomatologiczny i przychodnia prywatna',
+                    'serwis samochodowy, detailing i motoryzacja',
+                    'architekt wnętrz i biuro projektowe',
+                    'fotograf ślubny, eventy i agencja kreatywna',
+                    'trener personalny, dietetyk i studio fitness',
+                    'firma budowlana, instalator i usługi remontowe',
+                );
+                $ind   = $industries[ $w_idx % count( $industries ) ];
+                $topic = ( $slot === 'specialist' )
+                    ? ( $product['name'] . ' — zaawansowane wymagania DTP, spady 4 mm i dobór uszlachetnienia dla branży: ' . $ind )
+                    : ( $product['name'] . ' dla branży (' . $ind . ') — praktyczny poradnik projektowania i przygotowania pliku PDF' );
             }
-        } elseif ( $slot === 'local' ) {
+        } else {
+            // SLOT LOCAL: ekspresowa dostawa dla topowych miast B2B (ze szczególnym akcentem na wizytówki express)
             $used_pairs = array();
             foreach ( $log as $e ) {
                 if ( ! empty( $e['product_slug'] ) && ! empty( $e['city'] ) ) {
@@ -515,7 +601,6 @@ class IZ_SEO_Scheduler {
                     if ( ! empty( $used_pairs[ $product['slug'] . '|' . $city_norm ] ) ) {
                         continue;
                     }
-                    // Sprawdź także istniejące wpisy z bazy WordPressa po rdzeniach (produkt + miasto)
                     $city_stems = self::extract_polish_stems( $cand_city );
                     $db_dup     = false;
                     foreach ( $existing_posts_norm as $ep_str ) {
@@ -534,29 +619,7 @@ class IZ_SEO_Scheduler {
                     $city = (string) $cities[ $c_idx % count( $cities ) ];
                 }
             }
-            $topic = $product['name'] . ' — logistyka dostawy i praktyczne wskazówki dla firm w mieście ' . $city;
-        } else {
-            $s_idx = isset( $state['next_specialist_topic_index'] ) ? (int) $state['next_specialist_topic_index'] : 0;
-            if ( ! empty( $specs ) ) {
-                $chosen_s = $specs[ $s_idx % count( $specs ) ];
-                for ( $attempt = 0; $attempt < count( $specs ); $attempt++ ) {
-                    $cand_s = $specs[ ( $s_idx + $attempt ) % count( $specs ) ];
-                    $chk    = $audit ? self::check_cannibalization( (string) $cand_s['topic'], (string) $cand_s['topic'], $audit, $products ) : array( 'ok' => true );
-                    if ( ! empty( $chk['ok'] ) ) {
-                        $chosen_s = $cand_s;
-                        break;
-                    }
-                }
-                $topic = (string) $chosen_s['topic'];
-                if ( ! empty( $chosen_s['product_slug'] ) ) {
-                    foreach ( $products as $p ) {
-                        if ( $p['slug'] === $chosen_s['product_slug'] ) {
-                            $product = $p;
-                            break;
-                        }
-                    }
-                }
-            }
+            $topic = $product['name'] . ' z ekspresową dostawą InPost/DPD dla firm w mieście ' . $city;
         }
 
         return array(
@@ -680,7 +743,7 @@ class IZ_SEO_Scheduler {
                 }
 
                 $faq_items   = self::extract_faq_items( $article );
-                $quality_res = self::validate_article_quality( $article, $assignment['product'], $faq_items );
+                $quality_res = self::validate_article_quality( $article, $assignment['product'], $faq_items, $slot );
                 if ( ! empty( $quality_res['ok'] ) ) {
                     $validation_ok = true;
                     break;
@@ -820,6 +883,7 @@ class IZ_SEO_Scheduler {
             if ( ! empty( $state['products'] ) ) {
                 $state['next_product_index'] = ( (int) $state['next_product_index'] + 1 ) % count( $state['products'] );
             }
+            $state['next_weight_index'] = ( isset( $state['next_weight_index'] ) ? (int) $state['next_weight_index'] + 1 : 1 ) % 10;
             if ( $slot === 'guide' && ! empty( $state['guide_topics'] ) ) {
                 $state['next_guide_topic_index'] = ( (int) $state['next_guide_topic_index'] + 1 ) % count( $state['guide_topics'] );
             } elseif ( $slot === 'local' && ! empty( $state['cities'] ) ) {
@@ -1082,7 +1146,7 @@ class IZ_SEO_Scheduler {
     /**
      * Quality Gate przed wp_insert_post(): weryfikuje długość, tabelę HTML, link produktu, checklistę DTP, sekcję FAQ oraz brak frazesów AI.
      */
-    public static function validate_article_quality( $article, $product, $faq_items ) {
+    public static function validate_article_quality( $article, $product, $faq_items, $slot = 'guide' ) {
         $errors  = array();
         $content = isset( $article['content'] ) ? (string) $article['content'] : '';
         $plain   = trim( wp_strip_all_tags( $content ) );
@@ -1107,6 +1171,12 @@ class IZ_SEO_Scheduler {
         }
         if ( stripos( $content, 'CMYK' ) === false || ( stripos( $content, 'krzyw' ) === false && stripos( $content, 'DPI' ) === false ) ) {
             $errors[] = 'Brak checklisty / wymagań DTP (CMYK, krzywe, 300 DPI)';
+        }
+        if ( $slot === 'local' ) {
+            $has_cross_sell = ( stripos( $content, 'ulot' ) !== false || stripos( $content, 'naklej' ) !== false );
+            if ( ! $has_cross_sell ) {
+                $errors[] = 'Brak akapitu cross-sellingowego we wpisie lokalnym (wspomnienie o możliwości domówienia ulotek lub naklejek w jednej przesyłce)';
+            }
         }
 
         $banned_ai = array(

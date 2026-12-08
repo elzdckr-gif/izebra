@@ -917,7 +917,27 @@ add_action( 'init', function() {
             array( 'question' => 'P2?', 'answer' => 'A2' ),
             array( 'question' => 'P3?', 'answer' => 'A3' ),
         );
-        $good_qg = IZ_SEO_Scheduler::validate_article_quality( array( 'content' => $good_c ), $sample_p, $faq_arr );
+        $good_qg = IZ_SEO_Scheduler::validate_article_quality( array( 'content' => $good_c ), $sample_p, $faq_arr, 'guide' );
+
+        $sim_10_guide = array();
+        $sim_10_local = array();
+        $wiz_count_g  = 0;
+        $wiz_count_l  = 0;
+        for ( $wi = 0; $wi < 10; $wi++ ) {
+            $pg = IZ_SEO_Scheduler::pick_weighted_product( $products, $wi, 'guide' );
+            $pl = IZ_SEO_Scheduler::pick_weighted_product( $products, $wi, 'local' );
+            $sim_10_guide[] = $pg['slug'];
+            $sim_10_local[] = $pl['slug'];
+            if ( in_array( $pg['slug'], array( 'wizytowka', 'wizytowki-expres' ), true ) ) {
+                $wiz_count_g++;
+            }
+            if ( in_array( $pl['slug'], array( 'wizytowka', 'wizytowki-expres' ), true ) ) {
+                $wiz_count_l++;
+            }
+        }
+        $next_local = IZ_SEO_Scheduler::pick_assignment( 'local', $state, $audit );
+        $next_guide = IZ_SEO_Scheduler::pick_assignment( 'guide', $state, $audit );
+        $next_spec  = IZ_SEO_Scheduler::pick_assignment( 'specialist', $state, $audit );
 
         status_header( 200 );
         echo wp_json_encode(
@@ -925,6 +945,15 @@ add_action( 'init', function() {
                 'ok'                     => true,
                 'daily_slots_today'      => IZ_SEO_Scheduler::get_daily_slots( '2026-12-08' ),
                 'daily_slots_tomorrow'   => IZ_SEO_Scheduler::get_daily_slots( '2026-12-09' ),
+                'top_b2b_cities_count'   => ! empty( $state['top_b2b_cities'] ) ? count( $state['top_b2b_cities'] ) : 0,
+                'top_b2b_cities'         => ! empty( $state['top_b2b_cities'] ) ? $state['top_b2b_cities'] : array(),
+                'weighted_cycle_guide'   => array( 'wizytowki_share_pct' => $wiz_count_g * 10, 'sequence' => $sim_10_guide ),
+                'weighted_cycle_local'   => array( 'wizytowki_share_pct' => $wiz_count_l * 10, 'sequence' => $sim_10_local ),
+                'next_assignments'       => array(
+                    'guide'      => array( 'product' => $next_guide['product']['slug'], 'topic' => $next_guide['topic'] ),
+                    'specialist' => array( 'product' => $next_spec['product']['slug'], 'topic' => $next_spec['topic'] ),
+                    'local'      => array( 'product' => $next_local['product']['slug'], 'city' => $next_local['city'], 'topic' => $next_local['topic'] ),
+                ),
                 'autocomplete_raw_count' => count( $ac_raw ),
                 'autocomplete_raw_top5'  => array_slice( $ac_raw, 0, 5 ),
                 'autocomplete_filtered'  => $ac_filtered,
