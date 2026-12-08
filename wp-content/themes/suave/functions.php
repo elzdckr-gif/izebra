@@ -1798,11 +1798,14 @@ function iz_enqueue_frontend_ui_scripts() {
         var vLabel = vRow ? vRow.querySelector('th.label, td.label, th') : null;
         var vValue = vRow ? vRow.querySelector('td.value') : null;
         var vLabelText = vLabel ? (vLabel.querySelector('label') || vLabel) : null;
-        var vSelect = vValue ? vValue.querySelector('select') : null;
+        var vSelect = form.querySelector('table.variations select');
+        var boxTable = box.querySelector('table.iz-epo-selects-table');
         var stacked = !isMobile && vLabel ? window.getComputedStyle(vLabel).display === 'block' : false;
         box.classList.toggle('iz-epo-stacked', stacked);
 
-        var labelWidth = (!isMobile && !stacked && vLabel) ? Math.round(vLabel.getBoundingClientRect().width) : 0;
+        var labelRect = (!isMobile && !stacked && vLabel) ? vLabel.getBoundingClientRect() : null;
+        var valueRect = (!isMobile && !stacked && vValue) ? vValue.getBoundingClientRect() : null;
+        var selectRect = (!isMobile && vSelect && vSelect.offsetWidth > 0) ? vSelect.getBoundingClientRect() : null;
         var cellProps = ['padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'vertical-align'];
         var textProps = ['font-family', 'font-size', 'font-weight', 'line-height', 'color', 'letter-spacing', 'text-transform'];
         var selectColorProps = ['background-color', 'color',
@@ -1813,11 +1816,15 @@ function iz_enqueue_frontend_ui_scripts() {
         var selectGeomProps = ['height', 'font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'text-transform',
           'padding-top', 'padding-right', 'padding-bottom', 'padding-left'];
         var selectVisible = !!(vSelect && vSelect.offsetWidth > 0);
-        var ratio = 0;
-        if (!isMobile && selectVisible && vValue) {
-          var vcs = window.getComputedStyle(vValue);
-          var inner = vValue.clientWidth - (parseFloat(vcs.paddingLeft) || 0) - (parseFloat(vcs.paddingRight) || 0);
-          if (inner > 0) ratio = Math.min(1, vSelect.getBoundingClientRect().width / inner);
+
+        if (isMobile) {
+          if (boxTable) {
+            boxTable.style.removeProperty('table-layout');
+            boxTable.style.removeProperty('width');
+          }
+        } else if (boxTable) {
+          boxTable.style.setProperty('table-layout', 'fixed', 'important');
+          boxTable.style.setProperty('width', '100%', 'important');
         }
 
         Array.prototype.forEach.call(box.querySelectorAll('tr'), function(tr) {
@@ -1827,21 +1834,40 @@ function iz_enqueue_frontend_ui_scripts() {
           var sel = td ? td.querySelector('select') : null;
           if (isMobile) {
             izEpoClearProps(th, ['width'].concat(cellProps));
-            izEpoClearProps(td, cellProps);
+            izEpoClearProps(td, ['width'].concat(cellProps));
             izEpoClearProps(lab, textProps);
-            izEpoClearProps(sel, ['width'].concat(selectGeomProps));
+            izEpoClearProps(sel, ['width', 'margin-left'].concat(selectGeomProps));
             if (sel && selectVisible) izEpoCopyStyles(vSelect, sel, selectColorProps);
             return;
           }
           if (th) {
-            if (labelWidth) { th.style.setProperty('width', labelWidth + 'px', 'important'); } else { th.style.removeProperty('width'); }
+            if (labelRect && labelRect.width > 0) {
+              th.style.setProperty('width', labelRect.width.toFixed(2) + 'px', 'important');
+            } else {
+              th.style.removeProperty('width');
+            }
             if (vLabel) izEpoCopyStyles(vLabel, th, cellProps);
           }
-          if (td && vValue) izEpoCopyStyles(vValue, td, cellProps);
+          if (td) {
+            if (valueRect && valueRect.width > 0) {
+              td.style.setProperty('width', valueRect.width.toFixed(2) + 'px', 'important');
+            } else {
+              td.style.removeProperty('width');
+            }
+            if (vValue) izEpoCopyStyles(vValue, td, cellProps);
+          }
           if (lab && vLabelText) izEpoCopyStyles(vLabelText, lab, textProps);
-          if (sel && selectVisible) {
+          if (sel && selectRect && selectRect.width > 0) {
             izEpoCopyStyles(vSelect, sel, selectColorProps.concat(selectGeomProps));
-            if (ratio > 0.3) sel.style.setProperty('width', (ratio * 100).toFixed(3) + '%', 'important');
+            sel.style.setProperty('width', selectRect.width.toFixed(2) + 'px', 'important');
+            if (valueRect && td) {
+              var extraLeft = selectRect.left - valueRect.left - (parseFloat(window.getComputedStyle(td).paddingLeft) || 0);
+              if (Math.abs(extraLeft) >= 0.5) {
+                sel.style.setProperty('margin-left', extraLeft.toFixed(2) + 'px', 'important');
+              } else {
+                sel.style.removeProperty('margin-left');
+              }
+            }
           }
         });
       }
@@ -1907,6 +1933,10 @@ function iz_enqueue_frontend_ui_scripts() {
         document.querySelectorAll('.single-product form.cart').forEach(function(form) {
           try {
             izEpoObserveTotals(form);
+            var varIdInput = form.querySelector('input.variation_id');
+            if (varIdInput && varIdInput.value && !form.querySelector('.tm-extra-product-options-totals')) {
+              triggerEpoTotalsRecalc(form);
+            }
             var found = izEpoFindTargets(form);
             var defs = IZ_EPO_PROXY_DEFS.filter(function(d) { return !!found[d.key]; });
             if (!defs.length) return;
