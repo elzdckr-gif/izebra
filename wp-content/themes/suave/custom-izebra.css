@@ -2911,3 +2911,141 @@ footer .footer-copyright a:hover,
   opacity: 0.78 !important;
   text-decoration: none !important;
 }
+
+
+/* === TM EPO: czerwone listy rozwijane "Zaokrąglenie rogów" / "Projekt graficzny" (warstwa wizualna) ===
+   Kontener .iz-epo-selects tworzy skrypt w functions.php (iz_enqueue_frontend_ui_scripts) tuż pod ceną wariantu.
+   Oryginalne radio TM EPO zostają w DOM i są ukryte wyłącznie wizualnie (nadal liczą cenę i przechodzą walidację). */
+body.single-product div.product form.cart .iz-epo-selects {
+  order: 1 !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+body.single-product div.product form.cart table.iz-epo-selects-table {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-collapse: collapse !important;
+  background: transparent !important;
+}
+
+body.single-product div.product form.cart table.iz-epo-selects-table tr,
+body.single-product div.product form.cart table.iz-epo-selects-table tr:nth-child(even) {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+body.single-product div.product form.cart table.iz-epo-selects-table th,
+body.single-product div.product form.cart table.iz-epo-selects-table td {
+  padding: 0 15px 12px 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  text-align: left !important;
+  vertical-align: middle !important;
+  box-sizing: border-box !important;
+}
+
+body.single-product div.product form.cart table.iz-epo-selects-table td.value {
+  width: auto !important;
+}
+
+body.single-product div.product form.cart table.iz-epo-selects-table th.label label {
+  display: inline !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #111111 !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+}
+
+body.single-product div.product form.cart table.iz-epo-selects-table select.iz-epo-select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0.6em 34px 0.6em 0.6em !important;
+  border: 1px solid #e30613 !important;
+  border-radius: 0 !important;
+  background-color: #e30613 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23ffffff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-position: right 12px center !important;
+  background-repeat: no-repeat !important;
+  background-size: 12px 8px !important;
+  color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+}
+
+body.single-product div.product form.cart table.iz-epo-selects-table select.iz-epo-select:focus {
+  outline: 2px solid rgba(227, 6, 19, 0.35) !important;
+  outline-offset: 2px !important;
+}
+
+body.single-product div.product form.cart table.iz-epo-selects-table tr.iz-epo-row-error select.iz-epo-select {
+  outline: 2px solid #111111 !important;
+  outline-offset: 2px !important;
+}
+
+/* Ikonka podpowiedzi "?" z TM EPO przeniesiona obok etykiety "Projekt graficzny" */
+body.single-product div.product form.cart table.iz-epo-selects-table th.label .iz-epo-tip {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  vertical-align: middle !important;
+  margin: 0 0 0 6px !important;
+  padding: 0 !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  color: #999999 !important;
+  cursor: help !important;
+}
+
+/* Układ wierszowy (etykieta nad polem), gdy tabela wariantów również jest ułożona pionowo */
+body.single-product div.product form.cart .iz-epo-selects.iz-epo-stacked table.iz-epo-selects-table tr,
+body.single-product div.product form.cart .iz-epo-selects.iz-epo-stacked table.iz-epo-selects-table th,
+body.single-product div.product form.cart .iz-epo-selects.iz-epo-stacked table.iz-epo-selects-table td {
+  display: block !important;
+  width: 100% !important;
+}
+
+@media (max-width: 600px) {
+  body.single-product div.product form.cart table.iz-epo-selects-table select.iz-epo-select {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* Oryginalne bloki radio TM EPO: ukryte tylko wizualnie (pozostają w DOM i w obliczeniach ceny) */
+html body.single-product div.product form.cart .tm-extra-product-options .cpf-element.iz-epo-proxied,
+html body.single-product div.product form.cart .tm-extra-product-options .cpf-section.iz-epo-section-proxied {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 1px !important;
+  min-height: 1px !important;
+  max-width: 1px !important;
+  max-height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+}

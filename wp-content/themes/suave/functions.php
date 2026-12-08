@@ -1526,6 +1526,320 @@ function iz_enqueue_frontend_ui_scripts() {
           triggerEpoTotalsRecalc(this);
         });
       }
+
+      /*
+       * Karta produktu: czerwone listy rozwijane dla "Zaokrąglenie rogów" i "Projekt graficzny".
+       * Warstwa wyłącznie wizualna: oryginalne radio TM EPO zostają w DOM (ukryte wizualnie, nadal
+       * "widoczne" dla jQuery i walidacji), a wybór w <select> klika odpowiadający radio button,
+       * więc ceny, suma "Razem do zapłaty" i koszyk liczą się dokładnie tak jak dotychczas.
+       * Select nie ma atrybutu name (nie jest wysyłany) i nie leży w table.variations (WooCommerce go nie czyta).
+       */
+      var IZ_EPO_PROXY_DEFS = [
+        { key: 'rounding', match: /zaokr[aą]glen/i },
+        { key: 'design', match: /projekt\s+graficzn/i }
+      ];
+      var izEpoSyncTimer = null;
+      var izEpoObserved = [];
+
+      function izEpoElementLabelText(el) {
+        var lbl = el.querySelector('.tm-epo-element-label .tc-epo-element-label-text') || el.querySelector('.tm-epo-element-label');
+        return lbl ? lbl.textContent.replace(/\*/g, '').replace(/\s+/g, ' ').trim() : '';
+      }
+
+      function izEpoRadios(el) {
+        return Array.prototype.slice.call(el.querySelectorAll('li.tmcp-field-wrap input.tmcp-radio'));
+      }
+
+      function izEpoFindTargets(form) {
+        var found = {};
+        var els = form.querySelectorAll('.tm-extra-product-options .cpf-element.cpf-type-radio');
+        Array.prototype.forEach.call(els, function(el) {
+          if (!izEpoRadios(el).length) return;
+          var text = izEpoElementLabelText(el);
+          IZ_EPO_PROXY_DEFS.forEach(function(def) {
+            if (!found[def.key] && def.match.test(text)) {
+              found[def.key] = { el: el, label: text };
+            }
+          });
+        });
+        return found;
+      }
+
+      function izEpoOptionText(radio) {
+        var li = radio.closest('li.tmcp-field-wrap');
+        var t = li ? li.querySelector('.tc-label-text') : null;
+        var text = t ? t.textContent.replace(/\s+/g, ' ').trim() : '';
+        if (!text) {
+          text = (radio.value || '').replace(/_\d+$/, '');
+        }
+        var pw = li ? li.querySelector('.tc-price-wrap') : null;
+        if (pw && !pw.classList.contains('tc-hidden')) {
+          var p = pw.textContent.replace(/\s+/g, ' ').trim();
+          var num = parseFloat(p.replace(/[^0-9,.\-]/g, '').replace(',', '.'));
+          if (p && !isNaN(num) && num !== 0) {
+            text += ' (' + (/^[+\-]/.test(p) ? p : '+ ' + p) + ')';
+          }
+        }
+        return text;
+      }
+
+      function izEpoOnSelectChange(e) {
+        var sel = e.currentTarget;
+        var el = sel._izEpoEl;
+        if (!el || sel.value === '') return;
+        var radio = izEpoRadios(el)[parseInt(sel.value, 10)];
+        if (!radio || radio.disabled) { izEpoScheduleSync(); return; }
+        if (!radio.checked) {
+          var changed = false;
+          var onChange = function() { changed = true; };
+          radio.addEventListener('change', onChange);
+          radio.click();
+          radio.removeEventListener('change', onChange);
+          if (!radio.checked) {
+            radio.checked = true;
+          }
+          if (!changed) {
+            if (typeof jQuery !== 'undefined') {
+              jQuery(radio).trigger('change');
+            } else {
+              radio.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          }
+        }
+        triggerEpoTotalsRecalc(radio);
+        izEpoScheduleSync();
+      }
+
+      function izEpoMoveTooltip(sel) {
+        if (sel._izTipDone) return;
+        var el = sel._izEpoEl;
+        var icon = el.querySelector('.tm-epo-element-label .tm-tooltip');
+        if (!icon) { sel._izTipDone = true; return; }
+        if (typeof jQuery === 'undefined') return;
+        var $icon = jQuery(icon);
+        if ($icon.data('tm-has-tm-tip') !== 1) {
+          if (typeof jQuery.fn.tcToolTip !== 'function') return;
+          try { $icon.tcToolTip(); } catch (err) { return; }
+        }
+        if ($icon.data('tm-has-tm-tip') !== 1) return;
+        var th = sel.closest('tr') ? sel.closest('tr').querySelector('th.label') : null;
+        if (!th) return;
+        icon.classList.add('iz-epo-tip');
+        th.appendChild(icon);
+        sel._izTipDone = true;
+      }
+
+      function izEpoSyncSelect(sel) {
+        var el = sel._izEpoEl;
+        var tr = sel.closest('tr');
+        if (!el || !tr) return;
+        var radios = izEpoRadios(el);
+        var wanted = [{ v: '', t: 'Wybierz opcję', d: true }];
+        radios.forEach(function(r, i) {
+          wanted.push({ v: String(i), t: izEpoOptionText(r), d: !!r.disabled });
+        });
+        var sig = JSON.stringify(wanted);
+        if (sel.getAttribute('data-iz-sig') !== sig) {
+          while (sel.firstChild) { sel.removeChild(sel.firstChild); }
+          wanted.forEach(function(o) {
+            var op = document.createElement('option');
+            op.value = o.v;
+            op.textContent = o.t;
+            if (o.d) op.disabled = true;
+            sel.appendChild(op);
+          });
+          sel.setAttribute('data-iz-sig', sig);
+        }
+        var checkedIdx = -1;
+        radios.forEach(function(r, i) { if (r.checked) checkedIdx = i; });
+        var val = checkedIdx >= 0 ? String(checkedIdx) : '';
+        if (sel.value !== val) sel.value = val;
+        if (sel.options[0]) sel.options[0].hidden = checkedIdx >= 0;
+
+        var off = el.classList.contains('tc-container-disabled') || !!el.closest('.section-disabled, .tc-hidden');
+        if (off) { tr.style.setProperty('display', 'none', 'important'); } else { tr.style.removeProperty('display'); }
+
+        var err = el.querySelector('label.tm-error');
+        var hasErr = !!(err && err.style.display !== 'none' && err.textContent.trim() !== '');
+        tr.classList.toggle('iz-epo-row-error', hasErr);
+
+        izEpoMoveTooltip(sel);
+      }
+
+      function izEpoCopyStyles(from, to, props) {
+        if (!from || !to) return;
+        var cs = window.getComputedStyle(from);
+        props.forEach(function(p) {
+          var v = cs.getPropertyValue(p);
+          if (v) to.style.setProperty(p, v, 'important');
+        });
+      }
+
+      function izEpoSyncLayout(form, box) {
+        var vRow = form.querySelector('table.variations tbody tr') || form.querySelector('table.variations tr');
+        var vLabel = vRow ? vRow.querySelector('th.label, td.label, th') : null;
+        var vValue = vRow ? vRow.querySelector('td.value') : null;
+        var vLabelText = vLabel ? (vLabel.querySelector('label') || vLabel) : null;
+        var vSelect = vValue ? vValue.querySelector('select') : null;
+        var stacked = vLabel ? window.getComputedStyle(vLabel).display === 'block' : false;
+        box.classList.toggle('iz-epo-stacked', stacked);
+
+        var labelWidth = (!stacked && vLabel) ? Math.round(vLabel.getBoundingClientRect().width) : 0;
+        var cellProps = ['padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'vertical-align'];
+        var textProps = ['font-family', 'font-size', 'font-weight', 'line-height', 'color', 'letter-spacing', 'text-transform'];
+        var selectProps = ['height', 'font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'text-transform',
+          'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+          'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
+          'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style',
+          'border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius', 'box-shadow'];
+        var selectVisible = !!(vSelect && vSelect.offsetWidth > 0);
+        var ratio = 0;
+        if (selectVisible && vValue) {
+          var vcs = window.getComputedStyle(vValue);
+          var inner = vValue.clientWidth - (parseFloat(vcs.paddingLeft) || 0) - (parseFloat(vcs.paddingRight) || 0);
+          if (inner > 0) ratio = Math.min(1, vSelect.getBoundingClientRect().width / inner);
+        }
+
+        Array.prototype.forEach.call(box.querySelectorAll('tr'), function(tr) {
+          var th = tr.querySelector('th.label');
+          var td = tr.querySelector('td.value');
+          var lab = th ? th.querySelector('label') : null;
+          var sel = td ? td.querySelector('select') : null;
+          if (th) {
+            if (labelWidth) { th.style.setProperty('width', labelWidth + 'px', 'important'); } else { th.style.removeProperty('width'); }
+            if (vLabel) izEpoCopyStyles(vLabel, th, cellProps);
+          }
+          if (td && vValue) izEpoCopyStyles(vValue, td, cellProps);
+          if (lab && vLabelText) izEpoCopyStyles(vLabelText, lab, textProps);
+          if (sel && selectVisible) {
+            izEpoCopyStyles(vSelect, sel, selectProps);
+            if (ratio > 0.3) sel.style.setProperty('width', (ratio * 100).toFixed(3) + '%', 'important');
+          }
+        });
+      }
+
+      function izEpoSyncForm(form) {
+        var box = form.querySelector('.iz-epo-selects');
+        if (!box) return;
+        var visibleRows = 0;
+        Array.prototype.forEach.call(box.querySelectorAll('select.iz-epo-select'), function(sel) {
+          izEpoSyncSelect(sel);
+          if (sel.closest('tr').style.display !== 'none') visibleRows++;
+        });
+        if (visibleRows) { box.style.removeProperty('display'); } else { box.style.setProperty('display', 'none', 'important'); }
+
+        Array.prototype.forEach.call(form.querySelectorAll('.tm-extra-product-options .cpf-section'), function(sec) {
+          var real = Array.prototype.filter.call(sec.querySelectorAll('.cpf-element'), function(x) {
+            return !x.classList.contains('cpf-type-header') && !x.classList.contains('cpf-type-divider');
+          });
+          var allProxied = real.length > 0 && real.every(function(x) { return x.classList.contains('iz-epo-proxied'); });
+          if (sec.classList.contains('iz-epo-section-proxied') !== allProxied) {
+            sec.classList.toggle('iz-epo-section-proxied', allProxied);
+          }
+        });
+
+        izEpoSyncLayout(form, box);
+      }
+
+      function izEpoSyncAll() {
+        document.querySelectorAll('.single-product form.cart').forEach(function(form) {
+          try { izEpoSyncForm(form); } catch (err) { if (window.console) console.warn('iz-epo-selects', err); }
+        });
+      }
+
+      function izEpoScheduleSync() {
+        clearTimeout(izEpoSyncTimer);
+        izEpoSyncTimer = setTimeout(izEpoSyncAll, 40);
+      }
+
+      function izEpoObserve(node) {
+        if (!node || izEpoObserved.indexOf(node) !== -1 || typeof MutationObserver === 'undefined') return;
+        izEpoObserved.push(node);
+        new MutationObserver(izEpoScheduleSync).observe(node, {
+          subtree: true, childList: true, characterData: true,
+          attributes: true, attributeFilter: ['class', 'style', 'disabled']
+        });
+      }
+
+      function izEpoBuild() {
+        document.querySelectorAll('.single-product form.cart').forEach(function(form) {
+          try {
+            var found = izEpoFindTargets(form);
+            var defs = IZ_EPO_PROXY_DEFS.filter(function(d) { return !!found[d.key]; });
+            if (!defs.length) return;
+
+            var box = form.querySelector('.iz-epo-selects');
+            if (!box) {
+              var epo = found[defs[0].key].el.closest('.tm-extra-product-options');
+              if (!epo || !epo.parentNode) return;
+              box = document.createElement('div');
+              box.className = 'iz-epo-selects';
+              box.innerHTML = '<table class="iz-epo-selects-table" role="presentation"><tbody></tbody></table>';
+              epo.parentNode.insertBefore(box, epo);
+              izEpoObserve(epo);
+            }
+            var tbody = box.querySelector('tbody');
+
+            defs.forEach(function(def) {
+              var el = found[def.key].el;
+              if (tbody.querySelector('tr[data-iz-key="' + def.key + '"]')) return;
+
+              var selId = 'iz-epo-select-' + def.key;
+              var tr = document.createElement('tr');
+              tr.setAttribute('data-iz-key', def.key);
+              var th = document.createElement('th');
+              th.className = 'label';
+              var lab = document.createElement('label');
+              lab.setAttribute('for', selId);
+              lab.textContent = found[def.key].label;
+              th.appendChild(lab);
+              var td = document.createElement('td');
+              td.className = 'value';
+              var sel = document.createElement('select');
+              sel.id = selId;
+              sel.className = 'iz-epo-select';
+              sel.setAttribute('data-iz-key', def.key);
+              sel._izEpoEl = el;
+              sel.addEventListener('change', izEpoOnSelectChange);
+              td.appendChild(sel);
+              tr.appendChild(th);
+              tr.appendChild(td);
+
+              var designRow = tbody.querySelector('tr[data-iz-key="design"]');
+              if (def.key === 'rounding' && designRow) {
+                tbody.insertBefore(tr, designRow);
+              } else {
+                tbody.appendChild(tr);
+              }
+
+              izEpoSyncSelect(sel);
+              el.classList.add('iz-epo-proxied');
+              el.setAttribute('data-iz-proxy', def.key);
+              izEpoObserve(el.closest('.tm-extra-product-options'));
+            });
+
+            izEpoSyncForm(form);
+          } catch (err) {
+            if (window.console) console.warn('iz-epo-selects', err);
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', izEpoBuild);
+      window.addEventListener('load', function() {
+        izEpoBuild();
+        setTimeout(izEpoBuild, 700);
+        setTimeout(izEpoScheduleSync, 1500);
+      });
+      window.addEventListener('resize', izEpoScheduleSync);
+      document.addEventListener('change', function(e) {
+        if (e.target && e.target.matches && e.target.matches('.tm-extra-product-options input.tmcp-radio')) {
+          izEpoScheduleSync();
+        }
+      });
+      if (typeof jQuery !== 'undefined') {
+        jQuery(document.body).on('found_variation reset_data show_variation hide_variation woocommerce_variation_has_changed tm-epo-update', 'form.cart', izEpoScheduleSync);
+      }
       <?php endif; ?>
     })();
     </script>
