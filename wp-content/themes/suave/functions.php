@@ -710,8 +710,8 @@ function iz_rename_banery_attribute_label( $label ) {
 }
 add_filter( 'woocommerce_attribute_label', 'iz_rename_banery_attribute_label', 20 );
 
-if ( file_exists( __DIR__ . '/iz-seo-audit.php' ) ) {
-    require_once __DIR__ . '/iz-seo-audit.php';
+if ( file_exists( __DIR__ . '/iz-publish-seo-posts.php' ) ) {
+    require_once __DIR__ . '/iz-publish-seo-posts.php';
 }
 
 /**
