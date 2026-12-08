@@ -4286,19 +4286,36 @@ html body.single-product div.product form.cart .tm-extra-product-options .cpf-se
   pointer-events: none !important;
 }
 
-/* Układ pośredni (769px–1100px): koszyk/zamówienie jednokolumnowe oraz proporcje 38%/62% na karcie produktu */
-@media (min-width: 769px) and (max-width: 1100px) {
+/* Układ pośredni (769px–1200px): przełamanie siatki kolumnowej w koszyku/zamówieniu oraz proporcje 40%/60% na karcie produktu */
+@media (min-width: 769px) and (max-width: 1200px) {
+  .woocommerce-cart .woocommerce,
+  .woocommerce-checkout .woocommerce {
+    display: block !important;
+  }
+
+  .woocommerce-cart .woocommerce > *,
+  .woocommerce-cart .woocommerce form > .row,
   .woocommerce-cart .woocommerce form > .row > [class*="col-"],
   .woocommerce-cart .woocommerce-cart-form,
   .woocommerce-cart .cart-collaterals,
   .woocommerce-cart .cart_totals,
+  .woocommerce-cart .columns,
+  .woocommerce-cart .large-8,
+  .woocommerce-cart .large-4,
+  .woocommerce-checkout .woocommerce > *,
+  .woocommerce-checkout form.checkout > .row,
   .woocommerce-checkout form.checkout #customer_details > [class*="col-"],
   .woocommerce-checkout form.checkout .order-wrap,
   .woocommerce-checkout #customer_details,
   .woocommerce-checkout #order_review_heading,
-  .woocommerce-checkout #order_review {
+  .woocommerce-checkout #order_review,
+  .woocommerce-checkout .columns,
+  .woocommerce-checkout .large-7,
+  .woocommerce-checkout .large-5 {
+    display: block !important;
     width: 100% !important;
     max-width: 100% !important;
+    flex: none !important;
     float: none !important;
     clear: both !important;
     margin-left: 0 !important;
@@ -4312,21 +4329,22 @@ html body.single-product div.product form.cart .tm-extra-product-options .cpf-se
 
   .woocommerce-cart table.shop_table.cart {
     width: 100% !important;
+    max-width: 100% !important;
     table-layout: auto !important;
   }
 
   body.single-product div.product form.cart table.variations th.label,
   body.single-product div.product form.cart table.variations td.label,
   body.single-product div.product form.cart table.iz-epo-selects-table th.label {
-    width: 38% !important;
+    width: 40% !important;
     padding-left: 0 !important;
-    padding-right: 10px !important;
+    padding-right: 12px !important;
     box-sizing: border-box !important;
   }
 
   body.single-product div.product form.cart table.variations td.value,
   body.single-product div.product form.cart table.iz-epo-selects-table td.value {
-    width: 62% !important;
+    width: 60% !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
     box-sizing: border-box !important;
