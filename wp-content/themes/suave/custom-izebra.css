@@ -2236,11 +2236,6 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     padding: 12px 0 12px 8px !important;
     font-weight: 600 !important;
   }
-
-  .cart_totals table.shop_table tr.shipping th {
-    width: 120px !important;
-    min-width: 120px !important;
-  }
 }
 
 /* Koszyk na węższym desktopie (769px–1100px): zwężone paddingi i miniatura bez łamania kolumn */
@@ -2423,16 +2418,6 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     content: none !important;
   }
 
-  .cart_totals {
-    padding: 16px !important;
-    box-sizing: border-box !important;
-  }
-
-  .cart_totals table.shop_table,
-  .cart_totals table.shop_table tbody,
-  .cart_totals table.shop_table tr.shipping,
-  .cart_totals table.shop_table tr.shipping th,
-  .cart_totals table.shop_table tr.shipping td,
   .woocommerce-checkout-review-order-table tr.shipping,
   .woocommerce-checkout-review-order-table tr.shipping th,
   .woocommerce-checkout-review-order-table tr.shipping td {
@@ -2443,6 +2428,132 @@ body.single-product .tm-extra-product-options .cpf-type-upload:has(.tm-filename:
     padding-right: 0 !important;
     text-align: left !important;
     box-sizing: border-box !important;
+  }
+}
+
+/* Koszyk (/koszyk/): piętrowy układ sekcji Przesyłka i równe górne wyrównanie na desktopie i mobile */
+.woocommerce-cart .entry-content > .woocommerce,
+.woocommerce-cart .woocommerce > form,
+.woocommerce-cart .woocommerce-cart-form,
+.woocommerce-cart .main-cart-wrap,
+.woocommerce-cart table.shop_table.cart,
+.woocommerce-cart .woocommerce-cart-form__contents,
+.woocommerce-cart .cart-collaterals,
+.woocommerce-cart .cart_totals {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.woocommerce-cart table.shop_table.cart thead th {
+  padding-top: 0 !important;
+  padding-bottom: 10px !important;
+}
+
+.woocommerce-cart .cart-collaterals .cart_totals h2,
+.woocommerce-cart .cart_totals h2 {
+  margin-top: 0 !important;
+  padding-top: 18px !important;
+  padding-bottom: 10px !important;
+}
+
+.woocommerce-cart .cart_totals table.shop_table,
+.woocommerce-cart .cart_totals table.shop_table tbody {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.woocommerce-cart .cart_totals table.shop_table tr:not(.woocommerce-shipping-totals):not(.shipping) {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  border-bottom: 1px solid #cccccc !important;
+  box-sizing: border-box !important;
+}
+
+.woocommerce-cart .cart_totals table.shop_table tr:not(.woocommerce-shipping-totals):not(.shipping) th {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  padding: 10px 12px 10px 0 !important;
+  text-align: left !important;
+  border-bottom: none !important;
+  box-sizing: border-box !important;
+}
+
+.woocommerce-cart .cart_totals table.shop_table tr:not(.woocommerce-shipping-totals):not(.shipping) td {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  margin-left: auto !important;
+  padding: 10px 0 !important;
+  text-align: right !important;
+  white-space: nowrap !important;
+  border-bottom: none !important;
+  box-sizing: border-box !important;
+}
+
+.woocommerce-cart .cart_totals table.shop_table tr.woocommerce-shipping-totals,
+.woocommerce-cart .cart_totals table.shop_table tr.shipping {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  border-bottom: 1px solid #cccccc !important;
+  box-sizing: border-box !important;
+}
+
+.woocommerce-cart .cart_totals table.shop_table tr.woocommerce-shipping-totals th,
+.woocommerce-cart .cart_totals table.shop_table tr.shipping th {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 10px 0 8px 0 !important;
+  text-align: left !important;
+  border-bottom: none !important;
+  box-sizing: border-box !important;
+}
+
+.woocommerce-cart .cart_totals table.shop_table tr.woocommerce-shipping-totals td,
+.woocommerce-cart .cart_totals table.shop_table tr.shipping td {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 0 12px 0 !important;
+  text-align: left !important;
+  border-bottom: none !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  box-sizing: border-box !important;
+}
+
+.woocommerce-cart .cart_totals table.shop_table tr.woocommerce-shipping-totals td::before,
+.woocommerce-cart .cart_totals table.shop_table tr.woocommerce-shipping-totals td::after,
+.woocommerce-cart .cart_totals table.shop_table tr.shipping td::before,
+.woocommerce-cart .cart_totals table.shop_table tr.shipping td::after {
+  display: none !important;
+  content: none !important;
+}
+
+@media (max-width: 768px) {
+  .woocommerce-cart .cart-collaterals {
+    margin: 16px 0 0 0 !important;
+    padding: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  .woocommerce-cart .cart_totals {
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .woocommerce-cart .cart-collaterals .cart_totals h2,
+  .woocommerce-cart .cart_totals h2 {
+    padding-top: 0 !important;
   }
 }
 
@@ -3005,7 +3116,19 @@ body.woocommerce-checkout .required {
 
 /* Kompaktowe powiadomienia WooCommerce / TM EPO ("Upload successful", "został dodany do koszyka") */
 .woocommerce-notices-wrapper {
-  margin-bottom: 10px !important;
+  margin-top: 20px !important;
+  margin-bottom: 14px !important;
+}
+
+.woocommerce-notices-wrapper:empty {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+}
+
+.woocommerce-notices-wrapper .woocommerce-message:last-child,
+.woocommerce-notices-wrapper .woocommerce-info:last-child {
+  margin-bottom: 0 !important;
 }
 
 .woocommerce-message,
@@ -3109,9 +3232,9 @@ body.woocommerce-checkout .woocommerce-info {
 @media (max-width: 768px) {
   .woocommerce-cart .woocommerce-notices-wrapper,
   .woocommerce-page .woocommerce-notices-wrapper {
-    margin-top: 14px !important;
-    padding-top: 4px !important;
-    margin-bottom: 0 !important;
+    margin-top: 20px !important;
+    padding-top: 0 !important;
+    margin-bottom: 14px !important;
   }
 
   .woocommerce-cart .woocommerce-notices-wrapper:empty,
