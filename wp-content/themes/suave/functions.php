@@ -1573,6 +1573,81 @@ function iz_enqueue_frontend_ui_scripts() {
 
       var izEpoTotalsObserved = [];
 
+      function izEpoParseMoney(str) {
+        if (!str) return NaN;
+        var cleaned = String(str).replace(/\s+/g, '').replace(/[^0-9,.\-]/g, '');
+        if (!cleaned) return NaN;
+        if (cleaned.indexOf(',') !== -1 && cleaned.indexOf('.') !== -1) {
+          if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
+            cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+          } else {
+            cleaned = cleaned.replace(/,/g, '');
+          }
+        } else {
+          cleaned = cleaned.replace(',', '.');
+        }
+        return parseFloat(cleaned);
+      }
+
+      function izEpoGetVariationBasePrice(form) {
+        if (typeof form._izVariationPrice === 'number' && !isNaN(form._izVariationPrice)) {
+          return form._izVariationPrice;
+        }
+        var varIdEl = form.querySelector('input.variation_id');
+        var varId = varIdEl ? parseInt(varIdEl.value, 10) : 0;
+        var varsJson = form.getAttribute('data-product_variations');
+        if (varId > 0 && varsJson && varsJson !== 'false') {
+          try {
+            var vars = JSON.parse(varsJson);
+            if (Array.isArray(vars)) {
+              for (var i = 0; i < vars.length; i++) {
+                if (parseInt(vars[i].variation_id, 10) === varId && typeof vars[i].display_price !== 'undefined') {
+                  var dp = parseFloat(vars[i].display_price);
+                  if (!isNaN(dp)) return dp;
+                }
+              }
+            }
+          } catch (err) {}
+        }
+        var priceEl = form.querySelector('.single_variation_wrap .woocommerce-variation-price .price ins .amount, .single_variation_wrap .woocommerce-variation-price .price .amount, .single_variation_wrap .price ins .amount, .single_variation_wrap .price .amount');
+        if (priceEl) {
+          var parsed = izEpoParseMoney(priceEl.textContent);
+          if (!isNaN(parsed)) return parsed;
+        }
+        var cpfBase = form.querySelector('input.cpf-product-price');
+        if (cpfBase && cpfBase.value !== '') {
+          var cp = parseFloat(String(cpfBase.value).replace(',', '.'));
+          if (!isNaN(cp)) return cp;
+        }
+        return NaN;
+      }
+
+      function izEpoUpdateCustomTotal(form) {
+        if (!form) return;
+        var amountEl = form.querySelector('.iz-custom-total-row .iz-custom-total-amount');
+        if (!amountEl) return;
+
+        var basePrice = izEpoGetVariationBasePrice(form);
+        var optionsSum = 0;
+        Array.prototype.forEach.call(form.querySelectorAll('.iz-epo-selects select.iz-epo-select'), function(sel) {
+          var tr = sel.closest('tr');
+          if (!tr || tr.style.display === 'none') return;
+          if (sel.value === '') return;
+          var radio = izEpoRadios(sel._izEpoEl)[parseInt(sel.value, 10)];
+          if (radio && !radio.disabled) {
+            optionsSum += izEpoRadioPrice(radio);
+          }
+        });
+
+        var qtyEl = form.querySelector('input.qty');
+        var qty = qtyEl ? parseFloat(String(qtyEl.value).replace(',', '.')) : 1;
+        if (isNaN(qty) || qty <= 0) qty = 1;
+
+        var total = (isNaN(basePrice) ? 0 : basePrice + optionsSum) * qty;
+        if (isNaN(total) || total < 0) total = 0;
+        amountEl.textContent = total.toFixed(2) + ' zł';
+      }
+
       function izEpoNormalizeTotalsDecimals(scope) {
         var root = scope || document;
         var amounts = root.querySelectorAll('.tm-extra-product-options-totals .price.amount, .tm-extra-product-options-totals .amount');
@@ -1803,18 +1878,14 @@ function iz_enqueue_frontend_ui_scripts() {
         var stacked = !isMobile && vLabel ? window.getComputedStyle(vLabel).display === 'block' : false;
         box.classList.toggle('iz-epo-stacked', stacked);
 
-        var labelRect = (!isMobile && !stacked && vLabel) ? vLabel.getBoundingClientRect() : null;
-        var valueRect = (!isMobile && !stacked && vValue) ? vValue.getBoundingClientRect() : null;
-        var selectRect = (!isMobile && vSelect && vSelect.offsetWidth > 0) ? vSelect.getBoundingClientRect() : null;
-        var cellProps = ['padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'vertical-align'];
-        var textProps = ['font-family', 'font-size', 'font-weight', 'line-height', 'color', 'letter-spacing', 'text-transform'];
+        var cellProps = ['padding-top', 'padding-bottom', 'vertical-align'];
+        var textProps = ['font-family', 'font-weight', 'color', 'letter-spacing', 'text-transform'];
         var selectColorProps = ['background-color', 'color',
           'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
           'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
           'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style',
           'border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius', 'box-shadow'];
-        var selectGeomProps = ['height', 'font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'text-transform',
-          'padding-top', 'padding-right', 'padding-bottom', 'padding-left'];
+        var selectHeightProps = ['height', 'font-family', 'font-weight', 'letter-spacing', 'text-transform'];
         var selectVisible = !!(vSelect && vSelect.offsetWidth > 0);
 
         if (isMobile) {
@@ -1832,42 +1903,23 @@ function iz_enqueue_frontend_ui_scripts() {
           var td = tr.querySelector('td.value');
           var lab = th ? th.querySelector('label') : null;
           var sel = td ? td.querySelector('select') : null;
+          izEpoClearProps(th, ['width', 'padding-left', 'padding-right']);
+          izEpoClearProps(td, ['width', 'padding-left', 'padding-right']);
+          izEpoClearProps(lab, ['font-size', 'line-height']);
+          izEpoClearProps(sel, ['width', 'margin-left', 'font-size', 'line-height', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left']);
           if (isMobile) {
-            izEpoClearProps(th, ['width'].concat(cellProps));
-            izEpoClearProps(td, ['width'].concat(cellProps));
+            izEpoClearProps(th, cellProps);
+            izEpoClearProps(td, cellProps);
             izEpoClearProps(lab, textProps);
-            izEpoClearProps(sel, ['width', 'margin-left'].concat(selectGeomProps));
+            izEpoClearProps(sel, selectHeightProps);
             if (sel && selectVisible) izEpoCopyStyles(vSelect, sel, selectColorProps);
             return;
           }
-          if (th) {
-            if (labelRect && labelRect.width > 0) {
-              th.style.setProperty('width', labelRect.width.toFixed(2) + 'px', 'important');
-            } else {
-              th.style.removeProperty('width');
-            }
-            if (vLabel) izEpoCopyStyles(vLabel, th, cellProps);
-          }
-          if (td) {
-            if (valueRect && valueRect.width > 0) {
-              td.style.setProperty('width', valueRect.width.toFixed(2) + 'px', 'important');
-            } else {
-              td.style.removeProperty('width');
-            }
-            if (vValue) izEpoCopyStyles(vValue, td, cellProps);
-          }
+          if (th && vLabel) izEpoCopyStyles(vLabel, th, cellProps);
+          if (td && vValue) izEpoCopyStyles(vValue, td, cellProps);
           if (lab && vLabelText) izEpoCopyStyles(vLabelText, lab, textProps);
-          if (sel && selectRect && selectRect.width > 0) {
-            izEpoCopyStyles(vSelect, sel, selectColorProps.concat(selectGeomProps));
-            sel.style.setProperty('width', selectRect.width.toFixed(2) + 'px', 'important');
-            if (valueRect && td) {
-              var extraLeft = selectRect.left - valueRect.left - (parseFloat(window.getComputedStyle(td).paddingLeft) || 0);
-              if (Math.abs(extraLeft) >= 0.5) {
-                sel.style.setProperty('margin-left', extraLeft.toFixed(2) + 'px', 'important');
-              } else {
-                sel.style.removeProperty('margin-left');
-              }
-            }
+          if (sel && selectVisible) {
+            izEpoCopyStyles(vSelect, sel, selectColorProps.concat(selectHeightProps));
           }
         });
       }
@@ -1893,6 +1945,7 @@ function iz_enqueue_frontend_ui_scripts() {
         });
 
         izEpoSyncLayout(form, box);
+        izEpoUpdateCustomTotal(form);
         izEpoObserveTotals(form);
       }
 
@@ -1947,9 +2000,15 @@ function iz_enqueue_frontend_ui_scripts() {
               if (!epo || !epo.parentNode) return;
               box = document.createElement('div');
               box.className = 'iz-epo-selects';
-              box.innerHTML = '<table class="iz-epo-selects-table" role="presentation"><tbody></tbody></table>';
+              box.innerHTML = '<table class="iz-epo-selects-table" role="presentation"><tbody></tbody></table><div class="iz-custom-total-row"><span>Razem do zapłaty:</span><strong class="iz-custom-total-amount">0.00 zł</strong></div>';
               epo.parentNode.insertBefore(box, epo);
+            } else if (!box.querySelector('.iz-custom-total-row')) {
+              var totalRow = document.createElement('div');
+              totalRow.className = 'iz-custom-total-row';
+              totalRow.innerHTML = '<span>Razem do zapłaty:</span><strong class="iz-custom-total-amount">0.00 zł</strong>';
+              box.appendChild(totalRow);
             }
+            form.classList.add('iz-has-custom-total');
             if (epo && epo.parentNode === form) {
               var totalsForm = form.querySelector('.tm-totals-form-main');
               if (totalsForm && totalsForm.parentNode === form && totalsForm.nextElementSibling !== epo) {
@@ -2019,19 +2078,48 @@ function iz_enqueue_frontend_ui_scripts() {
       });
       window.addEventListener('resize', function() { izEpoScheduleSync(false); });
       document.addEventListener('change', function(e) {
-        if (e.target && e.target.closest && e.target.closest('.cpf-type-textarea, .cpf-type-textfield')) return;
-        if (e.target && e.target.matches && e.target.matches('.tm-extra-product-options input.tmcp-radio')) {
+        if (!e.target) return;
+        if (e.target.closest && e.target.closest('.cpf-type-textarea, .cpf-type-textfield')) return;
+        if (e.target.matches && e.target.matches('form.cart input.qty')) {
+          var f = e.target.closest('form.cart');
+          if (f) izEpoUpdateCustomTotal(f);
+        }
+        if (e.target.matches && e.target.matches('.tm-extra-product-options input.tmcp-radio')) {
           izEpoScheduleSync(false);
         }
       });
+      document.addEventListener('input', function(e) {
+        if (e.target && e.target.matches && e.target.matches('form.cart input.qty')) {
+          var f = e.target.closest('form.cart');
+          if (f) izEpoUpdateCustomTotal(f);
+        }
+      });
       if (typeof jQuery !== 'undefined') {
-        jQuery(document.body).on('found_variation reset_data show_variation hide_variation woocommerce_variation_has_changed', 'form.cart', function() {
+        jQuery(document.body).on('found_variation', 'form.cart', function(e, variation) {
+          if (variation && typeof variation.display_price !== 'undefined') {
+            var p = parseFloat(variation.display_price);
+            if (!isNaN(p)) this._izVariationPrice = p;
+          }
           izEpoScheduleSync(true);
+          izEpoUpdateCustomTotal(this);
+        });
+        jQuery(document.body).on('reset_data hide_variation', 'form.cart', function() {
+          this._izVariationPrice = NaN;
+          izEpoScheduleSync(true);
+          izEpoUpdateCustomTotal(this);
+        });
+        jQuery(document.body).on('show_variation woocommerce_variation_has_changed', 'form.cart', function() {
+          izEpoScheduleSync(true);
+          izEpoUpdateCustomTotal(this);
         });
         jQuery(document.body).on('tm-epo-update', 'form.cart', function() {
           var formEl = this;
           izEpoNormalizeTotalsDecimals(formEl);
-          setTimeout(function() { izEpoNormalizeTotalsDecimals(formEl); }, 40);
+          izEpoUpdateCustomTotal(formEl);
+          setTimeout(function() {
+            izEpoNormalizeTotalsDecimals(formEl);
+            izEpoUpdateCustomTotal(formEl);
+          }, 40);
           if (!izEpoIsTextFocused()) {
             izEpoScheduleSync(false);
           }
