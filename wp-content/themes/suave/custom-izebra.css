@@ -576,7 +576,9 @@ body.single-product .woocommerce-product-details__short-description,
   margin-top: 15px !important;
   margin-bottom: 0 !important;
   table-layout: fixed !important;
+  border-collapse: collapse !important;
   width: 100% !important;
+  box-sizing: border-box !important;
 }
 
 .single-product div.product form.cart table.variations td,
@@ -627,11 +629,18 @@ body.single-product .woocommerce-product-details__short-description,
   -webkit-appearance: none !important;
   -moz-appearance: none !important;
   appearance: none !important;
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23ffffff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
   background-position: right 12px center !important;
   background-repeat: no-repeat !important;
   background-size: 12px 8px !important;
   padding-right: 34px !important;
+  box-sizing: border-box !important;
 }
 
 .single-product div.product form.cart .single_variation_wrap {
