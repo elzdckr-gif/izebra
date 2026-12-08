@@ -2053,13 +2053,14 @@ function iz_enqueue_frontend_ui_scripts() {
           }
         });
         var isMobile = window.innerWidth <= 768;
+        var isNarrowDesktop = window.innerWidth > 768 && window.innerWidth <= 1200;
         var vRow = form.querySelector('table.variations tbody tr') || form.querySelector('table.variations tr');
         var vLabel = vRow ? vRow.querySelector('th.label, td.label, th') : null;
         var vValue = vRow ? vRow.querySelector('td.value') : null;
         var vLabelText = vLabel ? (vLabel.querySelector('label') || vLabel) : null;
         var vSelect = form.querySelector('table.variations select');
         var boxTable = box.querySelector('table.iz-epo-selects-table');
-        var stacked = !isMobile && vLabel ? window.getComputedStyle(vLabel).display === 'block' : false;
+        var stacked = !isMobile && (isNarrowDesktop || (vLabel ? window.getComputedStyle(vLabel).display === 'block' : false));
         box.classList.toggle('iz-epo-stacked', stacked);
 
         var cellProps = ['padding-top', 'padding-bottom', 'vertical-align'];
@@ -2072,7 +2073,7 @@ function iz_enqueue_frontend_ui_scripts() {
         var selectHeightProps = ['height', 'font-family', 'font-weight', 'letter-spacing', 'text-transform'];
         var selectVisible = !!(vSelect && vSelect.offsetWidth > 0);
 
-        if (isMobile) {
+        if (isMobile || stacked || window.innerWidth <= 1200) {
           if (boxTable) {
             boxTable.style.removeProperty('table-layout');
             boxTable.style.removeProperty('width');
@@ -2091,12 +2092,19 @@ function iz_enqueue_frontend_ui_scripts() {
           izEpoClearProps(td, ['width', 'padding-left', 'padding-right']);
           izEpoClearProps(lab, ['font-size', 'line-height']);
           izEpoClearProps(sel, ['width', 'margin-left', 'font-size', 'line-height', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left']);
-          if (isMobile) {
+          if (isMobile || stacked || window.innerWidth <= 1200) {
             izEpoClearProps(th, cellProps);
             izEpoClearProps(td, cellProps);
-            izEpoClearProps(lab, textProps);
-            izEpoClearProps(sel, selectHeightProps);
-            if (sel && selectVisible) izEpoCopyStyles(vSelect, sel, selectColorProps);
+            if (isMobile) {
+              izEpoClearProps(lab, textProps);
+              izEpoClearProps(sel, selectHeightProps);
+              if (sel && selectVisible) izEpoCopyStyles(vSelect, sel, selectColorProps);
+            } else {
+              if (lab && vLabelText) izEpoCopyStyles(vLabelText, lab, textProps);
+              if (sel && selectVisible) {
+                izEpoCopyStyles(vSelect, sel, selectColorProps.concat(selectHeightProps));
+              }
+            }
             return;
           }
           if (th && vLabel) izEpoCopyStyles(vLabel, th, cellProps);
@@ -2107,7 +2115,7 @@ function iz_enqueue_frontend_ui_scripts() {
           }
         });
 
-        if (!isMobile && !stacked && boxTable && selectVisible) {
+        if (window.innerWidth > 1200 && !stacked && boxTable && selectVisible) {
           var vRect = vSelect.getBoundingClientRect();
           var boxRect = boxTable.getBoundingClientRect();
           if (vRect.width > 0 && boxRect.width > 0) {

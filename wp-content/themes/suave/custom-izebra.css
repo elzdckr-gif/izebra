@@ -4333,20 +4333,50 @@ html body.single-product div.product form.cart .tm-extra-product-options .cpf-se
     table-layout: auto !important;
   }
 
-  body.single-product div.product form.cart table.variations th.label,
-  body.single-product div.product form.cart table.variations td.label,
-  body.single-product div.product form.cart table.iz-epo-selects-table th.label {
-    width: 40% !important;
+  body.single-product #wrapper div.product form.cart table.variations,
+  body.single-product #wrapper div.product form.cart table.variations tbody,
+  body.single-product #wrapper div.product form.cart table.variations tr,
+  body.single-product #wrapper div.product form.cart table.variations th.label,
+  body.single-product #wrapper div.product form.cart table.variations td.label,
+  body.single-product #wrapper div.product form.cart table.variations td.value,
+  body.single-product #wrapper div.product form.cart table.iz-epo-selects-table,
+  body.single-product #wrapper div.product form.cart table.iz-epo-selects-table tbody,
+  body.single-product #wrapper div.product form.cart table.iz-epo-selects-table tr,
+  body.single-product #wrapper div.product form.cart table.iz-epo-selects-table th.label,
+  body.single-product #wrapper div.product form.cart table.iz-epo-selects-table td.value {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    text-align: left !important;
     padding-left: 0 !important;
-    padding-right: 12px !important;
+    padding-right: 0 !important;
     box-sizing: border-box !important;
   }
 
-  body.single-product div.product form.cart table.variations td.value,
-  body.single-product div.product form.cart table.iz-epo-selects-table td.value {
-    width: 60% !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
+  body.single-product #wrapper div.product form.cart table.variations th.label,
+  body.single-product #wrapper div.product form.cart table.variations td.label,
+  body.single-product #wrapper div.product form.cart table.iz-epo-selects-table th.label {
+    padding-bottom: 5px !important;
+    padding-top: 8px !important;
+  }
+
+  body.single-product #wrapper div.product form.cart table.variations td.value,
+  body.single-product #wrapper div.product form.cart table.iz-epo-selects-table td.value {
+    padding-top: 0 !important;
+    padding-bottom: 10px !important;
+  }
+
+  body.single-product #wrapper div.product form.cart table.variations tbody tr:last-child td.value {
+    padding-bottom: 2px !important;
+  }
+
+  body.single-product #wrapper div.product form.cart table.variations td.value select,
+  body.single-product #wrapper div.product form.cart table.iz-epo-selects-table td.value select,
+  body.single-product #wrapper div.product form.cart table.iz-epo-selects-table td.value select.iz-epo-select {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
     box-sizing: border-box !important;
   }
 }
