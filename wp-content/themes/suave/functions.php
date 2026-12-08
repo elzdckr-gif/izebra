@@ -699,6 +699,18 @@ function iz_auto_purge_cache_on_deploy() {
 add_action( 'init', 'iz_auto_purge_cache_on_deploy', 5 );
 
 /**
+ * Zamienia etykietę atrybutu "Metrów kwadratowych" na "Metry kwadratowe" (karta produktu, koszyk, zamówienie).
+ */
+function iz_rename_banery_attribute_label( $label ) {
+    $normalized = trim( (string) $label );
+    if ( preg_match( '/^metr[oó]w\s+kwadratowych$/iu', $normalized ) ) {
+        return 'Metry kwadratowe';
+    }
+    return $label;
+}
+add_filter( 'woocommerce_attribute_label', 'iz_rename_banery_attribute_label', 20 );
+
+/**
  * Add remove button over product thumbnail in cart.
  */
 add_filter( 'woocommerce_cart_item_thumbnail', 'iz_cart_item_thumbnail_remove_btn', 10, 3 );
@@ -2034,6 +2046,12 @@ function iz_enqueue_frontend_ui_scripts() {
       function izEpoSyncLayout(form, box) {
         izEpoApplyTextareaPlaceholder(form);
         izEpoSyncUploadSpacing(form);
+        Array.prototype.forEach.call(form.querySelectorAll('table.variations th.label, table.variations td.label'), function(cell) {
+          var labelTarget = cell.querySelector('label') || cell;
+          if (labelTarget && /^\s*metr[oó]w\s+kwadratowych\s*$/i.test(labelTarget.textContent || '')) {
+            labelTarget.textContent = 'Metry kwadratowe';
+          }
+        });
         var isMobile = window.innerWidth <= 768;
         var vRow = form.querySelector('table.variations tbody tr') || form.querySelector('table.variations tr');
         var vLabel = vRow ? vRow.querySelector('th.label, td.label, th') : null;
@@ -2307,7 +2325,7 @@ function iz_enqueue_frontend_ui_scripts() {
           izEpoScheduleSync(true);
           izEpoUpdateCustomTotal(this);
         });
-        jQuery(document.body).on('show_variation woocommerce_variation_has_changed', 'form.cart', function() {
+        jQuery(document.body).on('wc_variation_form check_variations show_variation woocommerce_variation_has_changed', 'form.cart', function() {
           izEpoScheduleSync(true);
           izEpoUpdateCustomTotal(this);
         });
