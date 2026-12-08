@@ -22,6 +22,7 @@ class IZ_SEO_Scheduler {
         add_action( 'wp_head', array( __CLASS__, 'output_faq_json_ld' ), 25 );
         add_shortcode( 'iz_product_guides', array( __CLASS__, 'render_product_guides_shortcode' ) );
         add_action( 'woocommerce_after_single_product_summary', array( __CLASS__, 'render_product_guides_hook' ), 14 );
+        add_action( 'woocommerce_after_single_product', array( __CLASS__, 'render_product_guides_hook' ), 10 );
     }
 
     public static function get_warsaw_now() {
@@ -1175,8 +1176,17 @@ class IZ_SEO_Scheduler {
      * Shortcode [iz_product_guides] oraz hook pod opisem strony produktu WooCommerce wyświetlający 3 najnowsze poradniki.
      */
     public static function render_product_guides_hook() {
+        static $rendered_ids = array();
         if ( function_exists( 'is_product' ) && is_product() ) {
-            echo self::render_product_guides_shortcode( array() );
+            $pid = (int) get_queried_object_id();
+            if ( $pid > 0 && ! empty( $rendered_ids[ $pid ] ) ) {
+                return;
+            }
+            $out = self::render_product_guides_shortcode( array( 'product_id' => $pid ) );
+            if ( $out !== '' && $pid > 0 ) {
+                $rendered_ids[ $pid ] = true;
+            }
+            echo $out;
         }
     }
 
