@@ -80,7 +80,12 @@ add_filter( 'woocommerce_email_styles', function( $css ) {
 	$extra = "
 		#template_header { background-color: #F0FAFB !important; color: #111827 !important; border-bottom: 3px solid #00A8B5 !important; }
 		#template_header h1 { color: #111827 !important; }
+		#body_content_inner h2 { color: #111827 !important; border-bottom: 2px solid #B2EBF2 !important; padding-bottom: 6px !important; }
+		#body_content_inner h3 { color: #008B99 !important; }
 		#body_content_inner a { color: #008B99 !important; font-weight: 600; }
+		#body_content_inner img, table.td img { max-height: 28px !important; width: auto !important; height: auto !important; vertical-align: middle !important; }
+		#header_wrapper img { max-height: 46px !important; width: auto !important; }
+		#body_content_inner a.button, #body_content_inner .button { display: inline-block !important; background-color: #00A8B5 !important; color: #FFFFFF !important; border: 1px solid #00A8B5 !important; border-radius: 6px !important; padding: 10px 18px !important; text-decoration: none !important; font-weight: 700 !important; }
 		address.address { font-style: normal !important; background-color: #F0FAFB !important; border: 1px solid #B2EBF2 !important; border-radius: 8px !important; }
 		table.td th, table.td td { border-color: #E5E7EB !important; }
 	";
@@ -763,16 +768,10 @@ function iz_child_render_blog_cta_box() {
 add_filter( 'the_content', function( $content ) {
 	if ( is_page( 1948 ) && strpos( $content, 'iz-page-orly-note' ) !== false && strpos( $content, 'iz-orly-emblem' ) === false ) {
 		$emblem_url = esc_url( get_stylesheet_directory_uri() . '/assets/images/orly-poligrafii-aqua.svg' );
-		$emblem_img = '<img class="iz-orly-emblem" src="' . $emblem_url . '" alt="Laureat Orły Poligrafii 2018–2023" width="68" height="68" loading="lazy">';
+		$emblem_img = '<img class="iz-orly-emblem" src="' . $emblem_url . '" alt="Laureat Orły Poligrafii 2018–2023" width="72" height="72" loading="lazy">';
 		$content    = preg_replace(
-			'/(<div[^>]*class="[^"]*iz-page-orly-note[^"]*"[^>]*>)/i',
-			'$1' . $emblem_img . '<div class="iz-page-orly-note__body">',
-			$content,
-			1
-		);
-		$content = preg_replace(
-			'/(<div[^>]*class="[^"]*iz-page-orly-note[^"]*"[^>]*>[\s\S]*?<\/a>)\s*<\/div>/i',
-			'$1</div></div>',
+			'/(<div[^>]*class="[^"]*iz-page-orly-note[^"]*"[^>]*>)([\s\S]*?)<\/div>/i',
+			'$1' . $emblem_img . '<div class="iz-page-orly-note__body">$2</div></div>',
 			$content,
 			1
 		);
@@ -787,3 +786,105 @@ add_filter( 'the_content', function( $content ) {
 add_action( 'wp_enqueue_scripts', function() {
 	remove_action( 'wp_enqueue_scripts', 'cg_blog_header_banner' );
 }, 1 );
+
+/**
+ * Fix PHP 8 "Undefined array key priority" warning in woocommerce-checkout-field-editor
+ * on /zamowienie/ by guaranteeing every checkout field has an integer priority.
+ */
+function iz_child_ensure_field_priority( $fields ) {
+	if ( ! is_array( $fields ) ) {
+		return $fields;
+	}
+	$idx = 1;
+	foreach ( $fields as $key => &$field ) {
+		if ( is_array( $field ) && ! isset( $field['priority'] ) ) {
+			$field['priority'] = $idx * 10;
+		}
+		$idx++;
+	}
+	unset( $field );
+	return $fields;
+}
+
+foreach ( array( 'billing', 'shipping', 'additional', 'account', 'order' ) as $iz_ft ) {
+	add_filter( 'option_wc_fields_' . $iz_ft, 'iz_child_ensure_field_priority', 1 );
+	add_filter( 'default_option_wc_fields_' . $iz_ft, 'iz_child_ensure_field_priority', 1 );
+}
+unset( $iz_ft );
+add_filter( 'woocommerce_billing_fields', 'iz_child_ensure_field_priority', 1 );
+add_filter( 'woocommerce_shipping_fields', 'iz_child_ensure_field_priority', 1 );
+add_filter( 'woocommerce_default_address_fields', 'iz_child_ensure_field_priority', 1 );
+$iz_fix_groups = function( $groups ) {
+	if ( ! is_array( $groups ) ) {
+		return $groups;
+	}
+	foreach ( $groups as $gkey => $fields ) {
+		$groups[ $gkey ] = iz_child_ensure_field_priority( $fields );
+	}
+	return $groups;
+};
+add_filter( 'woocommerce_checkout_fields', $iz_fix_groups, 1 );
+add_filter( 'woocommerce_checkout_fields', $iz_fix_groups, PHP_INT_MAX );
+
+/**
+ * Email polish: strip <p> inside item meta (huge gaps), shrink carrier logos (Outlook ignores max-height),
+ * drop empty customer detail rows (e.g. empty NIP).
+ */
+add_filter( 'woocommerce_display_item_meta', function( $html ) {
+	return is_string( $html ) ? str_replace( array( '<p>', '</p>' ), '', $html ) : $html;
+}, 20 );
+
+function iz_child_shrink_email_imgs( $html ) {
+	if ( ! is_string( $html ) || stripos( $html, '<img' ) === false ) {
+		return $html;
+	}
+	return preg_replace_callback( '/<img\b([^>]*)>/i', function( $m ) {
+		$attrs = preg_replace( '/\s(?:width|height|style)=("[^"]*"|\'[^\']*\')/i', '', $m[1] );
+		return '<img' . $attrs . ' height="28" style="max-height:28px;height:28px;width:auto;vertical-align:middle;border:0;">';
+	}, $html );
+}
+
+add_filter( 'woocommerce_get_order_item_totals', function( $rows ) {
+	if ( is_array( $rows ) ) {
+		foreach ( $rows as $k => $row ) {
+			if ( isset( $row['value'] ) ) {
+				$rows[ $k ]['value'] = iz_child_shrink_email_imgs( $row['value'] );
+			}
+		}
+	}
+	return $rows;
+}, 99 );
+
+add_filter( 'woocommerce_email_customer_details_fields', function( $fields ) {
+	if ( is_array( $fields ) ) {
+		foreach ( $fields as $k => $f ) {
+			if ( empty( $f['value'] ) || trim( wp_strip_all_tags( (string) $f['value'] ) ) === '' ) {
+				unset( $fields[ $k ] );
+			}
+		}
+	}
+	return $fields;
+}, 99 );
+
+/**
+ * Strip legacy personal pickup references to ul. Pelczynskiego on static pages & products
+ * (explicitly skipping blog posts).
+ */
+function iz_child_strip_pelczynskiego( $html ) {
+	if ( ! is_string( $html ) || ( stripos( $html, 'Pełczyńskiego' ) === false && stripos( $html, 'Pelczynskiego' ) === false ) ) {
+		return $html;
+	}
+	$html = preg_replace( '/<li[^>]*>[\s\S]*?(?:Pełczyńskiego|Pelczynskiego)[\s\S]*?<\/li>/iu', '', $html );
+	$html = preg_replace( '/[^.<>]*?(?:odbiór\s+osobisty|odbior\s+osobisty)[^.<>]*?(?:Pełczyńskiego|Pelczynskiego)[^.<>]*\.?/iu', '', $html );
+	$html = preg_replace( '/(?:,\s*)?(?:ul\.?\s*)?(?:Pełczyńskiego|Pelczynskiego)(?:\s*\d+[a-zA-Z0-9\/\-]*)?(?:\s*,?\s*Warszawa)?/iu', '', $html );
+	return $html;
+}
+
+add_filter( 'the_content', function( $content ) {
+	if ( is_singular( 'post' ) || is_home() || is_archive() ) {
+		return $content;
+	}
+	return iz_child_strip_pelczynskiego( $content );
+}, 30 );
+
+add_filter( 'woocommerce_short_description', 'iz_child_strip_pelczynskiego', 30 );

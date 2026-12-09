@@ -2839,25 +2839,88 @@ html body.iz-aqua-site [style*="border-left"][style*="#e6007e" i] {
    O NAS ORLY POLIGRAFII, CENTRUM POMOCY FAQ ICONS, & TWOJE KONTO (/konto/)
    ============================================================================ */
 
-/* 1. Product Tiles: uniform #FFFFFF card, subtle bottom shadow, bigger sharp frame & hover swap */
+/* 1. Product Tiles: uniform #FFFFFF card, no gray bottom bar, bottom shadow, bigger sharp frame & consistent EXPRESS pills */
+html body.iz-aqua-site .woocommerce ul.products,
+html body.iz-aqua-site .woocommerce-page ul.products,
+html body.iz-aqua-site ul.products.woogrid {
+  align-items: stretch !important;
+}
+
+html body.iz-aqua-site .woocommerce ul.products li.product.iz-pw-item,
+html body.iz-aqua-site ul.products.woogrid li.product.iz-pw-item {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  align-items: stretch !important;
+}
+
+html body.iz-aqua-site .woocommerce ul.products li.product.iz-pw-item::before,
+html body.iz-aqua-site .woocommerce ul.products li.product.iz-pw-item::after,
+html body.iz-aqua-site ul.products.woogrid li.product.iz-pw-item::before,
+html body.iz-aqua-site ul.products.woogrid li.product.iz-pw-item::after {
+  display: none !important;
+  content: none !important;
+}
+
 html body.iz-aqua-site a.iz-pw-tile {
+  flex: 1 1 auto !important;
+  height: 100% !important;
   background: var(--iz-white) !important;
   border: 1px solid var(--iz-border) !important;
   border-radius: 10px !important;
-  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06) !important;
+  box-shadow: 0 6px 16px rgba(17, 24, 39, 0.08) !important;
   padding: 14px 12px 16px !important;
 }
 
 html body.iz-aqua-site a.iz-pw-tile:hover {
   border-color: var(--iz-aqua) !important;
   background-color: var(--iz-aqua-bg) !important;
-  box-shadow: 0 10px 24px rgba(0, 168, 181, 0.12) !important;
+  box-shadow: 0 12px 26px rgba(0, 168, 181, 0.14) !important;
+}
+
+html body.iz-aqua-site .iz-pw-tile__top {
+  min-height: 24px !important;
+  align-items: center !important;
+  background: transparent !important;
+}
+
+html body.iz-aqua-site .iz-pw-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  border: 1px solid transparent !important;
+  box-sizing: border-box !important;
+}
+
+html body.iz-aqua-site .iz-pw-badge--express {
+  background: var(--iz-aqua) !important;
+  color: var(--iz-white) !important;
+  border-color: var(--iz-aqua) !important;
+}
+
+html body.iz-aqua-site .iz-pw-badge--soft {
+  background: var(--iz-aqua-tint) !important;
+  color: var(--iz-aqua-hover) !important;
+  border-color: var(--iz-aqua-border) !important;
 }
 
 html body.iz-aqua-site .iz-pw-tile__media {
   position: relative !important;
-  height: 168px !important;
+  height: 186px !important;
   width: 100% !important;
+  padding: 4px !important;
+  box-sizing: border-box !important;
   background: var(--iz-white) !important;
   border-radius: 8px;
   overflow: hidden;
@@ -2865,12 +2928,18 @@ html body.iz-aqua-site .iz-pw-tile__media {
 }
 
 html body.iz-aqua-site .iz-pw-tile__img {
-  max-height: 160px !important;
-  max-width: 92% !important;
+  max-height: 178px !important;
+  max-width: 96% !important;
   width: auto !important;
   height: auto !important;
   object-fit: contain !important;
   transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+
+html body.iz-aqua-site .iz-pw-tile__body {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
 }
 
 html body.iz-aqua-site .iz-pw-tile__img--hover {
@@ -2898,13 +2967,15 @@ html body.iz-aqua-site a.iz-pw-tile:hover .iz-pw-tile__img--primary:only-child {
 
 /* 2. Centered Blog Hero Header with Aqua Splash accent line */
 html body.iz-aqua-site.blog .iz-page-hero,
-html body.iz-aqua-site.archive .iz-page-hero {
+html body.iz-aqua-site.archive .iz-page-hero,
+html body.iz-aqua-site.page-template-page-blog .iz-page-hero {
   text-align: center !important;
   padding: 30px 0 26px !important;
 }
 
 html body.iz-aqua-site.blog .iz-page-hero__title,
-html body.iz-aqua-site.archive .iz-page-hero__title {
+html body.iz-aqua-site.archive .iz-page-hero__title,
+html body.iz-aqua-site.page-template-page-blog .iz-page-hero__title {
   position: relative;
   display: inline-block;
   padding-bottom: 12px;
@@ -2912,7 +2983,8 @@ html body.iz-aqua-site.archive .iz-page-hero__title {
 }
 
 html body.iz-aqua-site.blog .iz-page-hero__title::after,
-html body.iz-aqua-site.archive .iz-page-hero__title::after {
+html body.iz-aqua-site.archive .iz-page-hero__title::after,
+html body.iz-aqua-site.page-template-page-blog .iz-page-hero__title::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -2925,8 +2997,14 @@ html body.iz-aqua-site.archive .iz-page-hero__title::after {
 }
 
 html body.iz-aqua-site.blog .iz-page-hero__sub,
-html body.iz-aqua-site.archive .iz-page-hero__sub {
+html body.iz-aqua-site.archive .iz-page-hero__sub,
+html body.iz-aqua-site.page-template-page-blog .iz-page-hero__sub {
   margin: 0 auto !important;
+}
+
+html body.iz-aqua-site h2.iz-blog-card__title::after {
+  display: none !important;
+  content: none !important;
 }
 
 html body.iz-aqua-site .iz-single-post-container {
@@ -3196,7 +3274,11 @@ html body.iz-aqua-site.woocommerce-account .woocommerce form .show-password-inpu
 }
 
 html body.iz-aqua-site .iz-strength-card a {
-  color: #26C6DA !important;
+  color: var(--iz-aqua-hover) !important;
+}
+
+html body.iz-aqua-site .iz-strength-card a:hover {
+  color: var(--iz-aqua) !important;
 }
 
 html body.iz-aqua-site .iz-award-card {
@@ -3208,4 +3290,1122 @@ html body.iz-aqua-site .iz-award-card {
 html body.iz-aqua-site .iz-award-card__badge,
 html body.iz-aqua-site .iz-award-card__cta {
   color: #008B99 !important;
+}
+
+/* ============================================================================
+   GLOBAL AQUA SPLASH LINES, HEADINGS & BUTTONS UNIFICATION
+   (Single Product, O nas, Centrum pomocy, Projekty, Kontakt, Blog, Twoje konto)
+   ============================================================================ */
+
+/* Global VC separators, horizontal rules, and Suave legacy red/green buttons */
+html body.iz-aqua-site .vc_separator .vc_sep_holder .vc_sep_line {
+  border-color: var(--iz-aqua-border) !important;
+}
+
+html body.iz-aqua-site .vc_btn3,
+html body.iz-aqua-site a.vc_btn3,
+html body.iz-aqua-site .vc_btn3.vc_btn3-color-danger,
+html body.iz-aqua-site .vc_btn3.vc_btn3-color-juicy-pink,
+html body.iz-aqua-site .vc_btn3.vc_btn3-color-green,
+html body.iz-aqua-site .vc_btn3.vc_btn3-color-peacoc {
+  background-color: var(--iz-aqua) !important;
+  border-color: var(--iz-aqua) !important;
+  color: var(--iz-white) !important;
+  border-radius: 8px !important;
+}
+
+html body.iz-aqua-site .vc_btn3:hover,
+html body.iz-aqua-site a.vc_btn3:hover {
+  background-color: var(--iz-aqua-hover) !important;
+  border-color: var(--iz-aqua-hover) !important;
+  color: var(--iz-white) !important;
+}
+
+/* Single Product: headings, tabs, reviews, star ratings, inline red/green overrides */
+html body.iz-aqua-site.single-product .related.products > h2,
+html body.iz-aqua-site.single-product .woocommerce-Tabs-panel > h2,
+html body.iz-aqua-site.single-product #reviews #comments h2 {
+  color: var(--iz-dark) !important;
+  border-bottom: 2px solid var(--iz-aqua-border) !important;
+  padding-bottom: 8px !important;
+}
+
+html body.iz-aqua-site.single-product .related.products > h2::after,
+html body.iz-aqua-site.single-product .woocommerce-Tabs-panel > h2::after {
+  display: none !important;
+  content: none !important;
+}
+
+html body.iz-aqua-site.single-product #review_form #respond .form-submit input#submit,
+html body.iz-aqua-site.single-product .woocommerce #respond input#submit {
+  background-color: var(--iz-aqua) !important;
+  border-color: var(--iz-aqua) !important;
+  color: var(--iz-white) !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+}
+
+html body.iz-aqua-site.single-product #review_form #respond .form-submit input#submit:hover,
+html body.iz-aqua-site.single-product .woocommerce #respond input#submit:hover {
+  background-color: var(--iz-aqua-hover) !important;
+  border-color: var(--iz-aqua-hover) !important;
+}
+
+html body.iz-aqua-site .star-rating span::before,
+html body.iz-aqua-site p.stars a {
+  color: var(--iz-aqua) !important;
+}
+
+html body.iz-aqua-site [style*="border-bottom"][style*="#e30613" i],
+html body.iz-aqua-site [style*="border-bottom"][style*="#ff003a" i],
+html body.iz-aqua-site [style*="border-color"][style*="#e30613" i],
+html body.iz-aqua-site [style*="border-color"][style*="#ff003a" i] {
+  border-color: var(--iz-aqua) !important;
+}
+
+/* Centrum pomocy: all VC toggle color variants & hover */
+html body.iz-aqua-site .vc_toggle .vc_toggle_icon {
+  border-color: var(--iz-aqua) !important;
+  background-color: var(--iz-aqua-bg) !important;
+}
+
+html body.iz-aqua-site .vc_toggle .vc_toggle_title h4 {
+  color: var(--iz-dark) !important;
+}
+
+html body.iz-aqua-site .vc_toggle .vc_toggle_title:hover h4,
+html body.iz-aqua-site .vc_toggle.vc_toggle_active .vc_toggle_title h4 {
+  color: var(--iz-aqua-hover) !important;
+}
+
+html body.iz-aqua-site .vc_toggle .vc_toggle_content a:not(.button) {
+  color: var(--iz-aqua-hover) !important;
+}
+
+/* Projekty: MetaSlider controls & pagination in Aqua Splash */
+html body.iz-aqua-site .metaslider .flex-control-paging li a.flex-active,
+html body.iz-aqua-site .metaslider .nivo-controlNav a.active {
+  background: var(--iz-aqua) !important;
+  border-color: var(--iz-aqua) !important;
+}
+
+html body.iz-aqua-site .iz-lb-close:hover {
+  background: var(--iz-aqua) !important;
+  border-color: var(--iz-aqua) !important;
+  color: var(--iz-white) !important;
+}
+
+/* Kontakt: Contact Form 7 & form submit buttons / inputs */
+html body.iz-aqua-site .wpcf7-form input[type="text"],
+html body.iz-aqua-site .wpcf7-form input[type="email"],
+html body.iz-aqua-site .wpcf7-form input[type="tel"],
+html body.iz-aqua-site .wpcf7-form textarea,
+html body.iz-aqua-site .wpcf7-form select {
+  border: 1.5px solid var(--iz-border) !important;
+  border-radius: 8px !important;
+  padding: 9px 12px !important;
+  background: var(--iz-white) !important;
+  color: var(--iz-dark) !important;
+}
+
+html body.iz-aqua-site .wpcf7-form input:focus,
+html body.iz-aqua-site .wpcf7-form textarea:focus {
+  border-color: var(--iz-aqua) !important;
+  box-shadow: 0 0 0 3px rgba(0, 168, 181, 0.14) !important;
+  outline: none !important;
+}
+
+html body.iz-aqua-site .wpcf7-form input[type="submit"],
+html body.iz-aqua-site .wpcf7-form button[type="submit"] {
+  background-color: var(--iz-aqua) !important;
+  border: 1px solid var(--iz-aqua) !important;
+  color: var(--iz-white) !important;
+  border-radius: 8px !important;
+  padding: 10px 22px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+html body.iz-aqua-site .wpcf7-form input[type="submit"]:hover,
+html body.iz-aqua-site .wpcf7-form button[type="submit"]:hover {
+  background-color: var(--iz-aqua-hover) !important;
+  border-color: var(--iz-aqua-hover) !important;
+}
+
+html body.iz-aqua-site .wpcf7-response-output {
+  border-color: var(--iz-aqua) !important;
+  background: var(--iz-aqua-bg) !important;
+  color: var(--iz-dark) !important;
+  border-radius: 8px !important;
+}
+
+/* Twoje konto (/konto/): headings, tables, links & submit buttons */
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content h2,
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content h3,
+html body.iz-aqua-site.woocommerce-account .woocommerce h2 {
+  color: var(--iz-dark) !important;
+  border-bottom: 2px solid var(--iz-aqua-border) !important;
+  padding-bottom: 8px !important;
+  margin-top: 0 !important;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content h2::after,
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content h3::after,
+html body.iz-aqua-site.woocommerce-account .woocommerce h2::after {
+  display: none !important;
+  content: none !important;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content a:not(.button),
+html body.iz-aqua-site.woocommerce-account .woocommerce-LostPassword a {
+  color: var(--iz-aqua-hover) !important;
+  font-weight: 600;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content a:not(.button):hover,
+html body.iz-aqua-site.woocommerce-account .woocommerce-LostPassword a:hover {
+  color: var(--iz-aqua) !important;
+}
+
+html body.iz-aqua-site.woocommerce-account table.my_account_orders thead th,
+html body.iz-aqua-site.woocommerce-account table.shop_table thead th {
+  background: var(--iz-row-bg) !important;
+  color: var(--iz-dark) !important;
+  border-bottom: 1px solid var(--iz-border) !important;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce-form-login__submit:hover,
+html body.iz-aqua-site.woocommerce-account .woocommerce-form-register__submit:hover,
+html body.iz-aqua-site.woocommerce-account input.woocommerce-Button:hover {
+  background-color: var(--iz-aqua-hover) !important;
+  border-color: var(--iz-aqua-hover) !important;
+  color: var(--iz-white) !important;
+}
+
+/* ============================================================================
+   FINAL POLISH PASS: HOMEPAGE CARDS & AWARD, 3-COL ALIGNMENT, UNIFIED UPLOAD,
+   PRODUCT DESC/REVIEWS, SUBPAGE HEROES, BLOG GRID, CHECKOUT, THANKYOU & KONTO
+   ============================================================================ */
+
+/* 1. Homepage Product Cards: strip any outer li.product gray bg & stretch cards evenly */
+html body.iz-aqua-site .woocommerce ul.products,
+html body.iz-aqua-site .woocommerce-page ul.products,
+html body.iz-aqua-site ul.products.woogrid {
+  display: grid !important;
+  align-items: stretch !important;
+}
+
+html body.iz-aqua-site .woocommerce ul.products li.product,
+html body.iz-aqua-site .woocommerce-page ul.products li.product,
+html body.iz-aqua-site ul.products.woogrid li.product {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: stretch !important;
+}
+
+html body.iz-aqua-site .woocommerce ul.products li.product > a.iz-pw-tile {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06) !important;
+}
+
+/* Homepage Orly Poligrafii Award Box (replace yellow icon/button/border with Aqua Splash) */
+html body.iz-aqua-site .iz-award-card {
+  background: #F0FAFB !important;
+  border: 1px solid #B2EBF2 !important;
+  border-left: 4px solid #00A8B5 !important;
+  border-radius: 12px !important;
+}
+
+html body.iz-aqua-site .iz-award-card__icon,
+html body.iz-aqua-site .iz-award-card [class*="icon"] {
+  background: #E6F7F9 !important;
+  border-color: #B2EBF2 !important;
+  color: #008B99 !important;
+}
+
+html body.iz-aqua-site .iz-award-card a,
+html body.iz-aqua-site .iz-award-card__cta {
+  background: #FFFFFF !important;
+  border: 1px solid #00A8B5 !important;
+  color: #008B99 !important;
+  border-radius: 8px !important;
+}
+
+html body.iz-aqua-site .iz-award-card a:hover,
+html body.iz-aqua-site .iz-award-card__cta:hover {
+  background: #00A8B5 !important;
+  color: #FFFFFF !important;
+}
+
+/* 2. Single Product: remove gray lines above columns & align top edges + #00A8B5 line */
+html body.iz-aqua-site.single-product .iz-vp-head {
+  border-bottom: 0 !important;
+  padding-bottom: 8px !important;
+  margin-bottom: 16px !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-head hr,
+html body.iz-aqua-site.single-product .iz-vp-shortdesc hr,
+html body.iz-aqua-site.single-product .iz-vp-shell::before,
+html body.iz-aqua-site.single-product .iz-vp-main-area::before {
+  display: none !important;
+  content: none !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-shell,
+html body.iz-aqua-site.single-product .iz-vp-form-grid {
+  align-items: start !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-main-area,
+html body.iz-aqua-site.single-product form.variations_form,
+html body.iz-aqua-site.single-product .iz-vp-col--config,
+html body.iz-aqua-site.single-product .iz-vp-col--matrix,
+html body.iz-aqua-site.single-product .iz-vp-col--help {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-thumb-card,
+html body.iz-aqua-site.single-product .iz-vp-box--matrix,
+html body.iz-aqua-site.single-product .iz-vp-help-card {
+  border-top: 3px solid #00A8B5 !important;
+  margin-top: 0 !important;
+}
+
+/* Unified Upload Box ("Załączniki do zamówienia") + progress bar */
+html body.iz-aqua-site.single-product .iz-upload-unified-box {
+  background: #F0FAFB !important;
+  border: 1px dashed #80DEEA !important;
+  border-radius: 12px !important;
+  padding: 14px !important;
+  margin: 0 0 14px 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-upload-unified-box__head {
+  margin-bottom: 10px;
+}
+
+html body.iz-aqua-site.single-product .iz-upload-unified-box__head strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 2px;
+}
+
+html body.iz-aqua-site.single-product .iz-upload-unified-box__head span {
+  display: block;
+  font-size: 11.5px;
+  color: #4B5563;
+  line-height: 1.4;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload.iz-upload-slot {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 0 10px 0 !important;
+  min-height: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload.iz-upload-slot:last-child {
+  margin-bottom: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .iz-upload-unified-box .tm-epo-element-label,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .iz-upload-unified-box .tm-description {
+  display: none !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .iz-upload-unified-box .tm-filename {
+  display: none !important;
+}
+
+html body.iz-aqua-site.single-product .iz-upload-progress {
+  width: 100%;
+  height: 5px;
+  background: #D1F4F6;
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+
+html body.iz-aqua-site.single-product .iz-upload-progress__bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #00A8B5;
+  border-radius: 99px;
+}
+
+html body.iz-aqua-site.single-product .iz-upload-status-line {
+  font-size: 12px;
+  color: #008B99;
+  font-weight: 600;
+}
+
+/* Product description images & Opinie (Reviews) tab */
+html body.iz-aqua-site.single-product .woocommerce-Tabs-panel img,
+html body.iz-aqua-site.single-product .iz-vp-below .entry-content img {
+  max-width: 100% !important;
+  max-height: 360px !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: 12px !important;
+  object-fit: contain;
+}
+
+html body.iz-aqua-site.single-product #reviews #comments ol.commentlist li.review .comment_container {
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 12px !important;
+  padding: 16px !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form #respond .form-submit input#submit,
+html body.iz-aqua-site.single-product #reviews #review_form #respond input.submit {
+  background: #00A8B5 !important;
+  border: 1px solid #00A8B5 !important;
+  color: #FFFFFF !important;
+  border-radius: 8px !important;
+  padding: 10px 22px !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form #respond .form-submit input#submit:hover {
+  background: #008B99 !important;
+  border-color: #008B99 !important;
+}
+
+/* 3. Unify Subpage Heroes (O nas, Centrum pomocy, Projekty, Kontakt, Blog), Kontakt & Blog grid */
+html body.iz-aqua-site .iz-page-hero,
+html body.iz-aqua-site .iz-page-hero--compact {
+  background: #F0FAFB !important;
+  border-bottom: 1px solid #B2EBF2 !important;
+  padding: 26px 0 22px !important;
+  margin-bottom: 24px !important;
+  text-align: center !important;
+}
+
+html body.iz-aqua-site .iz-page-hero__title {
+  position: relative !important;
+  display: inline-block !important;
+  padding-bottom: 10px !important;
+  margin-bottom: 8px !important;
+}
+
+html body.iz-aqua-site .iz-page-hero__title::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 50% !important;
+  bottom: 0 !important;
+  transform: translateX(-50%) !important;
+  width: 56px !important;
+  height: 3px !important;
+  border-radius: 99px !important;
+  background: #00A8B5 !important;
+}
+
+html body.iz-aqua-site .iz-page-hero__sub,
+html body.iz-aqua-site .iz-breadcrumb-wrap {
+  margin-left: auto !important;
+  margin-right: auto !important;
+  text-align: center !important;
+}
+
+/* Remove excess top white space inside VC subpages */
+html body.iz-aqua-site .iz-default-page-main .entry-content > .vc_row:first-child,
+html body.iz-aqua-site .iz-static-page-card > .vc_row:first-child {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+
+/* Kontakt: modern Orly Poligrafii / experience trust card */
+html body.iz-aqua-site .iz-page-orly-note {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  background: #F0FAFB !important;
+  border: 1px solid #B2EBF2 !important;
+  border-left: 4px solid #00A8B5 !important;
+  border-radius: 12px !important;
+  padding: 16px 20px !important;
+}
+
+/* Blog (/blog/): disable giant first hero post so all posts share one uniform grid */
+html body.iz-aqua-site .iz-blog-grid > *:first-child,
+html body.iz-aqua-site .iz-blog-card:first-child {
+  grid-column: auto !important;
+  grid-row: auto !important;
+  flex-direction: column !important;
+}
+
+html body.iz-aqua-site .iz-blog-grid > .iz-blog-card {
+  height: 100% !important;
+}
+
+/* 4. Checkout (/zamowienie/): equal toggles, modern notices (no red), Thankyou & Konto */
+html body.iz-aqua-site.woocommerce-checkout h3#ship-to-different-address,
+html body.iz-aqua-site.woocommerce-checkout p.create-account {
+  background: #F0FAFB !important;
+  border: 1px solid #B2EBF2 !important;
+  border-radius: 10px !important;
+  padding: 12px 14px !important;
+  margin: 0 0 14px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+html body.iz-aqua-site.woocommerce-checkout h3#ship-to-different-address label,
+html body.iz-aqua-site.woocommerce-checkout p.create-account label {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+  cursor: pointer !important;
+}
+
+html body.iz-aqua-site.woocommerce-checkout input#ship-to-different-address-checkbox,
+html body.iz-aqua-site.woocommerce-checkout input#createaccount {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  margin: 0 !important;
+  accent-color: #00A8B5 !important;
+  cursor: pointer !important;
+}
+
+/* Replace harsh red WooCommerce error/validation notices with modern Aqua/Amber cards */
+html body.iz-aqua-site ul.woocommerce-error,
+html body.iz-aqua-site .woocommerce-error {
+  background: #FFFBEB !important;
+  border: 1px solid #FDE68A !important;
+  border-left: 4px solid #D97706 !important;
+  border-radius: 10px !important;
+  color: #92400E !important;
+  padding: 14px 18px !important;
+  margin: 0 0 18px !important;
+  list-style: none !important;
+}
+
+html body.iz-aqua-site ul.woocommerce-error::before,
+html body.iz-aqua-site .woocommerce-error::before {
+  display: none !important;
+}
+
+html body.iz-aqua-site ul.woocommerce-error a,
+html body.iz-aqua-site .woocommerce-error a {
+  color: #008B99 !important;
+  font-weight: 700 !important;
+}
+
+html body.iz-aqua-site.woocommerce-checkout .form-row.woocommerce-invalid input.input-text,
+html body.iz-aqua-site.woocommerce-checkout .form-row.woocommerce-invalid select {
+  border-color: #D97706 !important;
+  background-color: #FFFBEB !important;
+}
+
+/* Thankyou / Order Received: fix overlapping borders & tables */
+html body.iz-aqua-site.woocommerce-order-received ul.order_details {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+  gap: 12px !important;
+  list-style: none !important;
+  padding: 0 !important;
+  margin: 16px 0 24px !important;
+}
+
+html body.iz-aqua-site.woocommerce-order-received ul.order_details li {
+  float: none !important;
+  width: auto !important;
+  border: 1px solid #B2EBF2 !important;
+  border-radius: 10px !important;
+  background: #F0FAFB !important;
+  padding: 12px 14px !important;
+  margin: 0 !important;
+  overflow-wrap: anywhere !important;
+}
+
+html body.iz-aqua-site.woocommerce-order-received ul.order_details li::before,
+html body.iz-aqua-site.woocommerce-order-received ul.order_details li::after {
+  display: none !important;
+}
+
+html body.iz-aqua-site.woocommerce-order-received table.woocommerce-table--order-details {
+  width: 100% !important;
+  table-layout: auto !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  overflow: visible !important;
+}
+
+html body.iz-aqua-site.woocommerce-order-received table.woocommerce-table--order-details th,
+html body.iz-aqua-site.woocommerce-order-received table.woocommerce-table--order-details td {
+  padding: 12px 14px !important;
+  vertical-align: top !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+}
+
+html body.iz-aqua-site.woocommerce-order-received table.woocommerce-table--order-details td.product-total,
+html body.iz-aqua-site.woocommerce-order-received table.woocommerce-table--order-details tfoot td {
+  white-space: nowrap !important;
+  text-align: right !important;
+}
+
+html body.iz-aqua-site.woocommerce-order-received .woocommerce-customer-details address {
+  background: #F0FAFB !important;
+  border: 1px solid #B2EBF2 !important;
+  border-radius: 10px !important;
+  padding: 14px 16px !important;
+  font-style: normal !important;
+  line-height: 1.55 !important;
+}
+
+/* My Account (/konto/) dashboard & login polish */
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content fieldset {
+  border: 1px solid #E5E7EB !important;
+  border-radius: 10px !important;
+  padding: 16px 18px !important;
+  margin: 16px 0 !important;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content fieldset legend {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+  padding: 0 8px !important;
+  width: auto !important;
+  border: 0 !important;
+}
+
+html body.iz-aqua-site.woocommerce-account #customer_login.u-columns.col2-set .u-column1,
+html body.iz-aqua-site.woocommerce-account #customer_login.u-columns.col2-set .u-column2 {
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  border-top: 3px solid #00A8B5 !important;
+  border-radius: 12px !important;
+  padding: 24px !important;
+}
+
+/* ============================================================================
+   PASS 3 (screenshots /Nowy): product lines, cards, notices, thankyou, konto, header logout
+   ============================================================================ */
+
+/* Homepage cards: neutralise every possible gray wrapper */
+html body.iz-aqua-site ul.products li.product,
+html body.iz-aqua-site ul.products li.cg-product-wrap,
+html body.iz-aqua-site li.iz-pw-item {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body.iz-aqua-site ul.products li.product::before,
+html body.iz-aqua-site ul.products li.product::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* Product page: kill both gray horizontal lines & equalise column tops */
+html body.iz-aqua-site.single-product .iz-vp-shortdesc,
+html body.iz-aqua-site.single-product .iz-vp-shell,
+html body.iz-aqua-site.single-product .iz-vp-main-area,
+html body.iz-aqua-site.single-product .iz-vp-product > hr,
+html body.iz-aqua-site.single-product .iz-vp-product hr {
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-product hr {
+  display: none !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-product form.cart,
+html body.iz-aqua-site.single-product .iz-vp-product form.variations_form,
+html body.iz-aqua-site.single-product .iz-vp-main-area > *,
+html body.iz-aqua-site.single-product .iz-vp-form-grid > * {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-thumb-card,
+html body.iz-aqua-site.single-product .iz-vp-box--matrix,
+html body.iz-aqua-site.single-product .iz-vp-help-card {
+  padding-top: 18px !important;
+}
+
+/* Unified upload box: ensure emptied wrappers never leave blank space */
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-section,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .tc-cell,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options li.tc-epo-element-field {
+  min-height: 0 !important;
+  height: auto !important;
+}
+
+html body.iz-aqua-site.single-product .iz-upload-unified-box .tm-extra-product-options,
+html body.iz-aqua-site.single-product .iz-upload-unified-box .cpf-type-upload {
+  min-height: 0 !important;
+  height: auto !important;
+}
+
+/* Checkout: identical toggle cards, no hr lines, modern notices */
+html body.iz-aqua-site.woocommerce-checkout .woocommerce-shipping-fields,
+html body.iz-aqua-site.woocommerce-checkout .woocommerce-account-fields {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+html body.iz-aqua-site.woocommerce-checkout h3#ship-to-different-address,
+html body.iz-aqua-site.woocommerce-checkout .woocommerce-account-fields p.create-account {
+  border-top: 1px solid #B2EBF2 !important;
+  border-bottom: 1px solid #B2EBF2 !important;
+  min-height: 50px !important;
+  box-sizing: border-box !important;
+  font-size: 14.5px !important;
+}
+
+html body.iz-aqua-site.woocommerce-checkout .woocommerce-shipping-fields .shipping_address {
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+
+html body.iz-aqua-site .woocommerce-NoticeGroup,
+html body.iz-aqua-site .woocommerce-NoticeGroup-checkout,
+html body.iz-aqua-site .woocommerce-notices-wrapper {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+
+html body.iz-aqua-site .woocommerce-NoticeGroup ul.woocommerce-error,
+html body.iz-aqua-site .woocommerce-notices-wrapper ul.woocommerce-error,
+html body.iz-aqua-site .woocommerce-error {
+  background: #F0FAFB !important;
+  border: 1px solid #B2EBF2 !important;
+  border-left: 4px solid #F59E0B !important;
+  border-radius: 10px !important;
+  color: #111827 !important;
+  padding: 14px 18px !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+html body.iz-aqua-site .woocommerce-error li,
+html body.iz-aqua-site .woocommerce-error li a {
+  color: #111827 !important;
+  text-decoration: none !important;
+  font-weight: 600 !important;
+}
+
+html body.iz-aqua-site .woocommerce-error li a {
+  color: #008B99 !important;
+  text-decoration: underline !important;
+}
+
+html body.iz-aqua-site .woocommerce-checkout .required,
+html body.iz-aqua-site .woocommerce form .form-row .required {
+  color: #008B99 !important;
+  text-decoration: none !important;
+}
+
+/* Thank you page: stable cards (no overlapping borders) */
+html body.iz-aqua-site.woocommerce-order-received .woocommerce-order-overview,
+html body.iz-aqua-site.woocommerce-order-received ul.woocommerce-order-overview {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important;
+  gap: 12px !important;
+  list-style: none !important;
+  padding: 0 !important;
+  margin: 16px 0 24px !important;
+}
+
+html body.iz-aqua-site.woocommerce-order-received .woocommerce-order-overview li {
+  float: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 12px 14px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #B2EBF2 !important;
+  border-radius: 10px !important;
+  box-sizing: border-box !important;
+  overflow-wrap: anywhere !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+}
+
+html body.iz-aqua-site.woocommerce-order-received .woocommerce-order-overview li strong {
+  display: block !important;
+  margin-top: 4px !important;
+  font-size: 15px !important;
+  color: #111827 !important;
+}
+
+html body.iz-aqua-site.woocommerce-order-received .woocommerce-thankyou-order-received {
+  color: #008B99 !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+}
+
+/* My Account: active nav item white text, no underline; limit carrier logos */
+html body.iz-aqua-site.woocommerce-account .page .entry-content nav.woocommerce-MyAccount-navigation ul li a,
+html body.iz-aqua-site.woocommerce-account nav.woocommerce-MyAccount-navigation ul li a {
+  text-decoration: none !important;
+  color: #111827 !important;
+}
+
+html body.iz-aqua-site.woocommerce-account .page .entry-content nav.woocommerce-MyAccount-navigation ul li.is-active a,
+html body.iz-aqua-site.woocommerce-account nav.woocommerce-MyAccount-navigation ul li.is-active a {
+  background: #00A8B5 !important;
+  color: #FFFFFF !important;
+  text-decoration: none !important;
+}
+
+html body.iz-aqua-site.woocommerce-account .page .entry-content nav.woocommerce-MyAccount-navigation ul li:not(.is-active) a:hover {
+  color: #008B99 !important;
+  background: #F0FAFB !important;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content img {
+  max-height: 48px !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content h2,
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content h3 {
+  margin: 22px 0 12px !important;
+}
+
+/* Header logged-in "Wyloguj się" item & language switcher: no red, no wrapping */
+html body.iz-aqua-site a.logout-button,
+html body.iz-aqua-site .iz-header a.logout-button,
+html body.iz-aqua-site li a.logout-button {
+  color: #008B99 !important;
+  background: transparent !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+html body.iz-aqua-site a.logout-button:hover {
+  color: #00A8B5 !important;
+}
+
+html body.iz-aqua-site .iz-nav-link,
+html body.iz-aqua-site .iz-nav-item {
+  white-space: nowrap !important;
+}
+
+/* Kontakt: trust card (Ponad 15 lat doswiadczenia) in O nas card style */
+html body.iz-aqua-site .iz-trust-card {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto auto !important;
+  align-items: center !important;
+  gap: 18px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  border-top: 3px solid #00A8B5 !important;
+  border-left: 1px solid #E5E7EB !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06) !important;
+  padding: 18px 22px !important;
+  margin: 22px 0 !important;
+}
+
+html body.iz-aqua-site .iz-trust-card > * {
+  margin: 0 !important;
+  float: none !important;
+  width: auto !important;
+}
+
+html body.iz-aqua-site .iz-trust-card > *:first-child {
+  font-weight: 800 !important;
+  color: #008B99 !important;
+}
+
+html body.iz-aqua-site .iz-trust-card a {
+  display: inline-flex !important;
+  padding: 8px 14px !important;
+  border: 1px solid #00A8B5 !important;
+  border-radius: 8px !important;
+  background: #F0FAFB !important;
+  color: #008B99 !important;
+  text-decoration: none !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+html body.iz-aqua-site .iz-trust-card a:hover {
+  background: #00A8B5 !important;
+  color: #FFFFFF !important;
+}
+
+@media (max-width: 767px) {
+  html body.iz-aqua-site .iz-trust-card {
+    grid-template-columns: 1fr !important;
+  }
+}
+/* ============================================================================
+   PASS 4: product card = li (no gray leftovers), Orly award box, unified heroes, blog intro
+   ============================================================================ */
+
+/* --- Homepage / shop grid: the LI itself is the white card, so it can never show a gray strip --- */
+html body.iz-aqua-site.home ul.products,
+html body.iz-aqua-site.archive ul.products,
+html body.iz-aqua-site.woocommerce-shop ul.products,
+html body.iz-aqua-site .woocommerce ul.products,
+html body.iz-aqua-site ul.products.woogrid {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 16px !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+html body.iz-aqua-site ul.products > li.product,
+html body.iz-aqua-site ul.products > li.product.cg-product-wrap,
+html body.iz-aqua-site ul.products > li.iz-pw-item {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  float: none !important;
+  clear: none !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06) !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
+}
+
+html body.iz-aqua-site ul.products > li.product:hover {
+  border-color: #00A8B5 !important;
+  background-color: #F0FAFB !important;
+  box-shadow: 0 12px 26px rgba(0, 168, 181, 0.14) !important;
+  transform: translateY(-2px);
+}
+
+html body.iz-aqua-site ul.products > li.product::before,
+html body.iz-aqua-site ul.products > li.product::after {
+  display: none !important;
+  content: none !important;
+}
+
+html body.iz-aqua-site ul.products > li.product > a.iz-pw-tile,
+html body.iz-aqua-site ul.products > li.product > a.iz-pw-tile:hover {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  flex: 1 1 auto !important;
+  height: auto !important;
+  width: 100% !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+@media (max-width: 991px) {
+  html body.iz-aqua-site.home ul.products,
+  html body.iz-aqua-site .woocommerce ul.products,
+  html body.iz-aqua-site ul.products.woogrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  html body.iz-aqua-site.home ul.products,
+  html body.iz-aqua-site .woocommerce ul.products,
+  html body.iz-aqua-site ul.products.woogrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* --- Homepage "Wielokrotny Laureat ... Orly Poligrafii" box: real classes are .iz-orly-award-* --- */
+html body.iz-aqua-site .iz-orly-award-card,
+html body.iz-aqua-site .iz-page-orly-note {
+  background: #F0FAFB !important;
+  background-image: none !important;
+  border: 1px solid #B2EBF2 !important;
+  border-left: 4px solid #00A8B5 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+html body.iz-aqua-site .iz-orly-award-badge {
+  background: #E6F7F9 !important;
+  border: 1px solid #B2EBF2 !important;
+  color: #00A8B5 !important;
+}
+
+html body.iz-aqua-site .iz-orly-award-badge svg,
+html body.iz-aqua-site .iz-orly-award-badge svg * {
+  stroke: #00A8B5 !important;
+}
+
+html body.iz-aqua-site .iz-orly-award-badge svg [fill^="#f" i]:not([fill="#fff" i]):not([fill="#ffffff" i]),
+html body.iz-aqua-site .iz-orly-award-badge svg [fill^="#F" i]:not([fill="#FFF" i]):not([fill="#FFFFFF" i]) {
+  fill: #00A8B5 !important;
+}
+
+html body.iz-aqua-site a.iz-orly-award-link {
+  background: #FFFFFF !important;
+  border: 1px solid #00A8B5 !important;
+  color: #008B99 !important;
+}
+
+html body.iz-aqua-site a.iz-orly-award-link:hover {
+  background: #00A8B5 !important;
+  border-color: #00A8B5 !important;
+  color: #FFFFFF !important;
+}
+
+html body.iz-aqua-site .iz-page-orly-note a {
+  color: #008B99 !important;
+}
+
+/* --- One hero block for O nas / Centrum pomocy / Projekty / Kontakt / Blog --- */
+html body.iz-aqua-site .iz-page-hero,
+html body.iz-aqua-site .iz-page-hero--compact {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  min-height: 150px !important;
+  box-sizing: border-box !important;
+  padding: 26px 0 24px !important;
+  margin: 0 0 28px !important;
+  background: #F0FAFB !important;
+  border-top: 0 !important;
+  border-bottom: 1px solid #B2EBF2 !important;
+  text-align: center !important;
+}
+
+html body.iz-aqua-site .iz-page-hero > .iz-container {
+  width: 100% !important;
+}
+
+html body.iz-aqua-site .iz-page-hero .iz-page-hero__title {
+  margin: 0 0 8px !important;
+  font-size: clamp(24px, 2.6vw, 32px) !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+}
+
+html body.iz-aqua-site .iz-page-hero .iz-page-hero__sub {
+  max-width: 780px !important;
+  margin: 0 auto !important;
+  font-size: 14.5px !important;
+  line-height: 1.55 !important;
+  color: #4B5563 !important;
+}
+
+/* Static pages: content starts right under the hero; strip leftover builder top gaps */
+html body.iz-aqua-site .iz-fullwidth-page > .entry-content > .vc_row:first-child,
+html body.iz-aqua-site .iz-fullwidth-page > .entry-content > *:first-child {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+html body.iz-aqua-site .iz-fullwidth-page .entry-content > .vc_row {
+  max-width: 1240px;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+/* --- Blog: SEO intro is a text card (not a post) --- */
+html body.iz-aqua-site .iz-blog-intro-box {
+  margin: 28px 0 8px !important;
+  padding: 20px 24px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  border-left: 4px solid #00A8B5 !important;
+  border-radius: 12px !important;
+  font-size: 14px !important;
+  line-height: 1.65 !important;
+  color: #4B5563 !important;
+}
+
+html body.iz-aqua-site .iz-blog-intro-box h1,
+html body.iz-aqua-site .iz-blog-intro-box h2,
+html body.iz-aqua-site .iz-blog-intro-box h3 {
+  font-size: 17px !important;
+  margin: 0 0 8px !important;
+  color: #111827 !important;
+}
+
+/* Uniform blog grid: every card identical, thumbnails same height */
+html body.iz-aqua-site .iz-blog-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 20px !important;
+  align-items: stretch !important;
+}
+
+html body.iz-aqua-site .iz-blog-grid > .iz-blog-card,
+html body.iz-aqua-site .iz-blog-grid > article {
+  grid-column: auto !important;
+  grid-row: auto !important;
+  width: auto !important;
+  max-width: none !important;
+  height: 100% !important;
+  border-radius: 12px !important;
+}
+
+html body.iz-aqua-site .iz-blog-grid .iz-blog-card__media {
+  height: 184px !important;
+}
+
+@media (max-width: 1023px) {
+  html body.iz-aqua-site .iz-blog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+@media (max-width: 767px) {
+  html body.iz-aqua-site .iz-blog-grid { grid-template-columns: 1fr !important; }
 }

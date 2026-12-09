@@ -36,7 +36,7 @@ $min_price   = $is_variable ? (float) $product->get_variation_price( 'min', true
 			if ( $thumb_id ) {
 				echo wp_get_attachment_image(
 					$thumb_id,
-					'woocommerce_thumbnail',
+					'woocommerce_single',
 					false,
 					array(
 						'class'   => 'iz-pw-tile__img iz-pw-tile__img--primary',
@@ -45,12 +45,12 @@ $min_price   = $is_variable ? (float) $product->get_variation_price( 'min', true
 					)
 				);
 			} else {
-				echo '<img class="iz-pw-tile__img iz-pw-tile__img--primary" src="' . esc_url( wc_placeholder_img_src( 'woocommerce_thumbnail' ) ) . '" alt="' . esc_attr( $product->get_name() ) . '" loading="lazy">';
+				echo '<img class="iz-pw-tile__img iz-pw-tile__img--primary" src="' . esc_url( wc_placeholder_img_src( 'woocommerce_single' ) ) . '" alt="' . esc_attr( $product->get_name() ) . '" loading="lazy">';
 			}
 			if ( $hover_id > 0 && $hover_id !== (int) $thumb_id ) {
 				echo wp_get_attachment_image(
 					$hover_id,
-					'woocommerce_thumbnail',
+					'woocommerce_single',
 					false,
 					array(
 						'class'       => 'iz-pw-tile__img iz-pw-tile__img--hover',

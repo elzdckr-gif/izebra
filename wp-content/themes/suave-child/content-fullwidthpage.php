@@ -1,0 +1,73 @@
+<?php
+/**
+ * Full-width page content (O nas, Centrum pomocy, Projekty, Kontakt ...) with the unified Aqua Splash hero.
+ *
+ * The parent template printed a bare H1 (or hid it) and these pages carry their own H1 + subtitle inside
+ * the builder content. We pull that H1/subtitle out of the content and render it in the same
+ * .iz-page-hero block that Blog, Regulamin, Konto etc. already use, so all pages share ONE header.
+ */
+defined( 'ABSPATH' ) || exit;
+
+$iz_pid = (int) get_the_ID();
+
+ob_start();
+the_content();
+$iz_content = ob_get_clean();
+
+$iz_title = get_the_title();
+$iz_sub   = '';
+
+if ( 70837 === $iz_pid ) {
+	// Centrum pomocy keeps its illustrated intro card; demote the in-card H1 so the page keeps a single H1.
+	$iz_content = preg_replace_callback(
+		'/<h1\b([^>]*)>(.*?)<\/h1>/is',
+		function ( $m ) {
+			return '<h2' . $m[1] . '>' . $m[2] . '</h2>';
+		},
+		$iz_content,
+		1
+	);
+	$iz_sub = 'Pliki DTP, terminy realizacji i dostawa – odpowiedzi na najczęstsze pytania.';
+} elseif ( preg_match( '/<h1\b[^>]*>(.*?)<\/h1>(\s*<p\b[^>]*>(.*?)<\/p>)?/is', $iz_content, $iz_m ) ) {
+	$iz_h1_text = trim( wp_strip_all_tags( $iz_m[1] ) );
+	if ( '' !== $iz_h1_text ) {
+		$iz_title = $iz_m[1];
+		if ( ! empty( $iz_m[3] ) && strlen( wp_strip_all_tags( $iz_m[3] ) ) < 320 ) {
+			$iz_sub = $iz_m[3];
+		} else {
+			// Subtitle was not consumed: keep that paragraph in the content.
+			$iz_m[0] = preg_replace( '/<\/h1>.*$/is', '</h1>', $iz_m[0] );
+		}
+		$iz_pos = strpos( $iz_content, $iz_m[0] );
+		if ( false !== $iz_pos ) {
+			$iz_content = substr_replace( $iz_content, '', $iz_pos, strlen( $iz_m[0] ) );
+		}
+	}
+}
+?>
+<div class="iz-page-hero iz-page-hero--compact iz-page-hero--static">
+	<div class="iz-container">
+		<?php if ( function_exists( 'rank_math_the_breadcrumbs' ) ) : ?>
+			<div class="iz-breadcrumb-wrap"><?php rank_math_the_breadcrumbs(); ?></div>
+		<?php endif; ?>
+		<h1 class="iz-page-hero__title"><?php echo wp_kses_post( $iz_title ); ?></h1>
+		<?php if ( '' !== $iz_sub ) : ?>
+			<p class="iz-page-hero__sub"><?php echo wp_kses_post( $iz_sub ); ?></p>
+		<?php endif; ?>
+	</div>
+</div>
+
+<article id="post-<?php the_ID(); ?>" <?php post_class( 'iz-fullwidth-page' ); ?>>
+	<div class="entry-content">
+		<?php echo $iz_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		<?php
+		wp_link_pages( array(
+			'before' => '<div class="page-links">' . __( 'Pages:', 'commercegurus' ),
+			'after'  => '</div>',
+		) );
+		?>
+	</div><!-- .entry-content -->
+	<div class="container">
+		<?php edit_post_link( __( 'Edit', 'commercegurus' ), '<footer class="entry-meta"><span class="edit-link">', '</span></footer>' ); ?>
+	</div>
+</article><!-- #post-## -->

@@ -5,6 +5,12 @@
 defined( 'ABSPATH' ) || exit;
 
 $logo_url = get_stylesheet_directory_uri() . '/assets/images/logo-izebra-aqua.png';
+$logo_h   = 46;
+$logo_w   = 160;
+$logo_dim = @getimagesize( get_stylesheet_directory() . '/assets/images/logo-izebra-aqua.png' );
+if ( $logo_dim && ! empty( $logo_dim[1] ) ) {
+	$logo_w = (int) round( $logo_h * $logo_dim[0] / $logo_dim[1] );
+}
 ?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?>>
@@ -27,7 +33,7 @@ $logo_url = get_stylesheet_directory_uri() . '/assets/images/logo-izebra-aqua.pn
 										<td id="header_wrapper" style="padding:24px 32px;text-align:center;">
 											<div style="margin-bottom:14px;">
 												<a href="<?php echo esc_url( home_url( '/' ) ); ?>" style="text-decoration:none;display:inline-block;">
-													<img src="<?php echo esc_url( $logo_url ); ?>" alt="iZebra.pl – Drukarnia internetowa" style="max-height:46px;width:auto;height:auto;border:0;display:inline-block;" />
+													<img src="<?php echo esc_url( $logo_url ); ?>" alt="iZebra.pl – Drukarnia internetowa" width="<?php echo (int) $logo_w; ?>" height="<?php echo (int) $logo_h; ?>" style="width:<?php echo (int) $logo_w; ?>px;height:<?php echo (int) $logo_h; ?>px;border:0;display:inline-block;" />
 												</a>
 											</div>
 											<h1 style="margin:0;color:#111827;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:21px;font-weight:700;line-height:1.3;text-align:center;">

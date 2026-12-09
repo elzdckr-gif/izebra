@@ -24,12 +24,6 @@ get_header();
 
 <main id="main" class="iz-blog-main site-main" role="main">
 	<div class="iz-container">
-		<?php
-		if ( function_exists( 'iz_render_blog_page_intro' ) ) {
-			iz_render_blog_page_intro();
-		}
-		?>
-
 		<?php if ( have_posts() ) : ?>
 			<div class="iz-blog-grid">
 				<?php while ( have_posts() ) : the_post(); ?>
@@ -49,6 +43,13 @@ get_header();
 		<?php else : ?>
 			<?php get_template_part( 'no-results', 'index' ); ?>
 		<?php endif; ?>
+
+		<?php
+		// SEO intro (page content of /blog/) is NOT a post: render it as a compact card AFTER the uniform post grid.
+		if ( function_exists( 'iz_render_blog_page_intro' ) ) {
+			iz_render_blog_page_intro();
+		}
+		?>
 
 		<?php
 		if ( function_exists( 'iz_child_render_blog_cta_box' ) ) {

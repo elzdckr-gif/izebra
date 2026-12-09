@@ -377,6 +377,44 @@
       }
     }
 
+    function parseDataPriceAttr(el) {
+      if (!el) return 0;
+      var dp = el.getAttribute('data-price');
+      if (dp !== null && dp !== '') {
+        var n = parseFloat(String(dp).replace(',', '.').replace(/[^\d.-]/g, ''));
+        if (!isNaN(n)) return n;
+      }
+      var dr = el.getAttribute('data-rules') || el.getAttribute('data-original-rules');
+      if (dr) {
+        try {
+          var parsed = JSON.parse(dr);
+          if (Array.isArray(parsed) && parsed.length) {
+            var val = parseFloat(String(parsed[0]).replace(',', '.'));
+            if (!isNaN(val)) return val;
+          }
+        } catch (err) {}
+      }
+      return 0;
+    }
+
+    function computeEpoExtraPrice() {
+      var epoWrap = form.querySelector('.tm-extra-product-options');
+      if (!epoWrap) return 0;
+      var extra = 0;
+      var checked = epoWrap.querySelectorAll('input[type="checkbox"]:checked, input[type="radio"]:checked');
+      Array.prototype.slice.call(checked).forEach(function(inp) {
+        extra += parseDataPriceAttr(inp);
+      });
+      var selectsEpo = epoWrap.querySelectorAll('select');
+      Array.prototype.slice.call(selectsEpo).forEach(function(sel) {
+        var opt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+        if (opt && opt.value !== '') {
+          extra += parseDataPriceAttr(opt);
+        }
+      });
+      return extra;
+    }
+
     function updateBannerAndCta() {
       var ctaBtn = form.querySelector('.single_add_to_cart_button');
       if (!selectedChoice.varObj) {
@@ -387,27 +425,41 @@
       if (vidInp && selectedChoice.varObj.variation_id) {
         vidInp.value = String(selectedChoice.varObj.variation_id);
       }
+      var basePrice = parseFloat(selectedChoice.varObj.price) || 0;
+      var epoExtra = computeEpoExtraPrice();
+      var totalPrice = basePrice + epoExtra;
+      var totalHtml = formatMoney(totalPrice);
+
+      var customTotalEl = form.querySelector('.iz-custom-total-amount');
+      if (customTotalEl) {
+        customTotalEl.textContent = totalHtml;
+      }
+      var finalTotalsEl = form.querySelector('.tm-final-totals .amount, .tm-final-totals bdi');
+      if (finalTotalsEl) {
+        finalTotalsEl.textContent = totalHtml;
+      }
+
       var modeLabel = selectedChoice.mode === 'express' ? 'EXPRESS 24h' : 'Standard';
       var qtyLabel = qtyClean === 'metrow-kwadratowych' ? (selectedChoice.qtyVal + ' m²') : (selectedChoice.qtyVal + ' szt.');
       if (banner) {
         banner.innerHTML =
           '<span class="iz-vp-selected-banner__tag iz-vp-selected-banner__tag--' + escapeAttr(selectedChoice.mode) + '">' + escapeHtml(modeLabel) + '</span>' +
-          '<span class="iz-vp-selected-banner__text">Wybrano: <strong>' + escapeHtml(qtyLabel) + '</strong> • <strong>' + escapeHtml(selectedChoice.varObj.price_html) + '</strong></span>';
+          '<span class="iz-vp-selected-banner__text">Wybrano: <strong>' + escapeHtml(qtyLabel) + '</strong> • <strong>' + escapeHtml(totalHtml) + '</strong></span>';
         banner.hidden = false;
       }
       if (ctaBtn) {
         if (!selectedChoice.isCurrent && selectedChoice.mode === 'express') {
-          ctaBtn.textContent = 'Dodaj EXPRESS 24h do koszyka (' + selectedChoice.varObj.price_html + ')';
+          ctaBtn.textContent = 'Dodaj EXPRESS 24h do koszyka (' + totalHtml + ')';
         } else if (!selectedChoice.isCurrent && selectedChoice.mode === 'standard') {
-          ctaBtn.textContent = 'Dodaj Standard do koszyka (' + selectedChoice.varObj.price_html + ')';
+          ctaBtn.textContent = 'Dodaj Standard do koszyka (' + totalHtml + ')';
         } else {
-          ctaBtn.textContent = 'Dodaj do koszyka (' + selectedChoice.varObj.price_html + ')';
+          ctaBtn.textContent = 'Dodaj do koszyka (' + totalHtml + ')';
         }
         ctaBtn.classList.remove('disabled', 'wc-variation-selection-needed');
         ctaBtn.disabled = false;
       }
       if (typeof window.izSyncMobileStickyPrice === 'function') {
-        window.izSyncMobileStickyPrice(selectedChoice.mode, selectedChoice.varObj.price_html);
+        window.izSyncMobileStickyPrice(selectedChoice.mode, totalHtml);
       }
     }
 
@@ -685,6 +737,12 @@
         }
         scheduleRender();
       });
+      jQuery(form).on('change input', '.tm-extra-product-options input, .tm-extra-product-options select', function() {
+        setTimeout(updateBannerAndCta, 35);
+      });
+      jQuery(document).on('tm-epo-after-update tc-epo-after-update', function() {
+        setTimeout(updateBannerAndCta, 35);
+      });
     }
 
     ensureInitialDefaults();
@@ -708,13 +766,42 @@
   }
 
   /* =========================================================================
-     5. Enhanced File Upload Zone Feedback (Extra Product Options)
+     5. Unified File Upload Zone & Progress Status (Extra Product Options)
      ========================================================================= */
   function initUploadZones() {
     var boxes = Array.prototype.slice.call(document.querySelectorAll('.tm-extra-product-options .cpf-type-upload'));
     if (!boxes.length) return;
 
-    boxes.forEach(function(box) {
+    var firstBox = boxes[0];
+    if (boxes.length > 1 && firstBox.parentNode && !document.querySelector('.iz-upload-unified-box')) {
+      var unified = document.createElement('div');
+      unified.className = 'iz-upload-unified-box';
+      var heading = document.createElement('div');
+      heading.className = 'iz-upload-unified-box__head';
+      heading.innerHTML = '<strong>Załączniki do zamówienia</strong><span>Dodaj przód i tył projektu lub materiały (PDF, CDR, TIFF, JPG)</span>';
+      unified.appendChild(heading);
+
+      var oldParents = boxes.map(function(b) { return b.parentNode; });
+      firstBox.parentNode.insertBefore(unified, firstBox);
+      boxes.forEach(function(b) {
+        b.classList.add('iz-upload-slot');
+        unified.appendChild(b);
+      });
+      // Collapse emptied wrappers left behind (removes the big blank gap between Plik nr 1 and Plik nr 2)
+      var epoRoot = document.querySelector('.tm-extra-product-options');
+      oldParents.forEach(function(p) {
+        var node = p;
+        while (node && node !== epoRoot && node !== document.body && !unified.contains(node)) {
+          var hasContent = node.querySelector('input, select, textarea, button, img, h1, h2, h3, h4') ||
+            (node.textContent || '').replace(/\s+/g, '') !== '';
+          if (hasContent) break;
+          node.style.display = 'none';
+          node = node.parentNode;
+        }
+      });
+    }
+
+    boxes.forEach(function(box, idx) {
       var input = box.querySelector('input[type="file"]');
       if (!input || box.dataset.izUploadBound) return;
       box.dataset.izUploadBound = '1';
@@ -723,7 +810,7 @@
       if (!statusEl) {
         statusEl = document.createElement('div');
         statusEl.className = 'iz-upload-feedback';
-        statusEl.textContent = 'Obsługiwane pliki: PDF, CDR, TIFF, JPG (CMYK, spady 3–4 mm)';
+        statusEl.textContent = 'Plik nr ' + (idx + 1) + ': kliknij powyżej, aby wybrać plik';
         box.appendChild(statusEl);
       }
 
@@ -735,10 +822,12 @@
             ? (f.size / 1048576).toFixed(2).replace('.', ',') + ' MB'
             : Math.max(1, Math.round(f.size / 1024)) + ' KB';
           box.classList.add('izebra-has-file', 'iz-upload-active');
-          statusEl.innerHTML = '<span class="iz-upload-check" aria-hidden="true">✓</span> Załączono: <strong>' + escapeHtml(f.name) + '</strong> (' + escapeHtml(sizeTxt) + ')';
+          statusEl.innerHTML =
+            '<div class="iz-upload-progress"><span class="iz-upload-progress__bar"></span></div>' +
+            '<div class="iz-upload-status-line"><span class="iz-upload-check" aria-hidden="true">✓</span> Gotowe: <strong>' + escapeHtml(f.name) + '</strong> (' + escapeHtml(sizeTxt) + ')</div>';
         } else {
           box.classList.remove('izebra-has-file', 'iz-upload-active');
-          statusEl.textContent = 'Obsługiwane pliki: PDF, CDR, TIFF, JPG (CMYK, spady 3–4 mm)';
+          statusEl.textContent = 'Plik nr ' + (idx + 1) + ': kliknij powyżej, aby wybrać plik';
         }
       });
     });
@@ -819,6 +908,61 @@
     });
   }
 
+  /* =========================================================================
+     7. Unified page hero for VC-built static pages & Kontakt trust card
+     ========================================================================= */
+  function initUnifiedHero() {
+    var b = document.body;
+    if (!b.classList.contains('page') || b.classList.contains('home') || b.classList.contains('front-page') ||
+        b.classList.contains('woocommerce-cart') || b.classList.contains('woocommerce-checkout') || b.classList.contains('woocommerce-account')) return;
+    if (document.querySelector('.iz-page-hero')) return;
+    var scope = document.querySelector('#main, main, #primary, .entry-content');
+    if (!scope) return;
+    var h1 = scope.querySelector('h1');
+    if (!h1 || h1.closest('.iz-page-hero')) return;
+
+    var inCard = !!h1.closest('.iz-help-hero-grid');
+    var sub = null;
+    var next = h1.nextElementSibling;
+    if (!inCard && next && next.tagName === 'P') {
+      sub = next;
+    }
+
+    var hero = document.createElement('div');
+    hero.className = 'iz-page-hero iz-page-hero--compact';
+    var wrap = document.createElement('div');
+    wrap.className = 'iz-container';
+    var newH1 = document.createElement('h1');
+    newH1.className = 'iz-page-hero__title';
+    newH1.innerHTML = h1.innerHTML;
+    wrap.appendChild(newH1);
+    if (sub) {
+      var sp = document.createElement('p');
+      sp.className = 'iz-page-hero__sub';
+      sp.innerHTML = sub.innerHTML;
+      wrap.appendChild(sp);
+      sub.parentNode.removeChild(sub);
+    }
+    hero.appendChild(wrap);
+    h1.parentNode.removeChild(h1);
+
+    var anchor = document.getElementById('main') || document.querySelector('main') || scope;
+    if (anchor.parentNode) anchor.parentNode.insertBefore(hero, anchor);
+  }
+
+  function initTrustCard() {
+    var cands = Array.prototype.slice.call(document.querySelectorAll('.entry-content div, #main div'));
+    var found = null;
+    cands.forEach(function(el) {
+      if (found || el.children.length < 2) return;
+      var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt.indexOf('Ponad 15 lat doświadczenia') === 0 && txt.length < 260) {
+        found = el;
+      }
+    });
+    if (found) found.classList.add('iz-trust-card');
+  }
+
   function escapeHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -833,5 +977,7 @@
     initProductMatrix();
     initUploadZones();
     initMobileStickyBar();
+    initUnifiedHero();
+    initTrustCard();
   });
 })(window.jQuery);
