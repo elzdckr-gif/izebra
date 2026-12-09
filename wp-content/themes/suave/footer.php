@@ -99,6 +99,7 @@ if ( $cg_below_body_widget == 'yes' ) {
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
                                 <span>Facebook (izebrapl)</span>
                             </a>
+                            <button type="button" id="iz-open-cookie-settings" class="iz-footer-cookie-link">Ustawienia plików cookie</button>
                         </nav>
                     </div>
                 </div>
@@ -143,6 +144,32 @@ if ( $cg_below_body_widget == 'yes' ) {
     jQuery('.single_variation_wrap').prependTo(jQuery('.gform_variation_wrapper'));
 </script>
 
+<div id="iz-consent-bar" class="iz-consent-bar" role="dialog" aria-label="Zgoda na pliki cookie" style="display:none;">
+    <div class="iz-consent-bar__inner">
+        <div class="iz-consent-bar__text">
+            Korzystamy z plików cookie, aby zapewnić prawidłowe działanie sklepu, realizację zamówień oraz statystyki odwiedzin. Szczegóły znajdziesz w naszej <a href="<?php echo esc_url( home_url( '/polityka-prywatnosci/' ) ); ?>">Polityce prywatności</a>.
+        </div>
+        <div class="iz-consent-bar__actions">
+            <button type="button" id="iz-consent-accept" class="iz-consent-btn iz-consent-btn--accept">Akceptuj</button>
+            <button type="button" id="iz-consent-deny" class="iz-consent-btn iz-consent-btn--deny">Odrzuć / Tylko niezbędne</button>
+        </div>
+    </div>
+</div>
+<script data-noptimize="1">
+(function() {
+  try {
+    var bar = document.getElementById('iz-consent-bar');
+    if (!bar) return;
+    var hasLs = false;
+    try { hasLs = !!localStorage.getItem('iz_cookie_consent'); } catch (e) {}
+    var hasCk = document.cookie.indexOf('iz_cookie_consent=') !== -1 || document.cookie.indexOf('cmplz_banner-status=dismissed') !== -1;
+    if (!hasLs && !hasCk) {
+      bar.style.display = 'block';
+      bar.classList.add('iz-consent-bar--visible');
+    }
+  } catch (e) {}
+})();
+</script>
 
 </body>
 </html>

@@ -384,7 +384,7 @@ if ( ! function_exists( 'iz_complianz_configure_bottom_bar' ) ) {
             $banner->hide_preview              = 0;
             $banner->position                  = 'bottom';
             $banner->animation                 = 'none';
-            $banner->manage_consent_options    = 'show-everywhere';
+            $banner->manage_consent_options    = 'hide-everywhere';
             $banner->dismiss_on_scroll         = 0;
             $banner->dismiss_on_timeout        = 0;
             $banner->disable_width_correction  = 1;
@@ -728,3 +728,262 @@ add_filter( 'script_loader_tag', function( $tag, $handle ) {
     }
     return $tag;
 }, 10, 2 );
+
+if ( ! function_exists( 'iz_read_wp_version_from_disk' ) ) {
+    /**
+     * Reads $wp_version and $wp_db_version directly from wp-includes/version.php on disk.
+     *
+     * @return array
+     */
+    function iz_read_wp_version_from_disk() {
+        $ver_file = ABSPATH . WPINC . '/version.php';
+        $raw      = file_exists( $ver_file ) ? (string) file_get_contents( $ver_file ) : '';
+        $wp_ver   = '';
+        $db_ver   = 0;
+        if ( preg_match( "/\\\$wp_version\s*=\s*'([^']+)'/", $raw, $m ) ) {
+            $wp_ver = (string) $m[1];
+        }
+        if ( preg_match( '/\$wp_db_version\s*=\s*(\d+)/', $raw, $m2 ) ) {
+            $db_ver = (int) $m2[1];
+        }
+        return array(
+            'wp_version'    => $wp_ver,
+            'wp_db_version' => $db_ver,
+        );
+    }
+}
+
+if ( ! function_exists( 'iz_wp_core_safe_backup_and_update' ) ) {
+    /**
+     * Checks wp-includes/version.php vs WordPress.org API and _site_transient_update_core.
+     * Creates full DB + core files backups before updating WP core, DB schema, and translations,
+     * and forces fresh transient checks so stale dashboard update notices clear.
+     *
+     * @return array
+     */
+    function iz_wp_core_safe_backup_and_update() {
+        @set_time_limit( 300 );
+
+        require_once ABSPATH . 'wp-admin/includes/admin.php';
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        require_once ABSPATH . 'wp-admin/includes/misc.php';
+        require_once ABSPATH . 'wp-admin/includes/update.php';
+        require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+
+        $disk_before       = iz_read_wp_version_from_disk();
+        $wp_version_before = $disk_before['wp_version'] !== '' ? $disk_before['wp_version'] : get_bloginfo( 'version' );
+        $db_opt_before     = (int) get_option( 'db_version', 0 );
+        $transient_before  = get_site_transient( 'update_core' );
+
+        delete_site_transient( 'update_core' );
+        wp_version_check( array(), true );
+        $offers = get_core_updates( array( 'dismissed' => true ) );
+
+        $target_offer = null;
+        if ( is_array( $offers ) ) {
+            foreach ( $offers as $offer ) {
+                if ( is_object( $offer ) && isset( $offer->response ) && $offer->response === 'upgrade' ) {
+                    $offer_ver = ! empty( $offer->version ) ? (string) $offer->version : ( ! empty( $offer->current ) ? (string) $offer->current : '' );
+                    if ( $offer_ver !== '' && version_compare( $wp_version_before, $offer_ver, '<' ) ) {
+                        $target_offer = $offer;
+                        break;
+                    }
+                }
+            }
+        }
+
+        $backup_db = function_exists( 'iz_db_cleaner_backup_database' )
+            ? iz_db_cleaner_backup_database()
+            : new WP_Error( 'no_backup_fn', 'Brak funkcji backupu bazy' );
+
+        if ( is_wp_error( $backup_db ) || empty( $backup_db['ok'] ) ) {
+            return array(
+                'ok'    => false,
+                'stage' => 'db_backup',
+                'error' => is_wp_error( $backup_db ) ? $backup_db->get_error_message() : 'Backup bazy nie powiodl sie',
+            );
+        }
+
+        $backup_dir = function_exists( 'iz_db_cleaner_get_backup_dir' )
+            ? iz_db_cleaner_get_backup_dir()
+            : ( WP_CONTENT_DIR . '/uploads/iz-db-backups' );
+
+        if ( ! is_dir( $backup_dir ) ) {
+            wp_mkdir_p( $backup_dir );
+        }
+
+        $core_zip_name = 'wp-core-backup-' . gmdate( 'Ymd-His' ) . '.zip';
+        $core_zip_path = trailingslashit( $backup_dir ) . $core_zip_name;
+        $core_zip_info = array(
+            'ok'    => false,
+            'file'  => $core_zip_name,
+            'files' => 0,
+            'bytes' => 0,
+        );
+
+        if ( class_exists( 'ZipArchive' ) ) {
+            $zip = new ZipArchive();
+            if ( $zip->open( $core_zip_path, ZipArchive::CREATE | ZipArchive::OVERWRITE ) === true ) {
+                $count = 0;
+                foreach ( array( 'wp-admin', 'wp-includes' ) as $dir_name ) {
+                    $dir_path = untrailingslashit( ABSPATH ) . '/' . $dir_name;
+                    if ( is_dir( $dir_path ) ) {
+                        $real_root = realpath( untrailingslashit( ABSPATH ) );
+                        $prefix_l  = strlen( $real_root ) + 1;
+                        $it        = new RecursiveIteratorIterator(
+                            new RecursiveDirectoryIterator( $dir_path, RecursiveDirectoryIterator::SKIP_DOTS ),
+                            RecursiveIteratorIterator::SELF_FIRST
+                        );
+                        foreach ( $it as $item ) {
+                            $full = $item->getRealPath();
+                            $rel  = str_replace( '\\', '/', substr( $full, $prefix_l ) );
+                            if ( $item->isDir() ) {
+                                $zip->addEmptyDir( $rel );
+                            } else {
+                                $zip->addFile( $full, $rel );
+                                $count++;
+                            }
+                        }
+                    }
+                }
+                $root_files = glob( untrailingslashit( ABSPATH ) . '/*.php' );
+                if ( is_array( $root_files ) ) {
+                    foreach ( $root_files as $rf ) {
+                        if ( is_file( $rf ) ) {
+                            $zip->addFile( $rf, basename( $rf ) );
+                            $count++;
+                        }
+                    }
+                }
+                $zip->close();
+                if ( file_exists( $core_zip_path ) ) {
+                    $core_zip_info['ok']    = true;
+                    $core_zip_info['files'] = $count;
+                    $core_zip_info['bytes'] = (int) filesize( $core_zip_path );
+                }
+            }
+        }
+
+        if ( empty( $core_zip_info['ok'] ) ) {
+            return array(
+                'ok'        => false,
+                'stage'     => 'core_files_backup',
+                'backup_db' => $backup_db,
+                'error'     => 'Nie udalo sie utworzyc archiwum ZIP plikow rdzenia WordPressa',
+            );
+        }
+
+        $upgrade_status = 'up_to_date';
+        $upgrade_msgs   = array();
+
+        if ( $target_offer !== null ) {
+            WP_Filesystem();
+            $skin     = new Automatic_Upgrader_Skin();
+            $upgrader = new Core_Upgrader( $skin );
+            $res      = $upgrader->upgrade( $target_offer );
+
+            if ( is_wp_error( $res ) ) {
+                return array(
+                    'ok'                => false,
+                    'stage'             => 'wp_core_upgrade',
+                    'backup_db'         => $backup_db,
+                    'backup_core'       => $core_zip_info,
+                    'wp_version_before' => $wp_version_before,
+                    'error'             => $res->get_error_message(),
+                );
+            }
+
+            if ( function_exists( 'opcache_reset' ) ) {
+                @opcache_reset();
+            }
+
+            $upgrade_status = $res ? 'upgraded' : 'upgrade_returned_false';
+            $upgrade_msgs   = $skin->get_upgrade_messages();
+        }
+
+        $disk_after       = iz_read_wp_version_from_disk();
+        $wp_version_after = $disk_after['wp_version'] !== '' ? $disk_after['wp_version'] : $wp_version_before;
+        $target_db_ver    = (int) $disk_after['wp_db_version'];
+
+        $db_upgraded = false;
+        if ( $target_db_ver > 0 && (int) get_option( 'db_version', 0 ) !== $target_db_ver ) {
+            require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+            if ( function_exists( 'wp_upgrade' ) ) {
+                wp_upgrade();
+                $db_upgraded = true;
+            }
+        }
+        $db_opt_after = (int) get_option( 'db_version', 0 );
+
+        // Wymuszenie odświeżenia aktualizacji rdzenia, wtyczek, motywów i tłumaczeń (czyszczenie starych powiadomień w kokpicie)
+        delete_site_transient( 'update_core' );
+        delete_site_transient( 'update_plugins' );
+        delete_site_transient( 'update_themes' );
+        wp_version_check( array(), true );
+        wp_update_plugins();
+        wp_update_themes();
+
+        $trans_updates = function_exists( 'wp_get_translation_updates' ) ? wp_get_translation_updates() : array();
+        $trans_res     = array();
+        if ( ! empty( $trans_updates ) && class_exists( 'Language_Pack_Upgrader' ) ) {
+            WP_Filesystem();
+            $lang_skin     = new Automatic_Upgrader_Skin();
+            $lang_upgrader = new Language_Pack_Upgrader( $lang_skin );
+            $lres          = $lang_upgrader->bulk_upgrade( $trans_updates );
+            $trans_res     = array(
+                'count'    => count( $trans_updates ),
+                'messages' => $lang_skin->get_upgrade_messages(),
+                'ok'       => ! is_wp_error( $lres ),
+            );
+            delete_site_transient( 'update_core' );
+            wp_version_check( array(), true );
+        }
+
+        $transient_after = get_site_transient( 'update_core' );
+        $offers_after    = array();
+        if ( is_object( $transient_after ) && ! empty( $transient_after->updates ) ) {
+            foreach ( (array) $transient_after->updates as $uo ) {
+                $offers_after[] = array(
+                    'response' => isset( $uo->response ) ? $uo->response : '',
+                    'version'  => isset( $uo->version ) ? $uo->version : ( isset( $uo->current ) ? $uo->current : '' ),
+                    'locale'   => isset( $uo->locale ) ? $uo->locale : '',
+                );
+            }
+        }
+
+        $log_tail = array();
+        $candidates = array_filter( array_unique( array(
+            WP_CONTENT_DIR . '/debug.log',
+            ini_get( 'error_log' ),
+        ) ) );
+        foreach ( $candidates as $log_file ) {
+            if ( is_string( $log_file ) && $log_file !== '' && file_exists( $log_file ) && is_readable( $log_file ) ) {
+                $lines = @file( $log_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES );
+                if ( is_array( $lines ) ) {
+                    $log_tail[ basename( $log_file ) ] = array_slice( $lines, -20 );
+                }
+            }
+        }
+
+        if ( function_exists( 'iz_clear_all_caches' ) ) {
+            iz_clear_all_caches();
+        }
+
+        return array(
+            'ok'                    => true,
+            'backup_db'             => $backup_db,
+            'backup_core'           => $core_zip_info,
+            'wp_version_before'     => $wp_version_before,
+            'wp_version_after'      => $wp_version_after,
+            'db_version_before'     => $db_opt_before,
+            'db_version_after'      => $db_opt_after,
+            'db_upgraded'           => $db_upgraded,
+            'upgrade_status'        => $upgrade_status,
+            'upgrade_messages'      => $upgrade_msgs,
+            'translation_updates'   => $trans_res,
+            'transient_before_ver'  => is_object( $transient_before ) && isset( $transient_before->version_checked ) ? $transient_before->version_checked : null,
+            'offers_after'          => $offers_after,
+            'log_tail'              => $log_tail,
+        );
+    }
+}

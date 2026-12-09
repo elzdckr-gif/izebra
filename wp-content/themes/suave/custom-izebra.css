@@ -5267,235 +5267,134 @@ a.iz-help-contact-card:hover {
   }
 }
 
-/* === Complianz: kompaktowy dolny pasek cookie i-zebra === */
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom {
+/* === Zgoda na pliki cookie: natywny dolny pasek odporny na Brave + ukrycie zakładek Complianz === */
+#cmplz-cookiebanner-container,
+#cmplz-cookiebanner-container .cmplz-cookiebanner,
+#cmplz-manage-consent,
+#cmplz-manage-consent .cmplz-manage-consent {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+#iz-consent-bar.iz-consent-bar {
+  display: none !important;
   position: fixed !important;
   left: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
   top: auto !important;
   width: 100% !important;
-  max-width: 100% !important;
   margin: 0 !important;
   padding: 12px 24px !important;
-  border-radius: 0 !important;
-  border-top: 2px solid #e6007e !important;
   background-color: #111827 !important;
   color: #f8fafc !important;
-  transform: none !important;
-  box-shadow: 0 -8px 26px rgba(15, 23, 42, 0.25) !important;
+  border-top: 2px solid #e6007e !important;
+  box-shadow: 0 -8px 26px rgba(15, 23, 42, 0.28) !important;
   z-index: 999999 !important;
+  box-sizing: border-box !important;
 }
 
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom.cmplz-dismissed,
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom.cmplz-hidden {
-  display: none !important;
-}
-
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom:not(.cmplz-categories-visible):not(.cmplz-dismissed):not(.cmplz-hidden),
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom.cmplz-show:not(.cmplz-categories-visible) {
-  display: flex !important;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-}
-
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom.cmplz-categories-visible.cmplz-show {
+#iz-consent-bar.iz-consent-bar.iz-consent-bar--visible {
   display: block !important;
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
 }
 
-/* Stały, dyskretny przycisk „Zarządzaj zgodą” w lewym dolnym rogu (desktop + mobile) */
-#cmplz-manage-consent {
-  position: fixed !important;
-  left: 16px !important;
-  bottom: 14px !important;
-  right: auto !important;
-  top: auto !important;
-  z-index: 99998 !important;
-  pointer-events: none;
-}
-
-#cmplz-manage-consent .cmplz-manage-consent:not(.cmplz-hidden):not(.cmplz-dismissed),
-#cmplz-manage-consent .cmplz-manage-consent.cmplz-show {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 7px !important;
-  position: relative !important;
-  left: auto !important;
-  right: auto !important;
-  bottom: auto !important;
-  top: auto !important;
-  height: auto !important;
-  min-height: 34px !important;
-  min-width: auto !important;
-  margin: 0 !important;
-  padding: 7px 14px !important;
-  background: #111827 !important;
-  color: #f8fafc !important;
-  border: 1px solid #e6007e !important;
-  border-radius: 999px !important;
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  line-height: 1.25 !important;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28) !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  transform: none !important;
-  animation: none !important;
-  pointer-events: auto !important;
-  cursor: pointer !important;
-}
-
-#cmplz-manage-consent .cmplz-manage-consent:not(.cmplz-hidden):not(.cmplz-dismissed):before,
-#cmplz-manage-consent .cmplz-manage-consent.cmplz-show:before {
-  content: "";
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  display: inline-block;
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f9a8d4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5'/%3E%3Ccircle cx='8.5' cy='10.5' r='1' fill='%23f9a8d4'/%3E%3Ccircle cx='14' cy='15' r='1' fill='%23f9a8d4'/%3E%3Ccircle cx='9.5' cy='16' r='1' fill='%23f9a8d4'/%3E%3C/svg%3E");
-}
-
-#cmplz-manage-consent .cmplz-manage-consent:hover {
-  background: #e6007e !important;
-  color: #ffffff !important;
-  animation: none !important;
-}
-
-@media (max-width: 768px) {
-  #cmplz-manage-consent {
-    left: 10px !important;
-    bottom: 10px !important;
-  }
-
-  #cmplz-manage-consent .cmplz-manage-consent:not(.cmplz-hidden):not(.cmplz-dismissed),
-  #cmplz-manage-consent .cmplz-manage-consent.cmplz-show {
-    display: inline-flex !important;
-    padding: 6px 12px !important;
-    font-size: 12px !important;
-  }
-}
-
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-header,
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-divider-header {
-  display: none !important;
-}
-
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom.cmplz-categories-visible .cmplz-header {
-  display: flex !important;
-  align-items: center;
-  justify-content: space-between;
-  color: #ffffff !important;
-  margin-bottom: 6px;
-}
-
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-body {
-  width: auto !important;
-  flex: 1 1 460px;
-  max-height: none;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: visible;
-}
-
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-message {
-  width: 100% !important;
-  margin: 0 !important;
-  font-size: 13px !important;
-  line-height: 1.45 !important;
-  color: #e5e7eb !important;
-}
-
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-buttons {
-  display: flex !important;
-  flex-direction: row !important;
+.iz-consent-bar__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px !important;
-  margin: 0 !important;
+  justify-content: space-between;
+  gap: 12px 20px;
 }
 
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-buttons .cmplz-btn {
-  min-width: auto !important;
-  width: auto !important;
+.iz-consent-bar__text {
+  flex: 1 1 460px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #e5e7eb;
+}
+
+.iz-consent-bar__text a {
+  color: #f9a8d4 !important;
+  text-decoration: underline !important;
+}
+
+.iz-consent-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.iz-consent-btn {
   padding: 8px 16px !important;
   font-size: 13px !important;
-  line-height: 1.25 !important;
   font-weight: 600 !important;
+  line-height: 1.25 !important;
   border-radius: 6px !important;
-  cursor: pointer;
+  cursor: pointer !important;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
 }
 
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-btn.cmplz-accept {
+.iz-consent-btn--accept {
   background-color: #e6007e !important;
-  border-color: #e6007e !important;
+  border: 1px solid #e6007e !important;
   color: #ffffff !important;
 }
 
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-btn.cmplz-deny,
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-btn.cmplz-view-preferences,
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-btn.cmplz-save-preferences {
+.iz-consent-btn--accept:hover {
+  background-color: #c8006e !important;
+}
+
+.iz-consent-btn--deny {
   background-color: #1f2937 !important;
   border: 1px solid #4b5563 !important;
   color: #f8fafc !important;
 }
 
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-links.cmplz-documents {
-  display: flex !important;
-  align-items: center;
-  gap: 12px;
-  margin: 0 !important;
-  font-size: 12px !important;
+.iz-consent-btn--deny:hover {
+  border-color: #9ca3af !important;
 }
 
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-links .cmplz-link {
-  color: #f9a8d4 !important;
-  font-size: 12px !important;
+button.iz-footer-cookie-link {
+  background: none !important;
+  border: 0 !important;
+  padding: 0 2px !important;
+  margin: 0 0 0 6px !important;
+  color: rgba(255, 255, 255, 0.78) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  text-decoration: underline !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
 }
 
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom.cmplz-categories-visible:not(.cmplz-dismissed):not(.cmplz-hidden) {
-  display: block !important;
-  padding: 16px 24px !important;
-}
-
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom.cmplz-categories-visible .cmplz-categories {
-  width: 100% !important;
-  margin: 12px 0 !important;
-  max-height: 36vh;
-  overflow-y: auto;
-}
-
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom.cmplz-categories-visible .cmplz-category {
-  background: #1f2937 !important;
-  color: #f8fafc !important;
+button.iz-footer-cookie-link:hover {
+  color: #ffffff !important;
 }
 
 @media (max-width: 768px) {
-  #cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom {
+  #iz-consent-bar.iz-consent-bar {
     padding: 12px 14px !important;
   }
 
-  #cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-body {
+  .iz-consent-bar__text {
     flex: 1 1 100%;
+    font-size: 12.5px;
   }
 
-  #cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-buttons {
+  .iz-consent-bar__actions {
     width: 100%;
-    flex-direction: row !important;
-    justify-content: flex-start;
   }
 
-  #cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-buttons .cmplz-btn {
+  .iz-consent-btn {
     flex: 1 1 auto;
     padding: 8px 10px !important;
     font-size: 12.5px !important;

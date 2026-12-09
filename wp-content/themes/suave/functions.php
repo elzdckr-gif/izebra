@@ -2764,40 +2764,116 @@ function iz_enqueue_frontend_ui_scripts() {
         });
       }
 
-      /* Complianz: zabezpieczenie przed znikaniem paska (nowy użytkownik) oraz stały przycisk „Pliki cookie” po zgodzie */
-      function ensureComplianzPersistence() {
-        if (typeof window.complianz === 'undefined') return;
-        if (Number(window.complianz.is_cookiepolicy_page) === 1) return;
+      /* Natywny pasek plików cookie odporny na filtry Brave/AdBlock, zintegrowany z Complianz i linkiem w stopce */
+      function izWriteCookie(name, value, days) {
+        var d = new Date();
+        d.setTime(d.getTime() + (days * 86400000));
+        var sec = window.location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + d.toUTCString() + '; path=/; SameSite=Lax' + sec;
+      }
 
-        var banner = document.querySelector('#cmplz-cookiebanner-container .cmplz-cookiebanner');
-        var manageBtn = document.querySelector('#cmplz-manage-consent .cmplz-manage-consent');
-        var isDismissed = document.cookie.indexOf('cmplz_banner-status=dismissed') !== -1;
+      function izSetConsentChoice(mode) {
+        var bar = document.getElementById('iz-consent-bar');
+        var isAccept = (mode === 'accepted');
 
-        if (manageBtn && manageBtn.textContent.trim() !== 'Pliki cookie') {
-          manageBtn.textContent = 'Pliki cookie';
+        try {
+          localStorage.setItem('iz_cookie_consent', mode);
+        } catch (e) {}
+        izWriteCookie('iz_cookie_consent', mode, 365);
+
+        /* Synchronizacja z Complianz (zarówno przez API JS, jak i ciasteczka fallback) */
+        var val = isAccept ? 'allow' : 'deny';
+        izWriteCookie('cmplz_functional', 'allow', 365);
+        izWriteCookie('cmplz_preferences', val, 365);
+        izWriteCookie('cmplz_statistics', val, 365);
+        izWriteCookie('cmplz_marketing', val, 365);
+        izWriteCookie('cmplz_banner-status', 'dismissed', 365);
+
+        try {
+          if (isAccept && typeof window.cmplz_accept_all === 'function') {
+            window.cmplz_accept_all();
+          } else if (!isAccept && typeof window.cmplz_set_consent === 'function') {
+            window.cmplz_set_consent('preferences', 'deny');
+            window.cmplz_set_consent('statistics', 'deny');
+            window.cmplz_set_consent('marketing', 'deny');
+          }
+          if (typeof window.cmplz_set_banner_status === 'function') {
+            window.cmplz_set_banner_status('dismissed');
+          }
+        } catch (err) {}
+
+        if (typeof window.gtag === 'function') {
+          try {
+            window.gtag('consent', 'update', {
+              ad_storage: isAccept ? 'granted' : 'denied',
+              ad_user_data: isAccept ? 'granted' : 'denied',
+              ad_personalization: isAccept ? 'granted' : 'denied',
+              analytics_storage: isAccept ? 'granted' : 'denied',
+              personalization_storage: isAccept ? 'granted' : 'denied',
+              functionality_storage: 'granted',
+              security_storage: 'granted'
+            });
+          } catch (gErr) {}
         }
 
-        if (!isDismissed && banner && banner.classList.contains('cmplz-hidden')) {
-          banner.classList.remove('cmplz-hidden', 'cmplz-dismissed');
-          banner.classList.add('cmplz-show');
+        if (bar) {
+          bar.classList.remove('iz-consent-bar--visible');
+          bar.style.setProperty('display', 'none', 'important');
         }
-        if (isDismissed && manageBtn && manageBtn.classList.contains('cmplz-hidden')) {
-          manageBtn.classList.remove('cmplz-hidden', 'cmplz-dismissed');
-          manageBtn.classList.add('cmplz-show');
+      }
+
+      function initNativeConsentBar() {
+        var bar = document.getElementById('iz-consent-bar');
+        var acceptBtn = document.getElementById('iz-consent-accept');
+        var denyBtn = document.getElementById('iz-consent-deny');
+        var footerLink = document.getElementById('iz-open-cookie-settings');
+
+        if (bar) {
+          var hasLs = false;
+          try { hasLs = !!localStorage.getItem('iz_cookie_consent'); } catch (e) {}
+          var hasCk = document.cookie.indexOf('iz_cookie_consent=') !== -1 || document.cookie.indexOf('cmplz_banner-status=dismissed') !== -1;
+
+          if (!hasLs && !hasCk) {
+            bar.style.setProperty('display', 'block', 'important');
+            bar.classList.add('iz-consent-bar--visible');
+          } else {
+            bar.classList.remove('iz-consent-bar--visible');
+            bar.style.setProperty('display', 'none', 'important');
+          }
+        }
+
+        if (acceptBtn && !acceptBtn.dataset.izBound) {
+          acceptBtn.dataset.izBound = '1';
+          acceptBtn.addEventListener('click', function() {
+            izSetConsentChoice('accepted');
+          });
+        }
+        if (denyBtn && !denyBtn.dataset.izBound) {
+          denyBtn.dataset.izBound = '1';
+          denyBtn.addEventListener('click', function() {
+            izSetConsentChoice('necessary');
+          });
+        }
+        if (footerLink && !footerLink.dataset.izBound) {
+          footerLink.dataset.izBound = '1';
+          footerLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (bar) {
+              bar.style.setProperty('display', 'block', 'important');
+              bar.classList.add('iz-consent-bar--visible');
+            }
+          });
         }
       }
 
       document.addEventListener('DOMContentLoaded', function() {
         initGoogleReviewsCarousel();
-        setTimeout(ensureComplianzPersistence, 400);
-        setTimeout(ensureComplianzPersistence, 1400);
+        initNativeConsentBar();
       });
       window.addEventListener('load', function() {
         initGoogleReviewsCarousel();
-        setTimeout(ensureComplianzPersistence, 300);
+        initNativeConsentBar();
       });
-      document.addEventListener('cmplz_cookie_warning_loaded', ensureComplianzPersistence);
-      document.addEventListener('cmplz_banner_status', ensureComplianzPersistence);
     })();
     </script>
     <?php
