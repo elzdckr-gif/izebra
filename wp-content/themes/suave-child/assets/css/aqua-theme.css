@@ -3128,3 +3128,84 @@ html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content a.butt
     text-align: center;
   }
 }
+
+/* ============================================================================
+   QA POLISH: FAQ ICONS, MY ACCOUNT LOGIN/PASSWORD, HOME AWARD/STRENGTH ACCENTS
+   ============================================================================ */
+html body.iz-aqua-site .vc_toggle.vc_toggle_color_green .vc_toggle_icon,
+html body.iz-aqua-site .vc_toggle.vc_toggle_round .vc_toggle_icon {
+  border-color: #00A8B5 !important;
+  background-color: #F0FAFB !important;
+}
+
+html body.iz-aqua-site .vc_toggle.vc_toggle_color_green .vc_toggle_icon::before,
+html body.iz-aqua-site .vc_toggle.vc_toggle_color_green .vc_toggle_icon::after,
+html body.iz-aqua-site .vc_toggle .vc_toggle_icon::before,
+html body.iz-aqua-site .vc_toggle .vc_toggle_icon::after {
+  background-color: #00A8B5 !important;
+  border-color: #00A8B5 !important;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce form.login,
+html body.iz-aqua-site.woocommerce-account .woocommerce form.register {
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html body.iz-aqua-site.woocommerce-account button.woocommerce-button,
+html body.iz-aqua-site.woocommerce-account button.woocommerce-Button,
+html body.iz-aqua-site.woocommerce-account .woocommerce-form-login__submit,
+html body.iz-aqua-site.woocommerce-account .woocommerce-form-register__submit {
+  background-color: var(--iz-aqua) !important;
+  border-color: var(--iz-aqua) !important;
+  color: #FFFFFF !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+}
+
+html body.iz-aqua-site.woocommerce-account button.woocommerce-button:hover,
+html body.iz-aqua-site.woocommerce-account button.woocommerce-Button:hover {
+  background-color: var(--iz-aqua-hover) !important;
+  border-color: var(--iz-aqua-hover) !important;
+  color: #FFFFFF !important;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce form .password-input {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce form .show-password-input {
+  position: absolute !important;
+  right: 10px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #6B7280 !important;
+  cursor: pointer !important;
+}
+
+html body.iz-aqua-site .iz-strength-card a {
+  color: #26C6DA !important;
+}
+
+html body.iz-aqua-site .iz-award-card {
+  background: linear-gradient(135deg, #F0FAFB 0%, #FFFFFF 100%) !important;
+  border: 1px solid #B2EBF2 !important;
+  border-left: 4px solid #00A8B5 !important;
+}
+
+html body.iz-aqua-site .iz-award-card__badge,
+html body.iz-aqua-site .iz-award-card__cta {
+  color: #008B99 !important;
+}

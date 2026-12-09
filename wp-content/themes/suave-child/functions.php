@@ -779,3 +779,11 @@ add_filter( 'the_content', function( $content ) {
 	}
 	return $content;
 }, 25 );
+
+/**
+ * Prevent PHP 8 warning in parent Suave cg_blog_header_banner() when a page/post
+ * has no featured image (wp_get_attachment_image_src returns false).
+ */
+add_action( 'wp_enqueue_scripts', function() {
+	remove_action( 'wp_enqueue_scripts', 'cg_blog_header_banner' );
+}, 1 );
