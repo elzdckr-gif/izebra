@@ -274,6 +274,112 @@ add_action( 'init', function() {
         exit;
     }
 
+    if ( $action === 'make_aqua_logo' ) {
+        $src = ABSPATH . 'wp-content/uploads/2026/12/logo-1.webp';
+        if ( ! file_exists( $src ) || ! function_exists( 'imagecreatefromwebp' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'GD webp or logo-1.webp missing' ) );
+            exit;
+        }
+        $im = @imagecreatefromwebp( $src );
+        if ( ! $im ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Failed to open webp' ) );
+            exit;
+        }
+        $w = imagesx( $im );
+        $h = imagesy( $im );
+
+        // Detect exact X where solid black box begins
+        $split_x = (int) floor( $w * 0.22 );
+        for ( $x = (int) floor( $w * 0.15 ); $x < (int) floor( $w * 0.32 ); $x++ ) {
+            $dark = 0;
+            for ( $y = 0; $y < $h; $y++ ) {
+                $rgb = imagecolorat( $im, $x, $y );
+                $r   = ( $rgb >> 16 ) & 0xFF;
+                $g   = ( $rgb >> 8 ) & 0xFF;
+                $b   = $rgb & 0xFF;
+                if ( $r < 25 && $g < 25 && $b < 25 ) {
+                    $dark++;
+                }
+            }
+            if ( $dark > $h * 0.88 ) {
+                $split_x = $x;
+                break;
+            }
+        }
+
+        $out = imagecreatetruecolor( $w, $h );
+        imagealphablending( $out, false );
+        imagesavealpha( $out, true );
+        $trans = imagecolorallocatealpha( $out, 255, 255, 255, 127 );
+        imagefilledrectangle( $out, 0, 0, $w, $h, $trans );
+
+        for ( $y = 0; $y < $h; $y++ ) {
+            for ( $x = 0; $x < $w; $x++ ) {
+                $rgb = imagecolorat( $im, $x, $y );
+                $r   = ( $rgb >> 16 ) & 0xFF;
+                $g   = ( $rgb >> 8 ) & 0xFF;
+                $b   = $rgb & 0xFF;
+                $lum = 0.299 * $r + 0.587 * $g + 0.114 * $b;
+
+                if ( $x < $split_x ) {
+                    if ( $lum >= 242 ) {
+                        $alpha = 127;
+                    } else {
+                        $op    = min( 1.0, max( 0.0, ( 242.0 - $lum ) / 210.0 ) );
+                        $alpha = (int) round( 127.0 * ( 1.0 - $op ) );
+                    }
+                    $col = imagecolorallocatealpha( $out, 17, 24, 39, $alpha );
+                    imagesetpixel( $out, $x, $y, $col );
+                } else {
+                    $redness = $r - max( $g, $b );
+                    if ( $redness > 28 ) {
+                        $op    = min( 1.0, max( 0.0, ( $r - 12.0 ) / 185.0 ) );
+                        $alpha = (int) round( 127.0 * ( 1.0 - $op ) );
+                        $col   = imagecolorallocatealpha( $out, 0, 168, 181, $alpha );
+                        imagesetpixel( $out, $x, $y, $col );
+                    } elseif ( $lum > 18 ) {
+                        $op    = min( 1.0, max( 0.0, ( $lum - 18.0 ) / 212.0 ) );
+                        $alpha = (int) round( 127.0 * ( 1.0 - $op ) );
+                        $col   = imagecolorallocatealpha( $out, 17, 24, 39, $alpha );
+                        imagesetpixel( $out, $x, $y, $col );
+                    }
+                }
+            }
+        }
+
+        // Upscale 2x smoothly for retina crispness
+        $dst_w = $w * 2;
+        $dst_h = $h * 2;
+        $dst   = imagecreatetruecolor( $dst_w, $dst_h );
+        imagealphablending( $dst, false );
+        imagesavealpha( $dst, true );
+        $dtrans = imagecolorallocatealpha( $dst, 255, 255, 255, 127 );
+        imagefilledrectangle( $dst, 0, 0, $dst_w, $dst_h, $dtrans );
+        imagecopyresampled( $dst, $out, 0, 0, 0, 0, $dst_w, $dst_h, $w, $h );
+
+        ob_start();
+        imagepng( $dst, null, 9 );
+        $png_bytes = ob_get_clean();
+
+        imagedestroy( $im );
+        imagedestroy( $out );
+        imagedestroy( $dst );
+
+        status_header( 200 );
+        echo wp_json_encode( array(
+            'ok'      => true,
+            'src_w'   => $w,
+            'src_h'   => $h,
+            'dst_w'   => $dst_w,
+            'dst_h'   => $dst_h,
+            'split_x' => $split_x,
+            'png_b64' => base64_encode( $png_bytes ),
+        ) );
+        exit;
+    }
+
     if ( $action === 'switch_back_suave' ) {
         if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
             status_header( 405 );
