@@ -10,7 +10,7 @@ $rtl = ( isset( $wp_locale ) && ('rtl' == $wp_locale->text_direction ) );
 
 ?> 
 <!-- start quickview contents -->           
-<div itemscope itemtype="http://schema.org/Product" id="product-<?php the_ID(); ?>" <?php post_class(); ?>>
+<div id="product-<?php the_ID(); ?>" <?php post_class(); ?>>
     <div class="container">
         <div class="row single-product-details product-nocols">
             <div class="product-images col-lg-6 col-md-6 col-sm-6">
@@ -58,7 +58,7 @@ $rtl = ( isset( $wp_locale ) && ('rtl' == $wp_locale->text_direction ) );
                             ?>
 
                             <div class="item cg-product-gallery-img">
-                                <span itemprop="image"><?php echo get_the_post_thumbnail( $post->ID, 'shop_single' ) ?></span>
+                                <span><?php echo get_the_post_thumbnail( $post->ID, 'shop_single' ) ?></span>
                             </div>
 
                         <?php endif; ?> 
@@ -102,7 +102,7 @@ $rtl = ( isset( $wp_locale ) && ('rtl' == $wp_locale->text_direction ) );
             </div>
             <div class="col-lg-6 col-md-6 col-sm-6">
                 <div class="summary entry-summary">
-                    <h1 itemprop="name" class="product_title entry-title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h1>
+                    <h1 class="product_title entry-title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h1>
                         <?php
                         /**
                          * cg_woocommerce_single_product_summary hook

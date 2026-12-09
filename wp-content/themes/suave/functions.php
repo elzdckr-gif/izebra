@@ -1279,6 +1279,11 @@ function iz_clean_rank_math_product_json_ld( $data, $jsonld ) {
         return $data;
     }
 
+    $current_id = get_queried_object_id();
+    if ( ! $current_id ) {
+        $current_id = (int) get_the_ID();
+    }
+
     foreach ( $data as $key => $schema ) {
         if ( ! is_array( $schema ) ) {
             continue;
@@ -1286,24 +1291,110 @@ function iz_clean_rank_math_product_json_ld( $data, $jsonld ) {
         $type    = isset( $schema['@type'] ) ? $schema['@type'] : '';
         $is_prod = ( $type === 'Product' || ( is_array( $type ) && in_array( 'Product', $type, true ) ) );
 
-        if ( $is_prod ) {
-            if ( ! is_product() || empty( $schema['name'] ) ) {
-                unset( $data[ $key ] );
-                continue;
-            }
+        if ( ! $is_prod ) {
+            continue;
+        }
 
-            if ( isset( $data[ $key ]['aggregateRating'] ) && ( empty( $data[ $key ]['aggregateRating']['ratingValue'] ) || (float) $data[ $key ]['aggregateRating']['ratingValue'] <= 0 ) ) {
-                unset( $data[ $key ]['aggregateRating'] );
-            }
+        if ( ! is_product() ) {
+            unset( $data[ $key ] );
+            continue;
+        }
 
-            if ( empty( $schema['image'] ) ) {
-                $img_url = get_the_post_thumbnail_url( get_the_ID(), 'full' );
-                if ( ! $img_url ) {
-                    $custom_logo_id = get_theme_mod( 'custom_logo' );
-                    $img_url        = $custom_logo_id ? wp_get_attachment_image_url( $custom_logo_id, 'full' ) : home_url( '/' );
+        if ( (int) $current_id === 71377 ) {
+            $data[ $key ]['name'] = 'Inne wydruki – druk na zamówienie | iZebra.pl';
+            if ( empty( $data[ $key ]['description'] ) ) {
+                $data[ $key ]['description'] = 'Inne wydruki i zlecenia niestandardowe oraz szybkie rozliczenie projektów poligraficznych online w drukarni iZebra.pl.';
+            }
+            if ( empty( $data[ $key ]['sku'] ) ) {
+                $data[ $key ]['sku'] = 'IZ-71377';
+            }
+        } elseif ( empty( $schema['name'] ) ) {
+            $title_fallback       = get_the_title( $current_id );
+            $data[ $key ]['name'] = $title_fallback ? wp_strip_all_tags( $title_fallback ) : 'Produkt poligraficzny | iZebra.pl';
+        }
+
+        if ( empty( $data[ $key ]['brand'] ) ) {
+            $data[ $key ]['brand'] = array(
+                '@type' => 'Brand',
+                'name'  => 'iZebra.pl',
+            );
+        }
+
+        if ( isset( $data[ $key ]['aggregateRating'] ) && ( empty( $data[ $key ]['aggregateRating']['ratingValue'] ) || (float) $data[ $key ]['aggregateRating']['ratingValue'] <= 0 ) ) {
+            unset( $data[ $key ]['aggregateRating'] );
+        }
+
+        if ( empty( $data[ $key ]['image'] ) ) {
+            $img_url = get_the_post_thumbnail_url( $current_id, 'full' );
+            if ( ! $img_url ) {
+                $custom_logo_id = get_theme_mod( 'custom_logo' );
+                $img_url        = $custom_logo_id ? wp_get_attachment_image_url( $custom_logo_id, 'full' ) : 'https://izebra.pl/wp-content/uploads/2026/11/izebra.png';
+            }
+            $data[ $key ]['image'] = $img_url;
+        }
+
+        $product_url = get_permalink( $current_id );
+        $normalize_offer = function( &$offer ) use ( $product_url, $current_id ) {
+            if ( ! is_array( $offer ) ) {
+                return;
+            }
+            if ( empty( $offer['@type'] ) ) {
+                $offer['@type'] = 'Offer';
+            }
+            if ( empty( $offer['url'] ) && $product_url ) {
+                $offer['url'] = $product_url;
+            }
+            if ( empty( $offer['priceCurrency'] ) ) {
+                $offer['priceCurrency'] = function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : 'PLN';
+            }
+            if ( ! isset( $offer['price'] ) || $offer['price'] === '' ) {
+                $offer['price'] = '0.00';
+            } elseif ( is_scalar( $offer['price'] ) ) {
+                $clean = preg_replace( '/[^0-9.,]/', '', (string) $offer['price'] );
+                $clean = str_replace( ',', '.', $clean );
+                if ( is_numeric( $clean ) ) {
+                    $offer['price'] = number_format( (float) $clean, 2, '.', '' );
                 }
-                $data[ $key ]['image'] = $img_url;
             }
+            if ( empty( $offer['availability'] ) ) {
+                $offer['availability'] = 'https://schema.org/InStock';
+            } else {
+                $offer['availability'] = str_replace( 'http://schema.org/', 'https://schema.org/', (string) $offer['availability'] );
+            }
+            if ( empty( $offer['itemCondition'] ) || $offer['itemCondition'] === 'NewCondition' ) {
+                $offer['itemCondition'] = 'https://schema.org/NewCondition';
+            }
+            if ( empty( $offer['priceValidUntil'] ) ) {
+                $offer['priceValidUntil'] = '2027-12-31';
+            }
+            if ( (int) $current_id === 71377 && empty( $offer['seller'] ) ) {
+                $offer['seller'] = array(
+                    '@type' => 'Organization',
+                    'name'  => 'Drukarnia iZebra.pl',
+                    'url'   => home_url( '/' ),
+                );
+            }
+        };
+
+        if ( empty( $data[ $key ]['offers'] ) || ! is_array( $data[ $key ]['offers'] ) ) {
+            $data[ $key ]['offers'] = array(
+                '@type'           => 'Offer',
+                'price'           => '0.00',
+                'priceCurrency'   => 'PLN',
+                'priceValidUntil' => '2027-12-31',
+                'availability'    => 'https://schema.org/InStock',
+                'itemCondition'   => 'https://schema.org/NewCondition',
+                'url'             => $product_url ? $product_url : home_url( '/produkt/inne-wydruki/' ),
+            );
+        }
+
+        if ( isset( $data[ $key ]['offers'][0] ) && is_array( $data[ $key ]['offers'][0] ) ) {
+            foreach ( $data[ $key ]['offers'] as &$single_offer ) {
+                $normalize_offer( $single_offer );
+            }
+            unset( $single_offer );
+        } else {
+            $normalize_offer( $data[ $key ]['offers'] );
         }
     }
 
@@ -1316,8 +1407,22 @@ function iz_fix_wc_structured_data_product( $markup, $product ) {
         return $markup;
     }
 
-    if ( empty( $markup['name'] ) && is_object( $product ) && method_exists( $product, 'get_name' ) ) {
+    $product_id = ( is_object( $product ) && method_exists( $product, 'get_id' ) ) ? (int) $product->get_id() : (int) get_the_ID();
+
+    if ( $product_id === 71377 ) {
+        $markup['name'] = 'Inne wydruki – druk na zamówienie | iZebra.pl';
+        if ( empty( $markup['sku'] ) ) {
+            $markup['sku'] = 'IZ-71377';
+        }
+    } elseif ( empty( $markup['name'] ) && is_object( $product ) && method_exists( $product, 'get_name' ) ) {
         $markup['name'] = $product->get_name();
+    }
+
+    if ( empty( $markup['brand'] ) ) {
+        $markup['brand'] = array(
+            '@type' => 'Brand',
+            'name'  => 'iZebra.pl',
+        );
     }
 
     if ( empty( $markup['image'] ) && is_object( $product ) && method_exists( $product, 'get_image_id' ) ) {
@@ -1330,9 +1435,21 @@ function iz_fix_wc_structured_data_product( $markup, $product ) {
     }
 
     if ( isset( $markup['offers'] ) && is_array( $markup['offers'] ) ) {
-        $format_offer_prices = function( &$offer ) {
+        $format_offer_prices = function( &$offer ) use ( $product_id ) {
             if ( ! is_array( $offer ) ) {
                 return;
+            }
+            if ( empty( $offer['@type'] ) ) {
+                $offer['@type'] = 'Offer';
+            }
+            if ( empty( $offer['priceCurrency'] ) ) {
+                $offer['priceCurrency'] = 'PLN';
+            }
+            if ( empty( $offer['availability'] ) ) {
+                $offer['availability'] = 'https://schema.org/InStock';
+            }
+            if ( empty( $offer['url'] ) && $product_id > 0 ) {
+                $offer['url'] = get_permalink( $product_id );
             }
             foreach ( array( 'price', 'lowPrice', 'highPrice' ) as $price_key ) {
                 if ( isset( $offer[ $price_key ] ) && is_scalar( $offer[ $price_key ] ) ) {
@@ -1364,8 +1481,9 @@ function iz_strip_legacy_product_microdata() {
         return;
     }
     ob_start( function( $html ) {
-        $html = preg_replace( '/\s*itemtype=["\']https?:\/\/schema\.org\/(Product|AggregateRating|Rating|Review)["\']/i', '', $html );
-        $html = preg_replace( '/\s*itemprop=["\'](aggregateRating|ratingValue|reviewCount|ratingCount|bestRating|worstRating)["\']/i', '', $html );
+        $html = preg_replace( '/\s+itemtype=["\']https?:\/\/schema\.org\/(?:Product|Offer|AggregateRating|Rating|Review)["\']/i', '', $html );
+        $html = preg_replace( '/\s+itemprop=["\'][a-zA-Z0-9_-]+["\']/i', '', $html );
+        $html = preg_replace( '/(<div\b[^>]*?)\s+itemscope(?=\s|>|\/)/i', '$1', $html );
         return $html;
     } );
 }

@@ -26,9 +26,9 @@ if ( !defined( 'ABSPATH' ) )
 
                         $average = $product->get_average_rating();
 
-                        echo '<div itemprop="aggregateRating" itemscope itemtype="http://schema.org/AggregateRating">';
+                        echo '<div>';
 
-                        echo '<h2>' . sprintf( _n( '%s review', '%s reviews', $count, 'commercegurus' ), '<span itemprop="ratingCount" class="count">' . $count . '</span>', wptexturize( $post->post_title ) ) . '</h2>';
+                        echo '<h2>' . sprintf( _n( '%s review', '%s reviews', $count, 'commercegurus' ), '<span class="count">' . $count . '</span>', wptexturize( $post->post_title ) ) . '</h2>';
 
                         echo '</div>';
                     } else {

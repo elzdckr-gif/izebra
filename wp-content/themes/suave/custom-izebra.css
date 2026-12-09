@@ -4683,3 +4683,292 @@ a.iz-social-promo-box__btn:hover {
   margin: 16px auto;
   border-radius: 6px;
 }
+
+/* === Strona Główna: Hero 2-kolumnowe (tekst po lewej + baner po prawej) === */
+.iz-home-hero-grid {
+  max-width: 1200px;
+  margin: 6px auto 12px auto;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.iz-home-hero-content {
+  text-align: left;
+}
+
+.iz-home-hero-content h1.iz-home-hero-title,
+h1.iz-home-hero-title {
+  font-size: clamp(24px, 2.4vw, 32px) !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+  margin: 0 0 14px 0 !important;
+  letter-spacing: -0.015em;
+}
+
+.iz-home-hero-lead {
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+  color: #4a5568 !important;
+  margin: 0 !important;
+}
+
+.iz-home-hero-media {
+  text-align: right;
+}
+
+.iz-home-hero-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+  border: 1px solid #e5e7eb;
+}
+
+/* === Strona Główna: Ujednolicenie karuzeli logo „Nasi Klienci” === */
+.iz-home-clients-section {
+  max-width: 1200px;
+  margin: 8px auto 40px auto;
+  text-align: center;
+}
+
+.iz-home-clients-section h3.iz-home-clients-title {
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: #111827 !important;
+  margin: 0 0 6px 0 !important;
+  text-align: center;
+}
+
+.iz-home-clients-section p.iz-home-clients-sub {
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+  color: #4a5568 !important;
+  margin: 0 0 18px 0 !important;
+  text-align: center;
+}
+
+.iz-home-clients-section .bx-wrapper {
+  margin: 0 auto !important;
+}
+
+.iz-home-clients-section .kiwi-logo-carousel-default li {
+  height: 108px !important;
+  padding: 6px 10px !important;
+  box-sizing: border-box !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.iz-home-clients-section .kiwi-logo-carousel-default li .helper {
+  width: 100% !important;
+  height: 96px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+}
+
+.iz-home-clients-section .kiwi-logo-carousel-default li img {
+  max-height: 64px !important;
+  max-width: 140px !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain !important;
+  display: block !important;
+  margin: 0 auto !important;
+}
+
+/* === Strona Główna: Dolna sekcja kart B2B SEO === */
+.iz-home-b2b-section {
+  max-width: 1200px;
+  margin: 0 auto 24px auto;
+}
+
+.iz-home-b2b-header {
+  max-width: 860px;
+  margin: 0 auto 28px auto;
+  text-align: center;
+}
+
+.iz-home-b2b-section h2.iz-home-section-h2 {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: #111827 !important;
+  margin: 0 0 10px 0 !important;
+  text-align: center !important;
+}
+
+.iz-home-b2b-header p.iz-home-section-lead {
+  font-size: 15px !important;
+  line-height: 1.65 !important;
+  color: #374151 !important;
+  margin: 0 !important;
+  text-align: center;
+}
+
+.iz-home-b2b-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.iz-b2b-card {
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-top: 3px solid #e6007e;
+  border-radius: 12px;
+  padding: 24px 26px;
+  text-align: left;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+}
+
+.iz-b2b-card--dark {
+  background: #ffffff;
+  border-top-color: #111827;
+}
+
+.iz-b2b-card--gold {
+  border-top-color: #facc15;
+}
+
+.iz-b2b-card h3.iz-b2b-card__title {
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  color: #111827 !important;
+  margin: 0 0 12px 0 !important;
+}
+
+.iz-b2b-card p,
+.iz-b2b-card li {
+  font-size: 14.5px !important;
+  line-height: 1.65 !important;
+  color: #374151 !important;
+  font-weight: 400;
+}
+
+.iz-b2b-card p {
+  margin: 0 0 12px 0;
+}
+
+.iz-b2b-card p:last-child {
+  margin-bottom: 0;
+}
+
+.iz-b2b-card ul {
+  margin: 0 0 12px 0;
+  padding-left: 20px;
+}
+
+.iz-b2b-card ul:last-child {
+  margin-bottom: 0;
+}
+
+.iz-b2b-card li {
+  margin-bottom: 8px;
+}
+
+.iz-b2b-card li:last-child {
+  margin-bottom: 0;
+}
+
+.iz-b2b-card a {
+  color: #c20069;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.iz-b2b-card a:hover {
+  color: #111827;
+}
+
+.iz-b2b-card__media {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin: 0 0 14px 0;
+}
+
+/* === Centrum pomocy: układ 2-kolumnowy (tekst po lewej + baner po prawej) === */
+.iz-help-hero-grid {
+  max-width: 1200px;
+  margin: 10px auto 8px auto;
+  padding: 24px 28px;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-top: 3px solid #e6007e;
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.iz-help-hero-text {
+  text-align: left;
+}
+
+.iz-help-hero-text h2 {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: #111827 !important;
+  margin: 0 0 12px 0 !important;
+}
+
+.iz-help-hero-text p {
+  font-size: 15px !important;
+  line-height: 1.65 !important;
+  color: #374151 !important;
+  margin: 0 !important;
+}
+
+.iz-help-hero-img {
+  display: block;
+  width: 100%;
+  max-height: 270px;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.1);
+}
+
+@media (max-width: 768px) {
+  .iz-home-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .iz-home-b2b-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .iz-b2b-card {
+    padding: 20px;
+  }
+
+  .iz-help-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .iz-help-hero-img {
+    max-height: 240px;
+  }
+}

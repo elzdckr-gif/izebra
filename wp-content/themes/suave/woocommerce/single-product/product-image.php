@@ -124,7 +124,7 @@ $rtl = ( isset( $wp_locale ) && ('rtl' == $wp_locale->text_direction ) );
             ?>
 
             <div class="item cg-product-gallery-img">
-                <a class="zoom" href="<?php echo esc_url( $cg_attach_src[0] ) ?>"><span itemprop="image"><?php echo get_the_post_thumbnail( $post->ID, 'shop_single' ) ?></span>
+                <a class="zoom" href="<?php echo esc_url( $cg_attach_src[0] ) ?>"><span><?php echo get_the_post_thumbnail( $post->ID, 'shop_single' ) ?></span>
                 </a>
             </div>
 
@@ -173,7 +173,7 @@ $rtl = ( isset( $wp_locale ) && ('rtl' == $wp_locale->text_direction ) );
 
                 <?php if ( has_post_thumbnail() ) { ?>
                     <div class="cg-prod-gallery-thumb">
-                        <div itemprop="image"><?php echo get_the_post_thumbnail( $post->ID, 'shop_single' ) ?>
+                        <div><?php echo get_the_post_thumbnail( $post->ID, 'shop_single' ) ?>
                         </div>
                     </div>
                 <?php } ?>

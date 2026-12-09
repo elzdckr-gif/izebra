@@ -22,7 +22,7 @@ if ( !defined( 'ABSPATH' ) )
  */
 do_action( 'woocommerce_before_single_product' );
 ?>
-<div itemscope itemtype="http://schema.org/Product" id="product-<?php the_ID(); ?>" <?php post_class( '' ); ?>>
+<div id="product-<?php the_ID(); ?>" <?php post_class( '' ); ?>>
     <div class="row single-product-details product-nocols">
         <div class="product-images col-lg-6 col-md-6 col-sm-6">
             <?php

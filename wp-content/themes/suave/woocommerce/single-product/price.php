@@ -11,17 +11,14 @@ if ( !defined( 'ABSPATH' ) )
 
 global $post, $product;
 ?>
-<div itemprop="offers" itemscope itemtype="http://schema.org/Offer">
+<div>
 
-    <p itemprop="price" class="price"><?php echo $product->get_price_html(); ?></p>
-
-    <meta itemprop="priceCurrency" content="<?php echo get_woocommerce_currency(); ?>" />
-    <link itemprop="availability" href="http://schema.org/<?php echo $product->is_in_stock() ? 'InStock' : 'OutOfStock'; ?>" />
+    <p class="price"><?php echo $product->get_price_html(); ?></p>
 
     <?php
     $average = $product->get_average_rating();
-    echo '<div itemprop="aggregateRating" itemscope itemtype="http://schema.org/AggregateRating">';
-    echo '<div class="star-rating" title="' . sprintf( __( 'Rated %s out of 5', 'woocommerce' ), $average ) . '"><span style="width:' . ( ( $average / 5 ) * 100 ) . '%"><strong itemprop="ratingValue" class="rating">' . $average . '</strong> ' . __( 'out of 5', 'woocommerce' ) . '</span></div>';
+    echo '<div>';
+    echo '<div class="star-rating" title="' . sprintf( __( 'Rated %s out of 5', 'woocommerce' ), $average ) . '"><span style="width:' . ( ( $average / 5 ) * 100 ) . '%"><strong class="rating">' . $average . '</strong> ' . __( 'out of 5', 'woocommerce' ) . '</span></div>';
     echo '</div>';
     echo '</div>';
     ?>
