@@ -2662,7 +2662,6 @@ function iz_enqueue_frontend_ui_scripts() {
         });
       }
       <?php endif; ?>
-      <?php endif; ?>
 
       /* Strona Główna: płynna pętla auto-scroll karuzeli opinii Google z pauzą hover/touch i przeciąganiem */
       function initGoogleReviewsCarousel() {
