@@ -2619,3 +2619,167 @@ html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-option
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* ============================================================================
+   PHASE-2 QA POLISH FIXES: UPLOAD STACKING, CHECKOUT TOTALS, PAGINATION/CTA,
+   STATIC PAGES (/regulamin/, /polityka-prywatnosci/), & INLINE RED OVERRIDES
+   ============================================================================ */
+
+/* 1. Static Page Card Container (Regulamin, Polityka prywatnosci, O nas, WC Cart/Checkout wrapper) */
+.iz-page-hero--compact {
+  padding: 18px 0 !important;
+  margin-bottom: 22px !important;
+}
+
+.iz-default-page-main {
+  padding-bottom: 48px;
+  background: var(--iz-white);
+}
+
+.iz-static-page-card {
+  background: var(--iz-white);
+  border: 1px solid var(--iz-border);
+  border-radius: 12px;
+  padding: 26px 30px;
+}
+
+body.woocommerce-cart .iz-static-page-card,
+body.woocommerce-checkout .iz-static-page-card {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+/* 2. Stack TM EPO upload boxes vertically in Left Configurator so labels never overlap */
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options li.tc-epo-element-field,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .tc-cell:has(.cpf-type-upload),
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-section:has(.cpf-type-upload),
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload .tc-element-inner-wrap,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload .tc-row,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload .tc-element-container,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload ul.tmcp-ul-wrap,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload li.tmcp-field-wrap,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload .tmcp-field-wrap-inner {
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: 0 0 100% !important;
+  float: none !important;
+  clear: both !important;
+  display: block !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload .tm-epo-element-label,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload label.tm-epo-field-label {
+  display: block !important;
+  position: static !important;
+  width: 100% !important;
+  margin: 0 0 8px 0 !important;
+  padding: 0 !important;
+  line-height: 1.35 !important;
+}
+
+/* 3. Fix right-edge clipping of "zl" in Checkout .order-wrap */
+html body.iz-aqua-site.woocommerce-checkout .order-wrap {
+  padding: 18px !important;
+  overflow: visible !important;
+}
+
+html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table {
+  width: 100% !important;
+  table-layout: auto !important;
+  overflow: visible !important;
+}
+
+html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table th,
+html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table td {
+  padding: 10px 10px !important;
+  box-sizing: border-box !important;
+}
+
+html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table td.product-total,
+html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot td {
+  white-space: nowrap !important;
+  text-align: right !important;
+  padding-right: 12px !important;
+}
+
+/* 4. Prevent Bootstrap float collision between .iz-pagination and .iz-aqua-cta-box & prevent Nastepna wrap */
+html body.iz-aqua-site .iz-blog-main .iz-container,
+html body.iz-aqua-site .iz-search-main .iz-container {
+  display: block !important;
+}
+
+html body.iz-aqua-site nav.iz-pagination {
+  display: block !important;
+  width: 100% !important;
+  float: none !important;
+  clear: both !important;
+  margin: 26px 0 24px !important;
+}
+
+html body.iz-aqua-site nav.iz-pagination ul.page-numbers {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  float: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html body.iz-aqua-site nav.iz-pagination ul.page-numbers li {
+  float: none !important;
+  display: inline-flex !important;
+  width: auto !important;
+  margin: 0 !important;
+}
+
+html body.iz-aqua-site nav.iz-pagination ul.page-numbers li a,
+html body.iz-aqua-site nav.iz-pagination ul.page-numbers li span {
+  width: auto !important;
+  white-space: nowrap !important;
+}
+
+html body.iz-aqua-site .iz-aqua-cta-box {
+  clear: both !important;
+  float: none !important;
+  width: 100% !important;
+  display: flex !important;
+  box-sizing: border-box !important;
+}
+
+/* 5. Non-destructive Aqua overrides for legacy inline style="#e30613/#ff003a/#e6007e" in DB content (O nas, product mailto) */
+html body.iz-aqua-site [style*="color: #e30613" i],
+html body.iz-aqua-site [style*="color:#e30613" i],
+html body.iz-aqua-site [style*="color: #ff003a" i],
+html body.iz-aqua-site [style*="color:#ff003a" i],
+html body.iz-aqua-site [style*="color: #e6007e" i],
+html body.iz-aqua-site [style*="color:#e6007e" i],
+html body.iz-aqua-site .iz-vp-product a[href^="mailto:"],
+html body.iz-aqua-site .entry-content a[href^="mailto:"] {
+  color: var(--iz-aqua-hover) !important;
+}
+
+html body.iz-aqua-site [style*="border-left"][style*="#e30613" i],
+html body.iz-aqua-site [style*="border-left"][style*="#ff003a" i],
+html body.iz-aqua-site [style*="border-left"][style*="#e6007e" i] {
+  border-left-color: var(--iz-aqua) !important;
+}
+
+html body.iz-aqua-site [style*="background"][style*="#e30613" i],
+html body.iz-aqua-site [style*="background"][style*="#ff003a" i] {
+  background-color: var(--iz-aqua) !important;
+}
+
+@media (max-width: 767px) {
+  .iz-static-page-card {
+    padding: 18px 16px;
+  }
+}
