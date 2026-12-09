@@ -724,8 +724,7 @@
         statusEl = document.createElement('div');
         statusEl.className = 'iz-upload-feedback';
         statusEl.textContent = 'Obsługiwane pliki: PDF, CDR, TIFF, JPG (CMYK, spady 3–4 mm)';
-        var wrap = input.parentNode;
-        if (wrap) wrap.appendChild(statusEl);
+        box.appendChild(statusEl);
       }
 
       input.addEventListener('change', function() {

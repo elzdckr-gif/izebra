@@ -2673,6 +2673,14 @@ html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-option
   box-sizing: border-box !important;
 }
 
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload {
+  margin: 0 0 12px 0 !important;
+  padding: 12px !important;
+  background: var(--iz-aqua-bg) !important;
+  border: 1.5px dashed var(--iz-aqua-border) !important;
+  border-radius: 10px !important;
+}
+
 html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload .tm-epo-element-label,
 html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload label.tm-epo-field-label {
   display: block !important;
@@ -2681,6 +2689,47 @@ html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-option
   margin: 0 0 8px 0 !important;
   padding: 0 !important;
   line-height: 1.35 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload ul.tmcp-ul-wrap li.tmcp-field-wrap label.cpf-upload-container {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: 42px !important;
+  border: 1.5px solid var(--iz-aqua-border) !important;
+  border-radius: 8px !important;
+  background: var(--iz-white) !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload ul.tmcp-ul-wrap li.tmcp-field-wrap label.cpf-upload-container:hover {
+  border-color: var(--iz-aqua) !important;
+  background: var(--iz-aqua-tint) !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload label.cpf-upload-container::after {
+  color: var(--iz-aqua-hover) !important;
+  font-weight: 700 !important;
+  font-size: 13.5px !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload.izebra-has-file::after {
+  display: none !important;
+  content: none !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload .tm-description {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 8px 0 0 0 !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
 }
 
 /* 3. Fix right-edge clipping of "zl" in Checkout .order-wrap */
@@ -2696,16 +2745,18 @@ html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-or
 }
 
 html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table th,
-html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table td {
-  padding: 10px 10px !important;
+html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table td,
+html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot tr:not(.woocommerce-shipping-totals):not(.shipping):not(.easypack-parcel-machine) th,
+html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot tr:not(.woocommerce-shipping-totals):not(.shipping):not(.easypack-parcel-machine) td {
+  padding: 11px 14px !important;
   box-sizing: border-box !important;
 }
 
 html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table td.product-total,
-html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot td {
+html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot tr:not(.woocommerce-shipping-totals):not(.shipping):not(.easypack-parcel-machine) td {
   white-space: nowrap !important;
   text-align: right !important;
-  padding-right: 12px !important;
+  padding-right: 16px !important;
 }
 
 /* 4. Prevent Bootstrap float collision between .iz-pagination and .iz-aqua-cta-box & prevent Nastepna wrap */
@@ -2771,11 +2822,7 @@ html body.iz-aqua-site [style*="border-left"][style*="#e30613" i],
 html body.iz-aqua-site [style*="border-left"][style*="#ff003a" i],
 html body.iz-aqua-site [style*="border-left"][style*="#e6007e" i] {
   border-left-color: var(--iz-aqua) !important;
-}
-
-html body.iz-aqua-site [style*="background"][style*="#e30613" i],
-html body.iz-aqua-site [style*="background"][style*="#ff003a" i] {
-  background-color: var(--iz-aqua) !important;
+  background-color: var(--iz-aqua-bg) !important;
 }
 
 @media (max-width: 767px) {
