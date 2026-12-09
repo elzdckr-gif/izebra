@@ -425,6 +425,9 @@ if ( file_exists( __DIR__ . '/iz-db-cleaner.php' ) ) {
 if ( file_exists( __DIR__ . '/iz-blog-interlinker.php' ) ) {
     require_once __DIR__ . '/iz-blog-interlinker.php';
 }
+if ( file_exists( __DIR__ . '/iz-pages-seo.php' ) ) {
+    require_once __DIR__ . '/iz-pages-seo.php';
+}
 if ( file_exists( __DIR__ . '/seo-cron/class-iz-seo-gemini.php' ) ) {
     require_once __DIR__ . '/seo-cron/class-iz-seo-gemini.php';
 }
@@ -1129,6 +1132,53 @@ add_action( 'init', function() {
         }
         $dry_run = ! empty( $_GET['dry_run'] );
         $res     = iz_blog_interlinker_execute( $dry_run );
+        status_header( ! empty( $res['ok'] ) ? 200 : 500 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'pages_audit' ) {
+        if ( ! function_exists( 'iz_pages_seo_audit' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_pages_seo_audit not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        status_header( 200 );
+        echo wp_json_encode( iz_pages_seo_audit(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'pages_backup' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        if ( ! function_exists( 'iz_pages_seo_backup_tables' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_pages_seo_backup_tables not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $res = iz_pages_seo_backup_tables();
+        status_header( ! empty( $res['ok'] ) ? 200 : 500 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'pages_apply' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        if ( ! function_exists( 'iz_pages_seo_apply' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_pages_seo_apply not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $payload = json_decode( (string) file_get_contents( 'php://input' ), true );
+        $items   = ( is_array( $payload ) && ! empty( $payload['items'] ) ) ? $payload['items'] : array();
+        $res     = iz_pages_seo_apply( $items );
         status_header( ! empty( $res['ok'] ) ? 200 : 500 );
         echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
         exit;
