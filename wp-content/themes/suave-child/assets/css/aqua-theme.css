@@ -4212,7 +4212,12 @@ html body.iz-aqua-site .iz-trust-card a:hover {
    PASS 4: product card = li (no gray leftovers), Orly award box, unified heroes, blog intro
    ============================================================================ */
 
-/* --- Homepage / shop grid: the LI itself is the white card, so it can never show a gray strip --- */
+/* --- Homepage / shop grid: the LI itself is the white 3D card, so it can never show a gray strip --- */
+html body.iz-aqua-site .product-wrap,
+html body.iz-aqua-site .product-wrap > .row {
+  overflow: visible !important;
+}
+
 html body.iz-aqua-site.home ul.products,
 html body.iz-aqua-site.archive ul.products,
 html body.iz-aqua-site.woocommerce-shop ul.products,
@@ -4221,8 +4226,9 @@ html body.iz-aqua-site ul.products.woogrid {
   display: grid !important;
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   align-items: stretch !important;
-  gap: 16px !important;
-  padding: 0 !important;
+  gap: 20px !important;
+  padding: 10px 6px 26px !important;
+  overflow: visible !important;
   list-style: none !important;
 }
 
@@ -4246,17 +4252,17 @@ html body.iz-aqua-site ul.products > li.iz-pw-item {
   background: #FFFFFF !important;
   background-color: #FFFFFF !important;
   background-image: none !important;
-  border: 1px solid #E5E7EB !important;
+  border: 1px solid #E2E8F0 !important;
   border-radius: 12px !important;
-  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06) !important;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
+  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 12px 24px -4px rgba(15, 23, 42, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease !important;
 }
 
 html body.iz-aqua-site ul.products > li.product:hover {
-  border-color: #00A8B5 !important;
-  background-color: #F0FAFB !important;
-  box-shadow: 0 12px 26px rgba(0, 168, 181, 0.14) !important;
-  transform: translateY(-2px);
+  transform: translateY(-5px) !important;
+  border-color: #80DEEA !important;
+  background-color: #FFFFFF !important;
+  box-shadow: 0 14px 28px -6px rgba(0, 168, 181, 0.16), 0 8px 16px -6px rgba(15, 23, 42, 0.08) !important;
 }
 
 html body.iz-aqua-site ul.products > li.product::before,
