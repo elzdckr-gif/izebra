@@ -380,6 +380,42 @@ add_action( 'init', function() {
         exit;
     }
 
+    if ( $action === 'upload_makiety' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed' ) );
+            exit;
+        }
+        $raw  = file_get_contents( 'php://input' );
+        $data = json_decode( (string) $raw, true );
+        if ( ! is_array( $data ) || empty( $data['files'] ) || ! is_array( $data['files'] ) ) {
+            status_header( 400 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Missing files map' ) );
+            exit;
+        }
+        $dir = WP_CONTENT_DIR . '/uploads/makiety';
+        if ( ! is_dir( $dir ) ) {
+            wp_mkdir_p( $dir );
+        }
+        $saved = array();
+        foreach ( $data['files'] as $fname => $b64 ) {
+            $safe = sanitize_file_name( (string) $fname );
+            if ( ! preg_match( '/^[a-z0-9\-]+\.pdf$/i', $safe ) ) {
+                continue;
+            }
+            $bytes = base64_decode( (string) $b64, true );
+            if ( $bytes === false || strlen( $bytes ) < 200 ) {
+                continue;
+            }
+            $path = trailingslashit( $dir ) . $safe;
+            file_put_contents( $path, $bytes );
+            $saved[ $safe ] = strlen( $bytes );
+        }
+        status_header( 200 );
+        echo wp_json_encode( array( 'ok' => true, 'saved_count' => count( $saved ), 'files' => $saved ) );
+        exit;
+    }
+
     if ( $action === 'switch_back_suave' ) {
         if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
             status_header( 405 );
