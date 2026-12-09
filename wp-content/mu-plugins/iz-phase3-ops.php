@@ -262,6 +262,22 @@ add_action( 'init', function() {
 		exit;
 	}
 
+	if ( $action === 'check_plugin_usage' ) {
+		global $wpdb;
+		$usage = array(
+			'kiwi_shortcode'      => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status='publish' AND post_content LIKE '%logo-carousel%'" ),
+			'spu_popups_count'    => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='spucpt' AND post_status='publish'" ),
+			'woosidebars_count'   => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='sidebar' AND post_status='publish'" ),
+			'sliding_widgets_opt' => get_option( 'sliding_widgets_options', null ),
+			'wc_customizer_opts'  => $wpdb->get_results( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'wc_customizer%'", ARRAY_A ),
+			'wpcode_snippets'     => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='wpcode' AND post_status='publish'" ),
+			'ihaf_headers'        => get_option( 'ihaf_insert_header', '' ) !== '' || get_option( 'ihaf_insert_footer', '' ) !== '',
+		);
+		status_header( 200 );
+		echo wp_json_encode( array( 'ok' => true, 'usage' => $usage ), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT );
+		exit;
+	}
+
 	if ( $action === 'compare_seo' ) {
 		$baseline = get_option( 'iz_phase3_seo_baseline', array() );
 		if ( ! is_array( $baseline ) || empty( $baseline ) ) {
