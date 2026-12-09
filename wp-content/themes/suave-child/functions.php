@@ -941,3 +941,63 @@ add_filter( 'woocommerce_email_footer_text', function( $text ) {
 	$text = preg_replace( '/Realizuj swoje zam[óo]wienia w biegu\.?\s*(?:<a\b[^>]*>)?\s*Pobierz aplikacj[ęe] mobiln[ąa]\.?(?:<\/a>)?\.?/iu', '', $text );
 	return $text;
 }, 99 );
+
+/**
+ * Register Aqua Splash 512x512 favicon in Media Library and activate as WordPress site_icon.
+ */
+add_action( 'init', function() {
+	if ( get_option( 'iz_child_site_icon_v1', '' ) === '1' ) {
+		return;
+	}
+	$src = get_stylesheet_directory() . '/assets/images/favicon-izebra-aqua-512.png';
+	if ( ! file_exists( $src ) ) {
+		return;
+	}
+	$upload_dir = wp_upload_dir();
+	if ( ! empty( $upload_dir['error'] ) ) {
+		return;
+	}
+	$dest = trailingslashit( $upload_dir['path'] ) . 'favicon-izebra-aqua-512.png';
+	if ( ! @copy( $src, $dest ) ) {
+		return;
+	}
+
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	$attachment = array(
+		'guid'           => trailingslashit( $upload_dir['url'] ) . 'favicon-izebra-aqua-512.png',
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'iZebra.pl – Ikona witryny Aqua Splash (512x512)',
+		'post_content'   => '',
+		'post_status'    => 'inherit',
+	);
+	$attach_id = wp_insert_attachment( $attachment, $dest );
+	if ( is_wp_error( $attach_id ) || ! $attach_id ) {
+		return;
+	}
+	$attach_data = wp_generate_attachment_metadata( $attach_id, $dest );
+	if ( is_array( $attach_data ) ) {
+		wp_update_attachment_metadata( $attach_id, $attach_data );
+	}
+	update_option( 'iz_backup_site_icon_v1', get_option( 'site_icon', 0 ), false );
+	update_option( 'site_icon', (int) $attach_id );
+	update_option( 'iz_child_site_icon_v1', '1', false );
+
+	if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
+		autoptimizeCache::clearall();
+	}
+	if ( isset( $GLOBALS['wp_fastest_cache'] ) && is_object( $GLOBALS['wp_fastest_cache'] ) && method_exists( $GLOBALS['wp_fastest_cache'], 'deleteCache' ) ) {
+		$GLOBALS['wp_fastest_cache']->deleteCache( true );
+	} elseif ( function_exists( 'wpfc_clear_all_cache' ) ) {
+		wpfc_clear_all_cache( true );
+	}
+	if ( function_exists( 'wp_cache_flush' ) ) {
+		wp_cache_flush();
+	}
+}, 20 );
+
+add_filter( 'get_site_icon_url', function( $url, $size, $blog_id ) {
+	if ( empty( $url ) ) {
+		return get_stylesheet_directory_uri() . '/assets/images/favicon-izebra-aqua-512.png';
+	}
+	return $url;
+}, 10, 3 );
