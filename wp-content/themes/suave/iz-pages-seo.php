@@ -495,7 +495,7 @@ if ( ! function_exists( 'iz_pages_seo_audit' ) ) {
         $redirs = array();
         $redir_table = $wpdb->prefix . 'rank_math_redirections';
         if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $redir_table ) ) === $redir_table ) {
-            $redirs = $wpdb->get_results( "SELECT id, sources, url_to, header_code, status FROM {$redir_table} WHERE sources LIKE '%wizytow%' OR url_to LIKE '%wizytow%'", ARRAY_A );
+            $redirs = $wpdb->get_results( "SELECT id, sources, url_to, header_code, status FROM {$redir_table} WHERE status = 'active' ORDER BY id ASC LIMIT 100", ARRAY_A );
         }
 
         $sitemap_opts = get_option( 'rank-math-options-sitemap', array() );
