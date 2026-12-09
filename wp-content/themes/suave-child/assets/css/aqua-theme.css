@@ -1476,8 +1476,59 @@ html body.iz-aqua-site .iz-consent-btn--accept:hover {
   border-color: var(--iz-aqua-hover) !important;
 }
 
+html body.iz-aqua-site #iz-consent-bar.iz-consent-bar,
 html body.iz-aqua-site .iz-consent-bar {
-  border-top-color: var(--iz-aqua) !important;
+  border-top: 2px solid var(--iz-aqua) !important;
+}
+
+/* Override remaining pink accents on EPO proxy selects, variation price, totals, tabs & guide boxes */
+html body.iz-aqua-site.single-product div.product form.cart table.iz-epo-selects-table select.iz-epo-select {
+  border: 1.5px solid var(--iz-aqua-border) !important;
+  border-radius: 8px !important;
+  background-color: var(--iz-aqua-bg) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23008B99' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  color: var(--iz-dark) !important;
+}
+
+html body.iz-aqua-site.single-product div.product form.cart table.iz-epo-selects-table select.iz-epo-select:focus {
+  border-color: var(--iz-aqua) !important;
+  box-shadow: 0 0 0 3px rgba(0, 168, 181, 0.14) !important;
+}
+
+html body.iz-aqua-site.single-product div.product form.cart .iz-custom-total-row > .iz-custom-total-amount,
+html body.iz-aqua-site.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price,
+html body.iz-aqua-site.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price .amount,
+html body.iz-aqua-site.single-product div.product form.cart .single_variation_wrap .woocommerce-variation-price .price bdi {
+  color: var(--iz-aqua-hover) !important;
+}
+
+html body.iz-aqua-site .woocommerce-tabs ul.tabs li.active a,
+html body.iz-aqua-site .woocommerce div.product .woocommerce-tabs ul.tabs li.active a {
+  color: var(--iz-aqua-hover) !important;
+  border-color: var(--iz-aqua) !important;
+  border-bottom-color: var(--iz-aqua) !important;
+}
+
+html body.iz-aqua-site .woocommerce-tabs ul.tabs li.active::after,
+html body.iz-aqua-site .woocommerce div.product .woocommerce-tabs ul.tabs li.active::after {
+  background: var(--iz-aqua) !important;
+}
+
+html body.iz-aqua-site .iz-product-guides,
+html body.iz-aqua-site .iz-mid-cta-box,
+html body.iz-aqua-site .iz-summary-box,
+html body.iz-aqua-site .iz-dtp-guide-box,
+html body.iz-aqua-site .iz-call-box {
+  border-left-color: var(--iz-aqua) !important;
+}
+
+html body.iz-aqua-site .woocommerce-Tabs-panel a:not(.button),
+html body.iz-aqua-site .woocommerce-Tabs-panel .iz-product-guides__list a {
+  color: var(--iz-aqua-hover) !important;
+}
+
+html body.iz-aqua-site .woocommerce-Tabs-panel a:not(.button):hover {
+  color: var(--iz-aqua) !important;
 }
 
 html body.iz-aqua-site a.iz-footer-social__link:hover {
