@@ -783,68 +783,86 @@
 
     function syncPaperFinishLock(changedSel) {
       if (!papierSel || !finishSel) return;
-      var finishRow = finishSel.closest('tr');
-      var lockNote = finishRow ? finishRow.querySelector('.iz-finish-lock-note') : null;
-      if (finishRow && !lockNote) {
-        lockNote = document.createElement('div');
-        lockNote.className = 'iz-finish-lock-note';
-        lockNote.hidden = true;
-        finishSel.parentNode.appendChild(lockNote);
+      var tableEl = finishSel.closest('table.iz-vp-variations');
+      var noticeEl = document.querySelector('.iz-config-notice');
+      if (tableEl && !noticeEl) {
+        noticeEl = document.createElement('div');
+        noticeEl.className = 'iz-config-notice';
+        noticeEl.hidden = true;
+        tableEl.parentNode.insertBefore(noticeEl, tableEl.nextSibling);
+      }
+
+      function showNotice(msg) {
+        if (!noticeEl) return;
+        if (!msg) {
+          noticeEl.hidden = true;
+          noticeEl.innerHTML = '';
+          return;
+        }
+        noticeEl.innerHTML = '<span class="iz-config-notice__icon" aria-hidden="true">i</span><span>' + escapeHtml(msg) + '</span>';
+        noticeEl.hidden = false;
       }
 
       var specialPaper = isSpecialPaperVal(papierSel.value);
-      var laminateSelected = isLaminateVal(finishSel.value);
+      var lamSelected = isLaminateVal(finishSel.value);
+      var brakSelected = finishSel.value.toLowerCase().indexOf('brak') !== -1;
 
-      if (specialPaper) {
+      if (changedSel === papierSel && specialPaper && !brakSelected) {
         var brakOpt = null;
         Array.prototype.slice.call(finishSel.options).forEach(function(opt) {
-          if (!opt.value) return;
-          var isBrak = opt.value.toLowerCase().indexOf('brak') !== -1;
-          opt.disabled = !isBrak;
-          if (isBrak && !brakOpt) brakOpt = opt;
+          if (opt.value && opt.value.toLowerCase().indexOf('brak') !== -1 && !brakOpt) brakOpt = opt;
         });
-        if (brakOpt && finishSel.value !== brakOpt.value) {
+        if (brakOpt) {
           finishSel.value = brakOpt.value;
+          showNotice('Informacja: Papier Ekologiczny kraft / Perłowy nie jest laminowany — automatycznie ustawiono wariant bez uszlachetnienia.');
         }
-        finishSel.classList.add('is-finish-locked');
-        if (finishRow) finishRow.classList.add('is-finish-row-locked');
-        if (lockNote) {
-          lockNote.textContent = 'Papier ozdobny / kraft nie wymaga laminowania';
-          lockNote.hidden = false;
-        }
-      } else {
-        Array.prototype.slice.call(finishSel.options).forEach(function(opt) {
-          if (!opt.value) return;
-          var isBrak = opt.value.toLowerCase().indexOf('brak') !== -1;
-          opt.disabled = isBrak;
-        });
-        if (finishSel.value.toLowerCase().indexOf('brak') !== -1 || changedSel === papierSel) {
-          var defOpt = null;
-          Array.prototype.slice.call(finishSel.options).forEach(function(opt) {
-            if (!defOpt && opt.value && !opt.disabled) defOpt = opt;
-          });
-          if (defOpt && finishSel.value.toLowerCase().indexOf('brak') !== -1) {
-            finishSel.value = defOpt.value;
-          }
-        }
-        finishSel.classList.remove('is-finish-locked');
-        if (finishRow) finishRow.classList.remove('is-finish-row-locked');
-        if (lockNote) lockNote.hidden = true;
-      }
-
-      // If a laminate is currently selected, disable Kraft & Perlowy in Papier so invalid combos cannot be picked
-      var lamNow = isLaminateVal(finishSel.value);
-      Array.prototype.slice.call(papierSel.options).forEach(function(opt) {
-        if (!opt.value) return;
-        opt.disabled = lamNow && isSpecialPaperVal(opt.value);
-      });
-      if (lamNow && isSpecialPaperVal(papierSel.value) && changedSel === finishSel) {
+      } else if (changedSel === finishSel && lamSelected && specialPaper) {
         var kredaOpt = null;
         Array.prototype.slice.call(papierSel.options).forEach(function(opt) {
-          if (!kredaOpt && opt.value && !isSpecialPaperVal(opt.value)) kredaOpt = opt;
+          if (opt.value && !isSpecialPaperVal(opt.value) && !kredaOpt) kredaOpt = opt;
         });
-        if (kredaOpt) papierSel.value = kredaOpt.value;
+        if (kredaOpt) {
+          papierSel.value = kredaOpt.value;
+          showNotice('Informacja: Wybrany laminat wymaga papieru Kreda mat 350g — automatycznie zmieniono rodzaj papieru.');
+        }
+      } else if (changedSel === papierSel && !specialPaper && brakSelected) {
+        var stdOpt = null;
+        Array.prototype.slice.call(finishSel.options).forEach(function(opt) {
+          if (opt.value && opt.value.toLowerCase().indexOf('brak') === -1 && !stdOpt) stdOpt = opt;
+        });
+        if (stdOpt) finishSel.value = stdOpt.value;
+        showNotice('');
+      } else if (changedSel === finishSel && brakSelected && !specialPaper) {
+        var spOpt = null;
+        Array.prototype.slice.call(papierSel.options).forEach(function(opt) {
+          if (opt.value && isSpecialPaperVal(opt.value) && !spOpt) spOpt = opt;
+        });
+        if (spOpt) {
+          papierSel.value = spOpt.value;
+          showNotice('Informacja: Opcja bez uszlachetnienia dotyczy papierów ozdobnych — automatycznie wybrano papier ' + spOpt.text + '.');
+        }
+      } else if (!changedSel && specialPaper && !brakSelected) {
+        var initBrak = null;
+        Array.prototype.slice.call(finishSel.options).forEach(function(opt) {
+          if (opt.value && opt.value.toLowerCase().indexOf('brak') !== -1 && !initBrak) initBrak = opt;
+        });
+        if (initBrak) finishSel.value = initBrak.value;
       }
+
+      // Never disable <option>s so grayed options remain clickable and trigger auto-switch!
+      var nowSpecial = isSpecialPaperVal(papierSel.value);
+      var nowLam = isLaminateVal(finishSel.value);
+      Array.prototype.slice.call(finishSel.options).forEach(function(opt) {
+        opt.disabled = false;
+        if (!opt.value) return;
+        var isBrak = opt.value.toLowerCase().indexOf('brak') !== -1;
+        opt.classList.toggle('iz-opt-muted', nowSpecial ? !isBrak : isBrak);
+      });
+      Array.prototype.slice.call(papierSel.options).forEach(function(opt) {
+        opt.disabled = false;
+        if (!opt.value) return;
+        opt.classList.toggle('iz-opt-muted', nowLam && isSpecialPaperVal(opt.value));
+      });
     }
 
     leftSelects.forEach(function(sel) {

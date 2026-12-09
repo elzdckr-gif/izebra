@@ -4271,23 +4271,44 @@ html body.iz-aqua-site.page-id-66191 ul.products > li.product:hover {
   box-shadow: 6px 14px 26px rgba(0, 168, 181, 0.22), 0 4px 10px rgba(15, 23, 42, 0.10) !important;
 }
 
-/* Kraft / Perlowy finish lock in configurator */
-html body.iz-aqua-site select.is-finish-locked {
-  opacity: 0.45 !important;
-  pointer-events: none !important;
-  background-color: #F1F5F9 !important;
+/* Kraft / Perlowy muted options (clickable with auto-switch + Aqua notice) */
+html body.iz-aqua-site select option.iz-opt-muted {
+  color: #94A3B8;
 }
 
-html body.iz-aqua-site .iz-finish-lock-note {
-  margin-top: 6px;
-  padding: 6px 10px;
-  border-radius: 8px;
+html body.iz-aqua-site .iz-config-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
   background: #F0FAFB;
-  border: 1px solid #B2EBF2;
-  color: #008B99;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
+  border: 1px solid #00A8B5;
+  border-left: 4px solid #00A8B5;
+  color: #0F2A3D;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+html body.iz-aqua-site .iz-config-notice[hidden] {
+  display: none !important;
+}
+
+html body.iz-aqua-site .iz-config-notice__icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #00A8B5;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
 }
 
 html body.iz-aqua-site ul.products > li.product::before,

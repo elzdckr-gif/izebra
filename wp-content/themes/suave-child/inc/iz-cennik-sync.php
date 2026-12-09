@@ -348,3 +348,162 @@ add_action( 'init', function() {
 		wp_cache_flush();
 	}
 }, 25 );
+
+/**
+ * v2 migration:
+ * 1) Order Wizytowki / Wizytowki EXPRESS attributes as Papier -> Zadruk -> Uszlachetnienie -> Naklad.
+ * 2) Fill missing EXPRESS (+50%) prices for folded flyers (A5 skladane do A6, A4 skladane do A5) up to 1000 szt.,
+ *    NEVER overwriting any existing EXPRESS price (e.g. 1000 szt. = 975.00 zl).
+ */
+add_action( 'init', function() {
+	if ( get_option( 'iz_cennik_sync_v2', '' ) === '1' ) {
+		return;
+	}
+	if ( ! function_exists( 'wc_get_product' ) || ! class_exists( 'WC_Product_Variation' ) ) {
+		return;
+	}
+
+	// 1. Reorder attributes on wizytowka & wizytowki-expres.
+	$order_map = array( 'papier' => 0, 'zadruk' => 1, 'uszlachetnienie' => 2, 'naklad' => 3 );
+	foreach ( array( 'wizytowka', 'wizytowki-expres' ) as $w_slug ) {
+		$p = get_page_by_path( $w_slug, OBJECT, 'product' );
+		if ( ! $p ) {
+			continue;
+		}
+		$prod = wc_get_product( $p->ID );
+		if ( ! $prod || ! $prod->is_type( 'variable' ) ) {
+			continue;
+		}
+		$attrs = $prod->get_attributes();
+		foreach ( $attrs as $ak => $attr ) {
+			$clean = sanitize_title( preg_replace( '/^pa_/', '', (string) $ak ) );
+			if ( isset( $order_map[ $clean ] ) ) {
+				$attr->set_position( $order_map[ $clean ] );
+				$attrs[ $ak ] = $attr;
+			}
+		}
+		uasort( $attrs, function( $a, $b ) {
+			return (int) $a->get_position() <=> (int) $b->get_position();
+		} );
+		$prod->set_attributes( $attrs );
+		$prod->save();
+		wc_delete_product_transients( $prod->get_id() );
+	}
+
+	// 2. Folded flyers: fill missing EXPRESS +50% variations <= 1000 szt.
+	$std_page = get_page_by_path( 'ulotki', OBJECT, 'product' );
+	$exp_page = get_page_by_path( 'ulotki-express', OBJECT, 'product' );
+	if ( $std_page && $exp_page ) {
+		$std_prod = wc_get_product( $std_page->ID );
+		$exp_prod = wc_get_product( $exp_page->ID );
+		if ( $std_prod && $exp_prod && $std_prod->is_type( 'variable' ) && $exp_prod->is_type( 'variable' ) ) {
+			$exp_attrs  = $exp_prod->get_attributes();
+			$exp_fmt_k  = '';
+			$exp_zad_k  = '';
+			$exp_nak_k  = '';
+			foreach ( $exp_attrs as $k => $a ) {
+				$c = sanitize_title( preg_replace( '/^pa_/', '', (string) $k ) );
+				if ( 'format' === $c ) $exp_fmt_k = $k;
+				elseif ( 'zadruk' === $c ) $exp_zad_k = $k;
+				elseif ( 'naklad' === $c ) $exp_nak_k = $k;
+			}
+
+			$exp_map = array();
+			foreach ( $exp_prod->get_children() as $vid ) {
+				$vp = wc_get_product( $vid );
+				if ( ! $vp ) {
+					continue;
+				}
+				$va = $vp->get_attributes();
+				ksort( $va );
+				$parts = array();
+				foreach ( $va as $ak => $av ) {
+					$parts[] = sanitize_title( preg_replace( '/^pa_/', '', (string) $ak ) ) . '=' . iz_child_sync_norm( $av );
+				}
+				$exp_map[ implode( '|', $parts ) ] = array(
+					'id'    => (int) $vid,
+					'price' => (float) $vp->get_price(),
+				);
+			}
+
+			foreach ( $std_prod->get_children() as $svid ) {
+				$svp = wc_get_product( $svid );
+				if ( ! $svp ) {
+					continue;
+				}
+				$std_price = (float) $svp->get_price();
+				if ( $std_price <= 0 ) {
+					continue;
+				}
+				$sva    = $svp->get_attributes();
+				$fmt_v  = '';
+				$zad_v  = '';
+				$nak_v  = '';
+				foreach ( $sva as $ak => $av ) {
+					$c = sanitize_title( preg_replace( '/^pa_/', '', (string) $ak ) );
+					if ( 'format' === $c ) $fmt_v = (string) $av;
+					elseif ( 'zadruk' === $c ) $zad_v = (string) $av;
+					elseif ( 'naklad' === $c ) $nak_v = (string) $av;
+				}
+				if ( false === stripos( $fmt_v, 'składan' ) && false === stripos( $fmt_v, 'skladan' ) ) {
+					continue;
+				}
+				if ( ! preg_match( '/^\d+$/', $nak_v ) || (int) $nak_v > 1000 ) {
+					continue;
+				}
+
+				$sig_parts = array(
+					'format=' . iz_child_sync_norm( $fmt_v ),
+					'naklad=' . iz_child_sync_norm( $nak_v ),
+					'zadruk=' . iz_child_sync_norm( $zad_v ),
+				);
+				$sig = implode( '|', $sig_parts );
+
+				// NEVER overwrite existing EXPRESS price > 0 (e.g. 975.00 zl).
+				if ( isset( $exp_map[ $sig ] ) && $exp_map[ $sig ]['price'] > 0 ) {
+					continue;
+				}
+
+				$exp_price = round( $std_price * 1.5, 2 );
+				if ( isset( $exp_map[ $sig ] ) ) {
+					$evp = wc_get_product( $exp_map[ $sig ]['id'] );
+					if ( $evp ) {
+						$evp->set_regular_price( (string) $exp_price );
+						$evp->set_price( (string) $exp_price );
+						$evp->save();
+					}
+				} elseif ( $exp_fmt_k && $exp_zad_k && $exp_nak_k ) {
+					$evp = new WC_Product_Variation();
+					$evp->set_parent_id( $exp_prod->get_id() );
+					$evp->set_attributes( array(
+						$exp_fmt_k => $fmt_v,
+						$exp_zad_k => $zad_v,
+						$exp_nak_k => $nak_v,
+					) );
+					$evp->set_regular_price( (string) $exp_price );
+					$evp->set_price( (string) $exp_price );
+					$evp->set_status( 'publish' );
+					$evp->set_stock_status( 'instock' );
+					$evp->save();
+				}
+			}
+
+			WC_Product_Variable::sync( $exp_prod->get_id() );
+			wc_delete_product_transients( $exp_prod->get_id() );
+		}
+	}
+
+	update_option( 'iz_cennik_sync_v2', '1', false );
+
+	if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
+		autoptimizeCache::clearall();
+	}
+	if ( isset( $GLOBALS['wp_fastest_cache'] ) && is_object( $GLOBALS['wp_fastest_cache'] ) && method_exists( $GLOBALS['wp_fastest_cache'], 'deleteCache' ) ) {
+		$GLOBALS['wp_fastest_cache']->deleteCache( true );
+	} elseif ( function_exists( 'wpfc_clear_all_cache' ) ) {
+		wpfc_clear_all_cache( true );
+	}
+	if ( function_exists( 'wp_cache_flush' ) ) {
+		wp_cache_flush();
+	}
+}, 26 );

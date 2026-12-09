@@ -7,10 +7,20 @@ defined( 'ABSPATH' ) || exit;
 
 global $product;
 
+$slug            = $product->get_slug();
+if ( in_array( $slug, array( 'wizytowka', 'wizytowki-expres' ), true ) && is_array( $attributes ) ) {
+	$order_map = array( 'papier' => 1, 'zadruk' => 2, 'uszlachetnienie' => 3, 'naklad' => 4 );
+	uksort( $attributes, function( $a, $b ) use ( $order_map ) {
+		$ca = sanitize_title( preg_replace( '/^pa_/', '', (string) $a ) );
+		$cb = sanitize_title( preg_replace( '/^pa_/', '', (string) $b ) );
+		$pa = isset( $order_map[ $ca ] ) ? $order_map[ $ca ] : 99;
+		$pb = isset( $order_map[ $cb ] ) ? $order_map[ $cb ] : 99;
+		return $pa <=> $pb;
+	} );
+}
 $attribute_keys  = array_keys( $attributes );
 $variations_json = wp_json_encode( $available_variations );
 $variations_attr = function_exists( 'wc_esc_json' ) ? wc_esc_json( $variations_json ) : _wp_specialchars( $variations_json, ENT_QUOTES, 'UTF-8', true );
-$slug            = $product->get_slug();
 $qty_attr_key    = function_exists( 'iz_child_detect_qty_attr_key' ) ? iz_child_detect_qty_attr_key( $attribute_keys ) : '';
 $has_express     = function_exists( 'iz_child_product_has_express' ) && iz_child_product_has_express( $slug );
 $thumb_id        = $product->get_image_id();
