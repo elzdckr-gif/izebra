@@ -154,7 +154,8 @@ add_action( 'init', function() {
 
 			$ts = gmdate( 'Ymd-His' );
 			$backups['theme_child'] = $zip_folder( get_stylesheet_directory(), 'theme-suave-child-' . $ts . '.zip', 'suave-child' );
-			$backups['uploads']     = $zip_folder( WP_CONTENT_DIR . '/uploads', 'uploads-media-' . $ts . '.zip', 'uploads', array( 'iz-db-backups', 'extra_product_options', 'wc-logs', 'woocommerce_uploads' ) );
+			$backups['uploads_2026'] = $zip_folder( WP_CONTENT_DIR . '/uploads/2026', 'uploads-2026-' . $ts . '.zip', 'uploads/2026' );
+			$backups['uploads_makiety'] = $zip_folder( WP_CONTENT_DIR . '/uploads/makiety', 'uploads-makiety-' . $ts . '.zip', 'uploads/makiety' );
 		}
 
 		// 2. SEO Baseline Snapshot
