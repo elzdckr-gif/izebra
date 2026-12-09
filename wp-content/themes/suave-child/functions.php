@@ -83,7 +83,7 @@ function iz_child_product_has_express( $slug ) {
  */
 function iz_child_normalize_attr_value( $key, $val ) {
 	$v = mb_strtolower( trim( (string) $val ), 'UTF-8' );
-	$k = strtolower( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $key ) );
+	$k = sanitize_title( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $key ) );
 	if ( $k === 'zadruk' ) {
 		if ( strpos( $v, 'jednostronn' ) !== false ) {
 			return 'jednostronny';
@@ -100,7 +100,8 @@ function iz_child_normalize_attr_value( $key, $val ) {
  */
 function iz_child_detect_qty_attr_key( $attr_keys ) {
 	foreach ( (array) $attr_keys as $raw ) {
-		$clean = strtolower( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $raw ) );
+		$stripped = preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $raw );
+		$clean    = function_exists( 'sanitize_title' ) ? sanitize_title( $stripped ) : strtolower( $stripped );
 		if ( in_array( $clean, array( 'naklad', 'ilosc', 'metrow-kwadratowych' ), true ) ) {
 			return $raw;
 		}
@@ -112,7 +113,7 @@ function iz_child_detect_qty_attr_key( $attr_keys ) {
  * Friendly attribute (i) tooltip descriptions for Left Column Configurator.
  */
 function iz_child_get_attr_tooltip( $attr_name ) {
-	$clean = strtolower( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $attr_name ) );
+	$clean = sanitize_title( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $attr_name ) );
 	$map   = array(
 		'format'              => 'Wybierz docelowy format produktu netto po przycięciu.',
 		'rozmiar'             => 'Docelowy format wydruku (wymiary podane w milimetrach).',
@@ -339,7 +340,7 @@ function iz_child_build_product_payload( $product ) {
 			$raw_attrs = $vp->get_attributes();
 			$norm      = array();
 			foreach ( $raw_attrs as $k => $v ) {
-				$clean_k          = strtolower( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $k ) );
+				$clean_k          = sanitize_title( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $k ) );
 				$norm[ $clean_k ] = array(
 					'raw_key' => 'attribute_' . $k,
 					'raw_val' => (string) $v,
@@ -360,6 +361,7 @@ function iz_child_build_product_payload( $product ) {
 
 	$cur_attrs = $product->is_type( 'variable' ) ? $product->get_variation_attributes() : array();
 	$qty_key   = iz_child_detect_qty_attr_key( array_keys( $cur_attrs ) );
+	$qty_clean = $qty_key ? sanitize_title( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', $qty_key ) ) : '';
 
 	$payload = array(
 		'product_id'   => (int) $product->get_id(),
@@ -370,7 +372,7 @@ function iz_child_build_product_payload( $product ) {
 		'role'         => $pair ? $pair['role'] : 'standard',
 		'has_express'  => (bool) $pair,
 		'qty_attr_key' => $qty_key,
-		'qty_clean'    => $qty_key ? strtolower( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', $qty_key ) ) : '',
+		'qty_clean'    => $qty_clean,
 		'qty_options'  => ( $qty_key && isset( $cur_attrs[ $qty_key ] ) ) ? array_values( $cur_attrs[ $qty_key ] ) : array(),
 		'current_vars' => $extract_vars( $product ),
 		'paired'       => null,

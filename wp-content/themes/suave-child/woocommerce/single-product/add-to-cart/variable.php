@@ -76,19 +76,17 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 
 				<?php do_action( 'woocommerce_after_variations_table' ); ?>
 
-				<div class="iz-vp-epo-zone">
-					<?php do_action( 'woocommerce_before_add_to_cart_button' ); ?>
-				</div>
-
 				<div class="single_variation_wrap iz-vp-variation-wrap">
 					<?php
+					/**
+					 * woocommerce_single_variation fires variation price + woocommerce_before_add_to_cart_button (TM EPO)
+					 * + quantity/button + woocommerce_after_add_to_cart_button (Google badge) exactly once.
+					 */
 					do_action( 'woocommerce_before_single_variation' );
 					do_action( 'woocommerce_single_variation' );
 					do_action( 'woocommerce_after_single_variation' );
 					?>
 				</div>
-
-				<?php do_action( 'woocommerce_after_add_to_cart_button' ); ?>
 			</div>
 		</div>
 

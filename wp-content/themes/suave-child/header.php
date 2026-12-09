@@ -32,7 +32,7 @@ $all_products     = function_exists( 'iz_child_get_header_products_list' ) ? iz_
 	<?php endif; ?>
 	<?php wp_head(); ?>
 </head>
-<body <?php body_class(); ?>>
+<body <?php body_class( 'iz-aqua-site' ); ?>>
 <div id="wrapper" class="iz-aqua-site">
 
 	<!-- Viperprint-style clean top info bar -->

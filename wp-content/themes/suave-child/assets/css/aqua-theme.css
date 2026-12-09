@@ -1426,100 +1426,178 @@ a.iz-makieta-pill--guide {
 /* ============================================================================
    GLOBAL AQUA SPLASH OVERRIDES FOR CLONED SUAVE / CUSTOM-IZEBRA ACCENTS
    ============================================================================ */
-body.iz-aqua-site .iz-b2b-card,
-body.iz-aqua-site .iz-reviews-carousel-card,
-body.iz-aqua-site .iz-hero-banner-card {
+html body.iz-aqua-site .iz-b2b-card,
+html body.iz-aqua-site .iz-reviews-carousel-card,
+html body.iz-aqua-site .iz-hero-banner-card,
+html body.iz-aqua-site .iz-help-hero-grid {
   border-top-color: var(--iz-aqua) !important;
 }
 
-body.iz-aqua-site .iz-home-strengths-bar {
+html body.iz-aqua-site .iz-home-strengths-bar {
   background: var(--iz-aqua) !important;
+  background-color: var(--iz-aqua) !important;
 }
 
-body.iz-aqua-site .iz-mid-cta-box__btn,
-body.iz-aqua-site a.iz-mid-cta-box__btn,
-body.iz-aqua-site .iz-consent-btn--accept,
-body.iz-aqua-site .iz-contact-map-box button.cmplz-accept-service {
+/* Populate crisp white SVG icons inside the 4 Nasze mocne strony cards */
+html body.iz-aqua-site .iz-home-strengths-grid .iz-strength-card__icon {
+  background-color: var(--iz-aqua) !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 19px 19px !important;
+}
+
+html body.iz-aqua-site .iz-home-strengths-grid .iz-strength-card:nth-child(1) .iz-strength-card__icon {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 6 2 18 2 18 9'/%3E%3Cpath d='M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2'/%3E%3Crect x='6' y='14' width='12' height='8'/%3E%3C/svg%3E") !important;
+}
+
+html body.iz-aqua-site .iz-home-strengths-grid .iz-strength-card:nth-child(2) .iz-strength-card__icon {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='13 2 3 14 12 14 11 22 21 10 12 10 13 2'/%3E%3C/svg%3E") !important;
+}
+
+html body.iz-aqua-site .iz-home-strengths-grid .iz-strength-card:nth-child(3) .iz-strength-card__icon {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1' y='3' width='15' height='13'/%3E%3Cpolygon points='16 8 20 8 23 11 23 16 16 16 16 8'/%3E%3Ccircle cx='5.5' cy='18.5' r='2.5'/%3E%3Ccircle cx='18.5' cy='18.5' r='2.5'/%3E%3C/svg%3E") !important;
+}
+
+html body.iz-aqua-site .iz-home-strengths-grid .iz-strength-card:nth-child(4) .iz-strength-card__icon {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z'/%3E%3C/svg%3E") !important;
+}
+
+html body.iz-aqua-site .iz-mid-cta-box__btn,
+html body.iz-aqua-site a.iz-mid-cta-box__btn,
+html body.iz-aqua-site .iz-consent-btn--accept,
+html body.iz-aqua-site .iz-contact-map-box button.cmplz-accept-service {
   background-color: var(--iz-aqua) !important;
   border-color: var(--iz-aqua) !important;
 }
 
-body.iz-aqua-site .iz-mid-cta-box__btn:hover,
-body.iz-aqua-site .iz-consent-btn--accept:hover {
+html body.iz-aqua-site .iz-mid-cta-box__btn:hover,
+html body.iz-aqua-site .iz-consent-btn--accept:hover {
   background-color: var(--iz-aqua-hover) !important;
   border-color: var(--iz-aqua-hover) !important;
 }
 
-body.iz-aqua-site .iz-consent-bar {
+html body.iz-aqua-site .iz-consent-bar {
   border-top-color: var(--iz-aqua) !important;
 }
 
-body.iz-aqua-site a.iz-footer-social__link:hover {
+html body.iz-aqua-site a.iz-footer-social__link:hover {
   background-color: var(--iz-aqua) !important;
   border-color: var(--iz-aqua) !important;
   color: var(--iz-white) !important;
 }
 
-body.iz-aqua-site .iz-product-guides__list a:hover,
-body.iz-aqua-site .iz-reviews-all-link:hover,
-body.iz-aqua-site .iz-product-google-cta {
+html body.iz-aqua-site .iz-product-guides__list a:hover,
+html body.iz-aqua-site .iz-reviews-all-link:hover,
+html body.iz-aqua-site .iz-product-google-cta,
+html body.iz-aqua-site a.iz-product-google-badge .iz-product-google-cta {
   color: var(--iz-aqua-hover) !important;
 }
 
-body.iz-aqua-site a.iz-product-google-badge:hover,
-body.iz-aqua-site .iz-reviews-nav:hover,
-body.iz-aqua-site a.iz-help-contact-card:hover {
+html body.iz-aqua-site a.iz-product-google-badge:hover,
+html body.iz-aqua-site .iz-reviews-nav:hover,
+html body.iz-aqua-site a.iz-help-contact-card:hover {
   border-color: var(--iz-aqua) !important;
 }
 
-body.iz-aqua-site .iz-reviews-nav:hover {
+html body.iz-aqua-site .iz-reviews-nav:hover {
   color: var(--iz-aqua) !important;
 }
 
-body.iz-aqua-site .iz-help-contact-card__icon {
+html body.iz-aqua-site .iz-help-contact-card__icon {
   background-color: var(--iz-aqua-tint) !important;
   color: var(--iz-aqua-hover) !important;
 }
 
-body.iz-aqua-site .iz-help-contact-card__icon--phone {
+html body.iz-aqua-site .iz-help-contact-card__icon--phone {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300A8B5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") !important;
 }
 
-body.iz-aqua-site .iz-help-contact-card__icon--mail {
+html body.iz-aqua-site .iz-help-contact-card__icon--mail {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300A8B5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2'/%3E%3Cpolyline points='22,6 12,13 2,6'/%3E%3C/svg%3E") !important;
 }
 
-body.iz-aqua-site textarea.tmcp-textarea:focus,
-body.iz-aqua-site textarea[id^="tmcp_textarea_"]:focus {
+html body.iz-aqua-site.single-product .iz-vp-variation-wrap {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Override pink price in TM EPO Totals ("Razem do zaplaty") & EPO inputs */
+html body.iz-aqua-site.single-product div.product .tm-extra-product-options-totals dd,
+html body.iz-aqua-site.single-product div.product .tm-extra-product-options-totals .price.amount.final,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options-totals dd,
+html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation-price .price {
+  color: var(--iz-aqua-hover) !important;
+}
+
+html body.iz-aqua-site.single-product div.product form.cart .tm-extra-product-options .cpf-type-textarea textarea.tmcp-textarea,
+html body.iz-aqua-site.single-product div.product form.cart textarea[id^="tmcp_textarea_"],
+html body.iz-aqua-site.single-product div.product form.cart textarea.iz-project-notes-textarea {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  border-color: var(--iz-aqua-border) !important;
+}
+
+html body.iz-aqua-site.single-product div.product form.cart textarea.tmcp-textarea:focus,
+html body.iz-aqua-site.single-product div.product form.cart textarea[id^="tmcp_textarea_"]:focus {
   border-color: var(--iz-aqua) !important;
   box-shadow: 0 0 0 3px rgba(0, 168, 181, 0.16) !important;
 }
 
-body.iz-aqua-site textarea.tmcp-textarea::-webkit-resizer {
+html body.iz-aqua-site.single-product div.product form.cart textarea.tmcp-textarea::-webkit-resizer {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M14 4L4 14M14 9L9 14M14 13L13 14' stroke='%2300A8B5' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") !important;
 }
 
+/* Force EPO zone and select proxies in Aqua Splash */
+html body.iz-aqua-site .iz-vp-config-box select.iz-epo-proxy {
+  width: 100% !important;
+  min-height: 38px !important;
+  padding: 7px 10px !important;
+  border-radius: 8px !important;
+  border: 1.5px solid var(--iz-aqua-border) !important;
+  background-color: var(--iz-white) !important;
+  color: var(--iz-dark) !important;
+}
+
+html body.iz-aqua-site .iz-vp-config-box .tm-extra-product-options .cpf-type-upload {
+  display: block !important;
+}
+
+html body.iz-aqua-site .iz-vp-config-box .tm-extra-product-options input[type="file"] {
+  max-width: 100%;
+  width: 100%;
+  font-size: 12.5px;
+  padding: 7px;
+  border: 1.5px dashed var(--iz-aqua-border);
+  border-radius: 8px;
+  background: var(--iz-aqua-bg);
+}
+
 /* Override parent Redux inline accent colors on WooCommerce buttons & links */
-body.iz-aqua-site .woocommerce a.button.alt,
-body.iz-aqua-site .woocommerce button.button.alt,
-body.iz-aqua-site .woocommerce input.button.alt,
-body.iz-aqua-site #place_order,
-body.iz-aqua-site .checkout-button,
-body.iz-aqua-site #iz-fixed-mobile-cart {
+html body.iz-aqua-site .woocommerce a.button.alt,
+html body.iz-aqua-site .woocommerce button.button.alt,
+html body.iz-aqua-site .woocommerce input.button.alt,
+html body.iz-aqua-site #place_order,
+html body.iz-aqua-site .checkout-button {
   background-color: var(--iz-aqua) !important;
   border-color: var(--iz-aqua) !important;
 }
 
-body.iz-aqua-site .woocommerce a.button.alt:hover,
-body.iz-aqua-site .woocommerce button.button.alt:hover,
-body.iz-aqua-site #place_order:hover,
-body.iz-aqua-site .checkout-button:hover {
+html body.iz-aqua-site .woocommerce a.button.alt:hover,
+html body.iz-aqua-site .woocommerce button.button.alt:hover,
+html body.iz-aqua-site #place_order:hover,
+html body.iz-aqua-site .checkout-button:hover {
   background-color: var(--iz-aqua-hover) !important;
   border-color: var(--iz-aqua-hover) !important;
 }
 
-body.iz-aqua-site #iz-fixed-mobile-cart {
-  display: none !important; /* Header already carries crisp cart badge across desktop & mobile */
+/* Remove floating legacy mobile cart button across ALL viewports */
+html body.iz-aqua-site #iz-fixed-mobile-cart {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 /* ============================================================================
