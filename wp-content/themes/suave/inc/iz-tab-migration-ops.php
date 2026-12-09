@@ -393,7 +393,7 @@ if ( ! function_exists( 'iz_complianz_configure_bottom_bar' ) ) {
             $banner->close_button              = 0;
             $banner->soft_cookiewall           = 0;
             $banner->legal_documents           = 1;
-            $banner->revoke                    = 'Zarządzaj zgodą';
+            $banner->revoke                    = 'Pliki cookie';
             $banner->accept                    = 'Akceptuj';
             $banner->dismiss              = array( 'text' => 'Odrzuć', 'show' => 1 );
             $banner->view_preferences     = 'Ustawienia';
@@ -714,3 +714,17 @@ add_filter( 'autoptimize_filter_js_dontmove', function( $dontmove ) {
     }
     return $dontmove;
 } );
+
+add_filter( 'style_loader_tag', function( $tag, $handle ) {
+    if ( strpos( (string) $handle, 'cmplz' ) !== false && strpos( (string) $tag, 'data-noptimize' ) === false ) {
+        $tag = str_replace( '<link ', '<link data-noptimize="1" ', $tag );
+    }
+    return $tag;
+}, 10, 2 );
+
+add_filter( 'script_loader_tag', function( $tag, $handle ) {
+    if ( strpos( (string) $handle, 'cmplz' ) !== false && strpos( (string) $tag, 'data-noptimize' ) === false ) {
+        $tag = str_replace( '<script ', '<script data-noptimize="1" ', $tag );
+    }
+    return $tag;
+}, 10, 2 );
