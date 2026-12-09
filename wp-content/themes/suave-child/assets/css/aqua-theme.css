@@ -2716,7 +2716,9 @@ html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-option
   font-size: 13.5px !important;
 }
 
-html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload.izebra-has-file::after {
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload.izebra-has-file::after,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload.izebra-has-file .tmcp-field-wrap-inner::after,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload:has(.tm-filename:not(:empty)) .tmcp-field-wrap-inner::after {
   display: none !important;
   content: none !important;
 }
