@@ -168,6 +168,7 @@
 
     var isWizytowki = (pCfg.slug === 'wizytowka' || pCfg.slug === 'wizytowki-expres');
     var setsCount = 2;
+    var setsMinWarn = false;
 
     function setFormQuantity(q) {
       var qInp = form.querySelector('input[name="quantity"]');
@@ -649,9 +650,10 @@
         var expForSets = (setsCount * 100 <= 1000) ? exp100Var : null;
         var html = '<div class="iz-vp-row iz-vp-row--sets' + (isSetsActive ? ' is-row-active' : '') + '">';
         html += '<div class="iz-vp-row__qty iz-vp-sets-wrap">';
+        html += '<span class="iz-vp-sets-top">100 szt.</span>';
         html += '<div class="iz-vp-sets-ctrl">';
-        html += '<span class="iz-vp-sets-label">100 szt. ×</span>';
-        html += '<button type="button" class="iz-vp-sets-btn iz-vp-sets-btn--minus" aria-label="Zmniejsz liczbę kompletów"' + (setsCount <= 2 ? ' disabled' : '') + '>−</button>';
+        html += '<span class="iz-vp-sets-mul">×</span>';
+        html += '<button type="button" class="iz-vp-sets-btn iz-vp-sets-btn--minus" aria-label="Zmniejsz liczbę kompletów">−</button>';
         html += '<span class="iz-vp-sets-val">' + setsCount + '</span>';
         html += '<button type="button" class="iz-vp-sets-btn iz-vp-sets-btn--plus" aria-label="Zwiększ liczbę kompletów">+</button>';
         html += '<span class="iz-vp-sets-unit">kompl.</span>';
@@ -661,6 +663,9 @@
         html += buildPriceCellHtml('standard', '100', std100Var, stdMeta, curIsStandard, isSetsActive && selectedChoice.mode === 'standard', setsCount);
         if (hasExpress) {
           html += buildPriceCellHtml('express', '100', expForSets, expMeta, !curIsStandard, isSetsActive && selectedChoice.mode === 'express', setsCount);
+        }
+        if (setsMinWarn) {
+          html += '<div class="iz-vp-sets-min-notice" role="status"><span class="iz-config-notice__icon" aria-hidden="true">i</span><span>Minimalna ilość zamówienia to 200 szt. (2 komplety po 100 szt.).</span></div>';
         }
         html += '</div>';
         return html;
@@ -817,8 +822,19 @@
       var plusBtn = e.target.closest('.iz-vp-sets-btn--plus');
       if (minusBtn || plusBtn) {
         e.preventDefault();
-        if (minusBtn && setsCount > 2) setsCount--;
-        if (plusBtn && setsCount < 50) setsCount++;
+        if (minusBtn) {
+          if (setsCount <= 2) {
+            setsCount = 2;
+            setsMinWarn = true;
+          } else {
+            setsCount--;
+            setsMinWarn = false;
+          }
+        }
+        if (plusBtn && setsCount < 50) {
+          setsCount++;
+          setsMinWarn = false;
+        }
         if (selectedChoice.qtyVal === '100') {
           selectedChoice.qtyMult = setsCount;
           if (selectedChoice.mode === 'express' && setsCount * 100 > 1000) {
@@ -978,14 +994,14 @@
         noteEl.className = 'iz-config-notice iz-poster-ship-notice';
         tableEl.parentNode.insertBefore(noteEl, tableEl.nextSibling);
       }
-      var v = String(fmtSel.value || '').toLowerCase();
-      var isLarge = /\b(a2|a1|a0|b2|b1|b0)\b|50\s*[x×]\s*70|70\s*[x×]\s*100|100\s*[x×]\s*70|480\s*[x×]\s*680|500\s*[x×]\s*700|700\s*[x×]\s*1000/.test(v);
-      if (isLarge) {
+      var v = String(fmtSel.value || '').trim().toLowerCase();
+      var isSmall = /^(a4|a3)\b/i.test(v) && !/\b(a2|a1|a0|b2|b1|b0)\b/i.test(v);
+      if (!isSmall) {
         noteEl.classList.add('is-courier-only');
-        noteEl.innerHTML = '<span class="iz-config-notice__icon" aria-hidden="true">i</span><span>Dla formatów większych niż A3 wysyłka realizowana jest wyłącznie kurierem (ze względu na gabaryt tuby/paczki).</span>';
+        noteEl.innerHTML = '<span class="iz-config-notice__icon" aria-hidden="true">i</span><span>Dla formatów większych niż A3 wysyłka realizowana jest wyłącznie kurierem (ze względu na gabaryt tuby).</span>';
       } else {
         noteEl.classList.remove('is-courier-only');
-        noteEl.innerHTML = '<span class="iz-config-notice__icon" aria-hidden="true">i</span><span>Wysyłka dla formatu do A3: dostępny <strong>Paczkomat InPost</strong> oraz <strong>Kurier DPD</strong>.</span>';
+        noteEl.innerHTML = '<span class="iz-config-notice__icon" aria-hidden="true">i</span><span>Wysyłka dla formatu do A3: dostępny <strong>Paczkomat InPost</strong> oraz <strong>Kurier DPD (1–2 dni)</strong>.</span>';
       }
     }
 

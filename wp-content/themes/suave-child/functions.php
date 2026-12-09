@@ -948,10 +948,10 @@ function iz_child_poster_format_is_large( $val ) {
 	if ( '' === $v ) {
 		return false;
 	}
-	if ( preg_match( '/\b(a4|a3)\b/i', $v ) && ! preg_match( '/\b(a2|a1|a0|b2|b1|b0|50\s*[x×]\s*70|70\s*[x×]\s*100|100\s*[x×]\s*70)\b/i', $v ) ) {
+	if ( preg_match( '/^(?:a4|a3)\b/i', $v ) && ! preg_match( '/\b(?:a2|a1|a0|b2|b1|b0)\b/i', $v ) ) {
 		return false;
 	}
-	return (bool) preg_match( '/\b(a2|a1|a0|b2|b1|b0|50\s*[x×]\s*70|70\s*[x×]\s*100|100\s*[x×]\s*70|480\s*[x×]\s*680|500\s*[x×]\s*700|700\s*[x×]\s*1000)\b/i', $v );
+	return true;
 }
 
 function iz_child_cart_has_large_poster() {
@@ -995,6 +995,47 @@ add_filter( 'woocommerce_package_rates', function( $rates, $package ) {
 	}
 	return $rates;
 }, 99, 2 );
+
+/**
+ * Ensure Plakaty / Plakaty EXPRESS do not block InPost Paczkomat when only A4/A3 posters are in cart.
+ */
+add_action( 'init', function() {
+	if ( get_option( 'iz_plakaty_inpost_fix_v1', '' ) === '1' ) {
+		return;
+	}
+	foreach ( array( 'plakaty', 'plakaty-express' ) as $pslug ) {
+		$p = get_page_by_path( $pslug, OBJECT, 'product' );
+		if ( $p ) {
+			delete_post_meta( $p->ID, '_easypack_parcel_machines_disabled' );
+			delete_post_meta( $p->ID, 'easypack_parcel_machines_disabled' );
+		}
+	}
+	update_option( 'iz_plakaty_inpost_fix_v1', '1', false );
+}, 29 );
+
+/**
+ * Also clean Dzialdowska / pickup lines in wp_postmeta (tab manager) once.
+ */
+add_action( 'init', function() {
+	if ( get_option( 'iz_strip_pickup_db_v2', '' ) === '1' ) {
+		return;
+	}
+	global $wpdb;
+	$meta_rows = $wpdb->get_results(
+		"SELECT meta_id, meta_value FROM {$wpdb->postmeta}
+		 WHERE meta_key NOT LIKE '_oembed%' AND ( meta_value LIKE '%osobist%' OR meta_value LIKE '%Pełczyń%' )"
+	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	foreach ( (array) $meta_rows as $mr ) {
+		if ( is_serialized( $mr->meta_value ) ) {
+			continue;
+		}
+		$clean = iz_child_strip_pelczynskiego( (string) $mr->meta_value );
+		if ( $clean !== $mr->meta_value ) {
+			$wpdb->update( $wpdb->postmeta, array( 'meta_value' => $clean ), array( 'meta_id' => (int) $mr->meta_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+	}
+	update_option( 'iz_strip_pickup_db_v2', '1', false );
+}, 29 );
 
 add_action( 'woocommerce_before_cart_totals', function() {
 	if ( iz_child_cart_has_large_poster() ) {

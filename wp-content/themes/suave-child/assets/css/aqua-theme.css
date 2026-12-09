@@ -4279,19 +4279,54 @@ html body.iz-aqua-site.page-id-66191 ul.products > li.product:hover {
   box-shadow: 0 18px 32px -6px rgba(0, 168, 181, 0.26), 0 8px 16px -4px rgba(15, 23, 42, 0.12) !important;
 }
 
-/* Interactive 100-pc sets stepper (- / +) in Wizytowki price matrix */
+/* Interactive 100-pc sets stepper (- / +) in Wizytowki price matrix: clean 3-line stack */
+html body.iz-aqua-site .iz-vp-sets-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  min-width: 0;
+}
+
+html body.iz-aqua-site .iz-vp-sets-top {
+  display: block;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.25;
+}
+
 html body.iz-aqua-site .iz-vp-sets-ctrl {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  margin: 5px 0;
+  white-space: nowrap;
   flex-wrap: nowrap;
 }
 
-html body.iz-aqua-site .iz-vp-sets-label,
+html body.iz-aqua-site .iz-vp-sets-mul,
 html body.iz-aqua-site .iz-vp-sets-unit {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   color: #111827;
+}
+
+html body.iz-aqua-site .iz-vp-sets-min-notice {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #F0FAFB;
+  border: 1px solid #00A8B5;
+  border-left: 4px solid #00A8B5;
+  color: #0F2A3D;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 html body.iz-aqua-site .iz-vp-sets-btn {
