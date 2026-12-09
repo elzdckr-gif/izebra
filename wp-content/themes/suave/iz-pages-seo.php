@@ -314,7 +314,7 @@ if ( ! function_exists( 'iz_pages_seo_calculate_rank_math_score' ) ) {
         }
 
         // 6. keywordIn10Percent (3 pts) & keywordInContent (3 pts)
-        $first_10_len = max( 150, (int) ceil( strlen( $plain_low ) * 0.15 ) );
+        $first_10_len = max( 120, (int) floor( strlen( $plain_low ) * 0.10 ) );
         $first_10     = substr( $plain_low, 0, $first_10_len );
         $kw_in_10     = ( strpos( $first_10, $kw_low ) !== false );
         $kw_in_body   = ( strpos( $plain_low, $kw_low ) !== false );

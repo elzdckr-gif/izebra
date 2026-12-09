@@ -26,6 +26,7 @@ get_header();
                 <div class="col-lg-9 col-md-9 col-sm-9 col-md-push-3 col-lg-push-3">
                     <div id="primary" class="content-area cg-blog-layout">
                         <main id="main" class="site-main" role="main">
+                            <?php if ( function_exists( 'iz_render_blog_page_intro' ) ) { iz_render_blog_page_intro(); } ?>
                             <?php if ( have_posts() ) : ?>
                                 <?php /* Start the Loop */ ?>
                                 <?php while ( have_posts() ) : the_post(); ?>
@@ -51,6 +52,7 @@ get_header();
                 <div class="col-lg-9 col-md-9 col-sm-9">
                     <div id="primary" class="content-area cg-blog-layout">
                         <main id="main" class="site-main" role="main">
+                            <?php if ( function_exists( 'iz_render_blog_page_intro' ) ) { iz_render_blog_page_intro(); } ?>
                             <?php if ( have_posts() ) : ?>
                                 <?php /* Start the Loop */ ?>
                                 <?php while ( have_posts() ) : the_post(); ?>
@@ -76,6 +78,7 @@ get_header();
                 <div class="col-lg-12 col-md-12 col-sm-12">
                     <div id="primary" class="content-area cg-blog-layout">
                         <main id="main" class="site-main" role="main">
+                            <?php if ( function_exists( 'iz_render_blog_page_intro' ) ) { iz_render_blog_page_intro(); } ?>
                             <?php if ( have_posts() ) : ?>
                                 <?php /* Start the Loop */ ?>
                                 <?php while ( have_posts() ) : the_post(); ?>

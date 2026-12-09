@@ -4622,3 +4622,64 @@ a.iz-social-promo-box__btn:hover {
   transform: translateY(-1px);
   color: #ffffff !important;
 }
+
+.iz-blog-intro-box {
+  margin: 0 0 28px 0;
+  padding: 22px 26px;
+  background: #f8f9fb;
+  border: 1px solid #e6e9ef;
+  border-left: 4px solid #ff003a;
+  border-radius: 6px;
+}
+
+.iz-blog-intro-box h2 {
+  margin-top: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.iz-blog-intro-box h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #222222;
+  margin-top: 16px;
+}
+
+.iz-blog-intro-box__img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  margin: 12px 0;
+}
+
+.iz-page-seo-box {
+  margin: 26px auto 12px auto;
+  padding: 22px 26px;
+  background: #f8f9fb;
+  border: 1px solid #e6e9ef;
+  border-radius: 8px;
+}
+
+.iz-page-seo-box h2 {
+  margin-top: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.iz-page-seo-box h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #222222;
+  margin-top: 16px;
+}
+
+.iz-page-seo-img {
+  width: 100%;
+  max-width: 680px;
+  height: auto;
+  display: block;
+  margin: 16px auto;
+  border-radius: 6px;
+}

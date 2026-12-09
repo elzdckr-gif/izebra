@@ -1246,6 +1246,31 @@ function iz_ensure_brand_social_sameas_json_ld( $data, $jsonld ) {
 }
 
 /**
+ * Wyświetla zoptymalizowany wstęp SEO strony Blog (/blog/) nad listą wpisów na pierwszej stronie archiwum.
+ */
+if ( ! function_exists( 'iz_render_blog_page_intro' ) ) {
+    function iz_render_blog_page_intro() {
+        if ( ! is_home() || is_paged() ) {
+            return;
+        }
+        $blog_page_id = (int) get_option( 'page_for_posts' );
+        if ( $blog_page_id <= 0 ) {
+            return;
+        }
+        $blog_page = get_post( $blog_page_id );
+        if ( ! $blog_page || trim( (string) $blog_page->post_content ) === '' ) {
+            return;
+        }
+        if ( strpos( (string) $blog_page->post_content, 'wp:query' ) !== false ) {
+            return;
+        }
+        echo '<section class="iz-blog-intro-box">';
+        echo apply_filters( 'the_content', (string) $blog_page->post_content );
+        echo '</section>';
+    }
+}
+
+/**
  * Product SEO fixes: Rank Math JSON-LD, WC structured data, and legacy theme microdata cleanup.
  */
 add_filter( 'rank_math/json_ld', 'iz_clean_rank_math_product_json_ld', 999, 2 );
