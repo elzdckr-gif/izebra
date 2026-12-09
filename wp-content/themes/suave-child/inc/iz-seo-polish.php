@@ -152,3 +152,77 @@ add_filter( 'rank_math/frontend/title', function( $title ) {
 	}
 	return $title;
 }, 20 );
+
+/**
+ * 5. Page 66191 ("Produkty" / /drukujemy/, WooCommerce shop page): broken SEO data.
+ *    Found on the live page: title "Wizytowki 200szt/50zl tania Drukarnia Warszawa iZebra <zebra emoji> Profesjonalny Projekt"
+ *    (76 chars + emoji, copied from the focus keyword) and meta description "tania drukarnia" (15 chars).
+ */
+function iz_child_strip_emoji( $s ) {
+	if ( ! is_string( $s ) ) {
+		return $s;
+	}
+	$s = preg_replace( '/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE0F}\x{200D}]/u', '', $s );
+	return trim( preg_replace( '/\s{2,}/u', ' ', $s ) );
+}
+
+add_filter( 'rank_math/frontend/title', function( $title ) {
+	if ( ! is_page( 66191 ) ) {
+		return $title;
+	}
+	$clean = iz_child_strip_emoji( (string) $title );
+	if ( mb_strlen( $clean ) > 65 || mb_strlen( $clean ) < 20 ) {
+		return 'Wizytówki od 55 zł – tania drukarnia Warszawa | iZebra';
+	}
+	return $clean;
+}, 30 );
+
+add_filter( 'rank_math/frontend/description', function( $desc ) {
+	if ( ! is_page( 66191 ) ) {
+		return $desc;
+	}
+	$clean = iz_child_strip_emoji( (string) $desc );
+	if ( mb_strlen( $clean ) < 70 ) {
+		return 'Tania drukarnia online w Warszawie: wizytówki 200 szt. od 55 zł, ulotki, plakaty i naklejki. Profesjonalny projekt, ekspresowa wysyłka DPD i InPost. Zamów!';
+	}
+	return $clean;
+}, 30 );
+
+foreach ( array( 'rank_math/opengraph/facebook/og_title', 'rank_math/opengraph/twitter/twitter_title' ) as $iz_og_hook ) {
+	add_filter( $iz_og_hook, function( $title ) {
+		return is_page( 66191 ) ? ( iz_child_strip_emoji( (string) $title ) ?: 'Wizytówki od 55 zł – tania drukarnia Warszawa | iZebra' ) : $title;
+	}, 30 );
+}
+unset( $iz_og_hook );
+
+/**
+ * One-time, backed-up cleanup of emoji in the stored Rank Math fields of page 66191 only
+ * (focus keyword is what the editor scores; the emoji breaks keyword matching).
+ * Original values are kept in option `iz_rm_66191_backup_v1`. Blog posts are never touched.
+ */
+add_action( 'init', function() {
+	if ( get_option( 'iz_rm_66191_fix_v1' ) === '1' ) {
+		return;
+	}
+	$post = get_post( 66191 );
+	if ( ! $post || 'page' !== $post->post_type ) {
+		return;
+	}
+	$keys   = array( 'rank_math_focus_keyword', 'rank_math_title', 'rank_math_description', 'rank_math_facebook_title', 'rank_math_twitter_title' );
+	$backup = array();
+	foreach ( $keys as $k ) {
+		$old = get_post_meta( 66191, $k, true );
+		if ( ! is_string( $old ) || '' === $old ) {
+			continue;
+		}
+		$new = iz_child_strip_emoji( $old );
+		if ( $new !== $old ) {
+			$backup[ $k ] = $old;
+			update_post_meta( 66191, $k, $new );
+		}
+	}
+	if ( $backup ) {
+		update_option( 'iz_rm_66191_backup_v1', $backup, false );
+	}
+	update_option( 'iz_rm_66191_fix_v1', '1', false );
+}, 25 );

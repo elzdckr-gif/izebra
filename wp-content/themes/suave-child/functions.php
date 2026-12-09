@@ -920,3 +920,24 @@ add_filter( 'woocommerce_order_item_get_formatted_meta_data', function( $formatt
 	}
 	return $formatted_meta;
 }, 30, 2 );
+/**
+ * Emails: no WooCommerce mobile-app promo in the footer.
+ * (There is no `woocommerce_email_mobile_messaging` filter in WooCommerce; the block is printed by
+ * WC_Email_New_Order::mobile_messaging() on `woocommerce_email_footer` and its template is overridden to empty
+ * in woocommerce/emails/email-mobile-messaging.php. We also unhook it and strip the sentence from footer text.)
+ */
+add_filter( 'woocommerce_email_classes', function( $emails ) {
+	if ( isset( $emails['WC_Email_New_Order'] ) && is_object( $emails['WC_Email_New_Order'] ) ) {
+		remove_action( 'woocommerce_email_footer', array( $emails['WC_Email_New_Order'], 'mobile_messaging' ), 9 );
+	}
+	return $emails;
+}, 99 );
+
+add_filter( 'woocommerce_email_footer_text', function( $text ) {
+	if ( ! is_string( $text ) ) {
+		return $text;
+	}
+	$text = preg_replace( '/<p>[^<]*(?:aplikacj[ęe] mobiln|mobile app)[^<]*(?:<a\b[^>]*>[^<]*<\/a>)?[^<]*<\/p>/iu', '', $text );
+	$text = preg_replace( '/Realizuj swoje zam[óo]wienia w biegu\.?\s*(?:<a\b[^>]*>)?\s*Pobierz aplikacj[ęe] mobiln[ąa]\.?(?:<\/a>)?\.?/iu', '', $text );
+	return $text;
+}, 99 );

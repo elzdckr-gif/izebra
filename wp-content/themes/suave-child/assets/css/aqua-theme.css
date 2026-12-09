@@ -4895,3 +4895,14 @@ html body.iz-aqua-site.single-product #reviews #review_form input:focus {
 html body.iz-aqua-site.single-product #reviews .required {
   color: #008B99 !important;
 }
+/* --- /projekty/ gallery heading (gallery now sits at the very bottom of the page) --- */
+html body.iz-aqua-site h2.izp-heading {
+  margin: 36px auto 16px !important;
+  padding-bottom: 10px;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+  border-bottom: 2px solid #B2EBF2;
+  max-width: 1240px;
+  box-sizing: border-box;
+}

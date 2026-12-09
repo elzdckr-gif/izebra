@@ -17,7 +17,11 @@ if ( $logo_dim && ! empty( $logo_dim[1] ) ) {
 <head>
 	<meta http-equiv="Content-Type" content="text/html; charset=<?php bloginfo( 'charset' ); ?>" />
 	<meta content="width=device-width, initial-scale=1.0" name="viewport">
-	<title><?php echo esc_html( get_bloginfo( 'name', 'display' ) ); ?></title>
+	<?php
+$iz_mail_title = trim( preg_replace( '/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE0F}\x{200D}]/u', '', (string) get_bloginfo( 'name', 'display' ) ) );
+$iz_mail_title = trim( preg_replace( '/\s{2,}/u', ' ', $iz_mail_title ) );
+?>
+	<title><?php echo esc_html( '' !== $iz_mail_title ? $iz_mail_title : 'iZebra.pl' ); ?></title>
 </head>
 <body <?php echo is_rtl() ? 'rightmargin' : 'leftmargin'; ?>="0" marginwidth="0" topmargin="0" marginheight="0" offset="0">
 	<div id="wrapper" dir="<?php echo is_rtl() ? 'rtl' : 'ltr'; ?>">

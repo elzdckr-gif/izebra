@@ -25,117 +25,135 @@ function iz_child_projects_file_key( $path ) {
 }
 
 /**
- * Collect file keys used inside content of the given post types (one query per type group).
+ * Attachment IDs of the slides of the MetaSlider slideshow(s) that used to power /projekty/ (finished-print photos).
  */
-function iz_child_projects_used_file_keys( $post_types, $exclude_ids = array() ) {
+function iz_child_projects_slider_ids() {
 	global $wpdb;
-	$keys = array();
-	$in   = "'" . implode( "','", array_map( 'esc_sql', $post_types ) ) . "'";
-	$sql  = "SELECT ID, post_content FROM {$wpdb->posts} WHERE post_type IN ($in) AND post_status = 'publish'";
-	$rows = $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-	if ( ! $rows ) {
-		return $keys;
-	}
-	foreach ( $rows as $row ) {
-		if ( in_array( (int) $row->ID, $exclude_ids, true ) ) {
-			continue;
-		}
-		if ( preg_match_all( '#/([^/"\'\s?\)\\\\]+)\.(?:jpe?g|png|webp)#i', (string) $row->post_content, $m ) ) {
-			foreach ( $m[1] as $name ) {
-				$keys[ iz_child_projects_file_key( $name ) ] = true;
-			}
+	$slider_ids = array( 90316 );
+	$page       = get_page_by_path( 'projekty' );
+	if ( $page && preg_match_all( '/metaslider[^\]]*?\bid=["\']?(\d+)/i', (string) $page->post_content, $m ) ) {
+		foreach ( $m[1] as $sid ) {
+			$slider_ids[] = (int) $sid;
 		}
 	}
-	return $keys;
+	$slider_ids = array_values( array_unique( array_filter( array_map( 'intval', $slider_ids ) ) ) );
+	$ids        = array();
+	foreach ( $slider_ids as $sid ) {
+		$rows = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT pm.meta_value
+				 FROM {$wpdb->posts} s
+				 INNER JOIN {$wpdb->term_relationships} tr ON tr.object_id = s.ID
+				 INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id AND tt.taxonomy = 'ml-slider'
+				 INNER JOIN {$wpdb->terms} t ON t.term_id = tt.term_id AND ( t.name = %s OR t.slug = %s )
+				 INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = s.ID AND pm.meta_key = '_thumbnail_id'
+				 WHERE s.post_type = 'ml-slide' AND s.post_status = 'publish'
+				 ORDER BY s.menu_order ASC, s.ID ASC",
+				(string) $sid,
+				(string) $sid
+			)
+		); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		foreach ( (array) $rows as $aid ) {
+			$ids[] = (int) $aid;
+		}
+	}
+	return $ids;
 }
 
 /**
- * Ordered list of attachment IDs that qualify as "realizacje". Cached for 6 hours.
+ * Photos kept in WooCommerce product galleries (_product_image_gallery) - the finished-print photos the old
+ * Suave theme showed in the product slider. Featured images (product thumbnails) are NOT included.
+ */
+function iz_child_projects_gallery_ids() {
+	global $wpdb;
+	$featured = array();
+	$thumbs   = $wpdb->get_col(
+		"SELECT pm.meta_value FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+		 WHERE pm.meta_key = '_thumbnail_id' AND p.post_type IN ('product','product_variation')"
+	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	foreach ( (array) $thumbs as $tid ) {
+		$featured[ (int) $tid ] = true;
+	}
+	$csvs = $wpdb->get_col(
+		"SELECT pm.meta_value FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+		 WHERE pm.meta_key = '_product_image_gallery' AND p.post_type = 'product' AND p.post_status = 'publish'
+		 ORDER BY p.menu_order ASC, p.ID ASC"
+	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$ids = array();
+	foreach ( (array) $csvs as $csv ) {
+		foreach ( array_filter( array_map( 'intval', explode( ',', (string) $csv ) ) ) as $gid ) {
+			if ( ! isset( $featured[ $gid ] ) ) {
+				$ids[] = $gid;
+			}
+		}
+	}
+	return $ids;
+}
+
+/**
+ * Strict whitelist for the "realizacje" gallery. Only two sources are used:
+ *   1. slides of the MetaSlider slideshow that was on /projekty/,
+ *   2. product gallery photos (not product thumbnails).
+ * Banners, courier icons, client logos and product tiles are never queried at all.
+ * Cached for 6 hours. Admins can add ?izp_debug=1 to see counts per source in the HTML source.
  */
 function iz_child_projects_ids() {
-	$cached = get_transient( 'iz_projects_ids_v1' );
+	$cached = get_transient( 'iz_projects_ids_v2' );
 	if ( is_array( $cached ) ) {
 		return $cached;
 	}
 
-	global $wpdb;
+	$slider  = iz_child_projects_slider_ids();
+	$gallery = iz_child_projects_gallery_ids();
 
-	// 1. IDs to exclude outright: product thumbs/galleries/variations and post featured images.
-	$excluded = array();
-	$thumbs   = $wpdb->get_col(
-		"SELECT pm.meta_value FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
-		 WHERE pm.meta_key = '_thumbnail_id' AND p.post_type IN ('product','product_variation','post')"
-	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	foreach ( (array) $thumbs as $tid ) {
-		$excluded[ (int) $tid ] = true;
-	}
-	$galleries = $wpdb->get_col( "SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_product_image_gallery'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	foreach ( (array) $galleries as $csv ) {
-		foreach ( array_filter( array_map( 'intval', explode( ',', (string) $csv ) ) ) as $gid ) {
-			$excluded[ $gid ] = true;
-		}
-	}
-
-	// 2. Files used inside content of posts, products and other pages (not the Projekty page itself).
-	$projects_page = get_page_by_path( 'projekty' );
-	$skip_page_ids = $projects_page ? array( (int) $projects_page->ID ) : array();
-	$used          = iz_child_projects_used_file_keys( array( 'post', 'product', 'page' ), $skip_page_ids );
-
-	// 3. Candidate attachments not attached to posts/products.
-	$rows = $wpdb->get_results(
-		"SELECT a.ID, a.post_title, pm.meta_value AS file
-		 FROM {$wpdb->posts} a
-		 LEFT JOIN {$wpdb->postmeta} pm ON pm.post_id = a.ID AND pm.meta_key = '_wp_attached_file'
-		 LEFT JOIN {$wpdb->posts} par ON par.ID = a.post_parent
-		 WHERE a.post_type = 'attachment'
-		   AND a.post_mime_type IN ('image/jpeg','image/png','image/webp')
-		   AND ( par.ID IS NULL OR par.post_type NOT IN ('post','product','product_variation','shop_order','shop_order_placehold') )
-		 ORDER BY a.ID DESC
-		 LIMIT 2500"
-	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-
-	$name_block = '/logo|ikon|icon|favicon|banner|baner|makiet|placeholder|avatar|orly|hero|aqua|cropped|sprite|flag|partner|google|inpost|dpd|przelewy|blik|payment|badge|tlo|background|screenshot|zrzut/i';
+	$name_block = '/logo|ikon|icon|favicon|banner|baner|makiet|placeholder|avatar|orly|hero|aqua|sprite|flag|partner|google|inpost|dpd|przelewy|blik|payment|badge|screenshot|zrzut|prod-aqua/i';
 	$ids        = array();
+	$seen       = array();
 
-	foreach ( (array) $rows as $row ) {
-		$id = (int) $row->ID;
-		if ( isset( $excluded[ $id ] ) || empty( $row->file ) ) {
-			continue;
+	$consider = function( $id, $strict ) use ( &$ids, &$seen, $name_block ) {
+		$id = (int) $id;
+		if ( $id <= 0 || isset( $seen[ $id ] ) || 'attachment' !== get_post_type( $id ) ) {
+			return;
 		}
-		if ( preg_match( '#(^|/)(makiety|woocommerce_uploads|wc-logs|wpforms|cache|wp-staging|elementor|revslider)/#i', $row->file ) ) {
-			continue;
+		$mime = get_post_mime_type( $id );
+		if ( ! in_array( $mime, array( 'image/jpeg', 'image/png', 'image/webp' ), true ) ) {
+			return;
 		}
-		if ( preg_match( $name_block, basename( $row->file ) . ' ' . $row->post_title ) ) {
-			continue;
+		$file = (string) get_post_meta( $id, '_wp_attached_file', true );
+		if ( '' === $file ) {
+			return;
 		}
-		if ( isset( $used[ iz_child_projects_file_key( $row->file ) ] ) ) {
-			continue;
+		$key = iz_child_projects_file_key( $file );
+		if ( isset( $seen[ 'k:' . $key ] ) ) {
+			return;
+		}
+		if ( $strict && preg_match( $name_block, basename( $file ) . ' ' . get_the_title( $id ) ) ) {
+			return;
 		}
 		$meta = wp_get_attachment_metadata( $id );
 		$w    = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
 		$h    = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
-		if ( $w < 500 || $h < 350 ) {
-			continue;
+		if ( $w < ( $strict ? 400 : 200 ) || $h < ( $strict ? 300 : 150 ) ) {
+			return;
 		}
-		$ratio = $w / max( 1, $h );
-		if ( $ratio > 3 || $ratio < 0.33 ) {
-			continue;
-		}
-		$ids[] = $id;
-		if ( count( $ids ) >= 800 ) {
-			break;
-		}
+		$seen[ $id ]           = true;
+		$seen[ 'k:' . $key ] = true;
+		$ids[]                 = $id;
+	};
+
+	foreach ( $slider as $id ) {
+		$consider( $id, false );
+	}
+	foreach ( $gallery as $id ) {
+		$consider( $id, true );
 	}
 
-	/**
-	 * Lets the theme/owner adjust the final list (e.g. remove or force specific attachment IDs).
-	 */
 	$ids = apply_filters( 'iz_child_projects_ids', $ids );
+	$GLOBALS['iz_projects_debug'] = array( 'slider_raw' => count( $slider ), 'gallery_raw' => count( $gallery ), 'final' => count( $ids ) );
 
-	set_transient( 'iz_projects_ids_v1', $ids, 6 * HOUR_IN_SECONDS );
+	set_transient( 'iz_projects_ids_v2', $ids, 6 * HOUR_IN_SECONDS );
 	return $ids;
 }
-
 /**
  * Build item data for a slice of the ID list.
  */
@@ -178,6 +196,11 @@ function iz_child_projects_item_html( $it ) {
 function iz_child_render_projects_gallery() {
 	$ids   = iz_child_projects_ids();
 	$total = count( $ids );
+	if ( current_user_can( 'manage_options' ) && isset( $_GET['izp_debug'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		$dbg = isset( $GLOBALS['iz_projects_debug'] ) ? $GLOBALS['iz_projects_debug'] : array( 'cached_total' => $total );
+		echo '<!-- izp debug: ' . esc_html( wp_json_encode( $dbg ) ) . ' -->';
+		delete_transient( 'iz_projects_ids_v2' );
+	}
 	if ( $total < 1 ) {
 		return false;
 	}
