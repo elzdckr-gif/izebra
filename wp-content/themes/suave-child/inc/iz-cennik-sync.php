@@ -1,0 +1,350 @@
+<?php
+/**
+ * One-time, non-destructive WooCommerce price list sync from inc/cennik-data.json.
+ *
+ * CRITICAL SAFETY RULE:
+ * Existing variations that already have a price > 0 are NEVER overwritten.
+ * Only missing variations / quantities / papers (Ekologiczny kraft 300g, Perłowy 300g) are created,
+ * and EXPRESS products are strictly capped at <= 1000 szt.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function iz_child_sync_norm( $s ) {
+	$s = mb_strtolower( trim( (string) $s ), 'UTF-8' );
+	$s = str_replace( array( '×', '(', ')' ), array( 'x', ' ', ' ' ), $s );
+	return trim( preg_replace( '/\s+/u', ' ', $s ) );
+}
+
+function iz_child_sync_map_zadruk( $excel_val, $existing_opts ) {
+	$is_2 = ( mb_stripos( $excel_val, 'dwustron', 0, 'UTF-8' ) !== false || strpos( $excel_val, '4+4' ) !== false );
+	foreach ( $existing_opts as $opt ) {
+		if ( $is_2 && ( mb_stripos( $opt, 'dwustron', 0, 'UTF-8' ) !== false || strpos( $opt, '4+4' ) !== false ) ) {
+			return $opt;
+		}
+		if ( ! $is_2 && ( mb_stripos( $opt, 'jednostron', 0, 'UTF-8' ) !== false || strpos( $opt, '4+0' ) !== false ) ) {
+			return $opt;
+		}
+	}
+	return $is_2 ? 'Dwustronny 4+4' : 'Jednostronny 4+0';
+}
+
+function iz_child_sync_map_finish( $excel_val, $existing_opts ) {
+	$n = iz_child_sync_norm( $excel_val );
+	if ( strpos( $n, 'brak' ) !== false ) {
+		foreach ( $existing_opts as $opt ) {
+			if ( mb_stripos( $opt, 'brak', 0, 'UTF-8' ) !== false ) {
+				return $opt;
+			}
+		}
+		return 'Brak (nie dotyczy)';
+	}
+	if ( strpos( $n, 'bez laminatu' ) !== false ) {
+		foreach ( $existing_opts as $opt ) {
+			if ( mb_stripos( $opt, 'kreda', 0, 'UTF-8' ) !== false || mb_stripos( $opt, 'bez laminatu', 0, 'UTF-8' ) !== false ) {
+				return $opt;
+			}
+		}
+		return 'Papier kreda mat 350g';
+	}
+	if ( strpos( $n, 'błysk' ) !== false || strpos( $n, 'blysk' ) !== false ) {
+		foreach ( $existing_opts as $opt ) {
+			if ( mb_stripos( $opt, 'błysz', 0, 'UTF-8' ) !== false || mb_stripos( $opt, 'blysz', 0, 'UTF-8' ) !== false ) {
+				return $opt;
+			}
+		}
+		return 'Laminat błyszczący 160mic';
+	}
+	if ( strpos( $n, 'soft' ) !== false ) {
+		foreach ( $existing_opts as $opt ) {
+			if ( mb_stripos( $opt, 'soft', 0, 'UTF-8' ) !== false ) {
+				return $opt;
+			}
+		}
+		return 'Laminat SOFT-TOUCH 200mic';
+	}
+	if ( strpos( $n, 'mat' ) !== false ) {
+		foreach ( $existing_opts as $opt ) {
+			if ( mb_stripos( $opt, 'matow', 0, 'UTF-8' ) !== false || mb_stripos( $opt, 'laminat mat', 0, 'UTF-8' ) !== false ) {
+				return $opt;
+			}
+		}
+		return 'Laminat matowy 200mic';
+	}
+	return $excel_val;
+}
+
+function iz_child_sync_map_format( $excel_val, $existing_opts ) {
+	$code = '';
+	if ( preg_match( '/^(A4|A5|A6|DL)\b/i', trim( $excel_val ), $m ) ) {
+		$code = strtoupper( $m[1] );
+	}
+	foreach ( $existing_opts as $opt ) {
+		if ( false !== stripos( $opt, 'składan' ) || false !== stripos( $opt, 'skladan' ) ) {
+			continue;
+		}
+		if ( $code && preg_match( '/^' . preg_quote( $code, '/' ) . '\b/i', trim( $opt ) ) ) {
+			return $opt;
+		}
+	}
+	return $excel_val;
+}
+
+/**
+ * Resolve attribute storage key (pa_* or custom slug) and ensure all required options are present.
+ */
+function iz_child_sync_ensure_attr_options( $product, $clean_name, $wanted_options ) {
+	$attrs     = $product->get_attributes();
+	$found_key = '';
+	foreach ( $attrs as $k => $attr ) {
+		$clean = sanitize_title( preg_replace( '/^pa_/', '', (string) $k ) );
+		if ( $clean === $clean_name ) {
+			$found_key = $k;
+			break;
+		}
+	}
+
+	if ( '' === $found_key ) {
+		// Add as custom variation attribute.
+		$attr = new WC_Product_Attribute();
+		$attr->set_id( 0 );
+		$attr->set_name( ucfirst( $clean_name ) );
+		$attr->set_options( array_values( array_unique( $wanted_options ) ) );
+		$attr->set_position( count( $attrs ) );
+		$attr->set_visible( true );
+		$attr->set_variation( true );
+		$attrs[ sanitize_title( $clean_name ) ] = $attr;
+		$product->set_attributes( $attrs );
+		return array( 'key' => sanitize_title( $clean_name ), 'options' => $wanted_options, 'is_tax' => false );
+	}
+
+	$attr = $attrs[ $found_key ];
+	if ( $attr->is_taxonomy() ) {
+		$tax      = $attr->get_name();
+		$cur_ids  = (array) $attr->get_options();
+		$opt_strs = array();
+		foreach ( $cur_ids as $tid ) {
+			$term = get_term( (int) $tid, $tax );
+			if ( $term && ! is_wp_error( $term ) ) {
+				$opt_strs[] = $term->name;
+			}
+		}
+		foreach ( $wanted_options as $w ) {
+			$term = get_term_by( 'name', $w, $tax );
+			if ( ! $term ) {
+				$res = wp_insert_term( $w, $tax );
+				if ( ! is_wp_error( $res ) && isset( $res['term_id'] ) ) {
+					$cur_ids[]  = (int) $res['term_id'];
+					$opt_strs[] = $w;
+				}
+			} elseif ( ! in_array( (int) $term->term_id, $cur_ids, true ) ) {
+				$cur_ids[]  = (int) $term->term_id;
+				$opt_strs[] = $term->name;
+			}
+		}
+		$attr->set_options( array_values( array_unique( array_map( 'intval', $cur_ids ) ) ) );
+		$attrs[ $found_key ] = $attr;
+		$product->set_attributes( $attrs );
+		return array( 'key' => $found_key, 'options' => array_values( array_unique( $opt_strs ) ), 'is_tax' => true );
+	}
+
+	$cur_opts = (array) $attr->get_options();
+	$merged   = array_values( array_unique( array_merge( $cur_opts, $wanted_options ) ) );
+	$attr->set_options( $merged );
+	$attrs[ $found_key ] = $attr;
+	$product->set_attributes( $attrs );
+	return array( 'key' => $found_key, 'options' => $merged, 'is_tax' => false );
+}
+
+/**
+ * Convert an option display string to the value stored in variation postmeta (slug for taxonomy, string for custom).
+ */
+function iz_child_sync_meta_val( $attr_info, $display_val ) {
+	if ( empty( $attr_info['is_tax'] ) ) {
+		return $display_val;
+	}
+	$term = get_term_by( 'name', $display_val, $attr_info['key'] );
+	return ( $term && ! is_wp_error( $term ) ) ? $term->slug : sanitize_title( $display_val );
+}
+
+add_action( 'init', function() {
+	if ( get_option( 'iz_cennik_sync_v1', '' ) === '1' ) {
+		return;
+	}
+	if ( ! function_exists( 'wc_get_product' ) || ! class_exists( 'WC_Product_Variation' ) ) {
+		return;
+	}
+	$json_file = get_stylesheet_directory() . '/inc/cennik-data.json';
+	if ( ! file_exists( $json_file ) ) {
+		return;
+	}
+	$data = json_decode( (string) file_get_contents( $json_file ), true );
+	if ( ! is_array( $data ) ) {
+		return;
+	}
+
+	$sync_product = function( $slug, $is_express, $rows, $type ) {
+		$page = get_page_by_path( $slug, OBJECT, 'product' );
+		if ( ! $page ) {
+			return;
+		}
+		$product = wc_get_product( $page->ID );
+		if ( ! $product || ! $product->is_type( 'variable' ) ) {
+			return;
+		}
+
+		$qtys_all = array();
+		foreach ( $rows as $r ) {
+			$q = (int) $r['qty'];
+			if ( $is_express && $q > 1000 ) {
+				continue;
+			}
+			$qtys_all[] = (string) $q;
+		}
+		$qtys_all = array_values( array_unique( $qtys_all ) );
+
+		if ( 'wizytowki' === $type ) {
+			$papier_info = iz_child_sync_ensure_attr_options( $product, 'papier', array( 'Kreda mat 350g', 'Ekologiczny kraft 300g', 'Perłowy 300g' ) );
+			$finish_info = iz_child_sync_ensure_attr_options( $product, 'uszlachetnienie', array( 'Brak (nie dotyczy)' ) );
+			$zadruk_info = iz_child_sync_ensure_attr_options( $product, 'zadruk', array() );
+			$naklad_info = iz_child_sync_ensure_attr_options( $product, 'naklad', $qtys_all );
+		} else {
+			$format_info = iz_child_sync_ensure_attr_options( $product, 'format', array() );
+			$zadruk_info = iz_child_sync_ensure_attr_options( $product, 'zadruk', array() );
+			$naklad_info = iz_child_sync_ensure_attr_options( $product, 'naklad', $qtys_all );
+		}
+		$product->save();
+
+		// Index existing variations by normalized attribute signature; backfill Papier on existing Wizytowki variations.
+		$existing_map = array();
+		foreach ( $product->get_children() as $vid ) {
+			$vp = wc_get_product( $vid );
+			if ( ! $vp ) {
+				continue;
+			}
+			$va      = $vp->get_attributes();
+			$changed = false;
+
+			if ( 'wizytowki' === $type ) {
+				$pk = $papier_info['key'];
+				if ( empty( $va[ $pk ] ) ) {
+					$va[ $pk ] = iz_child_sync_meta_val( $papier_info, 'Kreda mat 350g' );
+					$vp->set_attributes( $va );
+					$changed = true;
+				}
+			}
+
+			// Enforce EXPRESS max 1000 szt. on existing variations too.
+			if ( $is_express ) {
+				$nk    = $naklad_info['key'];
+				$q_raw = isset( $va[ $nk ] ) ? (string) $va[ $nk ] : '';
+				if ( preg_match( '/^\d+$/', $q_raw ) && (int) $q_raw > 1000 && 'private' !== $vp->get_status() ) {
+					$vp->set_status( 'private' );
+					$changed = true;
+				}
+			}
+
+			if ( $changed ) {
+				$vp->save();
+			}
+
+			ksort( $va );
+			$sig_parts = array();
+			foreach ( $va as $ak => $av ) {
+				$sig_parts[] = $ak . '=' . iz_child_sync_norm( $av );
+			}
+			$sig                  = implode( '|', $sig_parts );
+			$existing_map[ $sig ] = array(
+				'id'    => (int) $vid,
+				'price' => (float) $vp->get_price(),
+			);
+		}
+
+		// Create ONLY missing variations (or fill price ONLY if existing price <= 0).
+		foreach ( $rows as $r ) {
+			$q = (int) $r['qty'];
+			if ( $is_express && $q > 1000 ) {
+				continue;
+			}
+			$target_price = $is_express ? $r['exp'] : $r['std'];
+			if ( null === $target_price || (float) $target_price <= 0 ) {
+				continue;
+			}
+
+			$attrs_for_var = array();
+			if ( 'wizytowki' === $type ) {
+				$p_disp = $r['papier'];
+				$f_disp = iz_child_sync_map_finish( $r['finish'], $finish_info['options'] );
+				$z_disp = iz_child_sync_map_zadruk( $r['zadruk'], $zadruk_info['options'] );
+				$attrs_for_var[ $papier_info['key'] ] = iz_child_sync_meta_val( $papier_info, $p_disp );
+				$attrs_for_var[ $finish_info['key'] ] = iz_child_sync_meta_val( $finish_info, $f_disp );
+				$attrs_for_var[ $zadruk_info['key'] ] = iz_child_sync_meta_val( $zadruk_info, $z_disp );
+				$attrs_for_var[ $naklad_info['key'] ] = iz_child_sync_meta_val( $naklad_info, (string) $q );
+			} else {
+				$fmt_disp = iz_child_sync_map_format( $r['format'], $format_info['options'] );
+				$z_disp   = iz_child_sync_map_zadruk( $r['zadruk'], $zadruk_info['options'] );
+				$attrs_for_var[ $format_info['key'] ] = iz_child_sync_meta_val( $format_info, $fmt_disp );
+				$attrs_for_var[ $zadruk_info['key'] ] = iz_child_sync_meta_val( $zadruk_info, $z_disp );
+				$attrs_for_var[ $naklad_info['key'] ] = iz_child_sync_meta_val( $naklad_info, (string) $q );
+			}
+
+			ksort( $attrs_for_var );
+			$sig_parts = array();
+			foreach ( $attrs_for_var as $ak => $av ) {
+				$sig_parts[] = $ak . '=' . iz_child_sync_norm( $av );
+			}
+			$sig = implode( '|', $sig_parts );
+
+			if ( isset( $existing_map[ $sig ] ) ) {
+				// CRITICAL: Never overwrite existing price if > 0!
+				if ( $existing_map[ $sig ]['price'] > 0 ) {
+					continue;
+				}
+				$vp = wc_get_product( $existing_map[ $sig ]['id'] );
+				if ( $vp ) {
+					$vp->set_regular_price( (string) $target_price );
+					$vp->set_price( (string) $target_price );
+					$vp->save();
+				}
+				continue;
+			}
+
+			$vp = new WC_Product_Variation();
+			$vp->set_parent_id( $product->get_id() );
+			$vp->set_attributes( $attrs_for_var );
+			$vp->set_regular_price( (string) $target_price );
+			$vp->set_price( (string) $target_price );
+			$vp->set_status( 'publish' );
+			$vp->set_stock_status( 'instock' );
+			$vp->save();
+		}
+
+		WC_Product_Variable::sync( $product->get_id() );
+		wc_delete_product_transients( $product->get_id() );
+	};
+
+	if ( ! empty( $data['wizytowki'] ) ) {
+		$sync_product( 'wizytowka', false, $data['wizytowki'], 'wizytowki' );
+		$sync_product( 'wizytowki-expres', true, $data['wizytowki'], 'wizytowki' );
+	}
+	if ( ! empty( $data['ulotki'] ) ) {
+		$sync_product( 'ulotki', false, $data['ulotki'], 'ulotki' );
+		$sync_product( 'ulotki-express', true, $data['ulotki'], 'ulotki' );
+	}
+
+	update_option( 'iz_cennik_sync_v1', '1', false );
+
+	if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
+		autoptimizeCache::clearall();
+	}
+	if ( isset( $GLOBALS['wp_fastest_cache'] ) && is_object( $GLOBALS['wp_fastest_cache'] ) && method_exists( $GLOBALS['wp_fastest_cache'], 'deleteCache' ) ) {
+		$GLOBALS['wp_fastest_cache']->deleteCache( true );
+	} elseif ( function_exists( 'wpfc_clear_all_cache' ) ) {
+		wpfc_clear_all_cache( true );
+	}
+	if ( function_exists( 'wp_cache_flush' ) ) {
+		wp_cache_flush();
+	}
+}, 25 );

@@ -161,8 +161,6 @@ function iz_child_get_express_pairs() {
 		'wizytowki-expres' => array( 'paired_slug' => 'wizytowka', 'role' => 'express', 'group' => 'wizytowki' ),
 		'ulotki'           => array( 'paired_slug' => 'ulotki-express', 'role' => 'standard', 'group' => 'ulotki' ),
 		'ulotki-express'   => array( 'paired_slug' => 'ulotki', 'role' => 'express', 'group' => 'ulotki' ),
-		'plakaty'          => array( 'paired_slug' => 'plakaty-express', 'role' => 'standard', 'group' => 'plakaty' ),
-		'plakaty-express'  => array( 'paired_slug' => 'plakaty', 'role' => 'express', 'group' => 'plakaty' ),
 	);
 }
 
@@ -892,7 +890,7 @@ add_filter( 'woocommerce_short_description', 'iz_child_strip_pelczynskiego', 30 
 
 
 // Aqua Splash feature modules.
-foreach ( array( 'iz-projects-gallery', 'iz-seo-polish', 'iz-product-desc', 'iz-product-gallery' ) as $iz_mod ) {
+foreach ( array( 'iz-projects-gallery', 'iz-seo-polish', 'iz-product-desc', 'iz-product-gallery', 'iz-cennik-sync' ) as $iz_mod ) {
 	$iz_file = get_stylesheet_directory() . '/inc/' . $iz_mod . '.php';
 	if ( file_exists( $iz_file ) ) {
 		try {

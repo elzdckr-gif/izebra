@@ -566,7 +566,7 @@
       var rows = [];
       qtys.forEach(function(qVal) {
         var stdVar = matchVariation(stdVars, qVal, leftMap);
-        var expVar = hasExpress ? matchVariation(expVars, qVal, leftMap) : null;
+        var expVar = (hasExpress && parseQtyCount(qVal) <= 1000) ? matchVariation(expVars, qVal, leftMap) : null;
         if (!stdVar && !expVar) return;
         rows.push({ qVal: qVal, stdVar: stdVar, expVar: expVar });
       });
@@ -575,7 +575,7 @@
         leftMap = getActiveLeftFilters();
         qtys.forEach(function(qVal) {
           var stdVar = matchVariation(stdVars, qVal, leftMap);
-          var expVar = hasExpress ? matchVariation(expVars, qVal, leftMap) : null;
+          var expVar = (hasExpress && parseQtyCount(qVal) <= 1000) ? matchVariation(expVars, qVal, leftMap) : null;
           if (!stdVar && !expVar) return;
           rows.push({ qVal: qVal, stdVar: stdVar, expVar: expVar });
         });
@@ -763,9 +763,94 @@
       renderTimer = setTimeout(renderMatrix, 35);
     }
 
+    var papierSel = null;
+    var finishSel = null;
+    leftSelects.forEach(function(s) {
+      var ck = cleanAttrKey(s.name);
+      if (ck === 'papier') papierSel = s;
+      if (ck === 'uszlachetnienie') finishSel = s;
+    });
+
+    function isSpecialPaperVal(val) {
+      var v = String(val || '').toLowerCase();
+      return v.indexOf('kraft') !== -1 || v.indexOf('perł') !== -1 || v.indexOf('perlow') !== -1;
+    }
+
+    function isLaminateVal(val) {
+      var v = String(val || '').toLowerCase();
+      return v.indexOf('laminat') !== -1 || v.indexOf('folia') !== -1 || v.indexOf('soft') !== -1;
+    }
+
+    function syncPaperFinishLock(changedSel) {
+      if (!papierSel || !finishSel) return;
+      var finishRow = finishSel.closest('tr');
+      var lockNote = finishRow ? finishRow.querySelector('.iz-finish-lock-note') : null;
+      if (finishRow && !lockNote) {
+        lockNote = document.createElement('div');
+        lockNote.className = 'iz-finish-lock-note';
+        lockNote.hidden = true;
+        finishSel.parentNode.appendChild(lockNote);
+      }
+
+      var specialPaper = isSpecialPaperVal(papierSel.value);
+      var laminateSelected = isLaminateVal(finishSel.value);
+
+      if (specialPaper) {
+        var brakOpt = null;
+        Array.prototype.slice.call(finishSel.options).forEach(function(opt) {
+          if (!opt.value) return;
+          var isBrak = opt.value.toLowerCase().indexOf('brak') !== -1;
+          opt.disabled = !isBrak;
+          if (isBrak && !brakOpt) brakOpt = opt;
+        });
+        if (brakOpt && finishSel.value !== brakOpt.value) {
+          finishSel.value = brakOpt.value;
+        }
+        finishSel.classList.add('is-finish-locked');
+        if (finishRow) finishRow.classList.add('is-finish-row-locked');
+        if (lockNote) {
+          lockNote.textContent = 'Papier ozdobny / kraft nie wymaga laminowania';
+          lockNote.hidden = false;
+        }
+      } else {
+        Array.prototype.slice.call(finishSel.options).forEach(function(opt) {
+          if (!opt.value) return;
+          var isBrak = opt.value.toLowerCase().indexOf('brak') !== -1;
+          opt.disabled = isBrak;
+        });
+        if (finishSel.value.toLowerCase().indexOf('brak') !== -1 || changedSel === papierSel) {
+          var defOpt = null;
+          Array.prototype.slice.call(finishSel.options).forEach(function(opt) {
+            if (!defOpt && opt.value && !opt.disabled) defOpt = opt;
+          });
+          if (defOpt && finishSel.value.toLowerCase().indexOf('brak') !== -1) {
+            finishSel.value = defOpt.value;
+          }
+        }
+        finishSel.classList.remove('is-finish-locked');
+        if (finishRow) finishRow.classList.remove('is-finish-row-locked');
+        if (lockNote) lockNote.hidden = true;
+      }
+
+      // If a laminate is currently selected, disable Kraft & Perlowy in Papier so invalid combos cannot be picked
+      var lamNow = isLaminateVal(finishSel.value);
+      Array.prototype.slice.call(papierSel.options).forEach(function(opt) {
+        if (!opt.value) return;
+        opt.disabled = lamNow && isSpecialPaperVal(opt.value);
+      });
+      if (lamNow && isSpecialPaperVal(papierSel.value) && changedSel === finishSel) {
+        var kredaOpt = null;
+        Array.prototype.slice.call(papierSel.options).forEach(function(opt) {
+          if (!kredaOpt && opt.value && !isSpecialPaperVal(opt.value)) kredaOpt = opt;
+        });
+        if (kredaOpt) papierSel.value = kredaOpt.value;
+      }
+    }
+
     leftSelects.forEach(function(sel) {
       sel.addEventListener('change', function() {
         lastChangedSelect = sel;
+        syncPaperFinishLock(sel);
         if (!selectedChoice.isCurrent) {
           selectedChoice.mode = pCfg.role || 'standard';
           selectedChoice.isCurrent = true;
@@ -791,6 +876,7 @@
     }
 
     ensureInitialDefaults();
+    syncPaperFinishLock(null);
     renderMatrix();
   }
 

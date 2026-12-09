@@ -4212,29 +4212,34 @@ html body.iz-aqua-site .iz-trust-card a:hover {
    PASS 4: product card = li (no gray leftovers), Orly award box, unified heroes, blog intro
    ============================================================================ */
 
-/* --- Homepage / shop grid: the LI itself is the white 3D card, so it can never show a gray strip --- */
+/* --- Homepage / /drukujemy/ / shop grid: distinct 3D outer shadow around every product card --- */
 html body.iz-aqua-site .product-wrap,
-html body.iz-aqua-site .product-wrap > .row {
+html body.iz-aqua-site .product-wrap > .row,
+html body.iz-aqua-site .woocommerce,
+html body.iz-aqua-site .woocommerce-page .products,
+html body.iz-aqua-site ul.products {
   overflow: visible !important;
 }
 
 html body.iz-aqua-site.home ul.products,
 html body.iz-aqua-site.archive ul.products,
 html body.iz-aqua-site.woocommerce-shop ul.products,
+html body.iz-aqua-site.page-id-66191 ul.products,
 html body.iz-aqua-site .woocommerce ul.products,
 html body.iz-aqua-site ul.products.woogrid {
   display: grid !important;
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   align-items: stretch !important;
-  gap: 20px !important;
-  padding: 10px 6px 26px !important;
+  gap: 24px !important;
+  padding: 12px 12px 24px !important;
   overflow: visible !important;
   list-style: none !important;
 }
 
 html body.iz-aqua-site ul.products > li.product,
 html body.iz-aqua-site ul.products > li.product.cg-product-wrap,
-html body.iz-aqua-site ul.products > li.iz-pw-item {
+html body.iz-aqua-site ul.products > li.iz-pw-item,
+html body.iz-aqua-site.page-id-66191 ul.products > li.product {
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
@@ -4252,17 +4257,37 @@ html body.iz-aqua-site ul.products > li.iz-pw-item {
   background: #FFFFFF !important;
   background-color: #FFFFFF !important;
   background-image: none !important;
-  border: 1px solid #E2E8F0 !important;
-  border-radius: 12px !important;
-  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 12px 24px -4px rgba(15, 23, 42, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid #CBD5E1 !important;
+  border-radius: 14px !important;
+  box-shadow: 4px 8px 18px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.08) !important;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease !important;
 }
 
-html body.iz-aqua-site ul.products > li.product:hover {
+html body.iz-aqua-site ul.products > li.product:hover,
+html body.iz-aqua-site.page-id-66191 ul.products > li.product:hover {
   transform: translateY(-5px) !important;
-  border-color: #80DEEA !important;
+  border-color: #00A8B5 !important;
   background-color: #FFFFFF !important;
-  box-shadow: 0 14px 28px -6px rgba(0, 168, 181, 0.16), 0 8px 16px -6px rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 6px 14px 26px rgba(0, 168, 181, 0.22), 0 4px 10px rgba(15, 23, 42, 0.10) !important;
+}
+
+/* Kraft / Perlowy finish lock in configurator */
+html body.iz-aqua-site select.is-finish-locked {
+  opacity: 0.45 !important;
+  pointer-events: none !important;
+  background-color: #F1F5F9 !important;
+}
+
+html body.iz-aqua-site .iz-finish-lock-note {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #F0FAFB;
+  border: 1px solid #B2EBF2;
+  color: #008B99;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 html body.iz-aqua-site ul.products > li.product::before,
