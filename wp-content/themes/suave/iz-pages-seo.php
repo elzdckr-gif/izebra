@@ -604,10 +604,19 @@ if ( ! function_exists( 'iz_pages_seo_apply' ) ) {
             add_action( 'post_updated', 'wp_save_post_revision', 10, 1 );
         }
 
-        // Wyklucz stronę /wizytowka/ również w opcji Rank Math Sitemap, jeśli istnieje
+        // Wyklucz stronę /wizytowka/ również w opcji Rank Math Sitemap (bez użycia adminowego cmb2_options())
         $wiz_page = get_page_by_path( 'wizytowka', OBJECT, 'page' );
-        if ( $wiz_page && class_exists( '\\RankMath\\Sitemap\\Sitemap' ) && method_exists( '\\RankMath\\Sitemap\\Sitemap', 'exclude_object' ) ) {
-            \RankMath\Sitemap\Sitemap::exclude_object( (int) $wiz_page->ID, 'post', true );
+        if ( $wiz_page ) {
+            $sm_opts = get_option( 'rank-math-options-sitemap', array() );
+            if ( ! is_array( $sm_opts ) ) {
+                $sm_opts = array();
+            }
+            $ex_ids = ! empty( $sm_opts['exclude_posts'] ) ? wp_parse_id_list( $sm_opts['exclude_posts'] ) : array();
+            if ( ! in_array( (int) $wiz_page->ID, $ex_ids, true ) ) {
+                $ex_ids[]                 = (int) $wiz_page->ID;
+                $sm_opts['exclude_posts'] = implode( ',', array_filter( $ex_ids ) );
+                update_option( 'rank-math-options-sitemap', $sm_opts );
+            }
         }
 
         if ( function_exists( 'iz_auto_seo_notify_indexing' ) ) {
