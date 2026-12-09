@@ -4316,6 +4316,7 @@ html body.iz-aqua-site .iz-vp-sets-wrap {
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-start !important;
+  text-align: left !important;
   min-width: 0;
 }
 
@@ -4332,12 +4333,11 @@ html body.iz-aqua-site .iz-vp-sets-ctrl {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 5px 0;
+  margin: 4px 0;
   white-space: nowrap;
   flex-wrap: nowrap;
 }
 
-html body.iz-aqua-site .iz-vp-sets-mul,
 html body.iz-aqua-site .iz-vp-sets-unit {
   font-size: 13px;
   font-weight: 700;

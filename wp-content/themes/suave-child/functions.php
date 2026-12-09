@@ -1008,7 +1008,7 @@ add_filter( 'woocommerce_package_rates', function( $rates, $package ) {
  * Ensure Plakaty / Plakaty EXPRESS do not block InPost Paczkomat when only A4/A3 posters are in cart.
  */
 add_action( 'init', function() {
-	if ( get_option( 'iz_plakaty_inpost_fix_v2', '' ) === '1' ) {
+	if ( get_option( 'iz_plakaty_inpost_fix_v3', '' ) === '1' ) {
 		return;
 	}
 	foreach ( array( 'plakaty', 'plakaty-express' ) as $pslug ) {
@@ -1016,8 +1016,9 @@ add_action( 'init', function() {
 		if ( ! $p ) {
 			continue;
 		}
-		delete_post_meta( $p->ID, '_easypack_parcel_machines_disabled' );
-		delete_post_meta( $p->ID, 'easypack_parcel_machines_disabled' );
+		foreach ( array( '_easypack_parcel_machines_disabled', 'easypack_parcel_machines_disabled', 'easypack_shipping_methods_allowed', '_easypack_shipping_methods_allowed' ) as $mkey ) {
+			delete_post_meta( $p->ID, $mkey );
+		}
 		$prod_obj = function_exists( 'wc_get_product' ) ? wc_get_product( $p->ID ) : null;
 		if ( $prod_obj ) {
 			$sc_id = (int) $prod_obj->get_shipping_class_id();
@@ -1030,8 +1031,9 @@ add_action( 'init', function() {
 			}
 			if ( $prod_obj->is_type( 'variable' ) ) {
 				foreach ( $prod_obj->get_children() as $var_id ) {
-					delete_post_meta( $var_id, '_easypack_parcel_machines_disabled' );
-					delete_post_meta( $var_id, 'easypack_parcel_machines_disabled' );
+					foreach ( array( '_easypack_parcel_machines_disabled', 'easypack_parcel_machines_disabled', 'easypack_shipping_methods_allowed', '_easypack_shipping_methods_allowed' ) as $mkey ) {
+						delete_post_meta( $var_id, $mkey );
+					}
 					$v_obj = wc_get_product( $var_id );
 					if ( $v_obj && ! iz_child_poster_format_is_large( $v_obj->get_name() . ' ' . $v_obj->get_attribute_summary() ) ) {
 						$v_sc = (int) $v_obj->get_shipping_class_id();
@@ -1044,10 +1046,70 @@ add_action( 'init', function() {
 			}
 		}
 	}
+
+	if ( class_exists( 'WC_Shipping_Zones' ) && function_exists( 'WC' ) ) {
+		global $wpdb;
+		$zones       = WC_Shipping_Zones::get_zones();
+		$zone_ids    = array();
+		foreach ( (array) $zones as $z ) {
+			if ( isset( $z['zone_id'] ) ) {
+				$zone_ids[] = (int) $z['zone_id'];
+			}
+		}
+		$zone_ids[] = 0;
+
+		$has_enabled_paczkomat = false;
+		$target_zone_id        = ! empty( $zone_ids ) ? $zone_ids[0] : 0;
+
+		foreach ( $zone_ids as $zid ) {
+			$zone_obj = new WC_Shipping_Zone( $zid );
+			$methods  = $zone_obj->get_shipping_methods( false );
+			foreach ( $methods as $inst_id => $m_obj ) {
+				$mid   = isset( $m_obj->id ) ? strtolower( (string) $m_obj->id ) : '';
+				$title = isset( $m_obj->title ) ? mb_strtolower( (string) $m_obj->title, 'UTF-8' ) : '';
+				if ( false !== strpos( $mid, 'easypack_parcel_machines' ) || false !== strpos( $title, 'paczkomat' ) ) {
+					if ( 'yes' !== $m_obj->enabled ) {
+						$wpdb->update(
+							"{$wpdb->prefix}woocommerce_shipping_zone_methods",
+							array( 'is_enabled' => 1 ),
+							array( 'instance_id' => (int) $inst_id ),
+							array( '%d' ),
+							array( '%d' )
+						); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					}
+					$has_enabled_paczkomat = true;
+				}
+			}
+		}
+
+		if ( ! $has_enabled_paczkomat ) {
+			$zone_obj      = new WC_Shipping_Zone( $target_zone_id );
+			$avail_methods = WC()->shipping()->get_shipping_methods();
+			$method_id     = isset( $avail_methods['easypack_parcel_machines'] ) ? 'easypack_parcel_machines' : 'flat_rate';
+			$new_inst_id   = $zone_obj->add_shipping_method( $method_id );
+			if ( $new_inst_id ) {
+				$opt_key  = 'woocommerce_' . $method_id . '_' . $new_inst_id . '_settings';
+				$settings = ( 'easypack_parcel_machines' === $method_id )
+					? array(
+						'title'          => 'Paczkomat InPost (1-2 dni)',
+						'flat_rate'      => 'yes',
+						'cost_per_order' => '13.99',
+						'tax_status'     => 'taxable',
+					)
+					: array(
+						'title'      => 'Paczkomat InPost (1-2 dni)',
+						'cost'       => '13.99',
+						'tax_status' => 'taxable',
+					);
+				update_option( $opt_key, $settings );
+			}
+		}
+	}
+
 	if ( class_exists( 'WC_Cache_Helper' ) ) {
 		WC_Cache_Helper::get_transient_version( 'shipping', true );
 	}
-	update_option( 'iz_plakaty_inpost_fix_v2', '1', false );
+	update_option( 'iz_plakaty_inpost_fix_v3', '1', false );
 }, 29 );
 
 /**

@@ -652,7 +652,6 @@
         html += '<div class="iz-vp-row__qty iz-vp-sets-wrap">';
         html += '<span class="iz-vp-sets-top">100 szt.</span>';
         html += '<div class="iz-vp-sets-ctrl">';
-        html += '<span class="iz-vp-sets-mul">×</span>';
         html += '<button type="button" class="iz-vp-sets-btn iz-vp-sets-btn--minus" aria-label="Zmniejsz liczbę kompletów">−</button>';
         html += '<span class="iz-vp-sets-val">' + setsCount + '</span>';
         html += '<button type="button" class="iz-vp-sets-btn iz-vp-sets-btn--plus" aria-label="Zwiększ liczbę kompletów">+</button>';
@@ -995,8 +994,8 @@
         tableEl.parentNode.insertBefore(noteEl, tableEl.nextSibling);
       }
       var v = String(fmtSel.value || '').trim().toLowerCase();
-      var isSmall = /^(a4|a3)\b/i.test(v) && !/\b(a2|a1|a0|b2|b1|b0)\b/i.test(v);
-      if (!isSmall) {
+      var isLarge = /\b(a2|a1|a0|b2|b1|b0)\b|50\s*[x×]\s*70|70\s*[x×]\s*100|100\s*[x×]\s*70/i.test(v) && !/\b(a4|a3)\b/i.test(v);
+      if (isLarge) {
         noteEl.classList.add('is-courier-only');
         noteEl.innerHTML = '<span class="iz-config-notice__icon" aria-hidden="true">i</span><span>Dla formatów większych niż A3 wysyłka realizowana jest wyłącznie kurierem (ze względu na gabaryt tuby).</span>';
       } else {
