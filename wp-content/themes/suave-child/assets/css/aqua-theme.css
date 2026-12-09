@@ -4409,3 +4409,489 @@ html body.iz-aqua-site .iz-blog-grid .iz-blog-card__media {
 @media (max-width: 767px) {
   html body.iz-aqua-site .iz-blog-grid { grid-template-columns: 1fr !important; }
 }
+/* ============================================================================
+   PASS 5: Kontakt trust card, upload progress, login field, projects gallery, product descriptions
+   ============================================================================ */
+
+/* --- Kontakt: "Ponad 15 lat doswiadczenia" card = emblem | text | button --- */
+html body.iz-aqua-site .iz-trust-card {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 24px !important;
+  padding: 24px !important;
+  margin: 24px 0 !important;
+  background: #F0FAFB !important;
+  border: 1px solid #B2EBF2 !important;
+  border-left: 4px solid #00A8B5 !important;
+  border-top: 1px solid #B2EBF2 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  text-align: left !important;
+}
+
+html body.iz-aqua-site .iz-trust-card .iz-trust-card__emblem {
+  flex: 0 0 auto !important;
+  width: 64px !important;
+  height: 64px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF;
+}
+
+html body.iz-aqua-site .iz-trust-card .iz-trust-card__body {
+  flex: 1 1 260px !important;
+  min-width: 260px !important;
+}
+
+html body.iz-aqua-site .iz-trust-card .iz-trust-card__title {
+  margin: 0 0 6px !important;
+  font-size: 18px !important;
+  line-height: 1.3 !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+}
+
+html body.iz-aqua-site .iz-trust-card .iz-trust-card__text {
+  margin: 0 !important;
+  font-size: 14.5px !important;
+  line-height: 1.6 !important;
+  color: #4B5563 !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
+
+html body.iz-aqua-site .iz-trust-card a.iz-trust-card__btn {
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 10px 18px !important;
+  background: #00A8B5 !important;
+  border: 1px solid #00A8B5 !important;
+  border-radius: 8px !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+}
+
+html body.iz-aqua-site .iz-trust-card a.iz-trust-card__btn:hover {
+  background: #008B99 !important;
+  border-color: #008B99 !important;
+}
+
+@media (max-width: 640px) {
+  html body.iz-aqua-site .iz-trust-card a.iz-trust-card__btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* --- Product attachments: real progress bar + percentage --- */
+html body.iz-aqua-site.single-product .iz-upload-progress {
+  height: 8px;
+  background: #D1F4F6;
+  border-radius: 99px;
+  overflow: hidden;
+  margin: 8px 0 6px;
+}
+
+html body.iz-aqua-site.single-product .iz-upload-progress__bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #00A8B5, #26C6DA);
+  border-radius: 99px;
+}
+
+html body.iz-aqua-site.single-product .iz-upload-pct {
+  display: inline-block;
+  min-width: 38px;
+  font-weight: 800;
+  color: #008B99;
+  font-variant-numeric: tabular-nums;
+}
+
+html body.iz-aqua-site.single-product .iz-upload-status-line--busy {
+  color: #4B5563;
+}
+
+/* --- Login forms (checkout "Powracajacy klient", /konto/): password toggle must not become a stray gray box --- */
+html body.iz-aqua-site .woocommerce form .password-input,
+html body.iz-aqua-site form.woocommerce-form-login .password-input {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+}
+
+html body.iz-aqua-site .woocommerce form .password-input input.input-text {
+  padding-right: 42px !important;
+}
+
+html body.iz-aqua-site .woocommerce form .show-password-input,
+html body.iz-aqua-site form.woocommerce-form-login .show-password-input {
+  position: absolute !important;
+  right: 10px !important;
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translateY(-50%) !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+html body.iz-aqua-site form.woocommerce-form-login input[type="text"]:not(#username):not(#wfls-token):not([name="username"]):not([name="wfls-token"]):not([name="authcode"]):not([name="code"]):not([name="log"]),
+html body.iz-aqua-site form.woocommerce-form-login .form-row:empty,
+html body.iz-aqua-site form.woocommerce-form-login p:empty {
+  display: none !important;
+}
+
+/* --- /projekty/ gallery --- */
+html body.iz-aqua-site .izp {
+  margin-top: 8px;
+  margin-bottom: 40px;
+}
+
+html body.iz-aqua-site .izp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+html body.iz-aqua-site .izp-item {
+  display: block;
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  background: #F6F8FA;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+html body.iz-aqua-site .izp-item img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+html body.iz-aqua-site .izp-item:hover {
+  border-color: #00A8B5;
+  box-shadow: 0 12px 26px rgba(0, 168, 181, 0.18);
+  transform: translateY(-2px);
+}
+
+html body.iz-aqua-site .izp-item:hover img {
+  transform: scale(1.05);
+}
+
+html body.iz-aqua-site .izp-item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 60%, rgba(0, 168, 181, 0.28));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+html body.iz-aqua-site .izp-item:hover::after {
+  opacity: 1;
+}
+
+html body.iz-aqua-site .izp-status {
+  margin: 22px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: #4B5563;
+}
+
+html body.iz-aqua-site .izp.is-loading .izp-status::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 2px solid #B2EBF2;
+  border-top-color: #00A8B5;
+  border-radius: 50%;
+  animation: izp-spin 0.7s linear infinite;
+}
+
+@keyframes izp-spin { to { transform: rotate(360deg); } }
+
+/* legacy slider replaced by the gallery */
+html body.iz-aqua-site .iz-projects-page .entry-content .metaslider,
+html body.iz-aqua-site .iz-projects-page .entry-content [id^="metaslider"],
+html body.iz-aqua-site .iz-projects-page .entry-content .ml-slider {
+  display: none !important;
+}
+
+@media (max-width: 1023px) {
+  html body.iz-aqua-site .izp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 767px) {
+  html body.iz-aqua-site .izp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+
+/* lightbox */
+html.izp-lb-open { overflow: hidden; }
+
+.izp-lb {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(17, 24, 39, 0.92);
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.izp-lb[hidden] { display: none; }
+
+.izp-lb__stage {
+  margin: 0;
+  max-width: min(1200px, 92vw);
+  max-height: 90vh;
+  text-align: center;
+}
+
+.izp-lb__img {
+  display: block;
+  max-width: 100%;
+  max-height: 82vh;
+  margin: 0 auto;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.izp-lb__cap {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #B2EBF2;
+}
+
+.izp-lb__close,
+.izp-lb__nav {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.izp-lb__close { top: 18px; right: 18px; font-size: 30px; }
+.izp-lb__nav--prev { left: 18px; top: 50%; transform: translateY(-50%); }
+.izp-lb__nav--next { right: 18px; top: 50%; transform: translateY(-50%); }
+
+.izp-lb__close:hover,
+.izp-lb__nav:hover {
+  background: #00A8B5;
+  border-color: #00A8B5;
+}
+
+/* --- Product descriptions: structured sections (classes added in PHP, content untouched) --- */
+html body.iz-aqua-site .iz-desc {
+  font-size: 15px;
+  line-height: 1.75;
+  color: #1F2937;
+  max-width: 980px;
+}
+
+html body.iz-aqua-site .iz-desc .iz-desc-heading,
+html body.iz-aqua-site .iz-desc h2,
+html body.iz-aqua-site .iz-desc h3 {
+  position: relative;
+  margin: 30px 0 12px !important;
+  padding-bottom: 8px;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: #111827 !important;
+  border-bottom: 2px solid #B2EBF2;
+}
+
+html body.iz-aqua-site .iz-desc h2 { font-size: 22px !important; }
+html body.iz-aqua-site .iz-desc h3 { font-size: 18px !important; }
+html body.iz-aqua-site .iz-desc h4 { font-size: 16px !important; margin: 20px 0 8px !important; color: #008B99 !important; }
+
+html body.iz-aqua-site .iz-desc p {
+  margin: 0 0 14px;
+}
+
+html body.iz-aqua-site .iz-desc a:not(.button) {
+  color: #008B99 !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+html body.iz-aqua-site .iz-desc a:not(.button):hover {
+  color: #00A8B5 !important;
+}
+
+html body.iz-aqua-site .iz-desc .iz-desc-media {
+  display: block;
+  margin: 18px auto 14px !important;
+  padding: 0 !important;
+  text-align: center;
+  line-height: 0;
+}
+
+html body.iz-aqua-site .iz-desc .iz-desc-img,
+html body.iz-aqua-site .iz-desc img {
+  max-width: 100% !important;
+  max-height: 340px !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: 12px !important;
+  object-fit: contain;
+}
+
+html body.iz-aqua-site .iz-desc .iz-desc-media img {
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.08);
+}
+
+html body.iz-aqua-site .iz-desc .iz-desc-lead {
+  padding: 14px 18px;
+  margin: 0 0 18px;
+  background: #F6F8FA;
+  border-left: 3px solid #00A8B5;
+  border-radius: 0 10px 10px 0;
+}
+
+html body.iz-aqua-site .iz-desc ul.iz-desc-list,
+html body.iz-aqua-site .iz-desc ol.iz-desc-list {
+  margin: 0 0 18px !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+html body.iz-aqua-site .iz-desc ul.iz-desc-list > li {
+  position: relative;
+  margin: 0 0 8px !important;
+  padding: 0 0 0 26px !important;
+  list-style: none !important;
+}
+
+html body.iz-aqua-site .iz-desc ul.iz-desc-list > li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.62em;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #00A8B5;
+  box-shadow: 0 0 0 3px #E6F7F9;
+}
+
+html body.iz-aqua-site .iz-desc ol.iz-desc-list {
+  counter-reset: izdesc;
+}
+
+html body.iz-aqua-site .iz-desc ol.iz-desc-list > li {
+  position: relative;
+  margin: 0 0 8px !important;
+  padding: 0 0 0 32px !important;
+  list-style: none !important;
+  counter-increment: izdesc;
+}
+
+html body.iz-aqua-site .iz-desc ol.iz-desc-list > li::before {
+  content: counter(izdesc);
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #00A8B5;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+}
+
+html body.iz-aqua-site .iz-desc table.iz-desc-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0 0 18px;
+  border: 1px solid #E5E7EB;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+html body.iz-aqua-site .iz-desc table.iz-desc-table th,
+html body.iz-aqua-site .iz-desc table.iz-desc-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #E5E7EB;
+  text-align: left;
+}
+
+html body.iz-aqua-site .iz-desc table.iz-desc-table th {
+  background: #F0FAFB;
+  color: #111827;
+}
+
+html body.iz-aqua-site .iz-desc .iz-desc-contact {
+  margin: 26px 0 8px !important;
+  padding: 18px 22px !important;
+  background: #F0FAFB !important;
+  border: 1px solid #B2EBF2 !important;
+  border-left: 4px solid #00A8B5 !important;
+  border-radius: 12px !important;
+  color: #111827;
+}
+
+/* Reviews tab polish (stars, cards, submit button) */
+html body.iz-aqua-site.single-product #reviews .star-rating,
+html body.iz-aqua-site.single-product #reviews p.stars a,
+html body.iz-aqua-site.single-product #reviews .star-rating span::before {
+  color: #00A8B5 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form textarea,
+html body.iz-aqua-site.single-product #reviews #review_form input[type="text"],
+html body.iz-aqua-site.single-product #reviews #review_form input[type="email"] {
+  border: 1.5px solid #E5E7EB !important;
+  border-radius: 8px !important;
+  padding: 9px 12px !important;
+  box-shadow: none !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form textarea:focus,
+html body.iz-aqua-site.single-product #reviews #review_form input:focus {
+  border-color: #00A8B5 !important;
+  box-shadow: 0 0 0 3px rgba(0, 168, 181, 0.14) !important;
+  outline: none !important;
+}
+
+html body.iz-aqua-site.single-product #reviews .required {
+  color: #008B99 !important;
+}

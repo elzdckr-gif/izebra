@@ -533,6 +533,7 @@ add_action( 'wp_enqueue_scripts', function() {
 		'cartUrl'  => function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/koszyk/' ),
 		'homeUrl'  => home_url( '/' ),
 		'isProduct'=> function_exists( 'is_product' ) && is_product(),
+		'emblemUrl'=> get_stylesheet_directory_uri() . '/assets/images/orly-poligrafii-aqua.svg',
 		'product'  => null,
 	);
 
@@ -718,7 +719,7 @@ class IZ_Aqua_Nav_Walker extends Walker_Nav_Menu {
 				foreach ( $all as $pr ) {
 					$output .= '<a class="iz-products-dd__item" href="' . esc_url( $pr['url'] ) . '">';
 					if ( ! empty( $pr['thumb'] ) ) {
-						$output .= '<img src="' . esc_url( $pr['thumb'] ) . '" alt="" width="28" height="28" loading="lazy">';
+						$output .= '<img src="' . esc_url( $pr['thumb'] ) . '" alt="' . esc_attr( $pr['title'] ) . '" width="28" height="28" loading="lazy">';
 					}
 					$output .= '<span class="iz-products-dd__meta">';
 					$output .= '<span class="iz-products-dd__name">' . esc_html( $pr['title'] ) . '</span>';
@@ -888,3 +889,34 @@ add_filter( 'the_content', function( $content ) {
 }, 30 );
 
 add_filter( 'woocommerce_short_description', 'iz_child_strip_pelczynskiego', 30 );
+
+
+// Aqua Splash feature modules.
+foreach ( array( 'iz-projects-gallery', 'iz-seo-polish', 'iz-product-desc' ) as $iz_mod ) {
+	$iz_file = get_stylesheet_directory() . '/inc/' . $iz_mod . '.php';
+	if ( file_exists( $iz_file ) ) {
+		try {
+			require_once $iz_file;
+		} catch ( \Throwable $iz_err ) {
+			error_log( 'iz-child module ' . $iz_mod . ' failed: ' . $iz_err->getMessage() );
+		}
+	}
+}
+unset( $iz_mod, $iz_file );
+
+/**
+ * Drop order item meta rows that have an empty label or an empty value (prevents "• :" bullets in emails/order views).
+ */
+add_filter( 'woocommerce_order_item_get_formatted_meta_data', function( $formatted_meta, $order_item ) {
+	if ( empty( $formatted_meta ) || ! is_array( $formatted_meta ) ) {
+		return $formatted_meta;
+	}
+	foreach ( $formatted_meta as $meta_id => $meta ) {
+		$label = isset( $meta->display_key ) ? trim( str_replace( array( "\xc2\xa0", '&nbsp;' ), '', wp_strip_all_tags( (string) $meta->display_key ) ) ) : '';
+		$value = isset( $meta->display_value ) ? trim( str_replace( array( "\xc2\xa0", '&nbsp;' ), '', wp_strip_all_tags( (string) $meta->display_value ) ) ) : '';
+		if ( '' === $label || '' === $value || ':' === $label || ':' === $value ) {
+			unset( $formatted_meta[ $meta_id ] );
+		}
+	}
+	return $formatted_meta;
+}, 30, 2 );

@@ -814,23 +814,97 @@
         box.appendChild(statusEl);
       }
 
+      var emptyMsg = 'Plik nr ' + (idx + 1) + ': kliknij powy\u017cej, aby wybra\u0107 plik';
+      var runId = 0;
+
+      function fmtSize(n) {
+        return n >= 1048576 ? (n / 1048576).toFixed(2).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+      }
+
+      function renderProgress(f, pct) {
+        statusEl.innerHTML =
+          '<div class="iz-upload-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '">' +
+            '<span class="iz-upload-progress__bar" style="width:' + pct + '%"></span>' +
+          '</div>' +
+          '<div class="iz-upload-status-line iz-upload-status-line--busy"><span class="iz-upload-pct">' + pct + '%</span> Wczytywanie: <strong>' + escapeHtml(f.name) + '</strong></div>';
+      }
+
+      function renderDone(f) {
+        statusEl.innerHTML =
+          '<div class="iz-upload-progress is-done"><span class="iz-upload-progress__bar" style="width:100%"></span></div>' +
+          '<div class="iz-upload-status-line"><span class="iz-upload-check" aria-hidden="true">\u2713</span> Gotowe: <strong>' + escapeHtml(f.name) + '</strong> (' + escapeHtml(fmtSize(f.size)) + ')</div>';
+      }
+
+      // Real progress: file is read in 1 MB chunks (FileReader progress), display eases towards the real value.
+      function trackFile(f) {
+        var myRun = ++runId;
+        var CHUNK = 1048576;
+        var offset = 0;
+        var target = 0;
+        var shown = 0;
+        var finished = false;
+        var started = Date.now();
+        var MIN_MS = 700; // keeps the bar readable for tiny files
+
+        function tick() {
+          if (myRun !== runId) return;
+          var timeFloor = Math.min(100, ((Date.now() - started) / MIN_MS) * 100);
+          var cap = finished ? Math.min(100, timeFloor) : Math.min(target, 99);
+          if (shown < cap) shown = Math.min(cap, shown + Math.max(1, (cap - shown) * 0.18));
+          var pct = Math.min(100, Math.round(shown));
+          renderProgress(f, pct);
+          if (finished && pct >= 100) {
+            renderDone(f);
+            return;
+          }
+          window.requestAnimationFrame(tick);
+        }
+
+        function readNext() {
+          if (myRun !== runId) return;
+          if (offset >= f.size) {
+            target = 100;
+            finished = true;
+            return;
+          }
+          var reader = new FileReader();
+          reader.onprogress = function(ev) {
+            if (ev.lengthComputable && f.size) {
+              target = Math.round(((offset + ev.loaded) / f.size) * 100);
+            }
+          };
+          reader.onload = function() {
+            offset += CHUNK;
+            target = Math.min(100, Math.round((Math.min(offset, f.size) / f.size) * 100));
+            readNext();
+          };
+          reader.onerror = function() {
+            finished = true;
+            target = 100;
+          };
+          reader.readAsArrayBuffer(f.slice(offset, offset + CHUNK));
+        }
+
+        tick();
+        if (f.size > 0 && typeof FileReader !== 'undefined') {
+          readNext();
+        } else {
+          target = 100;
+          finished = true;
+        }
+      }
+
       input.addEventListener('change', function() {
         var files = input.files;
         if (files && files.length > 0) {
-          var f = files[0];
-          var sizeTxt = f.size >= 1048576
-            ? (f.size / 1048576).toFixed(2).replace('.', ',') + ' MB'
-            : Math.max(1, Math.round(f.size / 1024)) + ' KB';
           box.classList.add('izebra-has-file', 'iz-upload-active');
-          statusEl.innerHTML =
-            '<div class="iz-upload-progress"><span class="iz-upload-progress__bar"></span></div>' +
-            '<div class="iz-upload-status-line"><span class="iz-upload-check" aria-hidden="true">✓</span> Gotowe: <strong>' + escapeHtml(f.name) + '</strong> (' + escapeHtml(sizeTxt) + ')</div>';
+          trackFile(files[0]);
         } else {
+          runId++;
           box.classList.remove('izebra-has-file', 'iz-upload-active');
-          statusEl.textContent = 'Plik nr ' + (idx + 1) + ': kliknij powyżej, aby wybrać plik';
+          statusEl.textContent = emptyMsg;
         }
-      });
-    });
+      });    });
   }
 
   /* =========================================================================
@@ -951,18 +1025,30 @@
   }
 
   function initTrustCard() {
-    var cands = Array.prototype.slice.call(document.querySelectorAll('.entry-content div, #main div'));
-    var found = null;
-    cands.forEach(function(el) {
-      if (found || el.children.length < 2) return;
+    var emblem = cfg.emblemUrl || '';
+    var cands = Array.prototype.slice.call(document.querySelectorAll('.iz-page-orly-note, .entry-content div, #main div'));
+    var seen = [];
+    cands.reverse().forEach(function(el) {
+      if (!el.isConnected || el.dataset.izTrust || seen.indexOf(el) !== -1) return;
       var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (txt.indexOf('Ponad 15 lat doświadczenia') === 0 && txt.length < 260) {
-        found = el;
-      }
+      if (txt.indexOf('Ponad 15 lat do\u015bwiadczenia') !== 0 || txt.indexOf('Laureat') === -1 || txt.length > 300) return;
+      // Skip wrappers that contain another matching block (use the innermost).
+      if (el.querySelector('.iz-trust-card')) return;
+      var link = el.querySelector('a[href]');
+      var href = link ? link.getAttribute('href') : '/zebra/';
+      seen.push(el);
+      el.dataset.izTrust = '1';
+      el.className = (el.className ? el.className + ' ' : '') + 'iz-trust-card';
+      el.removeAttribute('style');
+      el.innerHTML =
+        (emblem ? '<img class="iz-trust-card__emblem" src="' + escapeAttr(emblem) + '" alt="Laureat plebiscytu Or\u0142y Poligrafii" width="64" height="64" loading="lazy">' : '') +
+        '<div class="iz-trust-card__body">' +
+          '<h3 class="iz-trust-card__title">Ponad 15 lat do\u015bwiadczenia i zaufanie klient\u00f3w</h3>' +
+          '<p class="iz-trust-card__text">Drukarnia iZebra.pl jest wielokrotnym Laureatem plebiscytu Or\u0142y Poligrafii (2018, 2019, 2021, 2022, 2023).</p>' +
+        '</div>' +
+        '<a class="iz-trust-card__btn" href="' + escapeAttr(href) + '">Zobacz profil laureata \u2192</a>';
     });
-    if (found) found.classList.add('iz-trust-card');
   }
-
   function escapeHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }

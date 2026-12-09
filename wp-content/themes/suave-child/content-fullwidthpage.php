@@ -57,7 +57,20 @@ if ( 70837 === $iz_pid ) {
 	</div>
 </div>
 
-<article id="post-<?php the_ID(); ?>" <?php post_class( 'iz-fullwidth-page' ); ?>>
+<?php
+$iz_gallery_html = '';
+if ( is_page( 'projekty' ) && function_exists( 'iz_child_render_projects_gallery' ) ) {
+	ob_start();
+	if ( iz_child_render_projects_gallery() ) {
+		$iz_gallery_html = ob_get_clean();
+	} else {
+		ob_end_clean();
+	}
+}
+$iz_article_class = 'iz-fullwidth-page' . ( '' !== $iz_gallery_html ? ' iz-projects-page' : '' );
+?>
+<article id="post-<?php the_ID(); ?>" <?php post_class( $iz_article_class ); ?>>
+	<?php echo $iz_gallery_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 	<div class="entry-content">
 		<?php echo $iz_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 		<?php
