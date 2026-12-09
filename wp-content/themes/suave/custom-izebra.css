@@ -867,6 +867,12 @@ body.single-product div.product form.cart .woocommerce-variation-add-to-cart > b
   order: 5 !important;
 }
 
+body.single-product div.product form.cart .woocommerce-variation-add-to-cart > .iz-product-google-badge-wrap {
+  order: 6 !important;
+  flex: 1 1 100% !important;
+  width: 100% !important;
+}
+
 html body.single-product.woocommerce .container div.product form.cart .quantity,
 html body.single-product .container div.product form.cart .quantity,
 body.single-product div.product form.cart .quantity {
@@ -5777,15 +5783,19 @@ a.iz-help-contact-card:hover {
 }
 
 .iz-product-google-badge-wrap {
-  margin-top: 10px;
+  order: 6 !important;
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  margin-top: 6px !important;
 }
 
 a.iz-product-google-badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
-  gap: 7px;
-  padding: 6px 12px;
+  gap: 6px 8px;
+  padding: 7px 14px;
   background: #f8fafc;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
