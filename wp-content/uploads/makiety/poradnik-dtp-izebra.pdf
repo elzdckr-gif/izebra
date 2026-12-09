@@ -1,0 +1,110 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 3629 >>
+stream
+0.000 0.659 0.710 rg
+0 780 595.28 62 re f
+1 1 1 rg
+BT /F2 15 Tf 36 804 Td (iZEBRA.PL - Poradnik DTP) Tj ET
+BT /F1 10 Tf 408 805 Td (Drukarnia Online | izebra.pl) Tj ET
+
+0.000 0.659 0.710 rg
+36 742 5 16 re f
+0.067 0.094 0.153 rg
+BT /F2 11 Tf 48 746 Td (1. Wymagania ogolne dla plikow do druku \(Standard i EXPRESS\)) Tj ET
+
+0.200 0.255 0.333 rg
+BT /F1 9 Tf
+36 726 Td (- Zalecany format pliku: PDF \(PDF/X-1a lub PDF/X-4\), ew. TIFF / JPG / CDR z fontami w krzywych.) Tj
+0 -14 Td (- Przestrzen barwna: wylacznie CMYK \(pliki RGB automatycznie konwertowane moga zmienic odcien\).) Tj
+0 -14 Td (- Rozdzielczosc bitmap: minimum 300 DPI w skali 1:1 \(najlepiej 300-600 DPI; banery 100-150 DPI\).) Tj
+0 -14 Td (- Spady \(bleed\): min. 3-4 mm z kazdej strony - tlo i zdjecia musza wychodzic poza format netto.) Tj
+0 -14 Td (- Margines bezpieczny: min. 4 mm od linii ciecia do tekstow, logo, kodow QR i ramek.) Tj
+0 -14 Td (- Czcionki: wszystkie teksty zamienione na krzywe lub w pelni osadzone w dokumencie PDF.) Tj
+0 -14 Td (- Czarny kolor: dla drobnego tekstu 0/0/0/100 K; dla duzych czarnych apli 40/30/30/100 CMYK.) Tj
+ET
+
+0.000 0.659 0.710 rg
+36 610 5 16 re f
+0.067 0.094 0.153 rg
+BT /F2 11 Tf 48 614 Td (2. Wytyczne wg grup produktow) Tj ET
+
+0.200 0.255 0.333 rg
+BT /F1 9 Tf
+36 594 Td (- Wizytowki \(90x50 / 85x55 mm\): spad 3-4 mm, bezpieczny 4 mm, 2 strony w jednym PDF.) Tj
+0 -14 Td (- Ulotki \(A6, A5, A4, DL, skladane\): spad 3-4 mm; przy skladanych zaznacz linie bigowania.) Tj
+0 -14 Td (- Plakaty / Dyplomy / Papier firmowy: skala 1:1, spad 3 mm, margines 4-5 mm, CMYK 300 DPI.) Tj
+0 -14 Td (- Kalendarze listkowe i jednodzielne: spad 3 mm, przy zaokraglonych rogach unikaj ramek przy krawedzi.) Tj
+0 -14 Td (- Teczki ofertowe A4 \(grzbiet 5 mm\): projektuj zawsze na gotowej makiecie PDF z wykrojnikiem.) Tj
+0 -14 Td (- Naklejki i etykiety: spad 3 mm, dla naklejek okraglych zachowaj 4 mm od linii wycinania.) Tj
+0 -14 Td (- Koperty DL/C6/C5/C4: bez spadu - zostaw 8-10 mm marginesu chwytaka bez zadruku wokol krawedzi.) Tj
+0 -14 Td (- Bilety perforowane i numerowane: zachowaj min. 4 mm bezpiecznego odstepu od perforacji i numeratora.) Tj
+0 -14 Td (- Banery reklamowe: skala 1:1 lub 1:10, 100-150 DPI, brak spadu, 40 mm strefy na oczka.) Tj
+ET
+
+0.000 0.659 0.710 rg
+36 450 5 16 re f
+0.067 0.094 0.153 rg
+BT /F2 11 Tf 48 454 Td (3. Zamowienia EXPRESS \(wysylka w 24h tego samego dnia roboczego\)) Tj ET
+
+0.200 0.255 0.333 rg
+BT /F1 9 Tf
+36 434 Td (- Dotyczy: Wizytowki EXPRESS oraz Ulotki EXPRESS \(do nakladu 1000 szt.\).) Tj
+0 -14 Td (- Warunek realizacji w dniu zamowienia: poprawne pliki PDF + oplacone zamowienie do godz. 12:00.) Tj
+0 -14 Td (- Stosuj gotowe makiety PDF w skali 1:1 dostepne w kolumnie 'Pomoc i makiety' na karcie produktu.) Tj
+ET
+
+0.000 0.659 0.710 rg
+36 374 5 16 re f
+0.067 0.094 0.153 rg
+BT /F2 11 Tf 48 378 Td (4. Kontakt z dzialem DTP i pomoc) Tj ET
+
+0.200 0.255 0.333 rg
+BT /F1 9 Tf
+36 358 Td (- E-mail do plikow i wycen: projekty@i-zebra.pl) Tj
+0 -14 Td (- Szybki kontakt telefoniczny: +48 663 244 441 \(pon.-pt. 9:00-17:00\)) Tj
+0 -14 Td (- Wysylka na terenie calej Polski: Kurier DPD oraz Paczkomaty InPost \(sprzedaz wylacznie wysylkowa\).) Tj
+ET
+
+0.941 0.980 0.984 rg
+0.698 0.922 0.949 RG
+1 w
+36 220 523 64 re B
+0.000 0.545 0.600 rg
+BT /F2 10 Tf 50 262 Td (Masz watpliwosci czy plik jest poprawny?) Tj ET
+0.200 0.255 0.333 rg
+BT /F1 9 Tf 50 245 Td (Przeslij plik razem z zamowieniem - nasz dzial DTP bezplatnie sprawdzi spady, rozdzielczosc i kolory przed drukiem.) Tj ET
+
+0.420 0.447 0.502 rg
+BT /F1 8 Tf 36 42 Td (https://izebra.pl  |  Drukarnia iZebra.pl - Poligrafia Internetowa) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000257 00000 n 
+0000000354 00000 n 
+0000000456 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+4137
+%%EOF
