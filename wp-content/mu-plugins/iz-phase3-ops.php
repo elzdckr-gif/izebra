@@ -106,7 +106,7 @@ add_action( 'init', function() {
 			}
 
 			// Helper zip function
-			$zip_folder = function( $src_dir, $zip_name, $prefix, $exclude_sub = '' ) use ( $backup_dir ) {
+			$zip_folder = function( $src_dir, $zip_name, $prefix, $excludes = array() ) use ( $backup_dir ) {
 				$res = array( 'ok' => false, 'file' => $zip_name, 'files' => 0 );
 				if ( ! class_exists( 'ZipArchive' ) || ! is_dir( $src_dir ) ) {
 					return $res;
@@ -124,7 +124,14 @@ add_action( 'init', function() {
 					foreach ( $it as $item ) {
 						$full = $item->getRealPath();
 						$rel  = str_replace( '\\', '/', substr( $full, $plen ) );
-						if ( $exclude_sub !== '' && strpos( $rel, $exclude_sub ) === 0 ) {
+						$skip = false;
+						foreach ( (array) $excludes as $ex ) {
+							if ( $ex !== '' && strpos( $rel, $ex ) === 0 ) {
+								$skip = true;
+								break;
+							}
+						}
+						if ( $skip ) {
 							continue;
 						}
 						$entry = $prefix . '/' . $rel;
@@ -147,7 +154,7 @@ add_action( 'init', function() {
 
 			$ts = gmdate( 'Ymd-His' );
 			$backups['theme_child'] = $zip_folder( get_stylesheet_directory(), 'theme-suave-child-' . $ts . '.zip', 'suave-child' );
-			$backups['uploads']     = $zip_folder( WP_CONTENT_DIR . '/uploads', 'uploads-backup-' . $ts . '.zip', 'uploads', 'iz-db-backups' );
+			$backups['uploads']     = $zip_folder( WP_CONTENT_DIR . '/uploads', 'uploads-media-' . $ts . '.zip', 'uploads', array( 'iz-db-backups', 'extra_product_options', 'wc-logs', 'woocommerce_uploads' ) );
 		}
 
 		// 2. SEO Baseline Snapshot
