@@ -1,0 +1,651 @@
+(function($) {
+  'use strict';
+
+  var cfg = window.IZ_AQUA || {};
+
+  /* =========================================================================
+     1. Live AJAX Header Product Search
+     ========================================================================= */
+  function initLiveSearch() {
+    var box = document.getElementById('iz-live-search');
+    var input = document.getElementById('iz-search-input');
+    var results = document.getElementById('iz-search-results');
+    if (!box || !input || !results || !cfg.ajaxUrl) return;
+
+    var timer = null;
+    var activeReq = 0;
+
+    function hideResults() {
+      results.hidden = true;
+      results.innerHTML = '';
+    }
+
+    function renderItems(items, query) {
+      if (!items || !items.length) {
+        results.innerHTML = '<div class="iz-search-empty">Brak produktów dla „' + escapeHtml(query) + '”</div>';
+        results.hidden = false;
+        return;
+      }
+      var html = '';
+      items.forEach(function(item) {
+        html += '<a class="iz-search-item" href="' + escapeAttr(item.url) + '">';
+        html += '<img class="iz-search-item__img" src="' + escapeAttr(item.thumb) + '" alt="" width="40" height="40">';
+        html += '<span class="iz-search-item__info">';
+        html += '<span class="iz-search-item__title">' + escapeHtml(item.title) + '</span>';
+        html += '<span class="iz-search-item__price">' + escapeHtml(item.price_text) + '</span>';
+        html += '</span>';
+        if (item.is_express) {
+          html += '<span class="iz-search-item__exp">EXPRESS</span>';
+        }
+        html += '</a>';
+      });
+      results.innerHTML = html;
+      results.hidden = false;
+    }
+
+    input.addEventListener('input', function() {
+      var q = input.value.trim();
+      clearTimeout(timer);
+      if (q.length < 2) {
+        hideResults();
+        return;
+      }
+      timer = setTimeout(function() {
+        var reqId = ++activeReq;
+        fetch(cfg.ajaxUrl + '?action=iz_live_search&q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            if (reqId !== activeReq) return;
+            if (data && data.success && data.data) {
+              renderItems(data.data.items || [], q);
+            }
+          })
+          .catch(function() { hideResults(); });
+      }, 220);
+    });
+
+    input.addEventListener('focus', function() {
+      if (input.value.trim().length >= 2 && results.innerHTML.trim() !== '') {
+        results.hidden = false;
+      }
+    });
+
+    document.addEventListener('click', function(e) {
+      if (!box.contains(e.target)) {
+        hideResults();
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        hideResults();
+      }
+    });
+  }
+
+  /* =========================================================================
+     2. Mobile Navigation Drawer
+     ========================================================================= */
+  function initMobileDrawer() {
+    var toggle = document.getElementById('iz-mobile-toggle');
+    var drawer = document.getElementById('iz-mobile-drawer');
+    if (!toggle || !drawer) return;
+
+    toggle.addEventListener('click', function() {
+      var isOpen = !drawer.hidden;
+      drawer.hidden = isOpen;
+      toggle.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+      toggle.classList.toggle('is-open', !isOpen);
+    });
+  }
+
+  /* =========================================================================
+     3. Interactive 3-Column Viperprint Variation Price Matrix
+     ========================================================================= */
+  function cleanAttrKey(name) {
+    return String(name || '').replace(/^attribute_/, '').replace(/^pa_/, '').toLowerCase();
+  }
+
+  function normAttrVal(key, val) {
+    var k = cleanAttrKey(key);
+    var v = String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (k === 'zadruk') {
+      if (v.indexOf('jednostronn') !== -1) return 'jednostronny';
+      if (v.indexOf('dwustronn') !== -1) return 'dwustronny';
+    }
+    return v;
+  }
+
+  function parseQtyCount(qtyStr) {
+    var s = String(qtyStr || '').trim().toLowerCase();
+    var mult = s.match(/^(\d+)\s*x\s*(\d+)$/);
+    if (mult) {
+      return parseInt(mult[1], 10) * parseInt(mult[2], 10);
+    }
+    var num = s.match(/^(\d+)/);
+    return num ? parseInt(num[1], 10) : 0;
+  }
+
+  function formatMoney(num) {
+    if (typeof num !== 'number' || isNaN(num)) return '—';
+    return num.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' zł';
+  }
+
+  function formatUnit(price, qtyLabel, qtyKeyClean) {
+    var cnt = parseQtyCount(qtyLabel);
+    if (!cnt || cnt <= 0 || isNaN(price)) return '';
+    var per = price / cnt;
+    var unitLabel = qtyKeyClean === 'metrow-kwadratowych' ? 'zł / m²' : 'zł / szt.';
+    return per.toFixed(2).replace('.', ',') + ' ' + unitLabel;
+  }
+
+  function initProductMatrix() {
+    var pCfg = cfg.product;
+    var matrixBody = document.getElementById('iz-vp-matrix-body');
+    var form = document.querySelector('form.variations_form');
+    if (!pCfg || !matrixBody || !form || pCfg.type !== 'variable') return;
+
+    var banner = document.getElementById('iz-vp-selected-banner');
+    var qtyClean = pCfg.qty_clean || '';
+    var selects = Array.prototype.slice.call(form.querySelectorAll('table.variations select[name^="attribute_"]'));
+    var qtySelect = null;
+    var leftSelects = [];
+
+    selects.forEach(function(sel) {
+      if (cleanAttrKey(sel.name) === qtyClean) {
+        qtySelect = sel;
+      } else {
+        leftSelects.push(sel);
+      }
+    });
+
+    // Save original product form attributes for reverting Standard<->Express mode cleanly
+    var origFormState = {
+      action: form.getAttribute('action'),
+      productId: pCfg.product_id
+    };
+
+    var selectedChoice = {
+      mode: pCfg.role || 'standard', // 'standard' | 'express'
+      qtyVal: qtySelect ? qtySelect.value : '',
+      isCurrent: true,
+      varObj: null,
+      targetProductId: pCfg.product_id,
+      targetPermalink: pCfg.permalink
+    };
+
+    // Ensure valid initial defaults on page load so matrix immediately shows live prices
+    function ensureInitialDefaults() {
+      if (!pCfg.current_vars || !pCfg.current_vars.length) return;
+      var changed = false;
+
+      // Pick first in-stock variation that has a price
+      var seedVar = pCfg.current_vars[0];
+      for (var i = 0; i < pCfg.current_vars.length; i++) {
+        if (pCfg.current_vars[i].price > 0) {
+          seedVar = pCfg.current_vars[i];
+          break;
+        }
+      }
+
+      leftSelects.forEach(function(sel) {
+        if (sel.value && sel.value !== '') return;
+        var k = cleanAttrKey(sel.name);
+        var targetVal = (seedVar.attrs && seedVar.attrs[k]) ? seedVar.attrs[k].raw_val : '';
+        var picked = '';
+        if (targetVal) {
+          for (var oi = 0; oi < sel.options.length; oi++) {
+            if (sel.options[oi].value === targetVal || normAttrVal(k, sel.options[oi].value) === normAttrVal(k, targetVal)) {
+              picked = sel.options[oi].value;
+              break;
+            }
+          }
+        }
+        if (!picked) {
+          for (var oi2 = 0; oi2 < sel.options.length; oi2++) {
+            if (sel.options[oi2].value !== '') {
+              picked = sel.options[oi2].value;
+              break;
+            }
+          }
+        }
+        if (picked) {
+          sel.value = picked;
+          changed = true;
+        }
+      });
+
+      if (qtySelect && (!qtySelect.value || qtySelect.value === '')) {
+        var qKey = cleanAttrKey(qtySelect.name);
+        var qSeed = (seedVar.attrs && seedVar.attrs[qKey]) ? seedVar.attrs[qKey].raw_val : '';
+        var qPicked = qSeed;
+        if (!qPicked) {
+          for (var qi = 0; qi < qtySelect.options.length; qi++) {
+            if (qtySelect.options[qi].value !== '') {
+              qPicked = qtySelect.options[qi].value;
+              break;
+            }
+          }
+        }
+        if (qPicked) {
+          qtySelect.value = qPicked;
+          selectedChoice.qtyVal = qPicked;
+          changed = true;
+        }
+      }
+
+      if (changed && typeof jQuery !== 'undefined') {
+        setTimeout(function() {
+          jQuery(form).find('table.variations select').first().trigger('change');
+        }, 60);
+      }
+    }
+
+    function getActiveLeftFilters() {
+      var map = {};
+      leftSelects.forEach(function(sel) {
+        var k = cleanAttrKey(sel.name);
+        var v = sel.value || '';
+        if (v !== '') {
+          map[k] = { raw: v, norm: normAttrVal(k, v) };
+        }
+      });
+      return map;
+    }
+
+    function matchVariation(varsList, qtyVal, leftMap) {
+      if (!varsList || !varsList.length) return null;
+      var qNorm = normAttrVal(qtyClean, qtyVal);
+      for (var i = 0; i < varsList.length; i++) {
+        var v = varsList[i];
+        var vAttrs = v.attrs || {};
+        var vQtyObj = vAttrs[qtyClean];
+        if (!vQtyObj) continue;
+        if (vQtyObj.raw_val !== qtyVal && vQtyObj.norm !== qNorm) continue;
+
+        var ok = true;
+        var keys = Object.keys(leftMap);
+        for (var j = 0; j < keys.length; j++) {
+          var fk = keys[j];
+          var expected = leftMap[fk];
+          var actualObj = vAttrs[fk];
+          if (!actualObj) {
+            ok = false;
+            break;
+          }
+          if (actualObj.raw_val !== expected.raw && actualObj.norm !== expected.norm) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) return v;
+      }
+      return null;
+    }
+
+    function buildQtyUnion() {
+      var list = [];
+      var seen = {};
+      function addArr(arr) {
+        (arr || []).forEach(function(q) {
+          var key = String(q);
+          if (!seen[key]) {
+            seen[key] = true;
+            list.push(key);
+          }
+        });
+      }
+      addArr(pCfg.qty_options);
+      if (pCfg.paired && pCfg.paired.qty_options) {
+        addArr(pCfg.paired.qty_options);
+      }
+      // Sort numerically where possible while preserving "2x100" near 200
+      list.sort(function(a, b) {
+        var na = parseQtyCount(a);
+        var nb = parseQtyCount(b);
+        if (na && nb && na !== nb) return na - nb;
+        if (na === nb) return a.localeCompare(b);
+        return 0;
+      });
+      return list;
+    }
+
+    function setFormTarget(targetPid, targetPermalink, varObj, keepCurrentLeft) {
+      form.setAttribute('action', targetPermalink || origFormState.action);
+      var mapHidden = {
+        'add-to-cart': targetPid,
+        'product_id': targetPid,
+        'tcaddtocart': targetPid
+      };
+      Object.keys(mapHidden).forEach(function(nm) {
+        var inp = form.querySelector('input[name="' + nm + '"]');
+        if (inp) inp.value = String(mapHidden[nm]);
+      });
+
+      if (varObj && varObj.variation_id) {
+        var vidInp = form.querySelector('input[name="variation_id"]');
+        if (vidInp) vidInp.value = String(varObj.variation_id);
+
+        if (!keepCurrentLeft && varObj.attrs) {
+          // Ensure selects carry target product's exact attribute string values cleanly before POST
+          Object.keys(varObj.attrs).forEach(function(ak) {
+            var targetAttr = varObj.attrs[ak];
+            var sel = form.querySelector('select[name="' + targetAttr.raw_key + '"]');
+            if (sel) {
+              var hasOpt = false;
+              for (var oi = 0; oi < sel.options.length; oi++) {
+                if (sel.options[oi].value === targetAttr.raw_val) {
+                  hasOpt = true;
+                  break;
+                }
+              }
+              if (!hasOpt) {
+                var dynOpt = document.createElement('option');
+                dynOpt.value = targetAttr.raw_val;
+                dynOpt.textContent = targetAttr.raw_val;
+                dynOpt.setAttribute('data-iz-temp', '1');
+                sel.appendChild(dynOpt);
+              }
+              sel.value = targetAttr.raw_val;
+            }
+          });
+        }
+      }
+    }
+
+    function revertToCurrentProduct(qtyVal) {
+      // Remove any temporary injected options from cross-mode switching
+      Array.prototype.slice.call(form.querySelectorAll('option[data-iz-temp="1"]')).forEach(function(o) {
+        if (o.parentNode) o.parentNode.removeChild(o);
+      });
+      form.setAttribute('action', origFormState.action);
+      ['add-to-cart', 'product_id', 'tcaddtocart'].forEach(function(nm) {
+        var inp = form.querySelector('input[name="' + nm + '"]');
+        if (inp) inp.value = String(origFormState.productId);
+      });
+      if (qtySelect && qtyVal) {
+        qtySelect.value = qtyVal;
+        if (typeof jQuery !== 'undefined') {
+          jQuery(qtySelect).trigger('change');
+        }
+      }
+    }
+
+    function updateBannerAndCta() {
+      var ctaBtn = form.querySelector('.single_add_to_cart_button');
+      if (!selectedChoice.varObj) {
+        if (banner) banner.hidden = true;
+        return;
+      }
+      var modeLabel = selectedChoice.mode === 'express' ? 'EXPRESS 24h' : 'Standard';
+      var qtyLabel = qtyClean === 'metrow-kwadratowych' ? (selectedChoice.qtyVal + ' m²') : (selectedChoice.qtyVal + ' szt.');
+      if (banner) {
+        banner.innerHTML =
+          '<span class="iz-vp-selected-banner__tag iz-vp-selected-banner__tag--' + escapeAttr(selectedChoice.mode) + '">' + escapeHtml(modeLabel) + '</span>' +
+          '<span class="iz-vp-selected-banner__text">Wybrano: <strong>' + escapeHtml(qtyLabel) + '</strong> • <strong>' + escapeHtml(selectedChoice.varObj.price_html) + '</strong></span>';
+        banner.hidden = false;
+      }
+      if (ctaBtn) {
+        if (!selectedChoice.isCurrent && selectedChoice.mode === 'express') {
+          ctaBtn.textContent = 'Dodaj EXPRESS 24h do koszyka (' + selectedChoice.varObj.price_html + ')';
+        } else if (!selectedChoice.isCurrent && selectedChoice.mode === 'standard') {
+          ctaBtn.textContent = 'Dodaj Standard do koszyka (' + selectedChoice.varObj.price_html + ')';
+        } else {
+          ctaBtn.textContent = 'Dodaj do koszyka (' + selectedChoice.varObj.price_html + ')';
+        }
+        ctaBtn.classList.remove('disabled', 'wc-variation-selection-needed');
+        ctaBtn.disabled = false;
+      }
+    }
+
+    function renderMatrix() {
+      var leftMap = getActiveLeftFilters();
+      var qtys = buildQtyUnion();
+      var curIsStandard = (pCfg.role !== 'express');
+      var stdVars = curIsStandard ? pCfg.current_vars : (pCfg.paired ? pCfg.paired.vars : []);
+      var expVars = !curIsStandard ? pCfg.current_vars : (pCfg.paired ? pCfg.paired.vars : []);
+      var stdMeta = curIsStandard ? pCfg : pCfg.paired;
+      var expMeta = !curIsStandard ? pCfg : pCfg.paired;
+      var hasExpress = !!pCfg.has_express;
+
+      var qtyColLabel = qtyClean === 'metrow-kwadratowych' ? 'Powierzchnia' : 'Nakład';
+      var rowsHtml = '';
+      var matchedCount = 0;
+
+      var rows = [];
+      qtys.forEach(function(qVal) {
+        var stdVar = matchVariation(stdVars, qVal, leftMap);
+        var expVar = hasExpress ? matchVariation(expVars, qVal, leftMap) : null;
+        if (!stdVar && !expVar) return;
+        rows.push({ qVal: qVal, stdVar: stdVar, expVar: expVar });
+      });
+
+      matchedCount = rows.length;
+      if (!matchedCount) {
+        if (banner) banner.hidden = true;
+        matrixBody.innerHTML = '<div class="iz-vp-matrix-empty">Dla aktualnie wybranej kombinacji parametrów nie znaleziono wariantu. Zmień opcję po lewej stronie (np. uszlachetnienie lub format).</div>';
+        return;
+      }
+
+      // Ensure selectedChoice points to a valid visible row after attribute changes (e.g., Kalendarze Typ change)
+      var foundExisting = rows.some(function(r) {
+        if (r.qVal !== selectedChoice.qtyVal) return false;
+        return selectedChoice.mode === 'express' ? !!r.expVar : !!r.stdVar;
+      });
+      if (!foundExisting) {
+        var firstRow = rows[0];
+        selectedChoice.qtyVal = firstRow.qVal;
+        if (pCfg.role === 'express' && firstRow.expVar) {
+          selectedChoice.mode = 'express';
+          selectedChoice.varObj = firstRow.expVar;
+          selectedChoice.isCurrent = true;
+        } else if (firstRow.stdVar) {
+          selectedChoice.mode = 'standard';
+          selectedChoice.varObj = firstRow.stdVar;
+          selectedChoice.isCurrent = curIsStandard;
+        } else {
+          selectedChoice.mode = 'express';
+          selectedChoice.varObj = firstRow.expVar;
+          selectedChoice.isCurrent = !curIsStandard;
+        }
+        if (selectedChoice.isCurrent) {
+          revertToCurrentProduct(selectedChoice.qtyVal);
+        }
+      }
+
+      rows.forEach(function(r) {
+        var qVal = r.qVal;
+        var stdVar = r.stdVar;
+        var expVar = r.expVar;
+        var unitSrc = stdVar || expVar;
+        var unitTxt = unitSrc ? formatUnit(unitSrc.price, qVal, qtyClean) : '';
+        var displayQty = (qtyClean === 'metrow-kwadratowych') ? (qVal + ' m²') : (qVal + ' szt.');
+        var rowActive = (selectedChoice.qtyVal === qVal);
+
+        rowsHtml += '<div class="iz-vp-row' + (rowActive ? ' is-row-active' : '') + '">';
+        rowsHtml += '<div class="iz-vp-row__qty">';
+        rowsHtml += '<span class="iz-vp-row__qty-num">' + escapeHtml(displayQty) + '</span>';
+        if (unitTxt) {
+          rowsHtml += '<span class="iz-vp-row__qty-unit">' + escapeHtml(unitTxt) + '</span>';
+        }
+        rowsHtml += '</div>';
+
+        rowsHtml += buildPriceCellHtml('standard', qVal, stdVar, stdMeta, curIsStandard, rowActive && selectedChoice.mode === 'standard');
+
+        if (hasExpress) {
+          rowsHtml += buildPriceCellHtml('express', qVal, expVar, expMeta, !curIsStandard, rowActive && selectedChoice.mode === 'express');
+        }
+        rowsHtml += '</div>';
+      });
+
+      var headHtml = '<div class="iz-vp-matrix-cols' + (hasExpress ? ' has-express' : ' single-col') + '">';
+      headHtml += '<div class="iz-vp-colhead">' + escapeHtml(qtyColLabel) + '</div>';
+      headHtml += '<div class="iz-vp-colhead iz-vp-colhead--std"><span>Standard</span><small>2–4 dni rob.</small></div>';
+      if (hasExpress) {
+        headHtml += '<div class="iz-vp-colhead iz-vp-colhead--exp"><span>Express 24h</span><small>wysyłka dziś do 12:00</small></div>';
+      }
+      headHtml += '</div>';
+
+      matrixBody.innerHTML = headHtml + '<div class="iz-vp-rows' + (hasExpress ? ' has-express' : ' single-col') + '">' + rowsHtml + '</div>';
+
+      // Sync active variation summary if current qty matches
+      if (selectedChoice.qtyVal) {
+        var activeV = selectedChoice.mode === 'express'
+          ? matchVariation(expVars, selectedChoice.qtyVal, leftMap)
+          : matchVariation(stdVars, selectedChoice.qtyVal, leftMap);
+        if (activeV) {
+          selectedChoice.varObj = activeV;
+          updateBannerAndCta();
+        }
+      }
+    }
+
+    function buildPriceCellHtml(mode, qtyVal, vObj, metaObj, isCurrentProd, isSelected) {
+      var cls = 'iz-vp-cell iz-vp-cell--' + mode + (isSelected ? ' is-selected' : '');
+      if (!vObj) {
+        return '<div class="' + cls + ' is-unavailable"><span class="iz-vp-na" title="Niedostępne dla tego wariantu">—</span></div>';
+      }
+      var targetPid = metaObj ? metaObj.product_id : pCfg.product_id;
+      var targetUrl = metaObj ? metaObj.permalink : pCfg.permalink;
+      var cartSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>';
+
+      return '<div class="' + cls + '" data-mode="' + escapeAttr(mode) + '" data-qty="' + escapeAttr(qtyVal) + '" data-var-id="' + escapeAttr(vObj.variation_id) + '" data-pid="' + escapeAttr(targetPid) + '" data-url="' + escapeAttr(targetUrl) + '" data-current="' + (isCurrentProd ? '1' : '0') + '">' +
+        '<button type="button" class="iz-vp-price-btn" title="Wybierz nakład ' + escapeAttr(qtyVal) + '">' +
+          '<span class="iz-vp-price-main">' + escapeHtml(formatMoney(vObj.price)) + '</span>' +
+        '</button>' +
+        '<button type="button" class="iz-vp-quick-cart" title="Dodaj do koszyka" aria-label="Dodaj ' + escapeAttr(qtyVal) + ' (' + escapeAttr(mode) + ') do koszyka">' +
+          cartSvg +
+        '</button>' +
+      '</div>';
+    }
+
+    function applyCellSelection(cellEl, submitNow) {
+      var mode = cellEl.getAttribute('data-mode');
+      var qtyVal = cellEl.getAttribute('data-qty');
+      var isCur = cellEl.getAttribute('data-current') === '1';
+      var pid = parseInt(cellEl.getAttribute('data-pid'), 10);
+      var url = cellEl.getAttribute('data-url');
+
+      var curIsStandard = (pCfg.role !== 'express');
+      var varsPool = (mode === 'express')
+        ? (!curIsStandard ? pCfg.current_vars : (pCfg.paired ? pCfg.paired.vars : []))
+        : (curIsStandard ? pCfg.current_vars : (pCfg.paired ? pCfg.paired.vars : []));
+      var vObj = matchVariation(varsPool, qtyVal, getActiveLeftFilters());
+
+      selectedChoice.mode = mode;
+      selectedChoice.qtyVal = qtyVal;
+      selectedChoice.isCurrent = isCur;
+      selectedChoice.varObj = vObj;
+      selectedChoice.targetProductId = pid;
+      selectedChoice.targetPermalink = url;
+
+      if (isCur) {
+        revertToCurrentProduct(qtyVal);
+      } else {
+        setFormTarget(pid, url, vObj, false);
+      }
+
+      Array.prototype.slice.call(matrixBody.querySelectorAll('.iz-vp-cell.is-selected')).forEach(function(el) {
+        el.classList.remove('is-selected');
+      });
+      Array.prototype.slice.call(matrixBody.querySelectorAll('.iz-vp-row.is-row-active')).forEach(function(el) {
+        el.classList.remove('is-row-active');
+      });
+      cellEl.classList.add('is-selected');
+      if (cellEl.parentNode) cellEl.parentNode.classList.add('is-row-active');
+      updateBannerAndCta();
+
+      if (submitNow) {
+        if (typeof form.requestSubmit === 'function') {
+          var cta = form.querySelector('.single_add_to_cart_button');
+          if (cta && !cta.disabled) {
+            form.requestSubmit(cta);
+            return;
+          }
+        }
+        form.submit();
+      }
+    }
+
+    matrixBody.addEventListener('click', function(e) {
+      var quickBtn = e.target.closest('.iz-vp-quick-cart');
+      var priceBtn = e.target.closest('.iz-vp-price-btn');
+      var cellEl = e.target.closest('.iz-vp-cell');
+      if (!cellEl || cellEl.classList.contains('is-unavailable')) return;
+      if (quickBtn) {
+        e.preventDefault();
+        applyCellSelection(cellEl, true);
+      } else if (priceBtn) {
+        e.preventDefault();
+        applyCellSelection(cellEl, false);
+      }
+    });
+
+    // Guard when submitting form via main CTA after switching Standard<->Express cell
+    form.addEventListener('submit', function() {
+      if (!selectedChoice.isCurrent && selectedChoice.varObj) {
+        setFormTarget(selectedChoice.targetProductId, selectedChoice.targetPermalink, selectedChoice.varObj, false);
+      }
+    });
+
+    var renderTimer = null;
+    function scheduleRender() {
+      clearTimeout(renderTimer);
+      renderTimer = setTimeout(renderMatrix, 35);
+    }
+
+    leftSelects.forEach(function(sel) {
+      sel.addEventListener('change', function() {
+        // Reverting left attribute keeps same product cleanly unless cross mode explicitly chosen again
+        if (!selectedChoice.isCurrent) {
+          selectedChoice.mode = pCfg.role || 'standard';
+          selectedChoice.isCurrent = true;
+          revertToCurrentProduct(qtySelect ? qtySelect.value : '');
+        }
+        scheduleRender();
+      });
+    });
+
+    if (typeof jQuery !== 'undefined') {
+      jQuery(form).on('woocommerce_variation_has_changed found_variation reset_data', function() {
+        if (qtySelect && qtySelect.value && selectedChoice.isCurrent) {
+          selectedChoice.qtyVal = qtySelect.value;
+        }
+        scheduleRender();
+      });
+    }
+
+    ensureInitialDefaults();
+    renderMatrix();
+  }
+
+  /* =========================================================================
+     4. Accessible (i) Tooltips in Left Configurator
+     ========================================================================= */
+  function initInfoTips() {
+    document.addEventListener('click', function(e) {
+      var tip = e.target.closest('.iz-info-tip');
+      Array.prototype.slice.call(document.querySelectorAll('.iz-info-tip.is-open')).forEach(function(el) {
+        if (el !== tip) el.classList.remove('is-open');
+      });
+      if (tip) {
+        e.preventDefault();
+        tip.classList.toggle('is-open');
+      }
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function escapeAttr(s) {
+    return escapeHtml(s);
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    initLiveSearch();
+    initMobileDrawer();
+    initInfoTips();
+    initProductMatrix();
+  });
+})(window.jQuery);

@@ -1,0 +1,121 @@
+<?php
+/**
+ * 2-Column Interactive Variable Product Form (Left Configurator 28% + Middle Naklad Table 46%).
+ * Preserves ALL WooCommerce variation hooks and TM Extra Product Options fields.
+ */
+defined( 'ABSPATH' ) || exit;
+
+global $product;
+
+$attribute_keys  = array_keys( $attributes );
+$variations_json = wp_json_encode( $available_variations );
+$variations_attr = function_exists( 'wc_esc_json' ) ? wc_esc_json( $variations_json ) : _wp_specialchars( $variations_json, ENT_QUOTES, 'UTF-8', true );
+$slug            = $product->get_slug();
+$qty_attr_key    = function_exists( 'iz_child_detect_qty_attr_key' ) ? iz_child_detect_qty_attr_key( $attribute_keys ) : '';
+$has_express     = function_exists( 'iz_child_product_has_express' ) && iz_child_product_has_express( $slug );
+$thumb_id        = $product->get_image_id();
+
+do_action( 'woocommerce_before_add_to_cart_form' );
+?>
+<form class="variations_form cart iz-vp-form-grid" action="<?php echo esc_url( apply_filters( 'woocommerce_add_to_cart_form_action', $product->get_permalink() ) ); ?>" method="post" enctype="multipart/form-data" data-product_id="<?php echo absint( $product->get_id() ); ?>" data-product_variations="<?php echo $variations_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>">
+	<?php do_action( 'woocommerce_before_variations_form' ); ?>
+
+	<?php if ( empty( $available_variations ) && false !== $available_variations ) : ?>
+		<p class="stock out-of-stock"><?php echo esc_html( apply_filters( 'woocommerce_out_of_stock_message', __( 'This product is currently out of stock and unavailable.', 'woocommerce' ) ) ); ?></p>
+	<?php else : ?>
+		<!-- LEFT COLUMN (28%): Configurator -->
+		<div class="iz-vp-col iz-vp-col--config">
+			<div class="iz-vp-thumb-card">
+				<?php
+				if ( $thumb_id ) {
+					echo wp_get_attachment_image( $thumb_id, 'medium', false, array( 'alt' => $product->get_name() ) );
+				} else {
+					echo '<img src="' . esc_url( wc_placeholder_img_src( 'medium' ) ) . '" alt="' . esc_attr( $product->get_name() ) . '">';
+				}
+				?>
+			</div>
+
+			<div class="iz-vp-box iz-vp-config-box">
+				<h2 class="iz-vp-box__title">1. Konfiguracja parametrów</h2>
+
+				<table class="variations iz-vp-variations" cellspacing="0">
+					<tbody>
+						<?php foreach ( $attributes as $attribute_name => $options ) : ?>
+							<?php
+							$is_qty_attr = ( $qty_attr_key !== '' && $attribute_name === $qty_attr_key );
+							$row_cls     = $is_qty_attr ? 'iz-vp-attr-row iz-vp-attr-row--hidden' : 'iz-vp-attr-row';
+							$tooltip     = function_exists( 'iz_child_get_attr_tooltip' ) ? iz_child_get_attr_tooltip( $attribute_name ) : '';
+							?>
+							<tr class="<?php echo esc_attr( $row_cls ); ?>">
+								<th class="label">
+									<label for="<?php echo esc_attr( sanitize_title( $attribute_name ) ); ?>">
+										<span><?php echo wc_attribute_label( $attribute_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+										<?php if ( $tooltip !== '' && ! $is_qty_attr ) : ?>
+											<span class="iz-info-tip" tabindex="0" data-tip="<?php echo esc_attr( $tooltip ); ?>" aria-label="<?php echo esc_attr( $tooltip ); ?>">i</span>
+										<?php endif; ?>
+									</label>
+								</th>
+								<td class="value">
+									<?php
+									wc_dropdown_variation_attribute_options(
+										array(
+											'options'   => $options,
+											'attribute' => $attribute_name,
+											'product'   => $product,
+										)
+									);
+									if ( end( $attribute_keys ) === $attribute_name ) {
+										echo wp_kses_post( apply_filters( 'woocommerce_reset_variations_link', '<a class="reset_variations" href="#">' . esc_html__( 'Clear', 'woocommerce' ) . '</a>' ) );
+									}
+									?>
+								</td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+
+				<?php do_action( 'woocommerce_after_variations_table' ); ?>
+
+				<div class="iz-vp-epo-zone">
+					<?php do_action( 'woocommerce_before_add_to_cart_button' ); ?>
+				</div>
+
+				<div class="single_variation_wrap iz-vp-variation-wrap">
+					<?php
+					do_action( 'woocommerce_before_single_variation' );
+					do_action( 'woocommerce_single_variation' );
+					do_action( 'woocommerce_after_single_variation' );
+					?>
+				</div>
+
+				<?php do_action( 'woocommerce_after_add_to_cart_button' ); ?>
+			</div>
+		</div>
+
+		<!-- MIDDLE COLUMN (46%): Interactive Viperprint Naklad Matrix -->
+		<section class="iz-vp-col iz-vp-col--matrix" aria-label="Tabela nakładów i cen">
+			<div class="iz-vp-box iz-vp-box--matrix">
+				<div class="iz-vp-matrix-head">
+					<h2 class="iz-vp-box__title">2. Wybierz nakład produktu i dodaj do koszyka</h2>
+					<p class="iz-vp-matrix-sub">
+						<?php if ( $has_express ) : ?>
+							Kliknij cenę w kolumnie <strong>Standard</strong> (2–4 dni rob.) lub <strong>Express 24h</strong> (wysyłka tego samego dnia przy zamówieniu do 12:00).
+						<?php else : ?>
+							Ceny aktualizują się na żywo na podstawie parametrów wybranych po lewej stronie. Kliknij nakład lub ikonę koszyka, aby zamówić.
+						<?php endif; ?>
+					</p>
+				</div>
+
+				<div id="iz-vp-selected-banner" class="iz-vp-selected-banner" hidden></div>
+
+				<div id="iz-vp-matrix-body" class="iz-vp-matrix-body">
+					<div class="iz-vp-matrix-loading">Ładowanie tabeli cenowej dla wybranych parametrów...</div>
+				</div>
+			</div>
+		</section>
+	<?php endif; ?>
+
+	<?php do_action( 'woocommerce_after_variations_form' ); ?>
+</form>
+<?php
+do_action( 'woocommerce_after_add_to_cart_form' );

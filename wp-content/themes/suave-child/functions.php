@@ -1,0 +1,647 @@
+<?php
+/**
+ * iZebra Aqua Splash (Suave Child) functions and definitions.
+ *
+ * Original parent theme files inside wp-content/themes/suave remain 100% untouched.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'IZ_CHILD_VERSION', '1.0.0' );
+
+/**
+ * 1. Keep Visual Composer custom templates pointing to parent theme's customvc directory.
+ * Parent suave/functions.php sets vc_set_template_dir( get_stylesheet_directory() . '/customvc/vc_templates/' )
+ * which resolves to child theme if not redirected to get_template_directory().
+ */
+add_action( 'init', function() {
+	if ( function_exists( 'vc_set_template_dir' ) ) {
+		vc_set_template_dir( get_template_directory() . '/customvc/vc_templates/' );
+	}
+}, 10 );
+
+/**
+ * 2. Auto-purge caches when child theme assets deploy.
+ */
+add_action( 'init', function() {
+	$dir      = get_stylesheet_directory();
+	$files    = array(
+		$dir . '/style.css',
+		$dir . '/functions.php',
+		$dir . '/assets/css/aqua-theme.css',
+		$dir . '/assets/js/aqua-theme.js',
+	);
+	$mtimes   = array();
+	foreach ( $files as $f ) {
+		$mtimes[] = file_exists( $f ) ? (string) filemtime( $f ) : '0';
+	}
+	$hash = md5( implode( ':', $mtimes ) );
+	if ( get_option( 'iz_child_assets_hash' ) === $hash ) {
+		return;
+	}
+	update_option( 'iz_child_assets_hash', $hash, false );
+
+	if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
+		autoptimizeCache::clearall();
+	}
+	if ( isset( $GLOBALS['wp_fastest_cache'] ) && is_object( $GLOBALS['wp_fastest_cache'] ) && method_exists( $GLOBALS['wp_fastest_cache'], 'deleteCache' ) ) {
+		$GLOBALS['wp_fastest_cache']->deleteCache( true );
+	} elseif ( function_exists( 'wpfc_clear_all_cache' ) ) {
+		wpfc_clear_all_cache( true );
+	}
+	if ( function_exists( 'wp_cache_flush' ) ) {
+		wp_cache_flush();
+	}
+}, 6 );
+
+/**
+ * 3. Express <-> Standard pairing metadata for izebra.pl products.
+ */
+function iz_child_get_express_pairs() {
+	return array(
+		'wizytowka'        => array( 'paired_slug' => 'wizytowki-expres', 'role' => 'standard', 'group' => 'wizytowki' ),
+		'wizytowki-expres' => array( 'paired_slug' => 'wizytowka', 'role' => 'express', 'group' => 'wizytowki' ),
+		'ulotki'           => array( 'paired_slug' => 'ulotki-express', 'role' => 'standard', 'group' => 'ulotki' ),
+		'ulotki-express'   => array( 'paired_slug' => 'ulotki', 'role' => 'express', 'group' => 'ulotki' ),
+		'plakaty'          => array( 'paired_slug' => 'plakaty-express', 'role' => 'standard', 'group' => 'plakaty' ),
+		'plakaty-express'  => array( 'paired_slug' => 'plakaty', 'role' => 'express', 'group' => 'plakaty' ),
+	);
+}
+
+/**
+ * Check whether a product slug supports EXPRESS mode (Wizytowki, Ulotki, Plakaty).
+ */
+function iz_child_product_has_express( $slug ) {
+	$pairs = iz_child_get_express_pairs();
+	return isset( $pairs[ $slug ] );
+}
+
+/**
+ * Normalize attribute keys/values so Standard & Express variants match seamlessly.
+ */
+function iz_child_normalize_attr_value( $key, $val ) {
+	$v = mb_strtolower( trim( (string) $val ), 'UTF-8' );
+	$k = strtolower( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $key ) );
+	if ( $k === 'zadruk' ) {
+		if ( strpos( $v, 'jednostronn' ) !== false ) {
+			return 'jednostronny';
+		}
+		if ( strpos( $v, 'dwustronn' ) !== false ) {
+			return 'dwustronny';
+		}
+	}
+	return preg_replace( '/\s+/u', ' ', $v );
+}
+
+/**
+ * Identify which attribute key acts as the middle-table quantity/size row dimension.
+ */
+function iz_child_detect_qty_attr_key( $attr_keys ) {
+	foreach ( (array) $attr_keys as $raw ) {
+		$clean = strtolower( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $raw ) );
+		if ( in_array( $clean, array( 'naklad', 'ilosc', 'metrow-kwadratowych' ), true ) ) {
+			return $raw;
+		}
+	}
+	return '';
+}
+
+/**
+ * Friendly attribute (i) tooltip descriptions for Left Column Configurator.
+ */
+function iz_child_get_attr_tooltip( $attr_name ) {
+	$clean = strtolower( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $attr_name ) );
+	$map   = array(
+		'format'              => 'Wybierz docelowy format produktu netto po przycięciu.',
+		'rozmiar'             => 'Docelowy format wydruku (wymiary podane w milimetrach).',
+		'zadruk'              => '4+0 oznacza druk kolorowy jednostronny, 4+4 pełny kolor dwustronny.',
+		'uszlachetnienie'     => 'Folia zabezpiecza wydruk przed ścieraniem i nadaje elegancki wygląd.',
+		'papier'              => 'Gramatura i rodzaj podłoża dopasowane do przeznaczenia wydruku.',
+		'papier-a4'           => 'Wybierz gramaturę i wykończenie kartonu dla dyplomów A4.',
+		'typ'                 => 'Wybierz rodzaj kalendarza – listkowy kieszonkowy lub ścienny jednodzielny.',
+		'rogi'                => 'Możesz wybrać klasyczne rogi proste lub eleganckie zaokrąglone.',
+		'perforacja'          => 'Dodatkowe nacięcie ułatwiające estetyczne odrywanie kuponu kontrolnego.',
+		'numeracja'           => 'Kolejna numeracja na biletach / kuponach ułatwiająca kontrolę sprzedaży.',
+		'metrow-kwadratowych' => 'Łączna powierzchnia zamawianych banerów (w m²).',
+	);
+	return isset( $map[ $clean ] ) ? $map[ $clean ] : 'Wybierz parametr konfigurowanego wydruku.';
+}
+
+/**
+ * Return makiety PDF + tailored DTP guidelines for a given product slug.
+ */
+function iz_child_get_dtp_pack( $slug ) {
+	$base_up = content_url( '/uploads' );
+	$guide   = array(
+		'label' => 'Poradnik przygotowania plików DTP (PDF)',
+		'url'   => $base_up . '/makiety/poradnik-dtp-izebra.pdf',
+		'badge' => 'DTP',
+	);
+
+	$packs = array(
+		'wizytowka' => array(
+			'title'   => 'Wizytówki (90×50 / 85×55 mm)',
+			'makiety' => array(
+				array( 'label' => 'Wizytówka 90×50 mm', 'url' => $base_up . '/2026/12/makieta-wizytowka-90x50mm.pdf', 'badge' => 'PDF' ),
+				array( 'label' => 'Wizytówka 85×55 mm', 'url' => $base_up . '/makiety/wizytowka-85x55mm.pdf', 'badge' => 'PDF' ),
+			),
+			'tips'    => array(
+				'Spad: 3–4 mm z każdej strony (tło wychodzi poza linię cięcia)',
+				'Margines bezpieczny: min. 4 mm od krawędzi dla tekstów i logo',
+				'Rozdzielczość: min. 300 DPI (najlepiej 600 DPI), tryb CMYK',
+				'Wszystkie fonty zamienione na krzywe, brak linii cięcia wewnątrz projektu',
+			),
+		),
+		'ulotki' => array(
+			'title'   => 'Ulotki (A6, A5, A4, DL, składane)',
+			'makiety' => array(
+				array( 'label' => 'Ulotka A5 (148×210 mm)', 'url' => $base_up . '/2026/12/makieta-ulotka-a5-148x210mm.pdf', 'badge' => 'PDF' ),
+				array( 'label' => 'Ulotka DL (99×210 mm)', 'url' => $base_up . '/2026/12/makieta-ulotka-dl-99x210mm.pdf', 'badge' => 'PDF' ),
+				array( 'label' => 'Ulotka A6 (105×148 mm)', 'url' => $base_up . '/makiety/ulotka-a6-105x148mm.pdf', 'badge' => 'PDF' ),
+				array( 'label' => 'Ulotka A4 (210×297 mm)', 'url' => $base_up . '/makiety/ulotka-a4-210x297mm.pdf', 'badge' => 'PDF' ),
+			),
+			'tips'    => array(
+				'Spad: min. 3 mm z każdej strony (np. A5 brutto: 154×216 mm)',
+				'Margines bezpieczny: 4 mm od krawędzi i linii bigowania',
+				'Kolorystyka CMYK, rozdzielczość min. 300 DPI, teksty w krzywych',
+				'Projekt dwustronny prześlij w jednym 2-stronicowym pliku PDF',
+			),
+		),
+		'plakaty' => array(
+			'title'   => 'Plakaty (A4, A3, A2, B2, B1, A0, B0)',
+			'makiety' => array(
+				array( 'label' => 'Plakat A3 (297×420 mm)', 'url' => $base_up . '/2026/12/makieta-plakat-a3-297x420mm.pdf', 'badge' => 'PDF' ),
+				array( 'label' => 'Plakat A4 (210×297 mm)', 'url' => $base_up . '/makiety/plakat-a4-210x297mm.pdf', 'badge' => 'PDF' ),
+				array( 'label' => 'Plakat B2 (480×680 mm)', 'url' => $base_up . '/makiety/plakat-b2-480x680mm.pdf', 'badge' => 'PDF' ),
+			),
+			'tips'    => array(
+				'Spad: 3 mm po całym obwodzie w skali 1:1',
+				'Margines bezpieczny: min. 5 mm od krawędzi plakatu',
+				'Rozdzielczość: 300 DPI (dla A1/B1/B0 min. 200–300 DPI), CMYK',
+				'Czcionki zamienione na krzywe, osadzone grafiki',
+			),
+		),
+		'papier-firmowy' => array(
+			'title'   => 'Papier firmowy A4 (210×297 mm)',
+			'makiety' => array(
+				array( 'label' => 'Papier firmowy A4 (210×297 mm)', 'url' => $base_up . '/makiety/papier-firmowy-a4-210x297mm.pdf', 'badge' => 'PDF' ),
+			),
+			'tips'    => array(
+				'Format netto A4 (210×297 mm), ze spadem 216×303 mm',
+				'Margines bezpieczny min. 5 mm od krawędzi arkusza',
+				'Nadruk CMYK 300 DPI – unikaj grubych apli w strefie zadruku biurowego',
+				'Czcionki zamienione na krzywe lub osadzone w PDF',
+			),
+		),
+		'kalendarze' => array(
+			'title'   => 'Kalendarze listkowe i jednodzielne',
+			'makiety' => array(
+				array( 'label' => 'Kalendarz listkowy 90×50 mm', 'url' => $base_up . '/makiety/kalendarz-listkowy-90x50mm.pdf', 'badge' => 'PDF' ),
+				array( 'label' => 'Kalendarz ścienny A3 (297×420 mm)', 'url' => $base_up . '/makiety/kalendarz-jednodzielny-297x420mm.pdf', 'badge' => 'PDF' ),
+			),
+			'tips'    => array(
+				'Listkowe: 90×50 mm (+3 mm spad), jednodzielne: główka A3 (+3 mm)',
+				'Margines bezpieczny: min. 4 mm (ważne przy rogach zaokrąglonych)',
+				'Tryb barwny CMYK, rozdzielczość min. 300 DPI, fonty w krzywych',
+				'Unikaj cienkich ramek tuż przy krawędzi cięcia',
+			),
+		),
+		'dyplomya4' => array(
+			'title'   => 'Dyplomy i certyfikaty A4',
+			'makiety' => array(
+				array( 'label' => 'Dyplom A4 (210×297 mm)', 'url' => $base_up . '/makiety/dyplom-a4-210x297mm.pdf', 'badge' => 'PDF' ),
+			),
+			'tips'    => array(
+				'Format netto: 210×297 mm (brutto ze spadem 216×303 mm)',
+				'Margines bezpieczny min. 5 mm (szczególnie przy ozdobnych ramkach)',
+				'Tryb barwny CMYK, bitmapy min. 300 DPI, teksty zamienione na krzywe',
+			),
+		),
+		'naklejki' => array(
+			'title'   => 'Naklejki prostokątne i okrągłe',
+			'makiety' => array(
+				array( 'label' => 'Naklejka A5 (147×210 mm)', 'url' => $base_up . '/makiety/naklejki-a5-147x210mm.pdf', 'badge' => 'PDF' ),
+				array( 'label' => 'Naklejka okrągła ø 60 mm', 'url' => $base_up . '/makiety/naklejki-kolko-60mm.pdf', 'badge' => 'PDF' ),
+			),
+			'tips'    => array(
+				'Spad: 3 mm poza obrys wycinania (również przy kółkach fi 20/40/60)',
+				'Margines bezpieczny: min. 4 mm wewnątrz linii cięcia',
+				'Tryb CMYK, min. 300 DPI, czcionki w krzywych',
+			),
+		),
+		'koperty-firmowe-2' => array(
+			'title'   => 'Koperty firmowe (DL, C6, C5, C4)',
+			'makiety' => array(
+				array( 'label' => 'Koperta DL (220×110 mm)', 'url' => $base_up . '/makiety/koperta-dl-220x110mm.pdf', 'badge' => 'PDF' ),
+				array( 'label' => 'Koperta C5 (229×162 mm)', 'url' => $base_up . '/makiety/koperta-c5-229x162mm.pdf', 'badge' => 'PDF' ),
+			),
+			'tips'    => array(
+				'Koperty gotowe drukowane są BEZ spadów (unikaj tła do krawędzi)',
+				'Zostaw min. 8–10 mm czystego marginesu chwytaka od wszystkich krawędzi',
+				'Kolory CMYK, min. 300 DPI, teksty zamienione na krzywe',
+			),
+		),
+		'teczki-ofertowe' => array(
+			'title'   => 'Teczki ofertowe A4 (grzbiet 5 mm)',
+			'makiety' => array(
+				array( 'label' => 'Teczka ofertowa A4 (wykrojnik)', 'url' => $base_up . '/2026/12/makieta-teczka-ofertowa-a4.pdf', 'badge' => 'PDF' ),
+			),
+			'tips'    => array(
+				'Projektuj wyłącznie na naszej gotowej makiecie wykrojnika A4',
+				'Wyciągnij tło 4 mm poza obrys noży (spady), bigi nie stanowią cięcia',
+				'Margines bezpieczny min. 5 mm od linii bigowania i wykrojnika',
+				'Linię wykrojnika zostaw na osobnej warstwie lub usuń przed eksportem PDF',
+			),
+		),
+		'bilety-perforowane-numerowane' => array(
+			'title'   => 'Bilety perforowane / numerowane',
+			'makiety' => array(
+				array( 'label' => 'Bilet perforowany 200×70 mm', 'url' => $base_up . '/makiety/bilet-perforowany-200x70mm.pdf', 'badge' => 'PDF' ),
+			),
+			'tips'    => array(
+				'Spad: 3 mm, margines bezpieczny 4 mm od krawędzi i linii perforacji',
+				'Zostaw puste, jasne pole min. 22×8 mm w miejscu nadruku numeratora',
+				'Zaznacz linię perforacji na makiecie podglądowej (poza plikiem produkcyjnym)',
+			),
+		),
+		'banery' => array(
+			'title'   => 'Banery reklamowe (oczkowane / zgrzewane)',
+			'makiety' => array(
+				array( 'label' => 'Wytyczne DTP baner 200×100 cm', 'url' => $base_up . '/makiety/baner-reklamowy-dtp.pdf', 'badge' => 'PDF' ),
+			),
+			'tips'    => array(
+				'Brak spadów – przygotuj plik dokładnie w rozmiarze netto (1:1 lub 1:10)',
+				'Rozdzielczość docelowa w skali 1:1: 100–150 DPI, tryb CMYK',
+				'Odstęp ważnych elementów od krawędzi: min. 40 mm (strefa oczek co 50 cm)',
+				'Wszystkie teksty zamienione na krzywe, spłaszczone przezroczystości',
+			),
+		),
+		'inne-wydruki' => array(
+			'title'   => 'Zamówienia indywidualne / DTP',
+			'makiety' => array(
+				array( 'label' => 'Makieta poglądowa A4', 'url' => $base_up . '/makiety/inne-wydruki-dtp.pdf', 'badge' => 'PDF' ),
+			),
+			'tips'    => array(
+				'Wytyczne dopasujemy do ustaleń z działem graficznym',
+				'Zalecany PDF (CMYK, 300 DPI, spady 3–4 mm, teksty na krzywe)',
+				'W razie pytań prześlij projekt na projekty@i-zebra.pl',
+			),
+		),
+	);
+
+	// Alias express slugs to same DTP pack with express hint
+	$aliases = array(
+		'wizytowki-expres' => 'wizytowka',
+		'ulotki-express'   => 'ulotki',
+		'plakaty-express'  => 'plakaty',
+	);
+	$lookup = isset( $aliases[ $slug ] ) ? $aliases[ $slug ] : $slug;
+	$pack   = isset( $packs[ $lookup ] ) ? $packs[ $lookup ] : $packs['inne-wydruki'];
+	$pack['guide'] = $guide;
+	if ( isset( $aliases[ $slug ] ) || iz_child_product_has_express( $slug ) ) {
+		$pack['express_note'] = 'Tryb EXPRESS 24h: poprawne pliki PDF zaakceptowane do godz. 12:00 wysyłamy jeszcze tego samego dnia roboczego.';
+	}
+	return $pack;
+}
+
+/**
+ * 4. Build variation matrix payload for current product (plus paired Standard/Express product).
+ */
+function iz_child_build_product_payload( $product ) {
+	if ( ! $product || ! is_a( $product, 'WC_Product' ) ) {
+		return null;
+	}
+	$slug    = $product->get_slug();
+	$pairs   = iz_child_get_express_pairs();
+	$pair    = isset( $pairs[ $slug ] ) ? $pairs[ $slug ] : null;
+	$paired  = null;
+	$p_vars  = array();
+
+	if ( $pair && ! empty( $pair['paired_slug'] ) ) {
+		$p_obj = get_page_by_path( $pair['paired_slug'], OBJECT, 'product' );
+		if ( $p_obj ) {
+			$paired = wc_get_product( $p_obj->ID );
+		}
+	}
+
+	$extract_vars = function( $wc_prod ) {
+		$out = array();
+		if ( ! $wc_prod || ! $wc_prod->is_type( 'variable' ) ) {
+			return $out;
+		}
+		foreach ( $wc_prod->get_children() as $vid ) {
+			$vp = wc_get_product( $vid );
+			if ( ! $vp || ! $vp->is_purchasable() ) {
+				continue;
+			}
+			$raw_attrs = $vp->get_attributes();
+			$norm      = array();
+			foreach ( $raw_attrs as $k => $v ) {
+				$clean_k          = strtolower( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $k ) );
+				$norm[ $clean_k ] = array(
+					'raw_key' => 'attribute_' . $k,
+					'raw_val' => (string) $v,
+					'norm'    => iz_child_normalize_attr_value( $k, $v ),
+				);
+			}
+			$price_val = (float) $vp->get_price();
+			$out[]     = array(
+				'variation_id' => (int) $vid,
+				'price'        => $price_val,
+				'price_html'   => number_format( $price_val, 2, ',', ' ' ) . ' zł',
+				'in_stock'     => $vp->is_in_stock(),
+				'attrs'        => $norm,
+			);
+		}
+		return $out;
+	};
+
+	$cur_attrs = $product->is_type( 'variable' ) ? $product->get_variation_attributes() : array();
+	$qty_key   = iz_child_detect_qty_attr_key( array_keys( $cur_attrs ) );
+
+	$payload = array(
+		'product_id'   => (int) $product->get_id(),
+		'slug'         => $slug,
+		'permalink'    => get_permalink( $product->get_id() ),
+		'title'        => $product->get_name(),
+		'type'         => $product->get_type(),
+		'role'         => $pair ? $pair['role'] : 'standard',
+		'has_express'  => (bool) $pair,
+		'qty_attr_key' => $qty_key,
+		'qty_clean'    => $qty_key ? strtolower( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', $qty_key ) ) : '',
+		'qty_options'  => ( $qty_key && isset( $cur_attrs[ $qty_key ] ) ) ? array_values( $cur_attrs[ $qty_key ] ) : array(),
+		'current_vars' => $extract_vars( $product ),
+		'paired'       => null,
+	);
+
+	if ( $paired ) {
+		$p_attrs           = $paired->is_type( 'variable' ) ? $paired->get_variation_attributes() : array();
+		$p_qty_key         = iz_child_detect_qty_attr_key( array_keys( $p_attrs ) );
+		$payload['paired'] = array(
+			'product_id'   => (int) $paired->get_id(),
+			'slug'         => $paired->get_slug(),
+			'permalink'    => get_permalink( $paired->get_id() ),
+			'title'        => $paired->get_name(),
+			'role'         => ( $pair && $pair['role'] === 'standard' ) ? 'express' : 'standard',
+			'qty_attr_key' => $p_qty_key,
+			'qty_options'  => ( $p_qty_key && isset( $p_attrs[ $p_qty_key ] ) ) ? array_values( $p_attrs[ $p_qty_key ] ) : array(),
+			'vars'         => $extract_vars( $paired ),
+		);
+	}
+
+	return $payload;
+}
+
+/**
+ * 5. Enqueue child CSS/JS cleanly AFTER parent's iz-custom-style (priority 999).
+ */
+add_action( 'wp_enqueue_scripts', function() {
+	$child_dir = get_stylesheet_directory();
+	$child_uri = get_stylesheet_directory_uri();
+
+	// Ensure parent suave/style.css rules are preserved before child Aqua overrides.
+	wp_enqueue_style(
+		'iz-suave-parent-base',
+		get_template_directory_uri() . '/style.css',
+		array(),
+		IZ_CHILD_VERSION
+	);
+
+	$css_file = $child_dir . '/assets/css/aqua-theme.css';
+	$deps     = array( 'iz-suave-parent-base' );
+	if ( wp_style_is( 'iz-custom-style', 'enqueued' ) ) {
+		$deps[] = 'iz-custom-style';
+	} elseif ( wp_style_is( 'cg-commercegurus', 'enqueued' ) ) {
+		$deps[] = 'cg-commercegurus';
+	}
+
+	wp_enqueue_style(
+		'iz-aqua-theme',
+		$child_uri . '/assets/css/aqua-theme.css',
+		$deps,
+		file_exists( $css_file ) ? (string) filemtime( $css_file ) : IZ_CHILD_VERSION
+	);
+
+	$js_file = $child_dir . '/assets/js/aqua-theme.js';
+	wp_enqueue_script(
+		'iz-aqua-theme-js',
+		$child_uri . '/assets/js/aqua-theme.js',
+		array( 'jquery' ),
+		file_exists( $js_file ) ? (string) filemtime( $js_file ) : IZ_CHILD_VERSION,
+		true
+	);
+
+	$loc = array(
+		'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
+		'cartUrl'  => function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/koszyk/' ),
+		'homeUrl'  => home_url( '/' ),
+		'isProduct'=> function_exists( 'is_product' ) && is_product(),
+		'product'  => null,
+	);
+
+	if ( function_exists( 'is_product' ) && is_product() ) {
+		global $post;
+		if ( $post ) {
+			$prod = wc_get_product( $post->ID );
+			if ( $prod ) {
+				$loc['product'] = iz_child_build_product_payload( $prod );
+			}
+		}
+	}
+
+	wp_localize_script( 'iz-aqua-theme-js', 'IZ_AQUA', $loc );
+}, 9999 );
+
+/**
+ * 6. Printworld-style 5-column product grid on shop & homepage (15 products = 3x5, zero orphan).
+ */
+add_filter( 'loop_shop_columns', function() {
+	return 5;
+}, 99 );
+
+add_filter( 'woocommerce_output_related_products_args', function( $args ) {
+	$args['columns']        = 4;
+	$args['posts_per_page'] = 4;
+	return $args;
+}, 99 );
+
+/**
+ * 7. Remove legacy WC loop add-to-cart button on homepage/catalog tiles (Printworld whole-tile click).
+ */
+add_action( 'init', function() {
+	remove_action( 'woocommerce_after_shop_loop_item', 'woocommerce_template_loop_add_to_cart', 10 );
+}, 30 );
+
+/**
+ * 8. WooCommerce AJAX Cart fragments for new Aqua header cart widget.
+ */
+add_filter( 'woocommerce_add_to_cart_fragments', function( $fragments ) {
+	if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+		return $fragments;
+	}
+	ob_start();
+	$count = WC()->cart->get_cart_contents_count();
+	$total = WC()->cart->get_cart_subtotal();
+	?>
+	<a class="iz-header-cart-link" href="<?php echo esc_url( wc_get_cart_url() ); ?>" aria-label="Koszyk">
+		<span class="iz-header-cart-link__icon" aria-hidden="true">
+			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+			<span class="iz-header-cart-link__badge"><?php echo esc_html( (string) $count ); ?></span>
+		</span>
+		<span class="iz-header-cart-link__meta">
+			<span class="iz-header-cart-link__label">Koszyk</span>
+			<span class="iz-header-cart-link__total"><?php echo wp_kses_post( $total ); ?></span>
+		</span>
+	</a>
+	<?php
+	$fragments['a.iz-header-cart-link'] = ob_get_clean();
+	return $fragments;
+} );
+
+/**
+ * 9. AJAX live product search endpoint for header "Szukaj" bar.
+ */
+function iz_child_ajax_live_search() {
+	$term = isset( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : '';
+	if ( mb_strlen( $term, 'UTF-8' ) < 2 ) {
+		wp_send_json_success( array( 'items' => array() ) );
+	}
+
+	$posts = get_posts( array(
+		'post_type'      => 'product',
+		'post_status'    => 'publish',
+		'posts_per_page' => 20,
+		'orderby'        => 'menu_order',
+		'order'          => 'ASC',
+	) );
+
+	$needle  = mb_strtolower( $term, 'UTF-8' );
+	$matches = array();
+	foreach ( $posts as $p ) {
+		$prod = function_exists( 'wc_get_product' ) ? wc_get_product( $p->ID ) : null;
+		if ( ! $prod ) {
+			continue;
+		}
+		$hay = mb_strtolower( $p->post_title . ' ' . $p->post_name . ' ' . wp_strip_all_tags( $p->post_excerpt ), 'UTF-8' );
+		if ( mb_strpos( $hay, $needle, 0, 'UTF-8' ) === false ) {
+			continue;
+		}
+		$min_p = $prod->is_type( 'variable' ) ? (float) $prod->get_variation_price( 'min', true ) : (float) $prod->get_price();
+		$thumb = get_the_post_thumbnail_url( $p->ID, 'thumbnail' );
+		$matches[] = array(
+			'id'         => (int) $p->ID,
+			'title'      => $prod->get_name(),
+			'url'        => get_permalink( $p->ID ),
+			'thumb'      => $thumb ? $thumb : wc_placeholder_img_src( 'thumbnail' ),
+			'price_text' => $min_p > 0 ? ( 'od ' . number_format( $min_p, 2, ',', ' ' ) . ' zł' ) : 'wycena indywidualna',
+			'is_express' => iz_child_product_has_express( $prod->get_slug() ),
+		);
+		if ( count( $matches ) >= 8 ) {
+			break;
+		}
+	}
+
+	wp_send_json_success( array( 'items' => $matches ) );
+}
+add_action( 'wp_ajax_iz_live_search', 'iz_child_ajax_live_search' );
+add_action( 'wp_ajax_nopriv_iz_live_search', 'iz_child_ajax_live_search' );
+
+/**
+ * 10. Active product catalog items for header "Produkty" Aqua dropdown and mobile drawer.
+ */
+function iz_child_get_header_products_list() {
+	static $cached = null;
+	if ( is_array( $cached ) ) {
+		return $cached;
+	}
+	$items = array();
+	$posts = get_posts( array(
+		'post_type'      => 'product',
+		'post_status'    => 'publish',
+		'posts_per_page' => 20,
+		'orderby'        => 'menu_order',
+		'order'          => 'ASC',
+	) );
+	foreach ( $posts as $p ) {
+		$prod = function_exists( 'wc_get_product' ) ? wc_get_product( $p->ID ) : null;
+		if ( ! $prod ) {
+			continue;
+		}
+		$min_p = $prod->is_type( 'variable' ) ? (float) $prod->get_variation_price( 'min', true ) : (float) $prod->get_price();
+		$thumb = get_the_post_thumbnail_url( $p->ID, 'thumbnail' );
+		$items[] = array(
+			'title'      => $prod->get_name(),
+			'url'        => get_permalink( $p->ID ),
+			'thumb'      => $thumb ? $thumb : '',
+			'price_text' => $min_p > 0 ? ( 'od ' . number_format( $min_p, 0, ',', ' ' ) . ' zł' ) : 'indywidualna',
+			'is_express' => ( strpos( $prod->get_slug(), 'expres' ) !== false ),
+			'has_express'=> iz_child_product_has_express( $prod->get_slug() ),
+		);
+	}
+	$cached = $items;
+	return $cached;
+}
+
+/**
+ * 11. Custom top-level Walker for Viperprint-style header navigation.
+ * Keeps existing WordPress Menu 32 items while replacing legacy image-only Produkty mega-menu
+ * with a structured Aqua Splash 15-product dropdown and preserving GTranslate item.
+ */
+class IZ_Aqua_Nav_Walker extends Walker_Nav_Menu {
+	public function start_lvl( &$output, $depth = 0, $args = null ) {
+		// Suppress raw nested levels for Produkty; handled directly in start_el.
+	}
+	public function end_lvl( &$output, $depth = 0, $args = null ) {}
+	public function start_el( &$output, $item, $depth = 0, $args = null, $id = 0 ) {
+		if ( (int) $depth > 0 ) {
+			return;
+		}
+		$classes = empty( $item->classes ) ? array() : (array) $item->classes;
+		$is_prod = ( stripos( (string) $item->title, 'Produkty' ) !== false || strpos( (string) $item->url, '/drukujemy' ) !== false );
+		$li_cls  = 'iz-nav-item';
+		if ( $is_prod ) {
+			$li_cls .= ' iz-nav-item--products iz-has-dd';
+		}
+		if ( in_array( 'current-menu-item', $classes, true ) ) {
+			$li_cls .= ' is-active';
+		}
+		$output .= '<li class="' . esc_attr( $li_cls ) . '">';
+		$output .= '<a class="iz-nav-link" href="' . esc_url( $item->url ) . '">';
+		$output .= esc_html( wp_strip_all_tags( $item->title ) );
+		if ( $is_prod ) {
+			$output .= ' <span class="iz-nav-caret" aria-hidden="true">▾</span>';
+		}
+		$output .= '</a>';
+
+		if ( $is_prod ) {
+			$all = iz_child_get_header_products_list();
+			if ( ! empty( $all ) ) {
+				$output .= '<div class="iz-products-dd" role="menu" aria-label="Oferta wydruków">';
+				$output .= '<div class="iz-products-dd__grid">';
+				foreach ( $all as $pr ) {
+					$output .= '<a class="iz-products-dd__item" href="' . esc_url( $pr['url'] ) . '">';
+					if ( ! empty( $pr['thumb'] ) ) {
+						$output .= '<img src="' . esc_url( $pr['thumb'] ) . '" alt="" width="28" height="28" loading="lazy">';
+					}
+					$output .= '<span class="iz-products-dd__meta">';
+					$output .= '<span class="iz-products-dd__name">' . esc_html( $pr['title'] ) . '</span>';
+					$output .= '<span class="iz-products-dd__sub">' . esc_html( $pr['price_text'] ) . '</span>';
+					$output .= '</span>';
+					if ( ! empty( $pr['has_express'] ) ) {
+						$output .= '<span class="iz-products-dd__exp">EXPRESS</span>';
+					}
+					$output .= '</a>';
+				}
+				$output .= '</div>';
+				$output .= '</div>';
+			}
+		}
+	}
+	public function end_el( &$output, $item, $depth = 0, $args = null ) {
+		if ( (int) $depth === 0 ) {
+			$output .= '</li>';
+		}
+	}
+}
