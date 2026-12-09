@@ -1325,6 +1325,34 @@ add_action( 'init', function() {
         exit;
     }
 
+    if ( $action === 'complianz_audit' ) {
+        if ( ! function_exists( 'iz_complianz_audit' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_complianz_audit not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        status_header( 200 );
+        echo wp_json_encode( iz_complianz_audit(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'complianz_configure' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        if ( ! function_exists( 'iz_complianz_configure_bottom_bar' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_complianz_configure_bottom_bar not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $res = iz_complianz_configure_bottom_bar();
+        status_header( ! empty( $res['ok'] ) ? 200 : 500 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
     status_header( 400 );
     echo wp_json_encode( array( 'ok' => false, 'error' => 'Unknown action' ), JSON_UNESCAPED_UNICODE );
     exit;

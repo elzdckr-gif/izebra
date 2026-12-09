@@ -2608,4 +2608,184 @@ function iz_enqueue_frontend_ui_scripts() {
 
   
   
+add_action( 'wp_footer', 'iz_enqueue_kalendarze_variation_fix', 99999 );
+function iz_enqueue_kalendarze_variation_fix() {
+    if ( is_admin() || ! function_exists( 'is_product' ) || ! is_product() ) {
+        return;
+    }
+    $pid = (int) get_queried_object_id();
+    if ( $pid !== 70819 && ! is_single( 'kalendarze' ) ) {
+        return;
+    }
+    ?>
+    <script id="iz-kalendarze-variation-fix">
+    (function($) {
+      if (typeof $ === 'undefined') return;
+
+      $(function() {
+        var $form = $('form.variations_form').first();
+        if (!$form.length) return;
+
+        var $selects = $form.find('.variations select');
+        if ($selects.length < 2) return;
+
+        var $primary = $selects.first();
+        var $subs = $selects.not($primary);
+        var primaryAttr = $primary.data('attribute_name') || $primary.attr('name');
+
+        function snapshotOptions($sel) {
+          var list = [];
+          $sel.find('option').each(function() {
+            list.push({
+              value: $(this).attr('value') !== undefined ? $(this).attr('value') : '',
+              text: $(this).text()
+            });
+          });
+          return list;
+        }
+
+        var primarySnapshot = snapshotOptions($primary);
+        var subSnapshots = {};
+        $subs.each(function() {
+          var key = $(this).data('attribute_name') || $(this).attr('name');
+          subSnapshots[key] = snapshotOptions($(this));
+        });
+
+        function restoreOptions($sel, snapshot) {
+          var currentVal = $sel.val();
+          var existing = {};
+          $sel.find('option').each(function() {
+            var v = $(this).attr('value') !== undefined ? $(this).attr('value') : '';
+            existing[v] = $(this);
+            $(this).prop('disabled', false).removeAttr('disabled').removeClass('disabled');
+          });
+          snapshot.forEach(function(item) {
+            if (!Object.prototype.hasOwnProperty.call(existing, item.value)) {
+              $sel.append($('<option></option>').attr('value', item.value).text(item.text));
+            }
+          });
+          if (currentVal !== null && currentVal !== undefined) {
+            $sel.val(currentVal);
+          }
+        }
+
+        function restorePrimaryOptions() {
+          restoreOptions($primary, primarySnapshot);
+        }
+
+        function getVariations() {
+          var raw = $form.attr('data-product_variations');
+          var parsed = $form.data('product_variations');
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+          if (raw) {
+            try {
+              var arr = JSON.parse(raw);
+              if (Array.isArray(arr)) return arr;
+            } catch (e) {}
+          }
+          return [];
+        }
+
+        function attrMatches(varAttrVal, chosenVal) {
+          if (!chosenVal) return true;
+          if (!varAttrVal) return true;
+          return String(varAttrVal) === String(chosenVal);
+        }
+
+        var isAutoSwitching = false;
+
+        $primary.on('change.izKalendarze', function() {
+          if (isAutoSwitching) return;
+          var newPrimary = $primary.val();
+          if (!newPrimary) {
+            restorePrimaryOptions();
+            return;
+          }
+
+          var variations = getVariations();
+          if (!variations.length) {
+            restorePrimaryOptions();
+            return;
+          }
+
+          var matchingPrimary = variations.filter(function(v) {
+            if (!v || v.variation_is_active === false || !v.attributes) return false;
+            return attrMatches(v.attributes[primaryAttr], newPrimary);
+          });
+
+          if (!matchingPrimary.length) {
+            restorePrimaryOptions();
+            return;
+          }
+
+          var currentSubs = {};
+          $subs.each(function() {
+            var k = $(this).data('attribute_name') || $(this).attr('name');
+            currentSubs[k] = $(this).val() || '';
+          });
+
+          // Sprawdź, czy jakikolwiek aktywny wariant dla nowego rodzaju pasuje do obecnie wybranych podrzędnych pól
+          var exactCompatible = matchingPrimary.some(function(v) {
+            return Object.keys(currentSubs).every(function(k) {
+              return attrMatches(v.attributes[k], currentSubs[k]);
+            });
+          });
+
+          if (!exactCompatible) {
+            // Wybierz pierwszy prawidłowy wariant najlepiej pasujący do już wybranych atrybutów podrzędnych
+            var bestVar = matchingPrimary[0];
+            var bestScore = -1;
+            matchingPrimary.forEach(function(v) {
+              var score = 0;
+              Object.keys(currentSubs).forEach(function(k) {
+                if (currentSubs[k] && v.attributes[k] === currentSubs[k]) {
+                  score += 2;
+                } else if (currentSubs[k] && v.attributes[k] === '') {
+                  score += 1;
+                }
+              });
+              if (score > bestScore) {
+                bestScore = score;
+                bestVar = v;
+              }
+            });
+
+            isAutoSwitching = true;
+            $subs.each(function() {
+              var $sub = $(this);
+              var k = $sub.data('attribute_name') || $sub.attr('name');
+              if (subSnapshots[k]) {
+                restoreOptions($sub, subSnapshots[k]);
+              }
+              var targetVal = (bestVar.attributes && typeof bestVar.attributes[k] !== 'undefined') ? String(bestVar.attributes[k]) : '';
+              if (targetVal !== '') {
+                $sub.val(targetVal);
+              } else {
+                // Dzika karta (""): jeśli obecna wartość nie pusta i dozwolona, zachowaj; w przeciwnym razie wybierz pierwszą opcję
+                var cur = $sub.val();
+                if (!cur) {
+                  var firstOpt = $sub.find('option[value!=""]').first().attr('value');
+                  if (firstOpt) $sub.val(firstOpt);
+                }
+              }
+            });
+            isAutoSwitching = false;
+          }
+
+          setTimeout(restorePrimaryOptions, 0);
+        });
+
+        $form.on('woocommerce_update_variation_values wc_variation_form check_variations found_variation reset_data', function() {
+          restorePrimaryOptions();
+          setTimeout(restorePrimaryOptions, 10);
+        });
+
+        restorePrimaryOptions();
+        setTimeout(restorePrimaryOptions, 150);
+      });
+    })(window.jQuery);
+    </script>
+    <?php
+}
+
 add_filter('wp_img_tag_add_auto_sizes', '__return_false');

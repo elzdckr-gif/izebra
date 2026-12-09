@@ -275,3 +275,178 @@ if ( ! function_exists( 'iz_tab_migration_update_free_plugins' ) ) {
         );
     }
 }
+
+if ( ! function_exists( 'iz_complianz_audit' ) ) {
+    /**
+     * Odczytuje stan wtyczki Complianz oraz wykluczeń JS Autoptimize z bazy danych.
+     */
+    function iz_complianz_audit() {
+        global $wpdb;
+
+        $table = $wpdb->prefix . 'cmplz_cookiebanners';
+        $banners = array();
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
+            $banners = $wpdb->get_results( "SELECT * FROM `{$table}`", ARRAY_A );
+        }
+
+        $cmplz_opts = get_option( 'cmplz_options', array() );
+        $wizard_done = get_option( 'cmplz_wizard_completed_once', false );
+        $ao_js_excl  = get_option( 'autoptimize_js_exclude', '' );
+        $ao_js_agg   = get_option( 'autoptimize_js_aggregate', '' );
+        $ao_js_defer = get_option( 'autoptimize_js_defer_not_aggregate', '' );
+        $ao_css_excl = get_option( 'autoptimize_css_exclude', '' );
+
+        $banner_css_path = cmplz_upload_dir() . 'css/banner-1-optin.css';
+
+        return array(
+            'ok'                         => true,
+            'wizard_completed_once'      => $wizard_done,
+            'cmplz_options_subset'       => array(
+                'enable_cookie_banner'   => isset( $cmplz_opts['enable_cookie_banner'] ) ? $cmplz_opts['enable_cookie_banner'] : null,
+                'regions'                => isset( $cmplz_opts['regions'] ) ? $cmplz_opts['regions'] : null,
+                'eu_consent_regions'     => isset( $cmplz_opts['eu_consent_regions'] ) ? $cmplz_opts['eu_consent_regions'] : null,
+                'compile_statistics'     => isset( $cmplz_opts['compile_statistics'] ) ? $cmplz_opts['compile_statistics'] : null,
+                'site_needs_warning'     => ( class_exists( 'COMPLIANZ' ) && isset( COMPLIANZ::$banner_loader ) ) ? COMPLIANZ::$banner_loader->site_needs_cookie_warning() : null,
+            ),
+            'cmplz_options_raw'          => $cmplz_opts,
+            'banners'                    => $banners,
+            'banner_1_css_exists'        => file_exists( $banner_css_path ),
+            'banner_1_css_mtime'         => file_exists( $banner_css_path ) ? gmdate( 'c', filemtime( $banner_css_path ) ) : null,
+            'autoptimize_js_exclude'     => $ao_js_excl,
+            'autoptimize_js_aggregate'   => $ao_js_agg,
+            'autoptimize_js_defer'       => $ao_js_defer,
+            'autoptimize_css_exclude'    => $ao_css_excl,
+        );
+    }
+}
+
+if ( ! function_exists( 'iz_complianz_configure_bottom_bar' ) ) {
+    /**
+     * Wykonuje pełny backup bazy, włącza i konfiguruje kompaktowy dolny pasek Complianz
+     * oraz zabezpiecza wykluczenia JS w Autoptimize.
+     */
+    function iz_complianz_configure_bottom_bar() {
+        $backup = function_exists( 'iz_db_cleaner_backup_database' )
+            ? iz_db_cleaner_backup_database()
+            : array( 'ok' => false, 'error' => 'iz_db_cleaner_backup_database not loaded' );
+
+        if ( empty( $backup['ok'] ) ) {
+            return array(
+                'ok'     => false,
+                'error'  => 'Przerwano: nie udało się utworzyć kopii zapasowej bazy.',
+                'backup' => $backup,
+            );
+        }
+
+        // Upewnij się, że użytkownik ma uprawnienia do zapisu banera Complianz
+        $admin_users = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) );
+        if ( ! empty( $admin_users[0] ) ) {
+            wp_set_current_user( (int) $admin_users[0] );
+        }
+
+        // Upewnij się, że kreator oraz globalne włączenie banera są aktywne
+        if ( ! get_option( 'cmplz_wizard_completed_once' ) ) {
+            update_option( 'cmplz_wizard_completed_once', 1, false );
+        }
+        $cmplz_opts = get_option( 'cmplz_options', array() );
+        if ( is_array( $cmplz_opts ) ) {
+            $cmplz_opts['enable_cookie_banner'] = 'yes';
+            update_option( 'cmplz_options', $cmplz_opts );
+        }
+
+        // Wyklucz skrypty Complianz z agregacji/optymalizacji JS w Autoptimize (zapobiega konfliktom)
+        $ao_excl = (string) get_option( 'autoptimize_js_exclude', 'wp-includes/js/dist/, wp-includes/js/tinymce/, js/jquery/jquery.min.js' );
+        $needles = array( 'complianz', 'cmplz-cookiebanner' );
+        foreach ( $needles as $needle ) {
+            if ( stripos( $ao_excl, $needle ) === false ) {
+                $ao_excl = rtrim( $ao_excl, ", \t\n\r\0\x0B" ) . ', ' . $needle;
+            }
+        }
+        update_option( 'autoptimize_js_exclude', ltrim( $ao_excl, ', ' ) );
+
+        $banner_res = array( 'ok' => false );
+        if ( class_exists( 'CMPLZ_COOKIEBANNER' ) ) {
+            $banner_id = function_exists( 'cmplz_get_default_banner_id' ) ? (int) cmplz_get_default_banner_id() : 1;
+            if ( $banner_id <= 0 ) {
+                $banner_id = 1;
+            }
+            $banner = new CMPLZ_COOKIEBANNER( $banner_id );
+            $banner->disable_cookiebanner = 0;
+            $banner->hide_preview         = 0;
+            $banner->position             = 'bottom';
+            $banner->animation            = 'none';
+            $banner->use_categories       = 'view-preferences';
+            $banner->use_logo             = 'hide';
+            $banner->close_button         = 0;
+            $banner->soft_cookiewall      = 0;
+            $banner->legal_documents      = 1;
+            $banner->accept               = 'Akceptuj';
+            $banner->dismiss              = array( 'text' => 'Odrzuć', 'show' => 1 );
+            $banner->view_preferences     = 'Ustawienia';
+            $banner->save_preferences     = 'Zapisz ustawienia';
+            $banner->font_size            = 13;
+            $banner->use_box_shadow       = 1;
+            $banner->colorpalette_background = array(
+                'color'  => '#111827',
+                'border' => '#1f2937',
+            );
+            $banner->colorpalette_text = array(
+                'color'     => '#f8fafc',
+                'hyperlink' => '#f9a8d4',
+            );
+            $banner->colorpalette_toggles = array(
+                'background' => '#e6007e',
+                'bullet'     => '#ffffff',
+                'inactive'   => '#4b5563',
+            );
+            $banner->colorpalette_button_accept = array(
+                'background' => '#e6007e',
+                'border'     => '#e6007e',
+                'text'       => '#ffffff',
+            );
+            $banner->colorpalette_button_deny = array(
+                'background' => '#1f2937',
+                'border'     => '#4b5563',
+                'text'       => '#f8fafc',
+            );
+            $banner->colorpalette_button_settings = array(
+                'background' => '#1f2937',
+                'border'     => '#4b5563',
+                'text'       => '#e5e7eb',
+            );
+            $banner->colorpalette_border_radius = array(
+                'top'    => '0',
+                'right'  => '0',
+                'bottom' => '0',
+                'left'   => '0',
+                'type'   => 'px',
+            );
+            $banner->buttons_border_radius = array(
+                'top'    => '6',
+                'right'  => '6',
+                'bottom' => '6',
+                'left'   => '6',
+                'type'   => 'px',
+            );
+            $banner->save();
+
+            $banner_res = array(
+                'ok'             => true,
+                'banner_id'      => (int) $banner->ID,
+                'banner_version' => (int) $banner->banner_version,
+                'position'       => $banner->position,
+            );
+        }
+
+        if ( function_exists( 'iz_clear_all_caches' ) ) {
+            iz_clear_all_caches();
+        }
+
+        return array(
+            'ok'                     => true,
+            'backup'                 => $backup,
+            'banner'                 => $banner_res,
+            'autoptimize_js_exclude' => get_option( 'autoptimize_js_exclude' ),
+        );
+    }
+}
