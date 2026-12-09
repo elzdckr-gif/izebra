@@ -13,6 +13,9 @@
  *        { "license_key": "...", "site_url": "...", "product": "...",
  *          "wrapped_app_token": "<base64 sealed box>", "wrap_key_id": "..." }
  *          -> { "grnd": "<JWT>", "expires_at": <unix seconds> }
+ *    A host may add optional fields of its own through a payload-extras
+ *    callable (never the five above); the library uses it for `user_ref` and
+ *    `permissions` (the user's Permissions choices, `{ "<id>": "allow|ask|deny" }`).
  *    The wrapped_app_token fields are supplied by the WordPress adapter (the
  *    app credential sealed to WAP's wrap key — the brand only relays
  *    ciphertext); SaaS-style hosts use the same provider without them.
@@ -76,6 +79,19 @@ class LicenseGrndProvider implements GrndProviderInterface
     ];
 
     /**
+     * Request fields owned by this class; payload extras may not set them.
+     *
+     * @var array<int, string>
+     */
+    private const RESERVED_PAYLOAD_KEYS = [
+        'license_key',
+        'site_url',
+        'product',
+        'wrapped_app_token',
+        'wrap_key_id',
+    ];
+
+    /**
      * Brand exchange endpoint, e.g. 'https://api.wp-rocket.me/grnd/token'.
      *
      * @var string
@@ -108,6 +124,16 @@ class LicenseGrndProvider implements GrndProviderInterface
     private $credentials;
 
     /**
+     * Optional payload-extras callable, invoked once per exchange after the
+     * credential factory. Returns an array of additional request fields, or a
+     * WP_Error to abort the exchange. It may add fields, never overwrite the
+     * ones this class owns ({@see RESERVED_PAYLOAD_KEYS}).
+     *
+     * @var callable|null
+     */
+    private $payload_extras;
+
+    /**
      * Extra HTTP headers forwarded to the brand issuer on every exchange.
      * Restricted to {@see ALLOWED_EXTRA_HEADERS} by the constructor — anything
      * outside the allow-list is dropped before storage. Always merged with the
@@ -128,18 +154,23 @@ class LicenseGrndProvider implements GrndProviderInterface
      * @param array<string,string> $extra_headers  Optional headers forwarded to the
      *                                            issuer (e.g. auth/identity headers
      *                                            from the surrounding request).
+     * @param callable|null        $payload_extras Optional callable returning extra request
+     *                                            fields as an array, or a WP_Error (see
+     *                                            property docblock).
      */
     public function __construct(
         string $issuer_url,
         string $license_key,
         string $product,
         ?callable $credentials = null,
-        array $extra_headers = []
+        array $extra_headers = [],
+        ?callable $payload_extras = null
     ) {
-        $this->issuer_url  = $issuer_url;
-        $this->license_key = $license_key;
-        $this->product     = $product;
-        $this->credentials = $credentials;
+        $this->issuer_url     = $issuer_url;
+        $this->license_key    = $license_key;
+        $this->product        = $product;
+        $this->credentials    = $credentials;
+        $this->payload_extras = $payload_extras;
         // Restrict the forwarded headers to an explicit allow-list so an
         // integrator (or a misconfigured host) cannot smuggle arbitrary
         // headers (e.g. `Authorization`) into the brand issuer exchange.
@@ -237,6 +268,15 @@ class LicenseGrndProvider implements GrndProviderInterface
             $payload['wrap_key_id']       = (string) $sealed['wrap_key_id'];
         }
 
+        // After the credentials, so a consent refusal surfaces from that step first.
+        if ($this->payload_extras !== null) {
+            $extras = self::guard_extras(($this->payload_extras)());
+            if (is_wp_error($extras)) {
+                return $extras;
+            }
+            $payload = array_merge($payload, $extras);
+        }
+
         $response = wp_remote_post($this->issuer_url, [
             'headers' => array_merge(
                 ['Content-Type' => 'application/json'],
@@ -247,7 +287,15 @@ class LicenseGrndProvider implements GrndProviderInterface
         ]);
 
         if (is_wp_error($response)) {
-            return $response;
+            return new \WP_Error(
+                'wap_grnd_issuer_unreachable',
+                sprintf(
+                    /* translators: 1: underlying error message */
+                    __('The GRND issuer could not be reached: %s', 'wap-client'),
+                    $response->get_error_message()
+                ),
+                ['wap_failure' => GrndBackoff::KIND_OUTAGE]
+            );
         }
 
         $status = wp_remote_retrieve_response_code($response);
@@ -263,7 +311,7 @@ class LicenseGrndProvider implements GrndProviderInterface
                     __('The brand backend rejected the license (HTTP %d) — the customer is not entitled to a GRND.', 'wap-client'),
                     $status
                 ),
-                ['status' => $status]
+                ['status' => $status, 'wap_failure' => GrndBackoff::KIND_FLAT]
             );
         }
 
@@ -277,7 +325,10 @@ class LicenseGrndProvider implements GrndProviderInterface
                     __('GRND exchange failed (HTTP %d) — is the product license valid?', 'wap-client'),
                     $status
                 ),
-                ['status' => $status]
+                [
+                    'status'      => $status,
+                    'wap_failure' => $status >= 500 || 408 === $status || 429 === $status ? GrndBackoff::KIND_OUTAGE : GrndBackoff::KIND_FLAT,
+                ]
             );
         }
 
@@ -285,6 +336,40 @@ class LicenseGrndProvider implements GrndProviderInterface
             'grnd'       => (string) $body['grnd'],
             'expires_at' => (int) ($body['expires_at'] ?? 0),
         ];
+    }
+
+    /**
+     * Accept a payload-extras result only when it is a string-keyed array that
+     * leaves the library-owned fields alone.
+     *
+     * @param mixed $extras What the payload-extras callable returned.
+     *
+     * @return array<string, mixed>|\WP_Error The extras, or the error that aborts the exchange.
+     */
+    private static function guard_extras($extras)
+    {
+        if (is_wp_error($extras)) {
+            return $extras;
+        }
+
+        $valid = is_array($extras);
+        if ($valid) {
+            foreach (array_keys($extras) as $key) {
+                if (!is_string($key) || in_array($key, self::RESERVED_PAYLOAD_KEYS, true)) {
+                    $valid = false;
+                    break;
+                }
+            }
+        }
+
+        if (!$valid) {
+            return new \WP_Error(
+                'wap_grnd_payload_invalid',
+                'The GRND payload extras must be an array of new string-keyed fields.'
+            );
+        }
+
+        return $extras;
     }
 }
 

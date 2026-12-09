@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Google for WooCommerce 3.11.1\n"
+"Project-Id-Version: Google for WooCommerce 3.12.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/google-listings-and-ads\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-03T10:41:13+00:00\n"
+"POT-Creation-Date: 2026-12-08T14:36:25+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: google-listings-and-ads\n"
@@ -17,13 +17,10 @@ msgstr ""
 #. Plugin Name of the plugin
 #: google-listings-and-ads.php:3
 #: src/Internal/DependencyManagement/ThirdPartyServiceProvider.php:82
-#: src/Menu/Dashboard.php:58
-#: src/Menu/GetStarted.php:51
 #: src/MultichannelMarketing/GLAChannel.php:104
 #: views/attributes/variations-form.php:22
 #: views/meta-box/coupon_channel_visibility.php:107
 #: js/build/get-started-page.js:1
-#: js/build/index.js:19
 msgid "Google for WooCommerce"
 msgstr ""
 
@@ -50,23 +47,23 @@ msgstr ""
 msgid "No action matching %s was found."
 msgstr ""
 
-#: src/Admin/Admin.php:357
+#: src/Admin/Admin.php:370
 #: src/Menu/Settings.php:25
 #: js/build/commons.js:11
 #: js/build/index.js:19
 msgid "Settings"
 msgstr ""
 
-#: src/Admin/Admin.php:363
+#: src/Admin/Admin.php:376
 msgid "Get Started"
 msgstr ""
 
-#: src/Admin/Admin.php:370
+#: src/Admin/Admin.php:383
 msgid "Documentation"
 msgstr ""
 
 #. translators: 1) HTML anchor open tag 2) HTML anchor closing tag
-#: src/Admin/Admin.php:431
+#: src/Admin/Admin.php:458
 #, php-format
 msgid "By using this extension, you may be storing personal data or sharing data with an external service. %1$sLearn more about what data is collected by Google and what you may want to include in your privacy policy%2$s."
 msgstr ""
@@ -245,22 +242,22 @@ msgid "The cut of the item. Recommended for apparel items."
 msgstr ""
 
 #. translators: 1: is a numeric account ID
-#: src/Ads/AccountService.php:113
+#: src/Ads/AccountService.php:141
 #, php-format
 msgid "Ads account %1$d already connected."
 msgstr ""
 
 #. translators: 1: is a string representing an unknown step name
-#: src/Ads/AccountService.php:190
+#: src/Ads/AccountService.php:240
 #, php-format
 msgid "Unknown ads account creation step %1$s"
 msgstr ""
 
-#: src/Ads/AccountService.php:274
+#: src/Ads/AccountService.php:324
 msgid "Account must be accepted before completing setup."
 msgstr ""
 
-#: src/Ads/AccountService.php:358
+#: src/Ads/AccountService.php:411
 msgid "Billing setup must be completed."
 msgstr ""
 
@@ -351,7 +348,7 @@ msgstr ""
 msgid "Error retrieving accounts: %s"
 msgstr ""
 
-#: src/API/Google/Ads.php:355
+#: src/API/Google/Ads.php:372
 msgid "Unable to find the pending approval link sent from the Merchant Center account"
 msgstr ""
 
@@ -419,42 +416,42 @@ msgid "Error retrieving campaign: %s"
 msgstr ""
 
 #. translators: %s Error message
-#: src/API/Google/AdsCampaign.php:399
+#: src/API/Google/AdsCampaign.php:400
 #, php-format
 msgid "Error creating campaign: %s"
 msgstr ""
 
-#: src/API/Google/AdsCampaign.php:402
+#: src/API/Google/AdsCampaign.php:403
 msgid "A campaign with this name already exists"
 msgstr ""
 
 #. translators: %s Error message
-#: src/API/Google/AdsCampaign.php:463
+#: src/API/Google/AdsCampaign.php:467
 #, php-format
 msgid "Error editing campaign: %s"
 msgstr ""
 
 #. translators: %s Error message
-#: src/API/Google/AdsCampaign.php:507
+#: src/API/Google/AdsCampaign.php:511
 #, php-format
 msgid "Error updating EU political advertising flag: %s"
 msgstr ""
 
 #. translators: %s Error message
-#: src/API/Google/AdsCampaign.php:569
+#: src/API/Google/AdsCampaign.php:574
 #, php-format
 msgid "Error deleting campaign: %s"
 msgstr ""
 
-#: src/API/Google/AdsCampaign.php:572
+#: src/API/Google/AdsCampaign.php:577
 msgid "This campaign has already been deleted"
 msgstr ""
 
-#: src/API/Google/AdsCampaign.php:951
+#: src/API/Google/AdsCampaign.php:956
 msgid "Invalid campaign ID"
 msgstr ""
 
-#: src/API/Google/AdsCampaign.php:1205
+#: src/API/Google/AdsCampaign.php:1210
 msgid "Invalid geo target location ID"
 msgstr ""
 
@@ -502,30 +499,34 @@ msgstr ""
 msgid "Unable to retrieve report data: %s"
 msgstr ""
 
-#: src/API/Google/Connection.php:69
-#: src/API/Google/Connection.php:73
+#: src/API/Google/Connection.php:92
+#: src/API/Google/Connection.php:96
 msgid "Unable to connect Google account"
 msgstr ""
 
-#: src/API/Google/Connection.php:124
+#: src/API/Google/Connection.php:222
+#: src/API/SearchConsole/Connection.php:326
+#: src/API/TagManager/Connection.php:694
 #: src/API/YouTube/Connection.php:112
 msgid "Invalid response when retrieving status"
 msgstr ""
 
-#: src/API/Google/Connection.php:129
+#: src/API/Google/Connection.php:227
+#: src/API/SearchConsole/Connection.php:335
+#: src/API/TagManager/Connection.php:699
 #: src/API/YouTube/Connection.php:117
 msgid "Error retrieving status"
 msgstr ""
 
-#: src/API/Google/ExceptionTrait.php:139
+#: src/API/Google/ExceptionTrait.php:140
 msgid "An unknown error occurred in the Shopping Content Service."
 msgstr ""
 
-#: src/API/Google/Merchant.php:103
+#: src/API/Google/Merchant.php:104
 msgid "Website already claimed, use overwrite to complete the process."
 msgstr ""
 
-#: src/API/Google/Merchant.php:109
+#: src/API/Google/Merchant.php:110
 msgid "Unable to claim website."
 msgstr ""
 
@@ -559,8 +560,8 @@ msgid "Unable to log accepted TOS"
 msgstr ""
 
 #: src/API/Google/Middleware.php:99
-#: src/API/Google/SiteVerification.php:60
-#: src/MerchantCenter/AccountService.php:454
+#: src/API/Google/SiteVerification.php:83
+#: src/MerchantCenter/AccountService.php:460
 msgid "Invalid site URL."
 msgstr ""
 
@@ -629,22 +630,46 @@ msgid "No result from query"
 msgstr ""
 
 #. translators: %s Error message
-#: src/API/Google/SiteVerification.php:127
+#: src/API/Google/SiteVerification.php:150
 #, php-format
 msgid "Unable to retrieve site verification token: %s"
 msgstr ""
 
 #. translators: %s Error message
-#: src/API/Google/SiteVerification.php:169
+#: src/API/Google/SiteVerification.php:192
 #, php-format
 msgid "Unable to insert site verification: %s"
 msgstr ""
 
+#: src/API/SearchConsole/Connection.php:147
+msgid "Search Console is not connected to a verified property."
+msgstr ""
+
+#: src/API/SearchConsole/Connection.php:248
+#: src/API/SearchConsole/Connection.php:252
+msgid "Unable to connect Search Console account"
+msgstr ""
+
+#: src/API/SearchConsole/Connection.php:278
 #: src/API/Site/Controllers/Ads/AccountController.php:161
 #: src/API/Site/Controllers/Google/AccountController.php:160
 #: src/API/Site/Controllers/Jetpack/AccountController.php:183
+#: src/API/Site/Controllers/SearchConsole/AccountController.php:203
 #: src/API/Site/Controllers/YouTube/AccountController.php:135
+#: src/API/TagManager/Connection.php:392
 msgid "Successfully disconnected."
+msgstr ""
+
+#: src/API/SearchConsole/Connection.php:490
+msgid "No Search Console property has been selected yet."
+msgstr ""
+
+#: src/API/SearchConsole/Connection.php:649
+msgid "The selected Search Console property is no longer available. Please try again."
+msgstr ""
+
+#: src/API/SearchConsole/TopStorePagesService.php:170
+msgid "Home page"
 msgstr ""
 
 #: src/API/Site/Controllers/Ads/AccountController.php:201
@@ -962,7 +987,7 @@ msgid "Exclude removed campaigns."
 msgstr ""
 
 #: src/API/Site/Controllers/Ads/CampaignController.php:399
-#: src/API/Site/Controllers/BaseReportsController.php:79
+#: src/API/Site/Controllers/BaseReportsController.php:81
 #: src/API/Site/Controllers/MerchantCenter/IssuesController.php:208
 #: src/API/Site/Controllers/MerchantCenter/ProductFeedController.php:169
 msgid "Maximum number of rows to be returned in result data."
@@ -1114,17 +1139,20 @@ msgstr ""
 
 #: src/API/Site/Controllers/Ads/ReportsController.php:160
 #: src/API/Site/Controllers/MerchantCenter/ReportsController.php:101
+#: src/API/Site/Controllers/SearchConsole/ReportsController.php:165
 msgid "Time interval to use for segments in the returned data."
 msgstr ""
 
 #: src/API/Site/Controllers/Ads/ReportsController.php:188
 #: src/API/Site/Controllers/MerchantCenter/ProductFeedController.php:92
 #: src/API/Site/Controllers/MerchantCenter/ReportsController.php:134
+#: src/API/Site/Controllers/SearchConsole/TopProductPagesController.php:132
 msgid "Product ID."
 msgstr ""
 
 #: src/API/Site/Controllers/Ads/ReportsController.php:193
 #: src/API/Site/Controllers/MerchantCenter/ReportsController.php:139
+#: src/API/Site/Controllers/SearchConsole/TopProductPagesController.php:137
 msgid "Product name."
 msgstr ""
 
@@ -1148,11 +1176,17 @@ msgstr ""
 
 #: src/API/Site/Controllers/Ads/ReportsController.php:264
 #: src/API/Site/Controllers/MerchantCenter/ReportsController.php:180
+#: src/API/Site/Controllers/SearchConsole/ReportsController.php:245
+#: src/API/Site/Controllers/SearchConsole/TopProductPagesController.php:142
+#: src/API/Site/Controllers/SearchConsole/TopStorePagesController.php:137
 msgid "Clicks."
 msgstr ""
 
 #: src/API/Site/Controllers/Ads/ReportsController.php:269
 #: src/API/Site/Controllers/MerchantCenter/ReportsController.php:185
+#: src/API/Site/Controllers/SearchConsole/ReportsController.php:250
+#: src/API/Site/Controllers/SearchConsole/TopProductPagesController.php:147
+#: src/API/Site/Controllers/SearchConsole/TopStorePagesController.php:142
 msgid "Impressions."
 msgstr ""
 
@@ -1208,36 +1242,46 @@ msgstr ""
 msgid "Timestamp with the last sync."
 msgstr ""
 
-#: src/API/Site/Controllers/BaseReportsController.php:35
+#: src/API/Site/Controllers/BaseReportsController.php:37
 msgid "Limit response to data after a given ISO8601 compliant date."
 msgstr ""
 
-#: src/API/Site/Controllers/BaseReportsController.php:42
+#: src/API/Site/Controllers/BaseReportsController.php:44
 msgid "Limit response to data before a given ISO8601 compliant date."
 msgstr ""
 
-#: src/API/Site/Controllers/BaseReportsController.php:49
+#: src/API/Site/Controllers/BaseReportsController.php:51
 msgid "Limit result to items with specified ids."
 msgstr ""
 
-#: src/API/Site/Controllers/BaseReportsController.php:58
+#: src/API/Site/Controllers/BaseReportsController.php:60
 msgid "Limit totals to a set of fields."
 msgstr ""
 
-#: src/API/Site/Controllers/BaseReportsController.php:67
+#: src/API/Site/Controllers/BaseReportsController.php:69
 #: src/API/Site/Controllers/MerchantCenter/PriceBenchmarksController.php:159
 #: src/API/Site/Controllers/MerchantCenter/ProductFeedController.php:198
 msgid "Order sort attribute ascending or descending."
 msgstr ""
 
-#: src/API/Site/Controllers/BaseReportsController.php:74
+#: src/API/Site/Controllers/BaseReportsController.php:76
 #: src/API/Site/Controllers/MerchantCenter/PriceBenchmarksController.php:165
 #: src/API/Site/Controllers/MerchantCenter/ProductFeedController.php:191
 msgid "Sort collection by attribute."
 msgstr ""
 
-#: src/API/Site/Controllers/BaseReportsController.php:88
+#: src/API/Site/Controllers/BaseReportsController.php:90
 msgid "Token to retrieve the next page."
+msgstr ""
+
+#. translators: %s: name of the invalid request parameter
+#: src/API/Site/Controllers/BaseReportsController.php:141
+#, php-format
+msgid "Invalid parameter(s): %s"
+msgstr ""
+
+#: src/API/Site/Controllers/BaseReportsController.php:174
+msgid "`after` must not be later than `before`."
 msgstr ""
 
 #: src/API/Site/Controllers/BatchSchemaTrait.php:33
@@ -1256,6 +1300,8 @@ msgid "Indicates the next page name mapped to the redirect URL when back from Go
 msgstr ""
 
 #: src/API/Site/Controllers/Google/AccountController.php:142
+#: src/API/Site/Controllers/SearchConsole/AccountController.php:181
+#: src/API/Site/Controllers/TagManager/AccountController.php:191
 msgid "Indicate the Google account to suggest for authorization."
 msgstr ""
 
@@ -1915,6 +1961,100 @@ msgstr ""
 msgid "Indicates the ID of the referrer that initiated this connection, to preserve attribution across the OAuth redirect."
 msgstr ""
 
+#: src/API/Site/Controllers/SearchConsole/AccountController.php:112
+msgid "The chosen property's siteUrl, from one of the `GET search-console/properties` response entries. Omit to create a new property instead."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/AccountController.php:261
+msgid "Successfully completed Search Console setup."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/AccountController.php:327
+msgid "The URL for making a connection to Search Console."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/AccountController.php:333
+msgid "Whether the Google authorization prompt can be skipped, because the merchant is already connected to Merchant Center."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/ReportsController.php:182
+msgid "Top search queries, ranked by clicks."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/ReportsController.php:190
+msgid "Search query."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/ReportsController.php:200
+msgid "Maximum number of queries the report returns."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/ReportsController.php:205
+msgid "Overview totals for the requested date range."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/ReportsController.php:211
+msgid "The overview totals broken down by day, oldest first."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/ReportsController.php:218
+msgid "ISO 8601 date of this segment."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/ReportsController.php:223
+msgid "Totals for this segment."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/ReportsController.php:255
+msgid "Click-through rate, as a fraction between 0 and 1. Null with no impressions."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/ReportsController.php:260
+msgid "Average position. Null with no impressions."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/TopProductPagesController.php:81
+msgid "Top product pages are only available when Merchant Center is connected."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/TopProductPagesController.php:125
+msgid "Top products, ranked by clicks on their pages."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/TopProductPagesController.php:152
+#: src/API/Site/Controllers/SearchConsole/TopStorePagesController.php:147
+msgid "Click-through rate, as a fraction between 0 and 1."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/TopProductPagesController.php:157
+#: src/API/Site/Controllers/SearchConsole/TopStorePagesController.php:152
+msgid "Average position."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/TopProductPagesController.php:165
+msgid "Maximum number of products the report returns."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/TopStorePagesController.php:114
+msgid "Top store pages that aren't products, ranked by clicks."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/TopStorePagesController.php:121
+msgid "Post ID, or null for a page that isn't a post, such as an archive."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/TopStorePagesController.php:126
+msgid "Page name: the post title, or the URL path and query string for a page that isn't a post."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/TopStorePagesController.php:132
+msgid "Page URL."
+msgstr ""
+
+#: src/API/Site/Controllers/SearchConsole/TopStorePagesController.php:160
+msgid "Maximum number of pages the report returns."
+msgstr ""
+
 #: src/API/Site/Controllers/ShippingRateSchemaTrait.php:28
 msgid "The shipping rate unique identification number."
 msgstr ""
@@ -1935,6 +2075,43 @@ msgstr ""
 #: src/API/Site/Controllers/ShippingRateSchemaTrait.php:87
 #, php-format
 msgid "%s must be a 3-letter ISO 4217 currency code."
+msgstr ""
+
+#: src/API/Site/Controllers/TagManager/AccountController.php:265
+msgid "Successfully selected Tag Manager account."
+msgstr ""
+
+#: src/API/Site/Controllers/TagManager/AccountController.php:324
+msgid "Successfully selected Tag Manager container."
+msgstr ""
+
+#: src/API/Site/Controllers/TagManager/AccountController.php:355
+msgid "Provide either the ID of a container to select or a name for a new one."
+msgstr ""
+
+#: src/API/Site/Controllers/TagManager/AccountController.php:377
+#: src/API/TagManager/Connection.php:612
+msgid "A Tag Manager container is already connected."
+msgstr ""
+
+#: src/API/Site/Controllers/TagManager/AccountController.php:393
+msgid "The Google connection does not allow creating Tag Manager containers."
+msgstr ""
+
+#: src/API/Site/Controllers/TagManager/AccountController.php:420
+msgid "Successfully created Tag Manager container."
+msgstr ""
+
+#: src/API/Site/Controllers/TagManager/AccountController.php:465
+msgid "The ID of an existing Tag Manager container to select."
+msgstr ""
+
+#: src/API/Site/Controllers/TagManager/AccountController.php:472
+msgid "The name of a new Tag Manager container to create and select."
+msgstr ""
+
+#: src/API/Site/Controllers/TagManager/AccountController.php:496
+msgid "The Tag Manager account or container ID to select."
 msgstr ""
 
 #: src/API/Site/Controllers/TourController.php:86
@@ -1969,6 +2146,23 @@ msgstr ""
 
 #: src/API/Site/Controllers/YouTube/AccountController.php:241
 msgid "The URL for making a connection to YouTube."
+msgstr ""
+
+#: src/API/TagManager/Connection.php:205
+msgid "No Tag Manager container has been selected yet."
+msgstr ""
+
+#: src/API/TagManager/Connection.php:298
+#: src/API/TagManager/Connection.php:302
+msgid "Unable to connect Tag Manager account"
+msgstr ""
+
+#: src/API/TagManager/Connection.php:629
+msgid "Tag Manager did not return the ID of the new container."
+msgstr ""
+
+#: src/API/TagManager/Connection.php:667
+msgid "No Tag Manager account has been selected yet."
 msgstr ""
 
 #: src/API/YouTube/Connection.php:62
@@ -2018,7 +2212,7 @@ msgid "Your installation of Google for WooCommerce is incomplete. If you install
 msgstr ""
 
 #: src/Coupon/CouponSyncer.php:523
-#: src/Product/ProductSyncer.php:602
+#: src/Product/ProductSyncer.php:626
 msgid "Google Merchant Center has not been set up correctly. Please review your configuration."
 msgstr ""
 
@@ -2032,6 +2226,10 @@ msgstr ""
 
 #: src/Exception/AccountReconnect.php:44
 msgid "Please reconnect your Google account."
+msgstr ""
+
+#: src/Exception/AccountReconnect.php:65
+msgid "Your Google account doesn't have access to the Google Merchant Center account."
 msgstr ""
 
 #: src/Exception/ApiNotReady.php:29
@@ -2120,6 +2318,28 @@ msgstr ""
 msgid "The job \"%s\" does not exist."
 msgstr ""
 
+#. translators: 1: WooCommerce product ID, 2: Google product ID, 3: error message from Google
+#: src/Jobs/NonRetryableJobException.php:85
+#, php-format
+msgid "WooCommerce product %1$d (Google ID \"%2$s\"): %3$s"
+msgstr ""
+
+#. translators: %d: number of failed products not listed in the message
+#: src/Jobs/NonRetryableJobException.php:98
+#, php-format
+msgid "and %d more"
+msgid_plural "and %d more"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of products, 2: list of failed products
+#: src/Jobs/NonRetryableJobException.php:106
+#, php-format
+msgid "%1$d product could not be deleted from Google Merchant Center and will not be retried: %2$s"
+msgid_plural "%1$d products could not be deleted from Google Merchant Center and will not be retried: %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/Jobs/UpdateShippingSettings.php:172
 msgid "The shipping settings could not be synced to Google Merchant Center."
 msgstr ""
@@ -2133,6 +2353,15 @@ msgstr ""
 #: src/Menu/AttributeMapping.php:25
 #: js/build/index.js:19
 msgid "Attribute Mapping"
+msgstr ""
+
+#: src/Menu/Dashboard.php:58
+#: src/Menu/GetStarted.php:51
+#: js/build/channel-visibility-google-ads-promo.js:1
+#: js/build/commons.js:1
+#: js/build/index.js:19
+#: js/build/settings.js:5
+msgid "Google"
 msgstr ""
 
 #: src/Menu/ProductFeed.php:25
@@ -2158,32 +2387,32 @@ msgstr ""
 msgid "MC Setup Wizard"
 msgstr ""
 
-#: src/MerchantCenter/AccountService.php:194
+#: src/MerchantCenter/AccountService.php:195
 msgid "Attempting invalid URL switch."
 msgstr ""
 
-#: src/MerchantCenter/AccountService.php:217
+#: src/MerchantCenter/AccountService.php:218
 msgid "Attempting invalid claim overwrite."
 msgstr ""
 
 #. translators: 1: is a string representing an unknown step name
-#: src/MerchantCenter/AccountService.php:368
+#: src/MerchantCenter/AccountService.php:371
 #, php-format
 msgid "Unknown merchant account creation step %1$s"
 msgstr ""
 
-#: src/MerchantCenter/AccountService.php:400
+#: src/MerchantCenter/AccountService.php:404
 msgid "Unable to claim website URL with this Merchant Center Account."
 msgstr ""
 
 #. translators: 1: is a numeric account ID
-#: src/MerchantCenter/AccountService.php:432
+#: src/MerchantCenter/AccountService.php:438
 #, php-format
 msgid "Merchant Center account already connected: %d"
 msgstr ""
 
 #. translators: 1: is a website URL (without the protocol)
-#: src/MerchantCenter/AccountService.php:481
+#: src/MerchantCenter/AccountService.php:487
 #, php-format
 msgid "This Merchant Center account already has a verified and claimed URL, %1$s"
 msgstr ""
@@ -2192,39 +2421,39 @@ msgstr ""
 msgid "Primary Market"
 msgstr ""
 
-#: src/MerchantCenter/MerchantCenterService.php:371
+#: src/MerchantCenter/MerchantCenterService.php:378
 msgid "No contact information."
 msgstr ""
 
-#: src/MerchantCenter/MerchantCenterService.php:372
+#: src/MerchantCenter/MerchantCenterService.php:379
 msgid "Add store contact information"
 msgstr ""
 
-#: src/MerchantCenter/MerchantStatuses.php:189
+#: src/MerchantCenter/MerchantStatuses.php:263
 msgid "The scheduled job has been paused due to a high failure rate."
 msgstr ""
 
-#: src/MerchantCenter/MerchantStatuses.php:319
+#: src/MerchantCenter/MerchantStatuses.php:393
 msgid "Google account is not connected."
 msgstr ""
 
-#: src/MerchantCenter/MerchantStatuses.php:322
+#: src/MerchantCenter/MerchantStatuses.php:396
 msgid "Merchant Center account is not set up."
 msgstr ""
 
-#: src/MerchantCenter/MerchantStatuses.php:570
+#: src/MerchantCenter/MerchantStatuses.php:694
 msgid "All products"
 msgstr ""
 
-#: src/MerchantCenter/MerchantStatuses.php:787
+#: src/MerchantCenter/MerchantStatuses.php:1028
 msgid "Update this attribute in your product data"
 msgstr ""
 
-#: src/MerchantCenter/MerchantStatuses.php:1423
+#: src/MerchantCenter/MerchantStatuses.php:1920
 msgid "This data source isn't set up to sync online products; check your Merchant Center data sources"
 msgstr ""
 
-#: src/MerchantCenter/MerchantStatuses.php:1426
+#: src/MerchantCenter/MerchantStatuses.php:1923
 msgid "This data source isn't set up to accept products from Google for WooCommerce; check your Merchant Center data sources"
 msgstr ""
 
@@ -2316,7 +2545,8 @@ msgstr ""
 #: js/build/commons.js:23
 #: js/build/markets.js:1
 #: js/build/product-feed.js:1
-#: js/build/settings.js:2
+#: js/build/settings.js:5
+#: js/build/settings.js:6
 msgid "Learn more"
 msgstr ""
 
@@ -2539,7 +2769,7 @@ msgstr ""
 msgid "Size Type"
 msgstr ""
 
-#: src/Product/ProductSyncer.php:613
+#: src/Product/ProductSyncer.php:637
 msgid "Pushing products will not run if the store is not ready for syncing."
 msgstr ""
 
@@ -2879,7 +3109,8 @@ msgstr ""
 #: js/build/onboarding.js:23
 #: js/build/product-feed.js:4
 #: js/build/settings.js:1
-#: js/build/settings.js:2
+#: js/build/settings.js:5
+#: js/build/settings.js:6
 msgid "Cancel"
 msgstr ""
 
@@ -2952,18 +3183,6 @@ msgid "Data Source / Default Value"
 msgstr ""
 
 #: js/build/attribute-mapping.js:10
-msgid "Loading Attribute Mapping rules"
-msgstr ""
-
-#: js/build/attribute-mapping.js:10
-msgid "You have no attribute rules"
-msgstr ""
-
-#: js/build/attribute-mapping.js:10
-msgid "Attribute Mapping configuration"
-msgstr ""
-
-#: js/build/attribute-mapping.js:10
 #: js/build/commons.js:7
 #: js/build/dashboard.js:1
 #: js/build/markets.js:33
@@ -2978,7 +3197,23 @@ msgid "Delete"
 msgstr ""
 
 #: js/build/attribute-mapping.js:10
+msgid "Loading Attribute Mapping rules"
+msgstr ""
+
+#: js/build/attribute-mapping.js:10
+msgid "You have no attribute rules"
+msgstr ""
+
+#: js/build/attribute-mapping.js:10
+msgid "Attribute Mapping configuration"
+msgstr ""
+
+#: js/build/attribute-mapping.js:10
 msgid "Manage attributes"
+msgstr ""
+
+#: js/build/backorder-availability-date-notice.js:1
+msgid "Google requires an availability date for products on backorder. Set the availability date in the <link>Google for WooCommerce tab</link> so your product can be submitted correctly."
 msgstr ""
 
 #: js/build/channel-visibility-google-ads-promo.js:1
@@ -2989,11 +3224,6 @@ msgstr ""
 #: js/build/notifications-system.js:19
 #: js/build/product-feed.js:16
 msgid "Google Logo"
-msgstr ""
-
-#: js/build/channel-visibility-google-ads-promo.js:1
-#: js/build/commons.js:1
-msgid "Google"
 msgstr ""
 
 #: js/build/channel-visibility-google-ads-promo.js:1
@@ -3039,7 +3269,15 @@ msgid "YouTube Logo"
 msgstr ""
 
 #: js/build/commons.js:1
+msgid "Google Tag Manager Logo"
+msgstr ""
+
+#: js/build/commons.js:1
 msgid "Final URL icon"
+msgstr ""
+
+#: js/build/commons.js:1
+msgid "Google Search Console Logo"
 msgstr ""
 
 #: js/build/commons.js:1
@@ -3061,22 +3299,34 @@ msgid "Required to set up conversion measurement and create campaigns."
 msgstr ""
 
 #: js/build/commons.js:1
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Store address"
 msgstr ""
 
 #: js/build/commons.js:1
-#: js/build/settings.js:2
+#: js/build/settings.js:5
 msgid "YouTube"
+msgstr ""
+
+#: js/build/commons.js:1
+#: js/build/settings.js:5
+msgid "Google Tag Manager"
+msgstr ""
+
+#: js/build/commons.js:1
+#: js/build/settings.js:2
+msgid "Google Search Console"
 msgstr ""
 
 #. translators: 1: account domain, 2: account ID.
 #. translators: 1: website URL, 2: account ID.
 #. translators: 1: the new URL, 2: account ID.
+#. translators: 1: property URL, 2: a note about the property (e.g. why it can't be selected).
 #: js/build/commons.js:4
 #: js/build/onboarding.js:13
 #: js/build/onboarding.js:16
 #: js/build/onboarding.js:19
+#: js/build/settings.js:5
 #, js-format
 msgid "%1$s (%2$s)"
 msgstr ""
@@ -3180,6 +3430,10 @@ msgstr ""
 
 #: js/build/commons.js:10
 msgid "to"
+msgstr ""
+
+#: js/build/commons.js:10
+msgid "Give feedback"
 msgstr ""
 
 #: js/build/commons.js:10
@@ -3339,8 +3593,9 @@ msgstr ""
 #: js/build/commons.js:75
 #: js/build/onboarding.js:1
 #: js/build/onboarding.js:23
+#: js/build/reports.js:7
 #: js/build/settings.js:1
-#: js/build/settings.js:2
+#: js/build/settings.js:5
 msgid "Connect"
 msgstr ""
 
@@ -3423,6 +3678,7 @@ msgstr ""
 #: js/build/commons.js:11
 #: js/build/onboarding.js:1
 #: js/build/onboarding.js:23
+#: js/build/settings.js:1
 msgid "Connecting…"
 msgstr ""
 
@@ -4817,7 +5073,7 @@ msgstr ""
 
 #: js/build/commons.js:69
 #: js/build/onboarding.js:29
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Read more"
 msgstr ""
 
@@ -5057,7 +5313,56 @@ msgstr ""
 #: js/build/index.js:19
 #: js/build/notifications-system.js:19
 #: js/build/woo-marketing-notifications-slot.js:19
+msgid "There was an error loading Google Search Console account info."
+msgstr ""
+
+#: js/build/commons.js:75
+#: js/build/index.js:19
+#: js/build/notifications-system.js:19
+#: js/build/woo-marketing-notifications-slot.js:19
+msgid "There was an error loading Google Search Console properties."
+msgstr ""
+
+#: js/build/commons.js:75
+#: js/build/index.js:19
+#: js/build/notifications-system.js:19
+#: js/build/woo-marketing-notifications-slot.js:19
 msgid "Unable to disconnect your YouTube account."
+msgstr ""
+
+#: js/build/commons.js:75
+#: js/build/index.js:19
+#: js/build/notifications-system.js:19
+#: js/build/woo-marketing-notifications-slot.js:19
+msgid "There was an error loading Google Tag Manager account info."
+msgstr ""
+
+#: js/build/commons.js:75
+#: js/build/index.js:19
+#: js/build/notifications-system.js:19
+#: js/build/woo-marketing-notifications-slot.js:19
+msgid "There was an error getting your Google Tag Manager accounts."
+msgstr ""
+
+#: js/build/commons.js:75
+#: js/build/index.js:19
+#: js/build/notifications-system.js:19
+#: js/build/woo-marketing-notifications-slot.js:19
+msgid "There was an error getting your Google Tag Manager containers."
+msgstr ""
+
+#: js/build/commons.js:75
+#: js/build/index.js:19
+#: js/build/notifications-system.js:19
+#: js/build/woo-marketing-notifications-slot.js:19
+msgid "Unable to disconnect your Google Tag Manager account."
+msgstr ""
+
+#: js/build/commons.js:75
+#: js/build/index.js:19
+#: js/build/notifications-system.js:19
+#: js/build/woo-marketing-notifications-slot.js:19
+msgid "Unable to disconnect your Google Search Console account."
 msgstr ""
 
 #: js/build/commons.js:75
@@ -5149,6 +5454,34 @@ msgstr ""
 #: js/build/notifications-system.js:19
 #: js/build/woo-marketing-notifications-slot.js:19
 msgid "There was an error loading report statistics."
+msgstr ""
+
+#: js/build/commons.js:75
+#: js/build/index.js:19
+#: js/build/notifications-system.js:19
+#: js/build/woo-marketing-notifications-slot.js:19
+msgid "There was an error loading the top search queries."
+msgstr ""
+
+#: js/build/commons.js:75
+#: js/build/index.js:19
+#: js/build/notifications-system.js:19
+#: js/build/woo-marketing-notifications-slot.js:19
+msgid "There was an error loading the organic search overview."
+msgstr ""
+
+#: js/build/commons.js:75
+#: js/build/index.js:19
+#: js/build/notifications-system.js:19
+#: js/build/woo-marketing-notifications-slot.js:19
+msgid "There was an error loading the top product pages."
+msgstr ""
+
+#: js/build/commons.js:75
+#: js/build/index.js:19
+#: js/build/notifications-system.js:19
+#: js/build/woo-marketing-notifications-slot.js:19
+msgid "There was an error loading the top store pages."
 msgstr ""
 
 #: js/build/commons.js:75
@@ -5362,6 +5695,7 @@ msgstr ""
 
 #: js/build/dashboard.js:1
 #: js/build/reports.js:4
+#: js/build/reports.js:7
 msgid "Clicks"
 msgstr ""
 
@@ -5624,6 +5958,7 @@ msgid "Link your channel to your Woo store to list products on YouTube and track
 msgstr ""
 
 #: js/build/dashboard.js:13
+#: js/build/reports.js:7
 msgid "Go to settings"
 msgstr ""
 
@@ -6227,6 +6562,7 @@ msgid "Free shipping"
 msgstr ""
 
 #: js/build/markets.js:16
+#: js/build/settings.js:5
 msgid "Save"
 msgstr ""
 
@@ -6352,18 +6688,6 @@ msgid "View recommendations"
 msgstr ""
 
 #: js/build/notifications-system.js:19
-msgid "Enable Enhanced Conversions for accurate reporting"
-msgstr ""
-
-#: js/build/notifications-system.js:19
-msgid "To improve the accuracy of your sales data and attribution, you must enable Enhanced Conversions in your account settings."
-msgstr ""
-
-#: js/build/notifications-system.js:19
-msgid "Enable Feature"
-msgstr ""
-
-#: js/build/notifications-system.js:19
 msgid "Improve your Google Ads campaigns"
 msgstr ""
 
@@ -6388,7 +6712,55 @@ msgid "Turn on tracking"
 msgstr ""
 
 #: js/build/notifications-system.js:19
+msgid "Manage all your Google tags in one place"
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "Connect Google Tag Manager to add and update tracking and marketing tags across your store without editing code."
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "Connect now"
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "Discover how shoppers find you on Google"
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "Connect your Search Console profile to see how shoppers find your store in organic Google Search, including clicks, impressions, and top queries."
+msgstr ""
+
+#: js/build/notifications-system.js:19
 msgid "There was an error updating the setting. Please try again."
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "Reconnect your Google account"
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "Your Google account was disconnected from this store. Campaign management has stopped. Reconnect your Google account to restart it."
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "Your Google account was disconnected from this store. Product sync and campaign management have stopped. Reconnect your Google account to restart them."
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "Reconnect account"
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "Your Google account doesn't have access"
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "The Google account connected to this store, <email />, doesn't have access to the store's Google Ads account. Campaign management won't work until you connect a Google account that has access, or disconnect your accounts."
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "The Google account connected to this store, <email />, doesn't have access to the store's Google Merchant Center and/or Google Ads account. Product sync and campaign management won't work until you connect a Google account that has access, or disconnect your accounts."
 msgstr ""
 
 #: js/build/notifications-system.js:19
@@ -6396,7 +6768,7 @@ msgid "Collect Google Reviews after purchase"
 msgstr ""
 
 #: js/build/notifications-system.js:19
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Google Reviews provide free social proof, increased organic visibility, and a boost to advertising performance."
 msgstr ""
 
@@ -6414,6 +6786,18 @@ msgstr ""
 
 #: js/build/notifications-system.js:19
 msgid "Add widget"
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "Enable Enhanced Conversions for accurate reporting"
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "To improve the accuracy of your sales data and attribution, you must enable Enhanced Conversions in your account settings."
+msgstr ""
+
+#: js/build/notifications-system.js:19
+msgid "Enable Feature"
 msgstr ""
 
 #: js/build/notifications-system.js:19
@@ -6956,7 +7340,7 @@ msgid "Create a campaign to advertise your products"
 msgstr ""
 
 #: js/build/onboarding.js:29
-#: js/build/settings.js:2
+#: js/build/settings.js:5
 msgid "Complete setup"
 msgstr ""
 
@@ -7135,6 +7519,7 @@ msgid "Image"
 msgstr ""
 
 #: js/build/price-benchmark.js:4
+#: js/build/reports.js:13
 msgid "Product"
 msgstr ""
 
@@ -7477,6 +7862,7 @@ msgid "Overview"
 msgstr ""
 
 #: js/build/product-feed.js:16
+#: js/build/settings.js:1
 msgid "Active"
 msgstr ""
 
@@ -7493,6 +7879,12 @@ msgid "How easy was it to understand the requirements for the Google for WooComm
 msgstr ""
 
 #: js/build/reports.js:1
+#: js/build/settings.js:1
+msgid "Unable to connect your Google Search Console account. Please try again later."
+msgstr ""
+
+#: js/build/reports.js:1
+#: js/build/reports.js:7
 msgid "Unavailable"
 msgstr ""
 
@@ -7570,10 +7962,15 @@ msgid "Products"
 msgstr ""
 
 #: js/build/reports.js:4
+msgid "Organic search"
+msgstr ""
+
+#: js/build/reports.js:4
 msgid "Conversions"
 msgstr ""
 
 #: js/build/reports.js:4
+#: js/build/reports.js:7
 msgid "Impressions"
 msgstr ""
 
@@ -7641,12 +8038,130 @@ msgstr ""
 msgid "Select one or more products to compare"
 msgstr ""
 
+#: js/build/reports.js:4
+msgid "Search Console data updates every 2 to 3 days."
+msgstr ""
+
+#. translators: %s: date the Search Console data was last updated.
+#: js/build/reports.js:7
+#, js-format
+msgid "Last updated %s"
+msgstr ""
+
+#: js/build/reports.js:7
+msgid "Connect your Search Console profile"
+msgstr ""
+
+#: js/build/reports.js:7
+msgid "Connect it to see how shoppers find your store in organic Google Search, including clicks, impressions, and top queries."
+msgstr ""
+
+#: js/build/reports.js:7
+msgid "Your Search Console profile needs attention"
+msgstr ""
+
+#: js/build/reports.js:7
+msgid "Go to settings to finish connecting Search Console and see how shoppers find your store in organic Google Search."
+msgstr ""
+
+#: js/build/reports.js:7
+msgid "Google Search Console logo"
+msgstr ""
+
+#: js/build/reports.js:7
+msgid "CTR"
+msgstr ""
+
+#: js/build/reports.js:7
+msgid "Average position"
+msgstr ""
+
+#: js/build/reports.js:7
+msgid "Your store's average position in Google Search results, where 1 is the topmost position."
+msgstr ""
+
+#: js/build/reports.js:7
+msgid "View all in Search Console"
+msgstr ""
+
+#: js/build/reports.js:7
+msgid "Query"
+msgstr ""
+
+#. translators: %d: number of queries listed.
+#: js/build/reports.js:10
+#, js-format
+msgid "Showing %d query by clicks"
+msgid_plural "Showing %d queries by clicks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: maximum number of queries listed.
+#: js/build/reports.js:13
+#, js-format
+msgid "Showing top %d query by clicks"
+msgid_plural "Showing top %d queries by clicks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: js/build/reports.js:13
+msgid "Top queries"
+msgstr ""
+
+#. translators: %d: number of product pages listed.
+#: js/build/reports.js:16
+#, js-format
+msgid "Showing %d product page by clicks"
+msgid_plural "Showing %d product pages by clicks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: maximum number of product pages listed.
+#: js/build/reports.js:19
+#, js-format
+msgid "Showing top %d product page by clicks"
+msgid_plural "Showing top %d product pages by clicks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: js/build/reports.js:19
+msgid "Top product pages"
+msgstr ""
+
+#: js/build/reports.js:19
+msgid "Page"
+msgstr ""
+
+#. translators: %d: number of pages listed.
+#: js/build/reports.js:22
+#, js-format
+msgid "Showing %d page by clicks"
+msgid_plural "Showing %d pages by clicks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: maximum number of pages listed.
+#: js/build/reports.js:25
+#, js-format
+msgid "Showing top %d page by clicks"
+msgid_plural "Showing top %d pages by clicks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: js/build/reports.js:25
+msgid "Top store pages"
+msgstr ""
+
 #: js/build/settings.js:1
 msgid "There was an error saving the shipping rate method."
 msgstr ""
 
 #: js/build/settings.js:1
 msgid "There was an error synchronizing the shipping rate method to Google Merchant Center."
+msgstr ""
+
+#: js/build/settings.js:1
+msgid "Your shipping rate method has been saved and synced to your Google Merchant Center."
 msgstr ""
 
 #: js/build/settings.js:1
@@ -7694,7 +8209,23 @@ msgid "Where your product catalog is synced to appear on Google."
 msgstr ""
 
 #: js/build/settings.js:1
+msgid "Controlled externally"
+msgstr ""
+
+#: js/build/settings.js:1
+msgid "Google for WooCommerce isn't adding its own Google Ads tag. This happens when your Google Tag Manager container already tracks Google Ads events, or when custom code on your site turns the tag off."
+msgstr ""
+
+#: js/build/settings.js:1
+msgid "Google Ads tag"
+msgstr ""
+
+#: js/build/settings.js:1
 msgid "Where your ad campaigns and conversion tracking are managed."
+msgstr ""
+
+#: js/build/settings.js:1
+msgid "See how your store performs in Google Search."
 msgstr ""
 
 #: js/build/settings.js:1
@@ -7708,226 +8239,523 @@ msgid "Account actions for %s"
 msgstr ""
 
 #: js/build/settings.js:2
+msgid "View Organic Search report"
+msgstr ""
+
+#: js/build/settings.js:2
+msgid "We connected and verified a property for you. Your search data will start to appear over the next few days."
+msgstr ""
+
+#: js/build/settings.js:2
+#: js/build/settings.js:5
+msgid "Action needed"
+msgstr ""
+
+#: js/build/settings.js:2
+msgid "Reconnect"
+msgstr ""
+
+#: js/build/settings.js:2
+msgid "Retry"
+msgstr ""
+
+#: js/build/settings.js:2
+msgid "Resume setup"
+msgstr ""
+
+#: js/build/settings.js:2
+msgid "Not an exact match for this store's URL"
+msgstr ""
+
+#: js/build/settings.js:2
+msgid "Not yet verified"
+msgstr ""
+
+#: js/build/settings.js:2
+msgid "Doesn't cover this store's URL"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Loading Google Search Console properties…"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "The selected property is no longer available. Please try again."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Your Search Console property needs attention"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "There is an issue with the connected property. It may have been deleted, or the connected account may no longer have verified access to it. Select a property below to reconnect."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "There is an issue with the connected property. It may have been deleted, or the connected account may no longer have verified access to it. Select another property below, or create a new one."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "There is an issue with the connected property. It may have been deleted, or the connected account may no longer have verified access to it. Create a new property to reconnect."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "We found multiple Google Search Console properties."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Pick one to connect."
+msgstr ""
+
+#: js/build/settings.js:5
+#: js/build/settings.js:6
+msgid "Pick one to connect, or create a new one."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Select a property"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Create new property"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Your Google Search Console connection isn't complete yet."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Unable to verify your site. Please try again, or ask the owner of the Search Console property for access."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Verify site"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Request access from the property owner"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Verify your site with Google"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Google Search Console needs to confirm that you own this site before it can share search data. Verify your site and we will add the verification tag for you."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Connection expired"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Your Google Search Console connection needs to be re-authorized."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Connection failed"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "We couldn't connect your Google Search Console account. Please try again."
+msgstr ""
+
+#: js/build/settings.js:5
 msgid "Please wait…"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:5
 msgid "Your YouTube account is connected, but setup isn’t complete yet."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:5
 msgid "List your products on YouTube and track sales from your videos."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:5
 msgid "Connect a Google Merchant Center account before connecting YouTube."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:5
 msgid "Unable to connect your YouTube account. Please try again later."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:5
 msgid "YouTube Merchant Terms"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:5
+msgid "Where tracking and marketing tags are managed across your store."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Your Google account doesn't have permission to create containers in this Google Tag Manager account."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "The Google connection for this store has read-only access to Google Tag Manager, so containers can't be created from here."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "The container was created, but its connection couldn't be confirmed. Please try again."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Google needs your permission before this store can connect to your Google Tag Manager account."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "There was an error connecting your Google Tag Manager account."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Allow access"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Open Google Tag Manager"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Container"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Your Google Tag Manager container already has a Google Ads tag, so Google for WooCommerce doesn't add its own."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "The Google Tag Manager snippet has been successfully added to your site."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "There was an error connecting your Google Tag Manager container."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Your Google connection doesn't allow creating Google Tag Manager containers."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Google Tag Manager has reached its request limit. Please try again later."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Unable to create the Google Tag Manager container. Please try again."
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Create a Google Tag Manager container"
+msgstr ""
+
+#: js/build/settings.js:5
+#: js/build/settings.js:6
+msgid "Try again"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Create container"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Container name"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Create new container"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "No container found"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Not connected"
+msgstr ""
+
+#: js/build/settings.js:5
+msgid "Create new account"
+msgstr ""
+
+#. translators: %s: the connected Google account's email address, or "Google" if not set.
+#: js/build/settings.js:6
+#, js-format
+msgid "We couldn't find a Google Tag Manager account associated with your %s account. If you have already created an account, click the 'Check again' button to fetch your account details."
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Check again"
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "We found your existing Google Tag Manager account."
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "We found multiple Google Tag Manager accounts."
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Select an account"
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "We couldn't connect Google Tag Manager"
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Something went wrong. Check that you're signed in to the right Google account, then try again."
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Get help"
+msgstr ""
+
+#: js/build/settings.js:6
 msgid "Disconnect all accounts?"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Disconnect all accounts"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Yes, I want to disconnect all my accounts."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Your WordPress.com, Google, Merchant Center, and Google Ads accounts will be disconnected from your WooCommerce store. Some settings created in WooCommerce may be lost and can’t be restored."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Your product listings will keep showing on Google, and your campaigns will keep running. To pause, edit, or delete them, go to Google Merchant Center (merchants.google.com) and Google Ads (ads.google.com)."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Your WordPress.com, Google, and Google Ads accounts will be disconnected from your WooCommerce store. Some settings created in WooCommerce may be lost and can’t be restored."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Your campaigns will keep running. To pause, edit, or delete them, go to Google Ads (ads.google.com)."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Disconnect YouTube account?"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Disconnect YouTube account"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Yes, I want to disconnect my YouTube account."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Your YouTube account will be disconnected from your WooCommerce store."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Your products will no longer be promoted on YouTube through Shopping ads. You can reconnect at any time."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
+msgid "Disconnect Google Tag Manager account?"
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Disconnect Google Tag Manager account"
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Yes, I want to disconnect my Google Tag Manager account."
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Your Google Tag Manager account will be disconnected from your WooCommerce store."
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Tags managed through Google Tag Manager will stop being injected into your store. You can reconnect at any time."
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Disconnect Google Search Console account?"
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Disconnect Google Search Console account"
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Yes, I want to disconnect my Google Search Console account."
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Your Google Search Console account will be disconnected from your WooCommerce store."
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Your data stays in Google Search Console, and you can reconnect at any time."
+msgstr ""
+
+#: js/build/settings.js:6
 msgid "Required"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "The extension needs these to run."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Grow your reach"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Optional. Connect more Google services to your store."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
+msgid "Tracking and site tools"
+msgstr ""
+
+#: js/build/settings.js:6
+msgid "Optional. Measure your traffic and manage how your store is tagged and indexed."
+msgstr ""
+
+#: js/build/settings.js:6
 msgid "Disconnect from all accounts"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "General"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Accounts"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "A WordPress.com account, Google account, Google Merchant Center account, and Google Ads account are required to use this extension in WooCommerce."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "A WordPress.com account, Google account and Google Ads account are required to use this extension in WooCommerce."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Linked accounts"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Your WordPress.com account has been disconnected."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Connect your WordPress.com account to ensure your products stay listed on Google. If you do not re-connect, your products can’t be automatically synced to Google, and any existing listings may be removed from Google."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "This Google account, <accountEmail />, was not the Google account previously connected to this integration."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Thus, it doesn‘t have access to the Google Merchant Center and/or Google Ads account currently connected to this WooCommerce store."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Try connecting with a different Google account, or completely disconnect all your connected accounts."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Try another Google account"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Connect account"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Edit store address"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Your store address is required by Google for verification purposes. It will be shared with the Google Merchant Center and will not be displayed to customers."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Save details"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Please make sure to follow the documentation to enable Enhanced Conversions. The feature needs to be enabled both here on WooCommerce and on your Google Ads account."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Please connect your Google Ads account in order to use Enhanced Conversions data."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Improve conversion accuracy"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Enhanced Conversions is a feature designed to improve your measurement accuracy by collecting privacy-conscious data without the need for third-party cookies."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Send Enhanced Conversions data to Google Ads"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Enhanced Conversions status updated successfully."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Right bottom"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Left bottom"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Shoppers rely heavily on reviews to navigate consumer skepticism; having a strong Google rating directly drives higher conversion rates and builds trust with new buyers."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Google Customer Reviews"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "There was an error updating the setting."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "This setting will only take effect if you're enrolled in Google Customer Reviews in the Merchant Center."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Learn how"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Collect reviews after purchase"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Google asks customers on the order confirmation page if they would like to review your store. Customers who opt in receive an email from Google once their order arrives."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Google store widget"
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Enable the Google store widget to display your store ratings and reviews."
 msgstr ""
 
-#: js/build/settings.js:2
+#: js/build/settings.js:6
 msgid "Widget position"
 msgstr ""
 

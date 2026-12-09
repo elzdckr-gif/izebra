@@ -1,6 +1,7 @@
 <?php return array(
 	'dependencies' => array(
-		'wp-hooks'
+		'wp-hooks',
+		'wp-html-entities'
 	),
-	'version' => 'db1cca4d993408dfd995'
+	'version' => '31e8b9ebad0284b1a398'
 );

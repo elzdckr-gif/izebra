@@ -1213,7 +1213,17 @@ function iz_ensure_brand_social_sameas_json_ld( $data, $jsonld ) {
         return $data;
     }
 
-    $official = array_values( iz_get_official_social_profiles() );
+    $official = array_merge(
+        array_values( iz_get_official_social_profiles() ),
+        array( 'https://www.orlypoligrafii.pl/profile-698519-poligrafia-internetowa-i-zebra-pl' )
+    );
+    $awards   = array(
+        'Laureat Orły Poligrafii 2018',
+        'Laureat Orły Poligrafii 2019',
+        'Laureat Orły Poligrafii 2021',
+        'Laureat Orły Poligrafii 2022',
+        'Laureat Orły Poligrafii 2023',
+    );
 
     foreach ( $data as $key => $schema ) {
         if ( ! is_array( $schema ) ) {
@@ -1244,6 +1254,10 @@ function iz_ensure_brand_social_sameas_json_ld( $data, $jsonld ) {
             }
         }
         $data[ $key ]['sameAs'] = $merged;
+
+        $existing_awards = isset( $schema['award'] ) ? (array) $schema['award'] : array();
+        $merged_awards   = array_values( array_unique( array_filter( array_merge( $awards, $existing_awards ) ) ) );
+        $data[ $key ]['award'] = $merged_awards;
     }
 
     return $data;

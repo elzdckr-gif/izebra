@@ -56,6 +56,19 @@ class ChatWidget
         'expandToggle' => 'off',
     ];
 
+    /**
+     * Error codes ajax_auth() may report to the browser as a `diagnostic` (never a message).
+     *
+     * @var string[]
+     */
+    private const AUTH_DIAGNOSTIC_CODES = [
+        'wap_grnd_backoff',
+        'wap_grnd_issuer_unreachable',
+        'wap_wrap_key_unavailable',
+        'wap_grnd_exchange_failed',
+        'wap_grnd_not_entitled',
+    ];
+
     /** Ceiling on Permissions rows; the sheet is a modal, not a settings page. Mirrors wap-chat.js.
      * @var int */
     private const PERMISSION_ROWS_MAX = 10;
@@ -111,7 +124,8 @@ class ChatWidget
      *     capability?:  string,
      *     product:      string,
      *     server_url:   string,
-     *     grnd?:        array{issuer_url?: string, license_key?: string},
+     *     grnd?:        array{issuer_url?: string, license_key?: string,
+     *                         send_user_ref?: bool, password_label?: string},
      *     grnd_provider?: callable,
      *     mode?:        string,
      *     mcp_endpoint?: string,
@@ -120,13 +134,15 @@ class ChatWidget
      *     terms_url?:   string,
      *     privacy_url?: string,
      *     site_access_url?: string,
+     *     contact_url?: string,
+     *     docs_url?: string,
      *     custom_css_url?: string,
      *     brand?:       string,
      *     layout?:      array{width?: string, innerWidth?: string, align?: string,
      *                         expandToggle?: string, height?: string, chrome?: string,
      *                         accent?: string, keepScrollbar?: bool, showHeader?: bool,
      *                         showNewChat?: bool, showSettings?: bool, showDeleteData?: bool,
-     *                         showAgentSelector?: bool},
+     *                         showAgentSelector?: bool, showVersion?: bool},
      *     i18n?:        array<string, string> UI string overrides, merged with the
      *                         built-in defaults (caller keys win). See the
      *                         $i18n_defaults array for the full key list, e.g.
@@ -196,6 +212,12 @@ class ChatWidget
             $layout += self::STANDALONE_LAYOUT;
         }
 
+        $product       = sanitize_text_field($args['product'] ?? '');
+        $send_user_ref = filter_var($args['grnd']['send_user_ref'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $password_label = sanitize_text_field($args['grnd']['password_label'] ?? '');
+        self::warn_on_user_ref_mismatch($menu_slug, $product, $send_user_ref, $context);
+        self::warn_on_password_label_mismatch($menu_slug, $product, $password_label, $context);
+
         // Normalise and store.
         self::$pages[$menu_slug] = [
             'kind'               => in_array($kind, ['page', 'column', 'embed'], true) ? $kind : 'page',
@@ -215,10 +237,13 @@ class ChatWidget
             'root_id'            => sanitize_html_class($args['root_id'] ?? ''),
             // '' when the surface declared none; see surface_capability().
             'capability'         => self::sanitize_capability($args, $context),
-            'product'            => sanitize_text_field($args['product'] ?? ''),
+            'product'            => $product,
             'server_url'         => esc_url_raw($args['server_url'] ?? ''),
             'grnd_issuer_url'    => esc_url_raw($args['grnd']['issuer_url'] ?? ''),
             'grnd_license_key'   => sanitize_text_field($args['grnd']['license_key'] ?? ''),
+            'grnd_send_user_ref' => $send_user_ref,
+            // Full Application Password name; '' keeps the library default.
+            'grnd_password_label' => $password_label,
             'grnd_provider'      => is_callable($args['grnd_provider'] ?? null) ? $args['grnd_provider'] : null,
             'mode'               => in_array($args['mode'] ?? 'product', ['product', 'orchestrator'], true)
                                         ? ($args['mode'] ?? 'product')
@@ -229,6 +254,8 @@ class ChatWidget
             'terms_url'          => esc_url_raw($args['terms_url'] ?? ''),
             'privacy_url'        => esc_url_raw($args['privacy_url'] ?? ''),
             'site_access_url'    => esc_url_raw($args['site_access_url'] ?? ''),
+            'contact_url'        => esc_url_raw($args['contact_url'] ?? ''),
+            'docs_url'           => esc_url_raw($args['docs_url'] ?? ''),
             // Optional per-tenant brand stylesheet, injected client-side as the
             // last <link> so its rules layer on top of ours (see the widget's
             // injectCustomCss()). Sites can also set it via the
@@ -247,6 +274,84 @@ class ChatWidget
         ];
 
         return $menu_slug;
+    }
+
+    /**
+     * Warn a developer when two surfaces of one product disagree on `grnd.send_user_ref`.
+     *
+     * The GRND cache is keyed by user and product, so the flag is effectively per product:
+     * whichever surface mints first decides what the cached token carries.
+     *
+     * @param string $menu_slug     Slug of the surface being registered.
+     * @param string $product       Its product slug.
+     * @param bool   $send_user_ref Its parsed `grnd.send_user_ref` flag.
+     * @param string $context       Registering function, for the notice.
+     *
+     * @return void
+     */
+    private static function warn_on_user_ref_mismatch(string $menu_slug, string $product, bool $send_user_ref, string $context): void
+    {
+        if (!defined('WP_DEBUG') || !WP_DEBUG || '' === $product) {
+            return;
+        }
+
+        foreach (self::$pages as $slug => $page) {
+            if ($slug === $menu_slug || ($page['product'] ?? '') !== $product || (bool) ($page['grnd_send_user_ref'] ?? false) === $send_user_ref) {
+                continue;
+            }
+
+            _doing_it_wrong(
+                $context,
+                sprintf(
+                    'grnd.send_user_ref is effectively per product, but surfaces "%1$s" and "%2$s" of product "%3$s" disagree. Set the same value on every surface of the product.',
+                    (string) $slug,
+                    $menu_slug,
+                    $product
+                ),
+                '2.7.0'
+            );
+
+            return;
+        }
+    }
+
+    /**
+     * Warn a developer when two surfaces of one product disagree on `grnd.password_label`.
+     *
+     * The Application Password is minted per user and product, so the name is effectively per
+     * product: whichever surface mints first names it.
+     *
+     * @param string $menu_slug      Slug of the surface being registered.
+     * @param string $product        Its product slug.
+     * @param string $password_label Its sanitised `grnd.password_label`.
+     * @param string $context        Registering function, for the notice.
+     *
+     * @return void
+     */
+    private static function warn_on_password_label_mismatch(string $menu_slug, string $product, string $password_label, string $context): void
+    {
+        if (!defined('WP_DEBUG') || !WP_DEBUG || '' === $product) {
+            return;
+        }
+
+        foreach (self::$pages as $slug => $page) {
+            if ($slug === $menu_slug || ($page['product'] ?? '') !== $product || (string) ($page['grnd_password_label'] ?? '') === $password_label) {
+                continue;
+            }
+
+            _doing_it_wrong(
+                $context,
+                sprintf(
+                    'grnd.password_label is effectively per product, but surfaces "%1$s" and "%2$s" of product "%3$s" disagree. Set the same value on every surface of the product.',
+                    (string) $slug,
+                    $menu_slug,
+                    $product
+                ),
+                '3.1.0'
+            );
+
+            return;
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -329,7 +434,7 @@ class ChatWidget
      *
      * @return array<string, bool> Empty when no surface uses this product.
      */
-    private static function product_surface_access(string $product): array
+    public static function product_surface_access(string $product): array
     {
         $access = [];
         if ('' === $product) {
@@ -619,7 +724,7 @@ class ChatWidget
             data-product="<?php echo esc_attr($page['product']); ?>"
         >
             <div class="gv-loader-container" aria-live="polite">
-                <gv-loader src="https://gravity.group-cdn.one/v5.52.4/loaders/spinner.svg"></gv-loader>
+                <gv-loader src="https://gravity.group-cdn.one/v5.53.2/loaders/spinner.svg"></gv-loader>
                 <p><?php esc_html_e('Connecting to the assistant…', 'wap-client'); ?></p>
             </div>
         </div>
@@ -880,20 +985,20 @@ class ChatWidget
             return;
         }
 
-        $version = WAP_CLIENT_VERSION;
-        $base_url = WAP_CLIENT_URL;
+        $version = Config::version();
+        $base_url = Config::url();
         $brand = self::page_brand($page);
 
         wp_enqueue_style(
             'gravity-design-system',
-            'https://gravity.group-cdn.one/v5.52.4/css/brands/' . $brand . '.min.css',
+            'https://gravity.group-cdn.one/v5.53.2/css/brands/' . $brand . '.min.css',
             [],
             null
         );
 
         wp_enqueue_script(
             'gravity-design-system-js',
-            'https://gravity.group-cdn.one/v5.52.4/index.umd.js',
+            'https://gravity.group-cdn.one/v5.53.2/index.umd.js',
             [],
             null,
             true
@@ -984,6 +1089,8 @@ class ChatWidget
             'analyzing'      => __('Analyzing the website…', 'wap-client'),
             'retrieving'     => __('Retrieving configuration…', 'wap-client'),
             'applying'       => __('Interacting with WordPress…', 'wap-client'),
+            /* translators: {product} is a plugin's name, e.g. "WP Rocket". Keep {product} as is. */
+            'applyingProduct' => __('Interacting with {product}…', 'wap-client'),
             'searching'      => __('Searching the web…', 'wap-client'),
             'reading'        => __('Reading a page…', 'wap-client'),
             'consulting'     => __('Consulting multiple specialists…', 'wap-client'),
@@ -1007,7 +1114,8 @@ class ChatWidget
             'hideDetails'    => __('Hide details', 'wap-client'),
             'otherPlaceholder' => __('Type something else…', 'wap-client'),
             'skipQuestion'   => __('Skip', 'wap-client'),
-            'closeQuestion'  => __('Close', 'wap-client'),
+            'minimizeQuestion' => __('Hide options', 'wap-client'),
+            'expandQuestion'   => __('Show options', 'wap-client'),
             'confirmAnswer'  => __('Confirm', 'wap-client'),
             'selectOne'      => __('Select one', 'wap-client'),
             'nSelected'      => __('{n} selected.', 'wap-client'),
@@ -1030,12 +1138,15 @@ class ChatWidget
             // Shown after MAX_REAUTH_ATTEMPTS instead of looping on rejected GRNDs.
             'errorAuthFailed'=> __('Could not connect to the assistant. Please reload the page, or contact support if this continues.', 'wap-client'),
             'errorRetry'     => __('Try again', 'wap-client'),
+            // Empty keeps the server's own connection-error text; a product sets it to add links.
+            'errorUnavailable' => '',
             'errorQuota'     => __('You have reached your monthly message limit. It resets at the start of next month.', 'wap-client'),
             'errorReference' => __('Reference:', 'wap-client'),
             // Keep the {placeholders} — the widget fills them in.
             'quotaLow'       => __('Only {remaining} of {total} messages left this month. Your quota renews on {date} at {time}.', 'wap-client'),
             'quotaExhausted' => __('Limit reached. Your quota will renew on {date} at {time}.', 'wap-client'),
             'quotaBlocked'   => __('Message limit reached', 'wap-client'),
+            'messageTooLong' => __('Messages can be up to {max} characters. Shorten this one or split it into several.', 'wap-client'),
             'consentTitle'   => __('Before you start', 'wap-client'),
             // {terms} is replaced with the Terms & Conditions link, {learnMore} with
             // a "Learn more" link to site_access_url (dropped when that is unset).
@@ -1110,10 +1221,12 @@ class ChatWidget
                 // run on a different MCP route can override the filter.
                 'mcpEndpoint'     => esc_url_raw( self::mcp_endpoint_url() ),
                 'userInitial'     => esc_js(self::user_initial()),
-                'version'         => WAP_CLIENT_VERSION,
+                'version'         => Config::version(),
                 'termsUrl'        => esc_url_raw($page['terms_url']),
                 'privacyUrl'      => esc_url_raw($page['privacy_url']),
                 'siteAccessUrl'   => esc_url_raw($page['site_access_url']),
+                'contactUrl'      => esc_url_raw($page['contact_url']),
+                'docsUrl'         => esc_url_raw($page['docs_url']),
                 // Mixpanel client-side analytics. All optional; the widget is
                 // inert without mixpanelToken. Governed mandatory props are sent
                 // as super-properties: application, page (derived), and brand
@@ -1278,6 +1391,7 @@ class ChatWidget
             'showSettings',
             'showDeleteData',
             'showAgentSelector',
+            'showVersion',
         ];
         foreach ($flags as $flag) {
             if (isset($raw[$flag])) {
@@ -1402,11 +1516,28 @@ class ChatWidget
     }
 
     /**
+     * User-meta key prefix shared by every permission value of a product.
+     *
+     * Slugs and permission ids both allow "_", so the prefix of one product can also match
+     * another product's keys (see Uninstaller).
+     *
+     * @internal
+     *
+     * @param string $product Product slug.
+     *
+     * @return string
+     */
+    public static function permission_meta_prefix(string $product): string
+    {
+        return 'wap_client_permission_' . sanitize_key($product) . '_';
+    }
+
+    /**
      * User-meta key holding one permission value; `$id` is already sanitised.
      */
     private static function permission_meta_key(string $product, string $id): string
     {
-        return 'wap_client_permission_' . sanitize_key($product) . '_' . $id;
+        return self::permission_meta_prefix($product) . $id;
     }
 
     /**
@@ -1436,6 +1567,36 @@ class ChatWidget
         }
 
         return $out;
+    }
+
+    /**
+     * Whether this copy of the library registered the page the AJAX request names.
+     *
+     * With several copies of the library on one site (each under its own namespace prefix) every copy
+     * registers the same `wp_ajax_wap_client_*` actions, but only the copy that registered the surface
+     * knows it. Bootstrap::dispatch_ajax() uses this to let the owning copy answer.
+     *
+     * Nonce not verified: this only decides which copy answers; the handler verifies it.
+     */
+    public static function owns_auth_request(): bool
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        $menu_slug = sanitize_key(wp_unslash($_POST['menu_slug'] ?? ''));
+
+        return isset(self::$pages[$menu_slug]);
+    }
+
+    /**
+     * Whether this copy registered a surface for the product the AJAX request names.
+     *
+     * Nonce not verified: see owns_auth_request().
+     */
+    public static function owns_product_request(): bool
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        $product = sanitize_text_field(wp_unslash($_POST['product'] ?? ''));
+
+        return [] !== self::product_surface_access($product);
     }
 
     /**
@@ -1478,8 +1639,15 @@ class ChatWidget
                 wp_send_json_error(['message' => __('Invalid request parameters.', 'wap-client')], 400);
             }
 
-            update_user_meta($user->ID, self::permission_meta_key($product, $id), $value);
-            (new TokenManager())->forget($user->ID, $product);
+            // Under the lock GrndService mints in: a mint already in flight would
+            // otherwise cache a GRND signed with the old choice after this drop.
+            $save = static function () use ($user, $product, $id, $value): void {
+                update_user_meta($user->ID, self::permission_meta_key($product, $id), $value);
+                (new TokenManager())->forget($user->ID, $product);
+            };
+            if (is_wp_error(AppPasswordLock::run((int) $user->ID, $save))) {
+                $save();
+            }
 
             wp_send_json_success(['value' => $value]);
         }
@@ -1526,7 +1694,7 @@ class ChatWidget
             }
         }
 
-        foreach (['showLauncher', 'persist'] as $flag) {
+        foreach (['showLauncher', 'persist', 'startOnOpen'] as $flag) {
             if (isset($raw[$flag])) {
                 $out[$flag] = (bool) $raw[$flag];
             }
@@ -1607,13 +1775,15 @@ class ChatWidget
             wp_send_json_error(['message' => __('Invalid request parameters.', 'wap-client')], 400);
         }
 
-        $grnd = \WapClient::get_grnd_token([
+        $grnd = GrndService::get_grnd([
             'product'       => $page['product'],
             'server_url'    => $page['server_url'],
             'issuer_url'    => $page['grnd_issuer_url'],
             'license_key'   => $page['grnd_license_key'],
             'grnd_provider' => is_callable($page['grnd_provider'] ?? null) ? $page['grnd_provider'] : null,
             'force_new'     => $force_new,
+            'send_user_ref' => !empty($page['grnd_send_user_ref']),
+            'password_label' => (string) ($page['grnd_password_label'] ?? ''),
         ]);
 
         if (is_wp_error($grnd)) {
@@ -1629,7 +1799,22 @@ class ChatWidget
             // exchange HTTP failure, …) is for the integrator, not the end
             // user — log it and reply with a generic message.
             self::log_auth_failure('GRND acquisition failed', $grnd);
-            wp_send_json_error(['message' => self::unavailable_message()], 403);
+            // `code` drives the widget's unavailable message. An allow-listed `diagnostic` code is for
+            // the browser console only, never shown.
+            $reply = [
+                'code'    => 'wap_client_unavailable',
+                'message' => self::unavailable_message(),
+            ];
+            $code = $grnd->get_error_code();
+            if (in_array($code, self::AUTH_DIAGNOSTIC_CODES, true)) {
+                $reply['diagnostic'] = $code;
+                $data                = $grnd->get_error_data();
+                $original            = is_array($data) ? ($data['wap_error_code'] ?? null) : null;
+                if ('wap_grnd_backoff' === $code && in_array($original, self::AUTH_DIAGNOSTIC_CODES, true)) {
+                    $reply['reason'] = $original;
+                }
+            }
+            wp_send_json_error($reply, 403);
         }
 
         // Per-call GRND transport (no session exchange): the GRND itself is
@@ -1721,7 +1906,7 @@ class ChatWidget
             wp_send_json_error(['message' => __('Invalid request parameters.', 'wap-client')], 400);
         }
 
-        $meta_key = 'wap_client_consent_' . sanitize_key($product);
+        $meta_key = ConsentGate::meta_key($product);
 
         if ('grant' === $op) {
             update_user_meta($current_user->ID, $meta_key, time());

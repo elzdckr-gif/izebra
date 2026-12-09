@@ -191,23 +191,23 @@
         },
         {
             "name": "groupone/wap-client",
-            "version": "2.6.0",
-            "version_normalized": "2.6.0.0",
+            "version": "3.2.1",
+            "version_normalized": "3.2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/One-com/wap-client.git",
-                "reference": "cb4f8111f45482161ec2a0f11d4da62c026e28ca"
+                "reference": "d3cf4afed3dfbe235ac16cc59fe596b5e300b653"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/One-com/wap-client/zipball/cb4f8111f45482161ec2a0f11d4da62c026e28ca",
-                "reference": "cb4f8111f45482161ec2a0f11d4da62c026e28ca",
+                "url": "https://api.github.com/repos/One-com/wap-client/zipball/d3cf4afed3dfbe235ac16cc59fe596b5e300b653",
+                "reference": "d3cf4afed3dfbe235ac16cc59fe596b5e300b653",
                 "shasum": ""
             },
             "require": {
                 "php": ">=7.4"
             },
-            "time": "2026-11-09T19:28:01+00:00",
+            "time": "2026-12-08T09:16:55+00:00",
             "type": "wordpress-plugin",
             "installation-source": "dist",
             "autoload": {

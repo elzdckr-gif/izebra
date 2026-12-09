@@ -37,6 +37,22 @@ class ChatColumn
     private const META_PREFIX = 'wap_client_column_';
 
     /**
+     * User meta key holding a column's collapsed/expanded state.
+     *
+     * Not scoped to a product: the id is the only part of the key.
+     *
+     * @internal
+     *
+     * @param string $id Column id (already sanitised).
+     *
+     * @return string
+     */
+    public static function meta_key(string $id): string
+    {
+        return self::META_PREFIX . $id;
+    }
+
+    /**
      * Presentation defaults for a docked column: it owns a full-height panel of
      * its own, so it fills that panel and draws no card inside it.
      * Caller-supplied layout keys always win over these.
@@ -73,7 +89,8 @@ class ChatColumn
      *     capability?:     string,
      *     screens?:        string[],
      *     should_render?:  callable,
-     *     grnd?:           array{issuer_url?: string, license_key?: string},
+     *     grnd?:           array{issuer_url?: string, license_key?: string,
+     *                            send_user_ref?: bool, password_label?: string},
      *     grnd_provider?:  callable,
      *     mode?:           string,
      *     mcp_endpoint?:   string,
@@ -81,11 +98,14 @@ class ChatColumn
      *     terms_url?:      string,
      *     privacy_url?:    string,
      *     site_access_url?: string,
+     *     contact_url?: string,
+     *     docs_url?: string,
      *     custom_css_url?: string,
      *     title?:          string,
      *     column?:         array{side?: string, width?: string, mode?: string,
      *                            defaultState?: string, breakpoint?: string,
-     *                            showLauncher?: bool, persist?: bool},
+     *                            showLauncher?: bool, persist?: bool,
+     *                            startOnOpen?: bool},
      *     layout?:         array<string, mixed>,
      * } $args Column configuration.
      *
@@ -278,9 +298,21 @@ class ChatColumn
             return $default;
         }
 
-        $stored = get_user_meta($user->ID, self::META_PREFIX . $id, true);
+        $stored = get_user_meta($user->ID, self::meta_key($id), true);
 
         return in_array($stored, ['expanded', 'collapsed'], true) ? $stored : $default;
+    }
+
+    /**
+     * Whether this copy of the library registered the column the AJAX request names.
+     * See ChatWidget::owns_auth_request(); the nonce is verified by the handler.
+     */
+    public static function owns_state_request(): bool
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        $id = sanitize_key(wp_unslash($_POST['id'] ?? ''));
+
+        return isset(self::$columns[$id]);
     }
 
     /**
@@ -321,7 +353,7 @@ class ChatColumn
             if (!in_array($state, ['expanded', 'collapsed'], true)) {
                 wp_send_json_error(['message' => __('Invalid request parameters.', 'wap-client')], 400);
             }
-            update_user_meta($user->ID, self::META_PREFIX . $id, $state);
+            update_user_meta($user->ID, self::meta_key($id), $state);
             wp_send_json_success(['state' => $state]);
         }
 

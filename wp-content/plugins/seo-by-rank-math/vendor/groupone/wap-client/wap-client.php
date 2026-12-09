@@ -3,7 +3,7 @@
  * Plugin Name:       WAP Client
  * Plugin URI:        https://github.com/group-one/wap-client
  * Description:       WordPress AI Platform (WAP) client library. Integrates the WAP AI chat assistant into any WordPress plugin via a single static method call.
- * Version:           2.6.0
+ * Version:           3.2.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Group.one
@@ -14,6 +14,30 @@
  */
 
 declare(strict_types=1);
+
+use GroupOne\WapClient\AppPasswordGuard;
+use GroupOne\WapClient\AppPasswordLock;
+use GroupOne\WapClient\AppPasswordManager;
+use GroupOne\WapClient\AppPasswordScopeEnforcer;
+use GroupOne\WapClient\Bootstrap;
+use GroupOne\WapClient\CallableGrndProvider;
+use GroupOne\WapClient\ChatColumn;
+use GroupOne\WapClient\ChatEmbed;
+use GroupOne\WapClient\ChatWidget;
+use GroupOne\WapClient\Config;
+use GroupOne\WapClient\ConsentGate;
+use GroupOne\WapClient\GdprHandler;
+use GroupOne\WapClient\GrndBackoff;
+use GroupOne\WapClient\GrndProviderInterface;
+use GroupOne\WapClient\GrndService;
+use GroupOne\WapClient\LicenseGrndProvider;
+use GroupOne\WapClient\ScreenTarget;
+use GroupOne\WapClient\TokenManager;
+use GroupOne\WapClient\TokenSealer;
+use GroupOne\WapClient\Uninstaller;
+use GroupOne\WapClient\UserRef;
+use GroupOne\WapClient\WapClient;
+use GroupOne\WapClient\WrapKeyClient;
 
 // return, not exit: Composer autoloads this file, and exit would end PHPUnit/PHPCS/PHPStan runs in consumers.
 if (!defined('ABSPATH')) {
@@ -28,24 +52,31 @@ if (file_exists(__DIR__ . '/vendor/autoload.php')) {
     require_once __DIR__ . '/vendor/autoload.php';
 } else {
     // Manual class map fallback when Composer is not available.
+    // ::class (not strings) so a namespace-prefixing tool such as Mozart rewrites these.
     $class_map = [
-        'GroupOne\\WapClient\\AppPasswordManager'       => __DIR__ . '/includes/class-app-password-manager.php',
-        'GroupOne\\WapClient\\AppPasswordGuard'         => __DIR__ . '/includes/class-app-password-guard.php',
-        'GroupOne\\WapClient\\AppPasswordLock'          => __DIR__ . '/includes/class-app-password-lock.php',
-        'GroupOne\\WapClient\\AppPasswordScopeEnforcer' => __DIR__ . '/includes/class-app-password-scope-enforcer.php',
-        'GroupOne\\WapClient\\ChatColumn'               => __DIR__ . '/includes/class-chat-column.php',
-        'GroupOne\\WapClient\\ChatEmbed'                => __DIR__ . '/includes/class-chat-embed.php',
-        'GroupOne\\WapClient\\ChatWidget'               => __DIR__ . '/includes/class-chat-widget.php',
-        'GroupOne\\WapClient\\ScreenTarget'             => __DIR__ . '/includes/class-screen-target.php',
-        'GroupOne\\WapClient\\ConsentGate'              => __DIR__ . '/includes/class-consent-gate.php',
-        'GroupOne\\WapClient\\GdprHandler'              => __DIR__ . '/includes/class-gdpr-handler.php',
-        'GroupOne\\WapClient\\GrndService'              => __DIR__ . '/includes/class-grnd-service.php',
-        'GroupOne\\WapClient\\GrndProviderInterface'    => __DIR__ . '/includes/class-grnd-provider.php',
-        'GroupOne\\WapClient\\LicenseGrndProvider'      => __DIR__ . '/includes/class-grnd-provider.php',
-        'GroupOne\\WapClient\\CallableGrndProvider'     => __DIR__ . '/includes/class-grnd-provider.php',
-        'GroupOne\\WapClient\\TokenManager'             => __DIR__ . '/includes/class-token-manager.php',
-        'GroupOne\\WapClient\\TokenSealer'              => __DIR__ . '/includes/class-token-sealer.php',
-        'GroupOne\\WapClient\\WrapKeyClient'            => __DIR__ . '/includes/class-wrap-key-client.php',
+        AppPasswordManager::class       => __DIR__ . '/includes/class-app-password-manager.php',
+        AppPasswordGuard::class         => __DIR__ . '/includes/class-app-password-guard.php',
+        AppPasswordLock::class          => __DIR__ . '/includes/class-app-password-lock.php',
+        AppPasswordScopeEnforcer::class => __DIR__ . '/includes/class-app-password-scope-enforcer.php',
+        ChatColumn::class               => __DIR__ . '/includes/class-chat-column.php',
+        ChatEmbed::class                => __DIR__ . '/includes/class-chat-embed.php',
+        ChatWidget::class               => __DIR__ . '/includes/class-chat-widget.php',
+        ScreenTarget::class             => __DIR__ . '/includes/class-screen-target.php',
+        Config::class                   => __DIR__ . '/includes/class-config.php',
+        ConsentGate::class              => __DIR__ . '/includes/class-consent-gate.php',
+        GdprHandler::class              => __DIR__ . '/includes/class-gdpr-handler.php',
+        GrndBackoff::class              => __DIR__ . '/includes/class-grnd-backoff.php',
+        GrndService::class              => __DIR__ . '/includes/class-grnd-service.php',
+        GrndProviderInterface::class    => __DIR__ . '/includes/class-grnd-provider.php',
+        LicenseGrndProvider::class      => __DIR__ . '/includes/class-grnd-provider.php',
+        CallableGrndProvider::class     => __DIR__ . '/includes/class-grnd-provider.php',
+        TokenManager::class             => __DIR__ . '/includes/class-token-manager.php',
+        TokenSealer::class              => __DIR__ . '/includes/class-token-sealer.php',
+        WrapKeyClient::class            => __DIR__ . '/includes/class-wrap-key-client.php',
+        Bootstrap::class                => __DIR__ . '/includes/class-bootstrap.php',
+        Uninstaller::class              => __DIR__ . '/includes/class-uninstaller.php',
+        UserRef::class                  => __DIR__ . '/includes/class-user-ref.php',
+        WapClient::class                => __DIR__ . '/includes/class-wap-client.php',
     ];
 
     spl_autoload_register(static function (string $class) use ($class_map): void {
@@ -56,13 +87,13 @@ if (file_exists(__DIR__ . '/vendor/autoload.php')) {
 }
 
 // ---------------------------------------------------------------------------
-// Constants
+// Constants — kept for consumers that read them; the library itself reads GroupOne\WapClient\Config.
 // ---------------------------------------------------------------------------
 
-define('WAP_CLIENT_VERSION', '2.6.0');
-define('WAP_CLIENT_FILE', __FILE__);
-define('WAP_CLIENT_DIR', plugin_dir_path(__FILE__));
-define('WAP_CLIENT_URL', plugin_dir_url(__FILE__));
+defined('WAP_CLIENT_VERSION') || define('WAP_CLIENT_VERSION', Config::VERSION);
+defined('WAP_CLIENT_FILE') || define('WAP_CLIENT_FILE', __FILE__);
+defined('WAP_CLIENT_DIR') || define('WAP_CLIENT_DIR', plugin_dir_path(__FILE__));
+defined('WAP_CLIENT_URL') || define('WAP_CLIENT_URL', plugin_dir_url(__FILE__));
 
 // ---------------------------------------------------------------------------
 // Activation / deactivation hooks
@@ -73,4 +104,9 @@ register_deactivation_hook(__FILE__, 'wap_client_deactivate');
 
 // Declarations live in their own file, required only past the guard: PHP declares a file's top-level
 // classes and functions at compile time, so here they would exist even without WordPress.
-require_once __DIR__ . '/wap-client-api.php';
+//
+// Skipped when another copy of the library already declared them (two plugins each bundling the library under
+// their own namespace prefix, e.g. with Mozart): PHP can't redeclare a function or class, so the first copy wins.
+if (!function_exists('wap_client_boot') && !class_exists('WapClient', false)) {
+    require_once __DIR__ . '/wap-client-api.php';
+}

@@ -163,6 +163,23 @@ if ( ! function_exists( 'iz_render_google_reviews_carousel' ) ) {
                 </div>
                 <button type="button" class="iz-reviews-nav iz-reviews-nav--next" aria-label="Kolejne opinie">&#8250;</button>
             </div>
+
+            <div class="iz-orly-award-card">
+                <div class="iz-orly-award-badge" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="9" r="6" fill="rgba(245, 158, 11, 0.14)"></circle>
+                        <path d="M12 6.2l.85 1.72 1.9.28-1.37 1.34.32 1.89-1.7-.89-1.7.89.32-1.89-1.37-1.34 1.9-.28z" fill="#f59e0b" stroke="none"></path>
+                        <path d="M8.5 14.2L7 22l5-2.5L17 22l-1.5-7.8"></path>
+                    </svg>
+                </div>
+                <div class="iz-orly-award-body">
+                    <h4 class="iz-orly-award-title">Wielokrotny Laureat plebiscytu Orły Poligrafii</h4>
+                    <p class="iz-orly-award-sub">Wyróżnienie branżowe przyznane w latach 2018, 2019, 2021, 2022 oraz 2023 za jakość obsługi i zadowolenie klientów.</p>
+                </div>
+                <a class="iz-orly-award-link" href="https://www.orlypoligrafii.pl/profile-698519-poligrafia-internetowa-i-zebra-pl" target="_blank" rel="noopener noreferrer">
+                    Zobacz profil laureata &rarr;
+                </a>
+            </div>
         </section>
         <?php
         return ob_get_clean();

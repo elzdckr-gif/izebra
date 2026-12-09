@@ -66,6 +66,7 @@
 .wap-chat-root .gv-chat {
     flex: 1 1 auto;
     min-height: 0;
+    min-width: 0;
     width: 100%;
 }
 
@@ -101,7 +102,7 @@
 }
 
 /* ask_user response selector (RKM-2088): a card docked right above the
-   composer — question + close, numbered quick replies, then a "Type something
+   composer — question + minimize, numbered quick replies, then a "Type something
    else…" row with Skip. Multi-select adds a Confirm bar. */
 .wap-chat-root .wap-reply-dock:empty {
     display: none;
@@ -140,7 +141,7 @@
 .wap-chat-root .wap-reply__head .wap-chat__question-text {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 0.9375rem;
+    font-size: .875rem;
     font-weight: var(--font-weight-semibold, 600);
     line-height: 1.45;
 }
@@ -154,8 +155,19 @@
     margin-bottom: 0;
 }
 
-.wap-chat-root .wap-reply__close {
+.wap-chat-root .wap-reply__toggle {
     flex: 0 0 auto;
+}
+
+/* Minimized (RKM-2241): only the question and its toggle stay. */
+.wap-chat-root .wap-reply--minimized .wap-reply__options,
+.wap-chat-root .wap-reply--minimized .wap-reply__bottom {
+    display: none;
+}
+
+.wap-chat-root .wap-reply--minimized .wap-reply__head {
+    align-items: center;
+    padding-bottom: var(--size-xs, 4px);
 }
 
 .wap-chat-root .wap-reply__options {
@@ -176,7 +188,7 @@
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: 0.9375rem;
+    font-size: .875rem;
     line-height: 1.4;
     text-align: left;
     cursor: pointer;
@@ -275,7 +287,7 @@
     box-shadow: none;
     color: inherit;
     font: inherit;
-    font-size: 0.9375rem;
+    font-size: .875rem;
     line-height: 1.4;
 }
 
@@ -397,13 +409,15 @@
    Kerning + ligatures on, contextuals off so AI output never breaks
    unexpectedly.
 
+   Message text is 14px, for the assistant's answers and the user's questions.
+
    Streamed replies render into a .wap-chat-message-text wrapper while history
    replies render straight into the body, so the block-level rules below match
    both as the parent. */
 .wap-chat-root .gv-chat-message-body {
     --wap-measure: 68ch;
     font-family: inherit;
-    font-size: 1rem;
+    font-size: .875rem;
     line-height: var(--line-height-body, 1.5);
     color: var(--color-body-on-default, #1e1d1f);
     text-rendering: optimizeLegibility;
@@ -1239,6 +1253,10 @@
     gap: var(--size-sm, 8px);
     min-height: 70%;
     margin: auto;
+    /* stop the intrinsic chip width overflowing the list column */
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     padding: var(--size-lg, 24px);
     list-style: none;
 }
@@ -1282,6 +1300,9 @@
 
 .wap-chat-root .wap-empty .wap-chat__suggestions {
     justify-content: center;
+    /* keep the row inside the column so a long chip ellipsises */
+    max-width: 100%;
+    min-width: 0;
     margin-top: var(--size-md, 16px);
 }
 
@@ -1299,6 +1320,15 @@
     min-height: 0;
     resize: none;
     overflow-y: hidden;
+}
+
+/* Message box text: 14px on mouse-and-keyboard devices. Gravity lowers the form
+   font token to 14px only from 1024px wide; this applies it at any width. The
+   touch rule above keeps 16px (iOS zooms into anything smaller). */
+@media (hover: hover) and (pointer: fine) {
+    .wap-chat-root.gv-activated .gv-input-ai .gv-input {
+        --font-size-text-form: var(--font-size-text-sm);
+    }
 }
 
 /* ---------------------------------------------------------------------------
