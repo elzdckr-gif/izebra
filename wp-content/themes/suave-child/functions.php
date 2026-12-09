@@ -78,14 +78,40 @@ add_filter( 'option_woocommerce_email_header_image', function( $val ) {
 
 add_filter( 'woocommerce_email_styles', function( $css ) {
 	$extra = "
-		#template_header { background-color: #00A8B5 !important; color: #ffffff !important; border-radius: 6px 6px 0 0 !important; }
-		#template_header h1 { color: #ffffff !important; }
-		#template_header_image img { max-height: 54px !important; width: auto !important; background: #ffffff; padding: 8px 16px; border-radius: 8px; }
+		#template_header { background-color: #F0FAFB !important; color: #111827 !important; border-bottom: 3px solid #00A8B5 !important; }
+		#template_header h1 { color: #111827 !important; }
 		#body_content_inner a { color: #008B99 !important; font-weight: 600; }
+		address.address { font-style: normal !important; background-color: #F0FAFB !important; border: 1px solid #B2EBF2 !important; border-radius: 8px !important; }
 		table.td th, table.td td { border-color: #E5E7EB !important; }
 	";
 	return $css . $extra;
 }, 99 );
+
+/**
+ * Clean empty file upload meta rows in WooCommerce emails & order views
+ * so "Załącz pliki do zamówienia:" is hidden when customer didn't attach a file,
+ * or shows clean filename when attached.
+ */
+add_filter( 'woocommerce_order_item_get_formatted_meta_data', function( $formatted_meta, $order_item ) {
+	if ( empty( $formatted_meta ) || ! is_array( $formatted_meta ) ) {
+		return $formatted_meta;
+	}
+	foreach ( $formatted_meta as $meta_id => $meta ) {
+		$label = isset( $meta->display_key ) ? wp_strip_all_tags( (string) $meta->display_key ) : '';
+		$val   = isset( $meta->display_value ) ? trim( wp_strip_all_tags( (string) $meta->display_value ) ) : '';
+		$val   = trim( str_replace( array( "\xc2\xa0", '&nbsp;' ), '', $val ) );
+		if ( preg_match( '/załącz|zalacz|plik/iu', $label ) ) {
+			if ( $val === '' || $val === '-' || $val === ':' ) {
+				unset( $formatted_meta[ $meta_id ] );
+			} elseif ( preg_match( '/https?:\/\/[^\s"<]+\/([^\/\s"<]+)$/i', (string) $meta->display_value, $m ) ) {
+				$url  = esc_url( $m[0] );
+				$name = esc_html( rawurldecode( $m[1] ) );
+				$meta->display_value = '<p><a href="' . $url . '" target="_blank" rel="noopener">' . $name . '</a></p>';
+			}
+		}
+	}
+	return $formatted_meta;
+}, 20, 2 );
 
 /**
  * 2. Auto-purge caches when child theme assets deploy.
@@ -730,3 +756,26 @@ function iz_child_render_blog_cta_box() {
 	</aside>
 	<?php
 }
+
+/**
+ * 13. Inject Aqua Splash Orly Poligrafii emblem inside O nas (/zebra/) trust card without altering DB content.
+ */
+add_filter( 'the_content', function( $content ) {
+	if ( is_page( 1948 ) && strpos( $content, 'iz-page-orly-note' ) !== false && strpos( $content, 'iz-orly-emblem' ) === false ) {
+		$emblem_url = esc_url( get_stylesheet_directory_uri() . '/assets/images/orly-poligrafii-aqua.svg' );
+		$emblem_img = '<img class="iz-orly-emblem" src="' . $emblem_url . '" alt="Laureat Orły Poligrafii 2018–2023" width="68" height="68" loading="lazy">';
+		$content    = preg_replace(
+			'/(<div[^>]*class="[^"]*iz-page-orly-note[^"]*"[^>]*>)/i',
+			'$1' . $emblem_img . '<div class="iz-page-orly-note__body">',
+			$content,
+			1
+		);
+		$content = preg_replace(
+			'/(<div[^>]*class="[^"]*iz-page-orly-note[^"]*"[^>]*>[\s\S]*?<\/a>)\s*<\/div>/i',
+			'$1</div></div>',
+			$content,
+			1
+		);
+	}
+	return $content;
+}, 25 );

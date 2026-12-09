@@ -30,20 +30,35 @@ $min_price   = $is_variable ? (float) $product->get_variation_price( 'min', true
 
 		<div class="iz-pw-tile__media">
 			<?php
-			$thumb_id = $product->get_image_id();
+			$thumb_id    = $product->get_image_id();
+			$gallery_ids = $product->get_gallery_image_ids();
+			$hover_id    = ! empty( $gallery_ids ) ? (int) $gallery_ids[0] : 0;
 			if ( $thumb_id ) {
 				echo wp_get_attachment_image(
 					$thumb_id,
 					'woocommerce_thumbnail',
 					false,
 					array(
-						'class'   => 'iz-pw-tile__img',
+						'class'   => 'iz-pw-tile__img iz-pw-tile__img--primary',
 						'loading' => 'lazy',
 						'alt'     => $product->get_name(),
 					)
 				);
 			} else {
-				echo '<img class="iz-pw-tile__img" src="' . esc_url( wc_placeholder_img_src( 'woocommerce_thumbnail' ) ) . '" alt="' . esc_attr( $product->get_name() ) . '" loading="lazy">';
+				echo '<img class="iz-pw-tile__img iz-pw-tile__img--primary" src="' . esc_url( wc_placeholder_img_src( 'woocommerce_thumbnail' ) ) . '" alt="' . esc_attr( $product->get_name() ) . '" loading="lazy">';
+			}
+			if ( $hover_id > 0 && $hover_id !== (int) $thumb_id ) {
+				echo wp_get_attachment_image(
+					$hover_id,
+					'woocommerce_thumbnail',
+					false,
+					array(
+						'class'       => 'iz-pw-tile__img iz-pw-tile__img--hover',
+						'loading'     => 'lazy',
+						'alt'         => '',
+						'aria-hidden' => 'true',
+					)
+				);
 			}
 			?>
 		</div>

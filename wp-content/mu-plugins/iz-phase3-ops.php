@@ -278,6 +278,447 @@ add_action( 'init', function() {
 		exit;
 	}
 
+	if ( $action === 'apply_hero_and_blog_covers' ) {
+		if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+		}
+
+		$raw_body = file_get_contents( 'php://input' );
+		$payload  = json_decode( $raw_body, true );
+		if ( ! is_array( $payload ) ) {
+			wp_send_json_error( array( 'message' => 'Invalid JSON payload' ), 400 );
+		}
+
+		$upload_dir = wp_upload_dir();
+		$target_dir = trailingslashit( $upload_dir['basedir'] ) . '2026/12';
+		if ( ! file_exists( $target_dir ) ) {
+			wp_mkdir_p( $target_dir );
+		}
+
+		$insert_media = function( $filename, $b64, $title, $alt ) use ( $target_dir ) {
+			$bin = base64_decode( $b64 );
+			if ( ! $bin ) {
+				return new WP_Error( 'decode_failed', 'Failed to decode ' . $filename );
+			}
+			$safe_name = sanitize_file_name( $filename );
+			$file_path = trailingslashit( $target_dir ) . $safe_name;
+			file_put_contents( $file_path, $bin );
+
+			$existing = $GLOBALS['wpdb']->get_var(
+				$GLOBALS['wpdb']->prepare(
+					"SELECT post_id FROM {$GLOBALS['wpdb']->postmeta} WHERE meta_key = '_wp_attached_file' AND meta_value = %s LIMIT 1",
+					'2026/12/' . $safe_name
+				)
+			);
+			if ( $existing ) {
+				$attach_id = (int) $existing;
+			} else {
+				$filetype  = wp_check_filetype( basename( $file_path ), null );
+				$attach_id = wp_insert_attachment(
+					array(
+						'guid'           => content_url( 'uploads/2026/12/' . $safe_name ),
+						'post_mime_type' => $filetype['type'] ? $filetype['type'] : 'image/jpeg',
+						'post_title'     => $title,
+						'post_content'   => '',
+						'post_status'    => 'inherit',
+					),
+					$file_path
+				);
+			}
+			if ( ! is_wp_error( $attach_id ) && $attach_id ) {
+				$meta = wp_generate_attachment_metadata( $attach_id, $file_path );
+				wp_update_attachment_metadata( $attach_id, $meta );
+				update_post_meta( $attach_id, '_wp_attachment_image_alt', $alt );
+			}
+			return $attach_id;
+		};
+
+		$results = array();
+
+		if ( ! empty( $payload['hero_banner_b64'] ) ) {
+			$hero_id  = $insert_media(
+				'baner-drukarnia-warszawa-aqua.jpg',
+				$payload['hero_banner_b64'],
+				'Drukarnia Warszawa z dostawą – iZebra.pl',
+				'Drukarnia Warszawa z dostawą – szybki druk online wizytówek i ulotek iZebra.pl'
+			);
+			$hero_url = wp_get_attachment_url( $hero_id );
+			$home     = get_post( 70494 );
+			if ( $home && $hero_url ) {
+				$replaced_count = 0;
+				$new_content    = preg_replace(
+					'/(<[^>]*class=["\'][^"\']*iz-home-hero-media[^"\']*["\'][^>]*>.*?<img[^>]*\bsrc=["\'])([^"\']+)(["\'])/is',
+					'$1' . esc_url_raw( $hero_url ) . '$3',
+					$home->post_content,
+					1,
+					$replaced_count
+				);
+				if ( $replaced_count > 0 && $new_content !== $home->post_content ) {
+					$GLOBALS['wpdb']->update(
+						$GLOBALS['wpdb']->posts,
+						array( 'post_content' => $new_content ),
+						array( 'ID' => 70494 )
+					);
+					clean_post_cache( 70494 );
+				}
+				$results['hero'] = array(
+					'attach_id' => $hero_id,
+					'url'       => $hero_url,
+					'replaced'  => (int) $replaced_count,
+				);
+			}
+		}
+
+		$cover_ids = array();
+		if ( ! empty( $payload['blog_covers'] ) && is_array( $payload['blog_covers'] ) ) {
+			foreach ( $payload['blog_covers'] as $key => $b64 ) {
+				$fname            = 'blog-cover-' . sanitize_key( $key ) . '-aqua.jpg';
+				$cover_ids[ $key ] = $insert_media(
+					$fname,
+					$b64,
+					'Poradnik poligraficzny iZebra.pl – ' . strtoupper( $key ),
+					'Drukarnia iZebra.pl Warszawa – poradnik poligraficzny'
+				);
+			}
+		}
+
+		$assigned_posts = array();
+		if ( ! empty( $cover_ids ) ) {
+			$posts = get_posts(
+				array(
+					'post_type'      => 'post',
+					'post_status'    => 'publish',
+					'posts_per_page' => -1,
+				)
+			);
+			foreach ( $posts as $p ) {
+				$thumb_id    = (int) get_post_thumbnail_id( $p->ID );
+				$needs_cover = ( $thumb_id <= 0 );
+				if ( $thumb_id > 0 ) {
+					$meta = wp_get_attachment_metadata( $thumb_id );
+					if ( is_array( $meta ) && isset( $meta['height'] ) && (int) $meta['height'] < 150 ) {
+						$needs_cover = true;
+					}
+				}
+				if ( ! $needs_cover ) {
+					continue;
+				}
+				$haystack = strtolower( $p->post_name . ' ' . $p->post_title );
+				$pick     = 'drukarnia';
+				if ( strpos( $haystack, 'wizytowk' ) !== false ) {
+					$pick = 'wizytowki';
+				} elseif ( strpos( $haystack, 'ulotk' ) !== false || strpos( $haystack, 'plakat' ) !== false || strpos( $haystack, 'naklejk' ) !== false || strpos( $haystack, 'kalendarz' ) !== false ) {
+					$pick = 'ulotki';
+				} elseif ( strpos( $haystack, 'dtp' ) !== false || strpos( $haystack, 'pdf' ) !== false || strpos( $haystack, 'spad' ) !== false || strpos( $haystack, 'cmyk' ) !== false || strpos( $haystack, 'plik' ) !== false ) {
+					$pick = 'dtp';
+				}
+				if ( empty( $cover_ids[ $pick ] ) ) {
+					$pick = array_key_first( $cover_ids );
+				}
+				if ( ! empty( $cover_ids[ $pick ] ) ) {
+					set_post_thumbnail( $p->ID, $cover_ids[ $pick ] );
+					$assigned_posts[] = array(
+						'id'    => $p->ID,
+						'slug'  => $p->post_name,
+						'cover' => $pick,
+					);
+				}
+			}
+		}
+		$results['blog_covers']    = $cover_ids;
+		$results['assigned_posts'] = $assigned_posts;
+
+		wp_send_json_success( $results );
+	}
+
+	if ( $action === 'enhance_product_thumbnails' ) {
+		if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+		}
+
+		$offset = isset( $_REQUEST['offset'] ) ? max( 0, (int) $_REQUEST['offset'] ) : 0;
+		$limit  = isset( $_REQUEST['limit'] ) ? max( 1, min( 15, (int) $_REQUEST['limit'] ) ) : 5;
+
+		$product_ids = get_posts(
+			array(
+				'post_type'      => 'product',
+				'post_status'    => 'publish',
+				'posts_per_page' => $limit,
+				'offset'         => $offset,
+				'orderby'        => 'menu_order title',
+				'order'          => 'ASC',
+				'fields'         => 'ids',
+			)
+		);
+
+		$upload_dir = wp_upload_dir();
+		$target_dir = trailingslashit( $upload_dir['basedir'] ) . '2026/12';
+		if ( ! file_exists( $target_dir ) ) {
+			wp_mkdir_p( $target_dir );
+		}
+
+		$processed = array();
+		foreach ( $product_ids as $pid ) {
+			$post          = get_post( $pid );
+			$orig_thumb_id = (int) get_post_meta( $pid, '_iz_orig_thumbnail_id', true );
+			if ( $orig_thumb_id <= 0 ) {
+				$orig_thumb_id = (int) get_post_thumbnail_id( $pid );
+				if ( $orig_thumb_id > 0 ) {
+					update_post_meta( $pid, '_iz_orig_thumbnail_id', $orig_thumb_id );
+				}
+			}
+			if ( $orig_thumb_id <= 0 ) {
+				$processed[] = array( 'id' => $pid, 'slug' => $post->post_name, 'status' => 'no_thumb' );
+				continue;
+			}
+			$src_path = get_attached_file( $orig_thumb_id );
+			if ( ! $src_path || ! file_exists( $src_path ) ) {
+				$processed[] = array( 'id' => $pid, 'slug' => $post->post_name, 'status' => 'file_missing' );
+				continue;
+			}
+			$info = @getimagesize( $src_path );
+			if ( ! $info ) {
+				$processed[] = array( 'id' => $pid, 'slug' => $post->post_name, 'status' => 'bad_image' );
+				continue;
+			}
+			$src_img = null;
+			if ( $info[2] === IMAGETYPE_JPEG ) {
+				$src_img = @imagecreatefromjpeg( $src_path );
+			} elseif ( $info[2] === IMAGETYPE_PNG ) {
+				$src_img = @imagecreatefrompng( $src_path );
+			} elseif ( $info[2] === IMAGETYPE_WEBP && function_exists( 'imagecreatefromwebp' ) ) {
+				$src_img = @imagecreatefromwebp( $src_path );
+			}
+			if ( ! $src_img ) {
+				$processed[] = array( 'id' => $pid, 'slug' => $post->post_name, 'status' => 'gd_open_failed' );
+				continue;
+			}
+
+			$w     = imagesx( $src_img );
+			$h     = imagesy( $src_img );
+			$min_x = $w;
+			$min_y = $h;
+			$max_x = -1;
+			$max_y = -1;
+
+			for ( $y = 0; $y < $h; $y += 2 ) {
+				for ( $x = 0; $x < $w; $x += 2 ) {
+					$rgba = imagecolorat( $src_img, $x, $y );
+					$a    = ( $rgba >> 24 ) & 0x7F;
+					if ( $a > 115 ) {
+						continue;
+					}
+					$r   = ( $rgba >> 16 ) & 0xFF;
+					$g   = ( $rgba >> 8 ) & 0xFF;
+					$b   = $rgba & 0xFF;
+					$lum = ( 0.299 * $r + 0.587 * $g + 0.114 * $b );
+					if ( $lum <= 236 ) {
+						if ( $x < $min_x ) { $min_x = $x; }
+						if ( $y < $min_y ) { $min_y = $y; }
+						if ( $x > $max_x ) { $max_x = $x; }
+						if ( $y > $max_y ) { $max_y = $y; }
+					}
+				}
+			}
+
+			if ( $max_x <= $min_x || $max_y <= $min_y ) {
+				$min_x = 0;
+				$min_y = 0;
+				$max_x = $w - 1;
+				$max_y = $h - 1;
+			}
+
+			$crop_w = $max_x - $min_x + 1;
+			$crop_h = $max_y - $min_y + 1;
+
+			$work  = imagecreatetruecolor( $crop_w, $crop_h );
+			$white = imagecolorallocate( $work, 255, 255, 255 );
+			imagefill( $work, 0, 0, $white );
+
+			for ( $yy = 0; $yy < $crop_h; $yy++ ) {
+				for ( $xx = 0; $xx < $crop_w; $xx++ ) {
+					$rgba = imagecolorat( $src_img, $min_x + $xx, $min_y + $yy );
+					$a    = ( $rgba >> 24 ) & 0x7F;
+					if ( $a > 110 ) {
+						imagesetpixel( $work, $xx, $yy, $white );
+						continue;
+					}
+					$r = ( $rgba >> 16 ) & 0xFF;
+					$g = ( $rgba >> 8 ) & 0xFF;
+					$b = $rgba & 0xFF;
+					if ( $a > 0 && $info[2] === IMAGETYPE_PNG ) {
+						$alpha_ratio = $a / 127.0;
+						$r           = (int) round( $r * ( 1 - $alpha_ratio ) + 255 * $alpha_ratio );
+						$g           = (int) round( $g * ( 1 - $alpha_ratio ) + 255 * $alpha_ratio );
+						$b           = (int) round( $b * ( 1 - $alpha_ratio ) + 255 * $alpha_ratio );
+					}
+					$lum = ( 0.299 * $r + 0.587 * $g + 0.114 * $b );
+					if ( $lum > 241 && ( max( $r, $g, $b ) - min( $r, $g, $b ) ) < 16 ) {
+						imagesetpixel( $work, $xx, $yy, $white );
+						continue;
+					}
+					$max_gb = max( $g, $b );
+					if ( ( $r - $max_gb ) > 28 && $r > 105 ) {
+						$strength = min( 1.0, ( $r - $max_gb ) / 120.0 );
+						$nr       = (int) round( $r * ( 1 - $strength ) + 0 * $strength );
+						$ng       = (int) round( $g * ( 1 - $strength ) + 168 * $strength );
+						$nb       = (int) round( $b * ( 1 - $strength ) + 181 * $strength );
+						if ( $r > 190 ) {
+							$nr = 0;
+							$ng = 168;
+							$nb = 181;
+						}
+						$col = imagecolorallocate( $work, max( 0, min( 255, $nr ) ), max( 0, min( 255, $ng ) ), max( 0, min( 255, $nb ) ) );
+						imagesetpixel( $work, $xx, $yy, $col );
+						continue;
+					}
+					$col = imagecolorallocate( $work, $r, $g, $b );
+					imagesetpixel( $work, $xx, $yy, $col );
+				}
+			}
+
+			$canvas_size = 800;
+			$target_max  = (int) round( $canvas_size * 0.82 );
+			$scale       = min( $target_max / max( 1, $crop_w ), $target_max / max( 1, $crop_h ) );
+			$dst_w       = max( 1, (int) round( $crop_w * $scale ) );
+			$dst_h       = max( 1, (int) round( $crop_h * $scale ) );
+			$dst_x       = (int) floor( ( $canvas_size - $dst_w ) / 2 );
+			$dst_y       = (int) floor( ( $canvas_size - $dst_h ) / 2 );
+
+			$canvas = imagecreatetruecolor( $canvas_size, $canvas_size );
+			$cwhite = imagecolorallocate( $canvas, 255, 255, 255 );
+			imagefill( $canvas, 0, 0, $cwhite );
+			imagecopyresampled( $canvas, $work, $dst_x, $dst_y, 0, 0, $dst_w, $dst_h, $crop_w, $crop_h );
+
+			$out_name = 'prod-aqua-' . sanitize_title( $post->post_name ) . '.jpg';
+			$out_path = trailingslashit( $target_dir ) . $out_name;
+			imagejpeg( $canvas, $out_path, 90 );
+
+			imagedestroy( $src_img );
+			imagedestroy( $work );
+			imagedestroy( $canvas );
+
+			$existing_id = $GLOBALS['wpdb']->get_var(
+				$GLOBALS['wpdb']->prepare(
+					"SELECT post_id FROM {$GLOBALS['wpdb']->postmeta} WHERE meta_key = '_wp_attached_file' AND meta_value = %s LIMIT 1",
+					'2026/12/' . $out_name
+				)
+			);
+			if ( $existing_id ) {
+				$new_attach_id = (int) $existing_id;
+			} else {
+				$new_attach_id = wp_insert_attachment(
+					array(
+						'guid'           => content_url( 'uploads/2026/12/' . $out_name ),
+						'post_mime_type' => 'image/jpeg',
+						'post_title'     => $post->post_title . ' – iZebra.pl',
+						'post_content'   => '',
+						'post_status'    => 'inherit',
+					),
+					$out_path
+				);
+			}
+			if ( ! is_wp_error( $new_attach_id ) && $new_attach_id ) {
+				$meta = wp_generate_attachment_metadata( $new_attach_id, $out_path );
+				wp_update_attachment_metadata( $new_attach_id, $meta );
+				$orig_alt = get_post_meta( $orig_thumb_id, '_wp_attachment_image_alt', true );
+				update_post_meta( $new_attach_id, '_wp_attachment_image_alt', $orig_alt ? $orig_alt : $post->post_title );
+				set_post_thumbnail( $pid, $new_attach_id );
+			}
+
+			$processed[] = array(
+				'id'        => $pid,
+				'slug'      => $post->post_name,
+				'status'    => 'ok',
+				'new_thumb' => $new_attach_id,
+				'crop_box'  => "{$crop_w}x{$crop_h}",
+			);
+		}
+
+		wp_send_json_success(
+			array(
+				'offset'    => $offset,
+				'limit'     => $limit,
+				'processed' => $processed,
+			)
+		);
+	}
+
+	if ( $action === 'cleanup_plugins' ) {
+		if ( ! function_exists( 'deactivate_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		if ( ! function_exists( 'delete_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		$candidates = array(
+			'wp-popups-lite/wp-popups-lite.php',
+			'sliding-widgets/sliding-widgets.php',
+			'bootstrap-for-contact-form-7/bootstrap-for-contact-form-7.php',
+			'wp-2fa/wp-2fa.php',
+		);
+
+		$wc_customizer_opts = get_option( 'wc_customizer_active_customizations', null );
+		$wc_cust_safe       = ( empty( $wc_customizer_opts ) || ( is_array( $wc_customizer_opts ) && count( $wc_customizer_opts ) === 0 ) );
+		if ( $wc_cust_safe ) {
+			$candidates[] = 'woocommerce-customizer/woocommerce-customizer.php';
+		}
+
+		$installed   = get_plugins();
+		$to_remove   = array();
+		$backup_info = 'skipped';
+		foreach ( $candidates as $pfile ) {
+			if ( isset( $installed[ $pfile ] ) ) {
+				$to_remove[] = $pfile;
+			}
+		}
+
+		if ( ! empty( $to_remove ) ) {
+			$backup_dir = WP_CONTENT_DIR . '/iz-db-backups';
+			if ( ! file_exists( $backup_dir ) ) {
+				wp_mkdir_p( $backup_dir );
+			}
+			$zip_path = $backup_dir . '/removed-plugins-' . gmdate( 'Ymd-His' ) . '.zip';
+			if ( class_exists( 'ZipArchive' ) ) {
+				$zip = new ZipArchive();
+				if ( $zip->open( $zip_path, ZipArchive::CREATE | ZipArchive::OVERWRITE ) === true ) {
+					foreach ( $to_remove as $pfile ) {
+						$slug_dir = WP_PLUGIN_DIR . '/' . dirname( $pfile );
+						if ( is_dir( $slug_dir ) ) {
+							$it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $slug_dir, RecursiveDirectoryIterator::SKIP_DOTS ) );
+							foreach ( $it as $file ) {
+								$local = dirname( $pfile ) . '/' . substr( $file->getPathname(), strlen( $slug_dir ) + 1 );
+								$zip->addFile( $file->getPathname(), str_replace( '\\', '/', $local ) );
+							}
+						}
+					}
+					$zip->close();
+					$backup_info = basename( $zip_path );
+				}
+			}
+
+			deactivate_plugins( $to_remove, true );
+			$del_res = delete_plugins( $to_remove );
+		} else {
+			$del_res = true;
+		}
+
+		wp_send_json_success(
+			array(
+				'removed'          => $to_remove,
+				'wc_customizer'    => $wc_customizer_opts,
+				'backup_zip'       => $backup_info,
+				'delete_result'    => is_wp_error( $del_res ) ? $del_res->get_error_message() : 'ok',
+				'active_remaining' => count( get_option( 'active_plugins', array() ) ),
+			)
+		);
+	}
+
 	if ( $action === 'compare_seo' ) {
 		$baseline = get_option( 'iz_phase3_seo_baseline', array() );
 		if ( ! is_array( $baseline ) || empty( $baseline ) ) {

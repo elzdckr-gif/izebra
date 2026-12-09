@@ -2832,3 +2832,299 @@ html body.iz-aqua-site [style*="border-left"][style*="#e6007e" i] {
     padding: 18px 16px;
   }
 }
+
+
+/* ============================================================================
+   PHASE-3 UNIFICATION: PRODUCT TILES HOVER/SHADOW, CENTERED BLOG HERO,
+   O NAS ORLY POLIGRAFII, CENTRUM POMOCY FAQ ICONS, & TWOJE KONTO (/konto/)
+   ============================================================================ */
+
+/* 1. Product Tiles: uniform #FFFFFF card, subtle bottom shadow, bigger sharp frame & hover swap */
+html body.iz-aqua-site a.iz-pw-tile {
+  background: var(--iz-white) !important;
+  border: 1px solid var(--iz-border) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06) !important;
+  padding: 14px 12px 16px !important;
+}
+
+html body.iz-aqua-site a.iz-pw-tile:hover {
+  border-color: var(--iz-aqua) !important;
+  background-color: var(--iz-aqua-bg) !important;
+  box-shadow: 0 10px 24px rgba(0, 168, 181, 0.12) !important;
+}
+
+html body.iz-aqua-site .iz-pw-tile__media {
+  position: relative !important;
+  height: 168px !important;
+  width: 100% !important;
+  background: var(--iz-white) !important;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 12px !important;
+}
+
+html body.iz-aqua-site .iz-pw-tile__img {
+  max-height: 160px !important;
+  max-width: 92% !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain !important;
+  transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+
+html body.iz-aqua-site .iz-pw-tile__img--hover {
+  position: absolute !important;
+  inset: 0 !important;
+  margin: auto !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+html body.iz-aqua-site a.iz-pw-tile:hover .iz-pw-tile__img--primary {
+  opacity: 0 !important;
+}
+
+html body.iz-aqua-site a.iz-pw-tile:hover .iz-pw-tile__img--hover {
+  opacity: 1 !important;
+  transform: scale(1.03);
+}
+
+/* If a product has no gallery hover image, keep primary visible with gentle zoom */
+html body.iz-aqua-site a.iz-pw-tile:hover .iz-pw-tile__img--primary:only-child {
+  opacity: 1 !important;
+  transform: scale(1.03);
+}
+
+/* 2. Centered Blog Hero Header with Aqua Splash accent line */
+html body.iz-aqua-site.blog .iz-page-hero,
+html body.iz-aqua-site.archive .iz-page-hero {
+  text-align: center !important;
+  padding: 30px 0 26px !important;
+}
+
+html body.iz-aqua-site.blog .iz-page-hero__title,
+html body.iz-aqua-site.archive .iz-page-hero__title {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 12px;
+  margin-bottom: 10px !important;
+}
+
+html body.iz-aqua-site.blog .iz-page-hero__title::after,
+html body.iz-aqua-site.archive .iz-page-hero__title::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 56px;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--iz-aqua);
+}
+
+html body.iz-aqua-site.blog .iz-page-hero__sub,
+html body.iz-aqua-site.archive .iz-page-hero__sub {
+  margin: 0 auto !important;
+}
+
+html body.iz-aqua-site .iz-single-post-container {
+  max-width: 820px !important;
+}
+
+/* 3. O nas (/zebra/) Orly Poligrafii card: replace yellow with #F0FAFB + #00A8B5 + emblem */
+html body.iz-aqua-site .iz-page-orly-note {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16px !important;
+  background: var(--iz-aqua-bg) !important;
+  border: 1px solid var(--iz-aqua-border) !important;
+  border-left: 4px solid var(--iz-aqua) !important;
+  border-radius: 10px !important;
+  padding: 16px 20px !important;
+  margin: 18px 0 22px !important;
+  color: var(--iz-dark) !important;
+}
+
+html body.iz-aqua-site .iz-page-orly-note .iz-orly-emblem {
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+html body.iz-aqua-site .iz-page-orly-note a {
+  color: var(--iz-aqua-hover) !important;
+  font-weight: 700 !important;
+}
+
+/* 4. Centrum pomocy (/centrum-pomocy/): replace green FAQ plus icons with #00A8B5 + contact card spacing */
+html body.iz-aqua-site.page-id-70837 .vc_toggle_title .vc_toggle_icon {
+  border-color: var(--iz-aqua) !important;
+  color: var(--iz-aqua) !important;
+}
+
+html body.iz-aqua-site.page-id-70837 .vc_toggle_title .vc_toggle_icon::before,
+html body.iz-aqua-site.page-id-70837 .vc_toggle_title .vc_toggle_icon::after {
+  background-color: var(--iz-aqua) !important;
+  border-color: var(--iz-aqua) !important;
+}
+
+html body.iz-aqua-site .iz-help-contact-grid {
+  margin-bottom: 24px !important;
+}
+
+html body.iz-aqua-site a.iz-help-contact-card {
+  border: 1px solid var(--iz-border) !important;
+  border-radius: 10px !important;
+  background: var(--iz-white) !important;
+}
+
+html body.iz-aqua-site a.iz-help-contact-card:hover {
+  border-color: var(--iz-aqua) !important;
+  background: var(--iz-aqua-bg) !important;
+}
+
+/* 5. Twoje konto (/konto/) — Modern Aqua Splash WooCommerce My Account UI */
+html body.iz-aqua-site.woocommerce-account .woocommerce {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce > .woocommerce-notices-wrapper {
+  flex: 0 0 100%;
+  width: 100%;
+}
+
+html body.iz-aqua-site.woocommerce-account nav.woocommerce-MyAccount-navigation {
+  flex: 0 0 250px;
+  width: 250px !important;
+  float: none !important;
+  background: var(--iz-white);
+  border: 1px solid var(--iz-border);
+  border-top: 3px solid var(--iz-aqua);
+  border-radius: 12px;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+html body.iz-aqua-site.woocommerce-account nav.woocommerce-MyAccount-navigation ul {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+html body.iz-aqua-site.woocommerce-account nav.woocommerce-MyAccount-navigation ul li {
+  border: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html body.iz-aqua-site.woocommerce-account nav.woocommerce-MyAccount-navigation ul li a {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--iz-dark) !important;
+  text-decoration: none !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+html body.iz-aqua-site.woocommerce-account nav.woocommerce-MyAccount-navigation ul li a:hover {
+  background: var(--iz-aqua-bg);
+  color: var(--iz-aqua-hover) !important;
+}
+
+html body.iz-aqua-site.woocommerce-account nav.woocommerce-MyAccount-navigation ul li.is-active a {
+  background: var(--iz-aqua) !important;
+  color: var(--iz-white) !important;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: auto !important;
+  float: none !important;
+  background: var(--iz-white);
+  border: 1px solid var(--iz-border);
+  border-radius: 12px;
+  padding: 24px 26px;
+  box-sizing: border-box;
+}
+
+html body.iz-aqua-site.woocommerce-account .u-columns.col2-set {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+}
+
+html body.iz-aqua-site.woocommerce-account .u-columns.col2-set .u-column1,
+html body.iz-aqua-site.woocommerce-account .u-columns.col2-set .u-column2,
+html body.iz-aqua-site.woocommerce-account .woocommerce-Address {
+  width: 100% !important;
+  float: none !important;
+  background: var(--iz-white);
+  border: 1px solid var(--iz-border);
+  border-top: 3px solid var(--iz-aqua);
+  border-radius: 12px;
+  padding: 22px;
+  box-sizing: border-box;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce-form input.input-text,
+html body.iz-aqua-site.woocommerce-account .woocommerce-EditAccountForm input.input-text,
+html body.iz-aqua-site.woocommerce-account .woocommerce-address-fields input.input-text,
+html body.iz-aqua-site.woocommerce-account .woocommerce-address-fields select {
+  border: 1.5px solid var(--iz-border) !important;
+  border-radius: 8px !important;
+  padding: 9px 12px !important;
+  min-height: 40px;
+}
+
+html body.iz-aqua-site.woocommerce-account .woocommerce-form input.input-text:focus,
+html body.iz-aqua-site.woocommerce-account .woocommerce-EditAccountForm input.input-text:focus,
+html body.iz-aqua-site.woocommerce-account .woocommerce-address-fields input.input-text:focus {
+  border-color: var(--iz-aqua) !important;
+  box-shadow: 0 0 0 3px rgba(0, 168, 181, 0.14) !important;
+  outline: none !important;
+}
+
+html body.iz-aqua-site.woocommerce-account button.woocommerce-Button,
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content a.button {
+  background-color: var(--iz-aqua) !important;
+  border-color: var(--iz-aqua) !important;
+  color: var(--iz-white) !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+}
+
+html body.iz-aqua-site.woocommerce-account button.woocommerce-Button:hover,
+html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content a.button:hover {
+  background-color: var(--iz-aqua-hover) !important;
+  border-color: var(--iz-aqua-hover) !important;
+}
+
+@media (max-width: 767px) {
+  html body.iz-aqua-site.woocommerce-account nav.woocommerce-MyAccount-navigation,
+  html body.iz-aqua-site.woocommerce-account .woocommerce-MyAccount-content {
+    flex: 0 0 100%;
+    width: 100% !important;
+  }
+
+  html body.iz-aqua-site.woocommerce-account .u-columns.col2-set {
+    grid-template-columns: 1fr;
+  }
+
+  html body.iz-aqua-site .iz-page-orly-note {
+    flex-direction: column;
+    text-align: center;
+  }
+}
