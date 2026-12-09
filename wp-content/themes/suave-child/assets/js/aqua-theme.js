@@ -406,6 +406,9 @@
         ctaBtn.classList.remove('disabled', 'wc-variation-selection-needed');
         ctaBtn.disabled = false;
       }
+      if (typeof window.izSyncMobileStickyPrice === 'function') {
+        window.izSyncMobileStickyPrice(selectedChoice.mode, selectedChoice.varObj.price_html);
+      }
     }
 
     function autoRecoverLeftForChangedSelect() {
@@ -704,6 +707,119 @@
     });
   }
 
+  /* =========================================================================
+     5. Enhanced File Upload Zone Feedback (Extra Product Options)
+     ========================================================================= */
+  function initUploadZones() {
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('.tm-extra-product-options .cpf-type-upload'));
+    if (!boxes.length) return;
+
+    boxes.forEach(function(box) {
+      var input = box.querySelector('input[type="file"]');
+      if (!input || box.dataset.izUploadBound) return;
+      box.dataset.izUploadBound = '1';
+
+      var statusEl = box.querySelector('.iz-upload-feedback');
+      if (!statusEl) {
+        statusEl = document.createElement('div');
+        statusEl.className = 'iz-upload-feedback';
+        statusEl.textContent = 'Obsługiwane pliki: PDF, CDR, TIFF, JPG (CMYK, spady 3–4 mm)';
+        var wrap = input.parentNode;
+        if (wrap) wrap.appendChild(statusEl);
+      }
+
+      input.addEventListener('change', function() {
+        var files = input.files;
+        if (files && files.length > 0) {
+          var f = files[0];
+          var sizeTxt = f.size >= 1048576
+            ? (f.size / 1048576).toFixed(2).replace('.', ',') + ' MB'
+            : Math.max(1, Math.round(f.size / 1024)) + ' KB';
+          box.classList.add('izebra-has-file', 'iz-upload-active');
+          statusEl.innerHTML = '<span class="iz-upload-check" aria-hidden="true">✓</span> Załączono: <strong>' + escapeHtml(f.name) + '</strong> (' + escapeHtml(sizeTxt) + ')';
+        } else {
+          box.classList.remove('izebra-has-file', 'iz-upload-active');
+          statusEl.textContent = 'Obsługiwane pliki: PDF, CDR, TIFF, JPG (CMYK, spady 3–4 mm)';
+        }
+      });
+    });
+  }
+
+  /* =========================================================================
+     6. Mobile Sticky Price & Add-to-Cart Bar (< 768px)
+     ========================================================================= */
+  function initMobileStickyBar() {
+    var bar = document.getElementById('iz-mobile-sticky-bar');
+    var modeEl = document.getElementById('iz-sticky-mode');
+    var priceEl = document.getElementById('iz-sticky-price');
+    var btnEl = document.getElementById('iz-mobile-sticky-add');
+    var form = document.querySelector('form.variations_form, form.cart');
+    if (!bar || !priceEl || !btnEl || !form) return;
+
+    function readEpoOrFormTotal(fallbackText) {
+      var customAmt = form.querySelector('.iz-custom-total-amount');
+      if (customAmt && customAmt.textContent.trim() !== '') {
+        return customAmt.textContent.trim();
+      }
+      var finalAmt = form.querySelector('.tm-final-totals .amount, .tm-final-totals bdi');
+      if (finalAmt && finalAmt.textContent.trim() !== '') {
+        return finalAmt.textContent.trim();
+      }
+      var cpwInp = form.querySelector('input[name="cpw"]');
+      if (cpwInp) {
+        var raw = cpwInp.value.trim().replace(',', '.');
+        var num = parseFloat(raw);
+        if (!isNaN(num) && num > 0) {
+          return num.toFixed(2).replace('.', ',') + ' zł';
+        }
+        return 'Wpisz kwotę';
+      }
+      return fallbackText || '';
+    }
+
+    window.izSyncMobileStickyPrice = function(mode, basePriceHtml) {
+      if (modeEl) {
+        modeEl.textContent = (mode === 'express') ? 'EXPRESS 24h • Razem' : 'Standard • Razem';
+      }
+      var synced = readEpoOrFormTotal(basePriceHtml);
+      if (synced) priceEl.textContent = synced;
+    };
+
+    // Observe TM EPO totals changes & CPW input typing
+    var cpw = form.querySelector('input[name="cpw"]');
+    if (cpw) {
+      ['input', 'change'].forEach(function(ev) {
+        cpw.addEventListener(ev, function() {
+          priceEl.textContent = readEpoOrFormTotal('Wpisz kwotę');
+        });
+      });
+    }
+
+    document.addEventListener('change', function(e) {
+      if (e.target && form.contains(e.target)) {
+        setTimeout(function() {
+          var live = readEpoOrFormTotal('');
+          if (live) priceEl.textContent = live;
+        }, 120);
+      }
+    });
+
+    btnEl.addEventListener('click', function() {
+      var cta = form.querySelector('.single_add_to_cart_button');
+      if (typeof form.requestSubmit === 'function') {
+        if (cta && !cta.disabled && !form.classList.contains('variations_form')) {
+          form.requestSubmit(cta);
+        } else {
+          form.requestSubmit();
+        }
+      } else if (cta) {
+        cta.click();
+      } else {
+        form.submit();
+      }
+    });
+  }
+
   function escapeHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -716,5 +832,7 @@
     initMobileDrawer();
     initInfoTips();
     initProductMatrix();
+    initUploadZones();
+    initMobileStickyBar();
   });
 })(window.jQuery);

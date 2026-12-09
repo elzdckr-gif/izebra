@@ -12,15 +12,80 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'IZ_CHILD_VERSION', '1.0.0' );
 
 /**
- * 1. Keep Visual Composer custom templates pointing to parent theme's customvc directory.
- * Parent suave/functions.php sets vc_set_template_dir( get_stylesheet_directory() . '/customvc/vc_templates/' )
- * which resolves to child theme if not redirected to get_template_directory().
+ * 1. Keep Visual Composer custom templates pointing to parent theme's customvc directory
+ * and align legacy cg_options runtime accent colors to Pantone Aqua Splash (#00A8B5)
+ * without mutating saved Suave Redux options in wp_options.
  */
 add_action( 'init', function() {
 	if ( function_exists( 'vc_set_template_dir' ) ) {
 		vc_set_template_dir( get_template_directory() . '/customvc/vc_templates/' );
 	}
 }, 10 );
+
+add_action( 'wp_head', function() {
+	global $cg_options;
+	if ( is_array( $cg_options ) ) {
+		$cg_options['cg_skin_color']              = '#00A8B5';
+		$cg_options['cg_primary_color']           = '#00A8B5';
+		$cg_options['cg_active_link_color']       = '#008B99';
+		$cg_options['cg_link_hover_color']        = '#00A8B5';
+		$cg_options['cg_woo_sale_label_bg_color'] = '#00A8B5';
+	}
+}, 99 );
+
+/**
+ * 1b. WooCommerce transactional email branding in Aqua Splash (#00A8B5 + Aqua logo).
+ */
+add_action( 'init', function() {
+	if ( get_option( 'iz_child_wc_email_synced_v1', '' ) === '1' ) {
+		return;
+	}
+	$logo_url = get_stylesheet_directory_uri() . '/assets/images/logo-izebra-aqua.png';
+	$keys     = array(
+		'woocommerce_email_base_color',
+		'woocommerce_email_header_image',
+		'woocommerce_email_background_color',
+		'woocommerce_email_body_background_color',
+		'woocommerce_email_text_color',
+	);
+	$backup   = array();
+	foreach ( $keys as $k ) {
+		$backup[ $k ] = get_option( $k, '' );
+	}
+	update_option( 'iz_backup_wc_email_opts', $backup, false );
+
+	update_option( 'woocommerce_email_base_color', '#00A8B5' );
+	update_option( 'woocommerce_email_header_image', $logo_url );
+	if ( empty( $backup['woocommerce_email_background_color'] ) ) {
+		update_option( 'woocommerce_email_background_color', '#F6F8FA' );
+	}
+	if ( empty( $backup['woocommerce_email_body_background_color'] ) ) {
+		update_option( 'woocommerce_email_body_background_color', '#FFFFFF' );
+	}
+	if ( empty( $backup['woocommerce_email_text_color'] ) ) {
+		update_option( 'woocommerce_email_text_color', '#1F2937' );
+	}
+	update_option( 'iz_child_wc_email_synced_v1', '1', false );
+}, 15 );
+
+add_filter( 'option_woocommerce_email_base_color', function( $val ) {
+	return '#00A8B5';
+}, 99 );
+
+add_filter( 'option_woocommerce_email_header_image', function( $val ) {
+	return get_stylesheet_directory_uri() . '/assets/images/logo-izebra-aqua.png';
+}, 99 );
+
+add_filter( 'woocommerce_email_styles', function( $css ) {
+	$extra = "
+		#template_header { background-color: #00A8B5 !important; color: #ffffff !important; border-radius: 6px 6px 0 0 !important; }
+		#template_header h1 { color: #ffffff !important; }
+		#template_header_image img { max-height: 54px !important; width: auto !important; background: #ffffff; padding: 8px 16px; border-radius: 8px; }
+		#body_content_inner a { color: #008B99 !important; font-weight: 600; }
+		table.td th, table.td td { border-color: #E5E7EB !important; }
+	";
+	return $css . $extra;
+}, 99 );
 
 /**
  * 2. Auto-purge caches when child theme assets deploy.
@@ -397,22 +462,19 @@ function iz_child_build_product_payload( $product ) {
 }
 
 /**
- * 5. Enqueue child CSS/JS cleanly AFTER parent's iz-custom-style (priority 999).
+ * 5. Remove conflicting legacy Suave stylesheets and enqueue child CSS/JS cleanly AFTER iz-custom-style.
  */
 add_action( 'wp_enqueue_scripts', function() {
+	// Legacy suave/style.css contains old #ff003a overrides and .tm-final-totals hide hacks; remove cleanly.
+	wp_dequeue_style( 'cg-style' );
+	wp_dequeue_style( 'cg-livepreviewcss' );
+	wp_dequeue_style( 'cg-non-responsive' );
+
 	$child_dir = get_stylesheet_directory();
 	$child_uri = get_stylesheet_directory_uri();
 
-	// Ensure parent suave/style.css rules are preserved before child Aqua overrides.
-	wp_enqueue_style(
-		'iz-suave-parent-base',
-		get_template_directory_uri() . '/style.css',
-		array(),
-		IZ_CHILD_VERSION
-	);
-
 	$css_file = $child_dir . '/assets/css/aqua-theme.css';
-	$deps     = array( 'iz-suave-parent-base' );
+	$deps     = array();
 	if ( wp_style_is( 'iz-custom-style', 'enqueued' ) ) {
 		$deps[] = 'iz-custom-style';
 	} elseif ( wp_style_is( 'cg-commercegurus', 'enqueued' ) ) {
@@ -646,4 +708,25 @@ class IZ_Aqua_Nav_Walker extends Walker_Nav_Menu {
 			$output .= '</li>';
 		}
 	}
+}
+
+/**
+ * 12. Compact Aqua Splash CTA box for blog posts & search results.
+ */
+function iz_child_render_blog_cta_box() {
+	?>
+	<aside class="iz-aqua-cta-box" aria-label="Szybkie zamówienie druku">
+		<div class="iz-aqua-cta-box__text">
+			<span class="iz-aqua-cta-box__badge">Drukarnia online iZebra.pl</span>
+			<h3>Potrzebujesz druku lub wyceny indywidualnej?</h3>
+			<p>Zamów wizytówki, ulotki i plakaty również w trybie <strong>EXPRESS 24h</strong> lub skonsultuj plik DTP z naszym zespołem.</p>
+		</div>
+		<div class="iz-aqua-cta-box__actions">
+			<a class="iz-aqua-cta-btn iz-aqua-cta-btn--primary" href="<?php echo esc_url( home_url( '/produkt/wizytowka/' ) ); ?>">Wizytówki</a>
+			<a class="iz-aqua-cta-btn iz-aqua-cta-btn--soft" href="<?php echo esc_url( home_url( '/produkt/ulotki/' ) ); ?>">Ulotki</a>
+			<a class="iz-aqua-cta-btn iz-aqua-cta-btn--soft" href="<?php echo esc_url( home_url( '/produkt/plakaty/' ) ); ?>">Plakaty</a>
+			<a class="iz-aqua-cta-btn iz-aqua-cta-btn--outline" href="<?php echo esc_url( home_url( '/kontakt/' ) ); ?>">Zapytaj o wycenę</a>
+		</div>
+	</aside>
+	<?php
 }

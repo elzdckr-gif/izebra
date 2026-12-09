@@ -180,6 +180,15 @@ $thumb_id   = $product->get_image_id();
 		?>
 	</div>
 
+	<!-- Sticky Mobile Price & Add-to-Cart Bar (< 768px) -->
+	<div id="iz-mobile-sticky-bar" class="iz-mobile-sticky-bar" aria-live="polite">
+		<div class="iz-mobile-sticky-bar__info">
+			<span id="iz-sticky-mode" class="iz-mobile-sticky-bar__mode"><?php echo $min_price > 0 ? 'Cena zestawu' : 'Wycena indywidualna'; ?></span>
+			<strong id="iz-sticky-price" class="iz-mobile-sticky-bar__price"><?php echo $min_price > 0 ? esc_html( number_format( $min_price, 2, ',', ' ' ) . ' zł' ) : 'Wpisz kwotę'; ?></strong>
+		</div>
+		<button type="button" id="iz-mobile-sticky-add" class="iz-mobile-sticky-bar__btn">Dodaj do koszyka</button>
+	</div>
+
 </div>
 <?php
 do_action( 'woocommerce_after_single_product' );
