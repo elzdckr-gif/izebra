@@ -948,10 +948,13 @@ function iz_child_poster_format_is_large( $val ) {
 	if ( '' === $v ) {
 		return false;
 	}
-	if ( preg_match( '/^(?:a4|a3)\b/i', $v ) && ! preg_match( '/\b(?:a2|a1|a0|b2|b1|b0)\b/i', $v ) ) {
+	if ( preg_match( '/\b(?:a4|a3)\b/iu', $v ) && ! preg_match( '/\b(?:a2|a1|a0|b2|b1|b0)\b|50\s*[x×]\s*70|70\s*[x×]\s*100|100\s*[x×]\s*70/iu', $v ) ) {
 		return false;
 	}
-	return true;
+	if ( preg_match( '/\b(?:a2|a1|a0|b2|b1|b0)\b|50\s*[x×]\s*70|70\s*[x×]\s*100|100\s*[x×]\s*70/iu', $v ) ) {
+		return true;
+	}
+	return false;
 }
 
 function iz_child_cart_has_large_poster() {
@@ -969,13 +972,18 @@ function iz_child_cart_has_large_poster() {
 		if ( false === stripos( $slug, 'plakat' ) ) {
 			continue;
 		}
+		$parts = array( $prod->get_name() );
+		if ( method_exists( $prod, 'get_attribute_summary' ) ) {
+			$parts[] = (string) $prod->get_attribute_summary();
+		}
 		$attrs = isset( $item['variation'] ) && is_array( $item['variation'] ) ? $item['variation'] : array();
 		foreach ( $attrs as $ak => $av ) {
+			$parts[] = (string) $av;
 			if ( ( stripos( (string) $ak, 'format' ) !== false || stripos( (string) $ak, 'rozmiar' ) !== false ) && iz_child_poster_format_is_large( $av ) ) {
 				return true;
 			}
 		}
-		if ( iz_child_poster_format_is_large( $prod->get_name() ) ) {
+		if ( iz_child_poster_format_is_large( implode( ' ', $parts ) ) ) {
 			return true;
 		}
 	}
@@ -1000,17 +1008,46 @@ add_filter( 'woocommerce_package_rates', function( $rates, $package ) {
  * Ensure Plakaty / Plakaty EXPRESS do not block InPost Paczkomat when only A4/A3 posters are in cart.
  */
 add_action( 'init', function() {
-	if ( get_option( 'iz_plakaty_inpost_fix_v1', '' ) === '1' ) {
+	if ( get_option( 'iz_plakaty_inpost_fix_v2', '' ) === '1' ) {
 		return;
 	}
 	foreach ( array( 'plakaty', 'plakaty-express' ) as $pslug ) {
 		$p = get_page_by_path( $pslug, OBJECT, 'product' );
-		if ( $p ) {
-			delete_post_meta( $p->ID, '_easypack_parcel_machines_disabled' );
-			delete_post_meta( $p->ID, 'easypack_parcel_machines_disabled' );
+		if ( ! $p ) {
+			continue;
+		}
+		delete_post_meta( $p->ID, '_easypack_parcel_machines_disabled' );
+		delete_post_meta( $p->ID, 'easypack_parcel_machines_disabled' );
+		$prod_obj = function_exists( 'wc_get_product' ) ? wc_get_product( $p->ID ) : null;
+		if ( $prod_obj ) {
+			$sc_id = (int) $prod_obj->get_shipping_class_id();
+			if ( $sc_id > 0 ) {
+				$term = get_term( $sc_id, 'product_shipping_class' );
+				if ( $term && ! is_wp_error( $term ) && preg_match( '/tuba|kurier|gabaryt|duz/i', $term->slug . ' ' . $term->name ) ) {
+					$prod_obj->set_shipping_class_id( 0 );
+					$prod_obj->save();
+				}
+			}
+			if ( $prod_obj->is_type( 'variable' ) ) {
+				foreach ( $prod_obj->get_children() as $var_id ) {
+					delete_post_meta( $var_id, '_easypack_parcel_machines_disabled' );
+					delete_post_meta( $var_id, 'easypack_parcel_machines_disabled' );
+					$v_obj = wc_get_product( $var_id );
+					if ( $v_obj && ! iz_child_poster_format_is_large( $v_obj->get_name() . ' ' . $v_obj->get_attribute_summary() ) ) {
+						$v_sc = (int) $v_obj->get_shipping_class_id();
+						if ( $v_sc > 0 ) {
+							$v_obj->set_shipping_class_id( 0 );
+							$v_obj->save();
+						}
+					}
+				}
+			}
 		}
 	}
-	update_option( 'iz_plakaty_inpost_fix_v1', '1', false );
+	if ( class_exists( 'WC_Cache_Helper' ) ) {
+		WC_Cache_Helper::get_transient_version( 'shipping', true );
+	}
+	update_option( 'iz_plakaty_inpost_fix_v2', '1', false );
 }, 29 );
 
 /**

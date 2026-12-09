@@ -4223,6 +4223,10 @@ html body.iz-aqua-site .product-wrap,
 html body.iz-aqua-site .product-wrap > .row,
 html body.iz-aqua-site .woocommerce,
 html body.iz-aqua-site .woocommerce-page .products,
+html body.iz-aqua-site.woocommerce-shop #main,
+html body.iz-aqua-site.post-type-archive-product #main,
+html body.iz-aqua-site.woocommerce-shop .container,
+html body.iz-aqua-site.post-type-archive-product .container,
 html body.iz-aqua-site ul.products {
   overflow: visible !important;
 }
@@ -4230,22 +4234,43 @@ html body.iz-aqua-site ul.products {
 html body.iz-aqua-site.home ul.products,
 html body.iz-aqua-site.archive ul.products,
 html body.iz-aqua-site.woocommerce-shop ul.products,
+html body.iz-aqua-site.post-type-archive-product ul.products,
+html body.iz-aqua-site.tax-product_cat ul.products,
+html body.iz-aqua-site.woocommerce-page ul.products,
 html body.iz-aqua-site.page-id-66191 ul.products,
 html body.iz-aqua-site .woocommerce ul.products,
 html body.iz-aqua-site ul.products.woogrid {
   display: grid !important;
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   align-items: stretch !important;
-  gap: 24px !important;
+  gap: 22px !important;
   padding: 14px 12px 28px !important;
   overflow: visible !important;
   list-style: none !important;
 }
 
+html body.iz-aqua-site ul.products::before,
+html body.iz-aqua-site ul.products::after,
+html body.iz-aqua-site.woocommerce-shop ul.products::before,
+html body.iz-aqua-site.woocommerce-shop ul.products::after,
+html body.iz-aqua-site.post-type-archive-product ul.products::before,
+html body.iz-aqua-site.post-type-archive-product ul.products::after {
+  display: none !important;
+  content: none !important;
+}
+
 html body.iz-aqua-site ul.products > li.product,
 html body.iz-aqua-site ul.products > li.product.cg-product-wrap,
 html body.iz-aqua-site ul.products > li.iz-pw-item,
+html body.iz-aqua-site .woocommerce ul.products > li.product,
+html body.iz-aqua-site .woocommerce-page ul.products > li.product,
+html body.iz-aqua-site ul.products.woogrid > li.product,
 html body.iz-aqua-site.home ul.products > li.product,
+html body.iz-aqua-site.archive ul.products > li.product,
+html body.iz-aqua-site.woocommerce-shop ul.products > li.product,
+html body.iz-aqua-site.post-type-archive-product ul.products > li.product,
+html body.iz-aqua-site.tax-product_cat ul.products > li.product,
+html body.iz-aqua-site.woocommerce-page ul.products > li.product,
 html body.iz-aqua-site.page-id-66191 ul.products > li.product {
   display: flex !important;
   flex-direction: column !important;
@@ -4271,7 +4296,14 @@ html body.iz-aqua-site.page-id-66191 ul.products > li.product {
 }
 
 html body.iz-aqua-site ul.products > li.product:hover,
+html body.iz-aqua-site .woocommerce ul.products > li.product:hover,
+html body.iz-aqua-site .woocommerce-page ul.products > li.product:hover,
 html body.iz-aqua-site.home ul.products > li.product:hover,
+html body.iz-aqua-site.archive ul.products > li.product:hover,
+html body.iz-aqua-site.woocommerce-shop ul.products > li.product:hover,
+html body.iz-aqua-site.post-type-archive-product ul.products > li.product:hover,
+html body.iz-aqua-site.tax-product_cat ul.products > li.product:hover,
+html body.iz-aqua-site.woocommerce-page ul.products > li.product:hover,
 html body.iz-aqua-site.page-id-66191 ul.products > li.product:hover {
   transform: translateY(-5px) !important;
   border-color: #00A8B5 !important;
@@ -4438,6 +4470,10 @@ html body.iz-aqua-site ul.products > li.product > a.iz-pw-tile:hover {
 
 @media (max-width: 991px) {
   html body.iz-aqua-site.home ul.products,
+  html body.iz-aqua-site.woocommerce-shop ul.products,
+  html body.iz-aqua-site.post-type-archive-product ul.products,
+  html body.iz-aqua-site.tax-product_cat ul.products,
+  html body.iz-aqua-site.woocommerce-page ul.products,
   html body.iz-aqua-site .woocommerce ul.products,
   html body.iz-aqua-site ul.products.woogrid {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -4446,6 +4482,10 @@ html body.iz-aqua-site ul.products > li.product > a.iz-pw-tile:hover {
 
 @media (max-width: 600px) {
   html body.iz-aqua-site.home ul.products,
+  html body.iz-aqua-site.woocommerce-shop ul.products,
+  html body.iz-aqua-site.post-type-archive-product ul.products,
+  html body.iz-aqua-site.tax-product_cat ul.products,
+  html body.iz-aqua-site.woocommerce-page ul.products,
   html body.iz-aqua-site .woocommerce ul.products,
   html body.iz-aqua-site ul.products.woogrid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
