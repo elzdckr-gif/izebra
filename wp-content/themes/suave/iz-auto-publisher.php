@@ -428,6 +428,9 @@ if ( file_exists( __DIR__ . '/iz-blog-interlinker.php' ) ) {
 if ( file_exists( __DIR__ . '/iz-pages-seo.php' ) ) {
     require_once __DIR__ . '/iz-pages-seo.php';
 }
+if ( file_exists( __DIR__ . '/inc/iz-tab-migration-ops.php' ) ) {
+    require_once __DIR__ . '/inc/iz-tab-migration-ops.php';
+}
 if ( file_exists( __DIR__ . '/seo-cron/class-iz-seo-gemini.php' ) ) {
     require_once __DIR__ . '/seo-cron/class-iz-seo-gemini.php';
 }
@@ -1268,6 +1271,57 @@ add_action( 'init', function() {
             ),
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
         );
+        exit;
+    }
+
+    if ( $action === 'tab_migration_backup_audit' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        if ( ! function_exists( 'iz_tab_migration_backup_and_audit' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_tab_migration_backup_and_audit not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $res = iz_tab_migration_backup_and_audit();
+        status_header( ! empty( $res['ok'] ) ? 200 : 500 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'tab_migration_remove_plugin' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        if ( ! function_exists( 'iz_tab_migration_remove_old_plugin' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_tab_migration_remove_old_plugin not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $res = iz_tab_migration_remove_old_plugin();
+        status_header( ! empty( $res['ok'] ) ? 200 : 500 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'update_free_plugins' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        if ( ! function_exists( 'iz_tab_migration_update_free_plugins' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_tab_migration_update_free_plugins not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $res = iz_tab_migration_update_free_plugins();
+        status_header( ! empty( $res['ok'] ) ? 200 : 500 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
         exit;
     }
 
