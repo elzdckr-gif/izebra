@@ -450,3 +450,219 @@ if ( ! function_exists( 'iz_complianz_configure_bottom_bar' ) ) {
         );
     }
 }
+
+if ( ! function_exists( 'iz_wc_safe_backup_and_update' ) ) {
+    /**
+     * Create full DB + WooCommerce plugin backups, check/apply WooCommerce plugin and DB updates,
+     * inspect recent PHP error logs, and clear caches.
+     *
+     * @return array
+     */
+    function iz_wc_safe_backup_and_update() {
+        @set_time_limit( 300 );
+
+        $backup_db = function_exists( 'iz_db_cleaner_backup_database' )
+            ? iz_db_cleaner_backup_database()
+            : new WP_Error( 'no_backup_fn', 'Brak funkcji backupu bazy' );
+
+        if ( is_wp_error( $backup_db ) || empty( $backup_db['ok'] ) ) {
+            return array(
+                'ok'    => false,
+                'stage' => 'db_backup',
+                'error' => is_wp_error( $backup_db ) ? $backup_db->get_error_message() : 'Backup bazy nie powiodl sie',
+            );
+        }
+
+        $wc_dir = WP_PLUGIN_DIR . '/woocommerce';
+        if ( ! is_dir( $wc_dir ) ) {
+            return array(
+                'ok'    => false,
+                'stage' => 'wc_dir_check',
+                'error' => 'Katalog wtyczki WooCommerce nie istnieje',
+            );
+        }
+
+        $backup_dir = function_exists( 'iz_db_cleaner_get_backup_dir' )
+            ? iz_db_cleaner_get_backup_dir()
+            : ( WP_CONTENT_DIR . '/uploads/iz-backups' );
+
+        if ( ! is_dir( $backup_dir ) ) {
+            wp_mkdir_p( $backup_dir );
+        }
+
+        $zip_name = 'woocommerce-plugin-' . gmdate( 'Ymd-His' ) . '.zip';
+        $zip_path = trailingslashit( $backup_dir ) . $zip_name;
+        $zip_info = array(
+            'ok'    => false,
+            'file'  => $zip_name,
+            'path'  => $zip_path,
+            'files' => 0,
+            'bytes' => 0,
+        );
+
+        if ( class_exists( 'ZipArchive' ) ) {
+            $zip = new ZipArchive();
+            if ( $zip->open( $zip_path, ZipArchive::CREATE | ZipArchive::OVERWRITE ) === true ) {
+                $real_wc  = realpath( $wc_dir );
+                $prefix_l = strlen( $real_wc ) + 1;
+                $it       = new RecursiveIteratorIterator(
+                    new RecursiveDirectoryIterator( $real_wc, RecursiveDirectoryIterator::SKIP_DOTS ),
+                    RecursiveIteratorIterator::SELF_FIRST
+                );
+                $count = 0;
+                foreach ( $it as $item ) {
+                    $full = $item->getRealPath();
+                    $rel  = 'woocommerce/' . str_replace( '\\', '/', substr( $full, $prefix_l ) );
+                    if ( $item->isDir() ) {
+                        $zip->addEmptyDir( $rel );
+                    } else {
+                        $zip->addFile( $full, $rel );
+                        $count++;
+                    }
+                }
+                $zip->close();
+                if ( file_exists( $zip_path ) ) {
+                    $zip_info['ok']    = true;
+                    $zip_info['files'] = $count;
+                    $zip_info['bytes'] = (int) filesize( $zip_path );
+                }
+            }
+        }
+
+        if ( empty( $zip_info['ok'] ) ) {
+            return array(
+                'ok'        => false,
+                'stage'     => 'wc_plugin_backup',
+                'backup_db' => $backup_db,
+                'error'     => 'Nie udalo sie utworzyc archiwum ZIP wtyczki WooCommerce',
+            );
+        }
+
+        require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        require_once ABSPATH . 'wp-admin/includes/update.php';
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        require_once ABSPATH . 'wp-admin/includes/misc.php';
+        require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+
+        $plugin_file = 'woocommerce/woocommerce.php';
+        $plugin_path = WP_PLUGIN_DIR . '/' . $plugin_file;
+        $header_before = get_plugin_data( $plugin_path, false, false );
+        $wc_ver_before = ! empty( $header_before['Version'] ) ? (string) $header_before['Version'] : ( defined( 'WC_VERSION' ) ? WC_VERSION : '' );
+        $wc_db_before  = (string) get_option( 'woocommerce_db_version', '' );
+
+        delete_site_transient( 'update_plugins' );
+        wp_update_plugins();
+        $updates = get_site_transient( 'update_plugins' );
+
+        $available_version = '';
+        if ( is_object( $updates ) && ! empty( $updates->response[ $plugin_file ]->new_version ) ) {
+            $available_version = (string) $updates->response[ $plugin_file ]->new_version;
+        }
+
+        $upgrade_status = 'up_to_date';
+        $upgrade_detail = null;
+
+        if ( $available_version !== '' && version_compare( $wc_ver_before, $available_version, '<' ) ) {
+            WP_Filesystem();
+            $skin     = new Automatic_Upgrader_Skin();
+            $upgrader = new Plugin_Upgrader( $skin );
+            $was_active = is_plugin_active( $plugin_file );
+            $res      = $upgrader->upgrade( $plugin_file );
+
+            if ( is_wp_error( $res ) ) {
+                return array(
+                    'ok'             => false,
+                    'stage'          => 'wc_plugin_upgrade',
+                    'backup_db'      => $backup_db,
+                    'backup_plugin'  => $zip_info,
+                    'version_before' => $wc_ver_before,
+                    'target_version' => $available_version,
+                    'error'          => $res->get_error_message(),
+                );
+            }
+
+            if ( $was_active && ! is_plugin_active( $plugin_file ) ) {
+                activate_plugin( $plugin_file );
+            }
+
+            $upgrade_status = $res ? 'upgraded' : 'upgrade_returned_false';
+            $upgrade_detail = $skin->get_upgrade_messages();
+        }
+
+        wp_cache_flush();
+        $header_after = get_plugin_data( $plugin_path, false, false );
+        $wc_ver_after = ! empty( $header_after['Version'] ) ? (string) $header_after['Version'] : $wc_ver_before;
+
+        $db_update_needed_before = false;
+        $db_update_ran           = array();
+        $db_update_needed_after  = false;
+
+        if ( defined( 'WC_ABSPATH' ) && file_exists( WC_ABSPATH . 'includes/class-wc-install.php' ) ) {
+            include_once WC_ABSPATH . 'includes/class-wc-install.php';
+            if ( file_exists( WC_ABSPATH . 'includes/wc-update-functions.php' ) ) {
+                include_once WC_ABSPATH . 'includes/wc-update-functions.php';
+            }
+
+            if ( class_exists( 'WC_Install' ) ) {
+                $db_update_needed_before = (bool) WC_Install::needs_db_update();
+                if ( $db_update_needed_before ) {
+                    $callbacks = WC_Install::get_db_update_callbacks();
+                    foreach ( $callbacks as $version => $cb_list ) {
+                        if ( version_compare( $wc_db_before, (string) $version, '<' ) ) {
+                            foreach ( (array) $cb_list as $cb ) {
+                                if ( is_callable( $cb ) ) {
+                                    $tries = 0;
+                                    while ( $tries < 20 && call_user_func( $cb ) ) {
+                                        $tries++;
+                                    }
+                                    $db_update_ran[] = (string) $cb . ' (' . ( $tries + 1 ) . 'x)';
+                                }
+                            }
+                        }
+                    }
+                    WC_Install::update_db_version();
+                    $db_update_needed_after = (bool) WC_Install::needs_db_update();
+                }
+            }
+        }
+
+        $wc_db_after = (string) get_option( 'woocommerce_db_version', '' );
+
+        $log_tail = array();
+        $candidates = array_filter( array_unique( array(
+            WP_CONTENT_DIR . '/debug.log',
+            ini_get( 'error_log' ),
+        ) ) );
+        foreach ( $candidates as $log_file ) {
+            if ( is_string( $log_file ) && $log_file !== '' && file_exists( $log_file ) && is_readable( $log_file ) ) {
+                $lines = @file( $log_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES );
+                if ( is_array( $lines ) ) {
+                    $log_tail[ basename( $log_file ) ] = array_slice( $lines, -20 );
+                }
+            }
+        }
+
+        if ( function_exists( 'iz_clear_all_caches' ) ) {
+            iz_clear_all_caches();
+        }
+
+        return array(
+            'ok'                        => true,
+            'backup_db'                 => $backup_db,
+            'backup_plugin'             => $zip_info,
+            'wp_version'                => get_bloginfo( 'version' ),
+            'php_version'               => PHP_VERSION,
+            'wc_version_before'         => $wc_ver_before,
+            'wc_version_after'          => $wc_ver_after,
+            'wc_available_update'       => $available_version !== '' ? $available_version : null,
+            'wc_upgrade_status'         => $upgrade_status,
+            'wc_upgrade_messages'       => $upgrade_detail,
+            'wc_db_version_before'      => $wc_db_before,
+            'wc_db_version_after'       => $wc_db_after,
+            'wc_db_update_needed_pre'   => $db_update_needed_before,
+            'wc_db_update_needed_post'  => $db_update_needed_after,
+            'wc_db_callbacks_ran'       => $db_update_ran,
+            'log_tail'                  => $log_tail,
+        );
+    }
+}

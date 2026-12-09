@@ -6,7 +6,11 @@
  */
 ?>
 <article id="post-<?php the_ID(); ?>" <?php post_class(); ?>>
-    <?php cg_get_page_title(); ?>
+    <?php
+    if ( (int) get_the_ID() !== 70837 ) {
+        cg_get_page_title();
+    }
+    ?>
     <div class="entry-content">
         <?php the_content(); ?>
         <?php

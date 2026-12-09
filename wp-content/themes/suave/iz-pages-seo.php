@@ -534,6 +534,13 @@ if ( ! function_exists( 'iz_pages_seo_apply' ) ) {
         if ( $had_rev_hook ) {
             remove_action( 'post_updated', 'wp_save_post_revision', 10 );
         }
+        $admin_users = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) );
+        if ( ! empty( $admin_users[0] ) ) {
+            wp_set_current_user( (int) $admin_users[0] );
+        }
+        if ( function_exists( 'kses_remove_filters' ) ) {
+            kses_remove_filters();
+        }
 
         $updated = array();
         $errors  = array();
@@ -600,6 +607,9 @@ if ( ! function_exists( 'iz_pages_seo_apply' ) ) {
             );
         }
 
+        if ( function_exists( 'kses_init_filters' ) ) {
+            kses_init_filters();
+        }
         if ( $had_rev_hook ) {
             add_action( 'post_updated', 'wp_save_post_revision', 10, 1 );
         }

@@ -4904,27 +4904,59 @@ h1.iz-home-hero-title {
   margin: 0 0 14px 0;
 }
 
-/* === Centrum pomocy: układ 2-kolumnowy (tekst po lewej + baner po prawej) === */
+/* === Centrum pomocy: układ 2-kolumnowy (59% tekst po lewej + 41% baner po prawej) oraz pełne ramki bez przycinania === */
+body.page-id-70837 .wpb_row,
+body.page-id-70837 .wpb_column,
+body.page-id-70837 .wpb_wrapper,
+body.page-id-70837 .wpb_text_column,
+body.page-id-70837 .iz-help-hero-grid,
+body.page-id-70837 .iz-help-contact-grid,
+body.page-id-70837 .vc_toggle,
+body.page-id-70837 .iz-page-seo-box {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+body.page-id-70837 .wpb_row {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+body.page-id-70837 .vc_custom_1423572743765,
+body.page-id-70837 .vc_custom_1423572743766 {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 12px !important;
+  padding-bottom: 14px !important;
+}
+
 .iz-help-hero-grid {
   max-width: 1200px;
-  margin: 10px auto 8px auto;
-  padding: 24px 28px;
+  margin: 12px auto 10px auto;
+  padding: 24px !important;
   background: #f8fafc;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #d1d5db;
   border-top: 3px solid #e6007e;
   border-radius: 12px;
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   gap: 28px;
   align-items: center;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
 .iz-help-hero-text {
   text-align: left;
+  min-width: 0;
 }
 
+.iz-help-hero-text h1.iz-help-hero-title,
 .iz-help-hero-text h2 {
-  font-size: 24px !important;
+  font-size: clamp(22px, 2.1vw, 28px) !important;
   font-weight: 700 !important;
   line-height: 1.3 !important;
   color: #111827 !important;
@@ -4938,13 +4970,24 @@ h1.iz-home-hero-title {
   margin: 0 !important;
 }
 
+.iz-help-hero-media {
+  min-width: 0;
+}
+
 .iz-help-hero-img {
   display: block;
   width: 100%;
-  max-height: 270px;
-  object-fit: cover;
-  border-radius: 12px;
+  height: auto !important;
+  max-height: none !important;
+  border-radius: 10px;
   box-shadow: 0 8px 22px rgba(15, 23, 42, 0.1);
+}
+
+body.page-id-70837 .iz-page-seo-box {
+  border: 1px solid #d1d5db !important;
+  border-radius: 12px !important;
+  padding: 24px !important;
+  margin: 16px auto 24px auto !important;
 }
 
 /* === Strona Główna: Kompaktowa sekcja „Nasze mocne strony” === */
@@ -5062,11 +5105,12 @@ h1.iz-home-hero-title {
   .iz-help-hero-grid {
     grid-template-columns: 1fr;
     gap: 18px;
-    padding: 20px;
+    padding: 20px !important;
   }
 
   .iz-help-hero-img {
-    max-height: 240px;
+    height: auto !important;
+    max-height: none !important;
   }
 }
 
@@ -5096,7 +5140,7 @@ a.iz-help-contact-card {
   gap: 14px;
   padding: 14px 20px;
   background: #ffffff;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #d1d5db;
   border-radius: 10px;
   text-decoration: none !important;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -5306,5 +5350,63 @@ a.iz-help-contact-card:hover {
     flex: 1 1 auto;
     padding: 8px 10px !important;
     font-size: 12.5px !important;
+  }
+}
+
+/* === Kontakt: responsywna mapa Google oraz estetyczny placeholder Complianz === */
+.iz-contact-map-box {
+  width: 100%;
+  height: 360px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 25px;
+  background: #f8fafc;
+  position: relative;
+}
+
+.iz-contact-map-box iframe {
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
+  display: block !important;
+}
+
+.iz-contact-map-box .cmplz-blocked-content-container {
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.iz-contact-map-box .cmplz-blocked-content-notice {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid #d1d5db !important;
+  border-top: 3px solid #e6007e !important;
+  border-radius: 12px !important;
+  padding: 20px 24px !important;
+  max-width: 440px !important;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08) !important;
+  text-align: center !important;
+}
+
+.iz-contact-map-box button.cmplz-accept-service {
+  background: #e6007e !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  padding: 10px 18px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  margin-top: 10px !important;
+}
+
+@media (max-width: 768px) {
+  .iz-contact-map-box {
+    height: 280px;
   }
 }
