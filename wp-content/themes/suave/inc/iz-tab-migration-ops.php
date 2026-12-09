@@ -354,15 +354,24 @@ if ( ! function_exists( 'iz_complianz_configure_bottom_bar' ) ) {
             update_option( 'cmplz_options', $cmplz_opts );
         }
 
-        // Wyklucz skrypty Complianz z agregacji/optymalizacji JS w Autoptimize (zapobiega konfliktom)
+        // Wyklucz skrypty i style Complianz z agregacji/optymalizacji JS/CSS w Autoptimize (zapobiega konfliktom)
         $ao_excl = (string) get_option( 'autoptimize_js_exclude', 'wp-includes/js/dist/, wp-includes/js/tinymce/, js/jquery/jquery.min.js' );
-        $needles = array( 'complianz', 'cmplz-cookiebanner' );
+        $needles = array( 'complianz', 'complianz-gdpr', 'cmplz', 'cmplz-cookiebanner' );
         foreach ( $needles as $needle ) {
             if ( stripos( $ao_excl, $needle ) === false ) {
                 $ao_excl = rtrim( $ao_excl, ", \t\n\r\0\x0B" ) . ', ' . $needle;
             }
         }
         update_option( 'autoptimize_js_exclude', ltrim( $ao_excl, ', ' ) );
+
+        $ao_css_excl = (string) get_option( 'autoptimize_css_exclude', 'admin-bar.min.css, dashicons.min.css' );
+        $css_needles = array( 'complianz', 'complianz-gdpr', 'cmplz-banner', 'banner-1-optin' );
+        foreach ( $css_needles as $needle ) {
+            if ( stripos( $ao_css_excl, $needle ) === false ) {
+                $ao_css_excl = rtrim( $ao_css_excl, ", \t\n\r\0\x0B" ) . ', ' . $needle;
+            }
+        }
+        update_option( 'autoptimize_css_exclude', ltrim( $ao_css_excl, ', ' ) );
 
         $banner_res = array( 'ok' => false );
         if ( class_exists( 'CMPLZ_COOKIEBANNER' ) ) {
@@ -371,16 +380,21 @@ if ( ! function_exists( 'iz_complianz_configure_bottom_bar' ) ) {
                 $banner_id = 1;
             }
             $banner = new CMPLZ_COOKIEBANNER( $banner_id );
-            $banner->disable_cookiebanner = 0;
-            $banner->hide_preview         = 0;
-            $banner->position             = 'bottom';
-            $banner->animation            = 'none';
-            $banner->use_categories       = 'view-preferences';
-            $banner->use_logo             = 'hide';
-            $banner->close_button         = 0;
-            $banner->soft_cookiewall      = 0;
-            $banner->legal_documents      = 1;
-            $banner->accept               = 'Akceptuj';
+            $banner->disable_cookiebanner      = 0;
+            $banner->hide_preview              = 0;
+            $banner->position                  = 'bottom';
+            $banner->animation                 = 'none';
+            $banner->manage_consent_options    = 'show-everywhere';
+            $banner->dismiss_on_scroll         = 0;
+            $banner->dismiss_on_timeout        = 0;
+            $banner->disable_width_correction  = 1;
+            $banner->use_categories            = 'view-preferences';
+            $banner->use_logo                  = 'hide';
+            $banner->close_button              = 0;
+            $banner->soft_cookiewall           = 0;
+            $banner->legal_documents           = 1;
+            $banner->revoke                    = 'Zarządzaj zgodą';
+            $banner->accept                    = 'Akceptuj';
             $banner->dismiss              = array( 'text' => 'Odrzuć', 'show' => 1 );
             $banner->view_preferences     = 'Ustawienia';
             $banner->save_preferences     = 'Zapisz ustawienia';
@@ -431,10 +445,11 @@ if ( ! function_exists( 'iz_complianz_configure_bottom_bar' ) ) {
             $banner->save();
 
             $banner_res = array(
-                'ok'             => true,
-                'banner_id'      => (int) $banner->ID,
-                'banner_version' => (int) $banner->banner_version,
-                'position'       => $banner->position,
+                'ok'                     => true,
+                'banner_id'              => (int) $banner->ID,
+                'banner_version'         => (int) $banner->banner_version,
+                'position'               => $banner->position,
+                'manage_consent_options' => $banner->manage_consent_options,
             );
         }
 
@@ -443,10 +458,11 @@ if ( ! function_exists( 'iz_complianz_configure_bottom_bar' ) ) {
         }
 
         return array(
-            'ok'                     => true,
-            'backup'                 => $backup,
-            'banner'                 => $banner_res,
-            'autoptimize_js_exclude' => get_option( 'autoptimize_js_exclude' ),
+            'ok'                      => true,
+            'backup'                  => $backup,
+            'banner'                  => $banner_res,
+            'autoptimize_js_exclude'  => get_option( 'autoptimize_js_exclude' ),
+            'autoptimize_css_exclude' => get_option( 'autoptimize_css_exclude' ),
         );
     }
 }
@@ -666,3 +682,35 @@ if ( ! function_exists( 'iz_wc_safe_backup_and_update' ) ) {
         );
     }
 }
+
+add_filter( 'autoptimize_filter_js_exclude', function( $exclude ) {
+    $str = is_string( $exclude ) ? $exclude : '';
+    foreach ( array( 'complianz', 'complianz-gdpr', 'cmplz', 'cmplz-cookiebanner' ) as $needle ) {
+        if ( stripos( $str, $needle ) === false ) {
+            $str = rtrim( $str, ", \t\n\r\0\x0B" ) . ', ' . $needle;
+        }
+    }
+    return ltrim( $str, ', ' );
+} );
+
+add_filter( 'autoptimize_filter_css_exclude', function( $exclude ) {
+    $str = is_string( $exclude ) ? $exclude : '';
+    foreach ( array( 'complianz', 'complianz-gdpr', 'cmplz-banner', 'banner-1-optin' ) as $needle ) {
+        if ( stripos( $str, $needle ) === false ) {
+            $str = rtrim( $str, ", \t\n\r\0\x0B" ) . ', ' . $needle;
+        }
+    }
+    return ltrim( $str, ', ' );
+} );
+
+add_filter( 'autoptimize_filter_js_dontmove', function( $dontmove ) {
+    if ( ! is_array( $dontmove ) ) {
+        $dontmove = array();
+    }
+    foreach ( array( 'complianz', 'cmplz-cookiebanner' ) as $needle ) {
+        if ( ! in_array( $needle, $dontmove, true ) ) {
+            $dontmove[] = $needle;
+        }
+    }
+    return $dontmove;
+} );

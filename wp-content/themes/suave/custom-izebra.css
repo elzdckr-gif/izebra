@@ -4905,6 +4905,9 @@ h1.iz-home-hero-title {
 }
 
 /* === Centrum pomocy: układ 2-kolumnowy (59% tekst po lewej + 41% baner po prawej) oraz pełne ramki bez przycinania === */
+body.page-id-70837 .content-area,
+body.page-id-70837 .entry-content,
+body.page-id-70837 .container,
 body.page-id-70837 .wpb_row,
 body.page-id-70837 .wpb_column,
 body.page-id-70837 .wpb_wrapper,
@@ -4912,16 +4915,41 @@ body.page-id-70837 .wpb_text_column,
 body.page-id-70837 .iz-help-hero-grid,
 body.page-id-70837 .iz-help-contact-grid,
 body.page-id-70837 .vc_toggle,
+body.page-id-70837 .vc_toggle_title,
+body.page-id-70837 .vc_toggle_content,
 body.page-id-70837 .iz-page-seo-box {
   height: auto !important;
   max-height: none !important;
+  min-height: 0 !important;
   overflow: visible !important;
   box-sizing: border-box !important;
 }
 
-body.page-id-70837 .wpb_row {
+body.page-id-70837 .wpb_row,
+body.page-id-70837 .wpb_column,
+body.page-id-70837 .wpb_wrapper,
+body.page-id-70837 .wpb_text_column {
   margin-left: 0 !important;
   margin-right: 0 !important;
+  margin-top: 0 !important;
+}
+
+body.page-id-70837 .vc_toggle {
+  border: 1px solid #d1d5db !important;
+  border-radius: 10px !important;
+  padding: 14px 18px !important;
+  margin: 0 0 12px 0 !important;
+  background: #ffffff !important;
+}
+
+body.page-id-70837 .vc_toggle_title {
+  margin: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+body.page-id-70837 .vc_toggle_icon {
+  margin-top: 0 !important;
 }
 
 body.page-id-70837 .vc_custom_1423572743765,
@@ -4941,7 +4969,7 @@ body.page-id-70837 .vc_custom_1423572743766 {
   border-top: 3px solid #e6007e;
   border-radius: 12px;
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr);
   gap: 28px;
   align-items: center;
   height: auto !important;
@@ -5229,12 +5257,98 @@ a.iz-help-contact-card:hover {
   display: none !important;
 }
 
-#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom:not(.cmplz-categories-visible):not(.cmplz-dismissed):not(.cmplz-hidden) {
+#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom:not(.cmplz-categories-visible):not(.cmplz-dismissed):not(.cmplz-hidden),
+#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom.cmplz-show:not(.cmplz-categories-visible) {
   display: flex !important;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px 20px !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+#cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom.cmplz-categories-visible.cmplz-show {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+/* Stały, dyskretny przycisk „Zarządzaj zgodą” w lewym dolnym rogu (desktop + mobile) */
+#cmplz-manage-consent {
+  position: fixed !important;
+  left: 16px !important;
+  bottom: 14px !important;
+  right: auto !important;
+  top: auto !important;
+  z-index: 99998 !important;
+  pointer-events: none;
+}
+
+#cmplz-manage-consent .cmplz-manage-consent:not(.cmplz-hidden):not(.cmplz-dismissed),
+#cmplz-manage-consent .cmplz-manage-consent.cmplz-show {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  position: relative !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  top: auto !important;
+  height: auto !important;
+  min-height: 34px !important;
+  min-width: auto !important;
+  margin: 0 !important;
+  padding: 7px 14px !important;
+  background: #111827 !important;
+  color: #f8fafc !important;
+  border: 1px solid #e6007e !important;
+  border-radius: 999px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  animation: none !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+#cmplz-manage-consent .cmplz-manage-consent:not(.cmplz-hidden):not(.cmplz-dismissed):before,
+#cmplz-manage-consent .cmplz-manage-consent.cmplz-show:before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: inline-block;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f9a8d4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5'/%3E%3Ccircle cx='8.5' cy='10.5' r='1' fill='%23f9a8d4'/%3E%3Ccircle cx='14' cy='15' r='1' fill='%23f9a8d4'/%3E%3Ccircle cx='9.5' cy='16' r='1' fill='%23f9a8d4'/%3E%3C/svg%3E");
+}
+
+#cmplz-manage-consent .cmplz-manage-consent:hover {
+  background: #e6007e !important;
+  color: #ffffff !important;
+  animation: none !important;
+}
+
+@media (max-width: 768px) {
+  #cmplz-manage-consent {
+    left: 10px !important;
+    bottom: 10px !important;
+  }
+
+  #cmplz-manage-consent .cmplz-manage-consent:not(.cmplz-hidden):not(.cmplz-dismissed),
+  #cmplz-manage-consent .cmplz-manage-consent.cmplz-show {
+    display: inline-flex !important;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+  }
 }
 
 #cmplz-cookiebanner-container .cmplz-cookiebanner.cmplz-bottom .cmplz-header,
@@ -5356,7 +5470,7 @@ a.iz-help-contact-card:hover {
 /* === Kontakt: responsywna mapa Google oraz estetyczny placeholder Complianz === */
 .iz-contact-map-box {
   width: 100%;
-  height: 360px;
+  height: 240px !important;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
   overflow: hidden;
@@ -5367,7 +5481,7 @@ a.iz-help-contact-card:hover {
 
 .iz-contact-map-box iframe {
   width: 100% !important;
-  height: 100% !important;
+  height: 240px !important;
   border: 0 !important;
   display: block !important;
 }
@@ -5407,6 +5521,10 @@ a.iz-help-contact-card:hover {
 
 @media (max-width: 768px) {
   .iz-contact-map-box {
-    height: 280px;
+    height: 200px !important;
+  }
+
+  .iz-contact-map-box iframe {
+    height: 200px !important;
   }
 }
