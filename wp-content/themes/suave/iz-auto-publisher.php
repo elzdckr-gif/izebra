@@ -1184,6 +1184,93 @@ add_action( 'init', function() {
         exit;
     }
 
+    if ( $action === 'upload_media_item' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $payload   = json_decode( (string) file_get_contents( 'php://input' ), true );
+        $b64       = isset( $payload['base64'] ) ? (string) $payload['base64'] : '';
+        $filename  = isset( $payload['filename'] ) ? sanitize_file_name( (string) $payload['filename'] ) : 'banner-izebra.jpg';
+        $title     = isset( $payload['title'] ) ? sanitize_text_field( (string) $payload['title'] ) : '';
+        $alt       = isset( $payload['alt'] ) ? sanitize_text_field( (string) $payload['alt'] ) : '';
+        $mime_type = isset( $payload['mime_type'] ) ? sanitize_text_field( (string) $payload['mime_type'] ) : 'image/jpeg';
+
+        if ( $b64 === '' ) {
+            status_header( 400 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Missing base64' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $bits = base64_decode( $b64, true );
+        if ( $bits === false || strlen( $bits ) < 500 ) {
+            status_header( 400 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Invalid base64 image data' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+
+        require_once ABSPATH . 'wp-admin/includes/image.php';
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        require_once ABSPATH . 'wp-admin/includes/media.php';
+
+        $upload = wp_upload_bits( $filename, null, $bits );
+        if ( ! empty( $upload['error'] ) || empty( $upload['file'] ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => (string) ( $upload['error'] ?? 'Upload failed' ) ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+
+        $attach_id = wp_insert_attachment(
+            array(
+                'guid'           => $upload['url'],
+                'post_mime_type' => $mime_type,
+                'post_title'     => $title !== '' ? $title : preg_replace( '/\.[^.]+$/', '', $filename ),
+                'post_content'   => '',
+                'post_status'    => 'inherit',
+            ),
+            $upload['file']
+        );
+        if ( is_wp_error( $attach_id ) || ! $attach_id ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Failed to insert attachment' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+
+        $attach_data = wp_generate_attachment_metadata( $attach_id, $upload['file'] );
+        wp_update_attachment_metadata( $attach_id, $attach_data );
+        if ( $alt !== '' ) {
+            update_post_meta( $attach_id, '_wp_attachment_image_alt', $alt );
+        }
+
+        // Opcjonalnie zaktualizuj również tytuł i alt wskazanego załącznika źródłowego (np. 90717)
+        if ( ! empty( $payload['update_source_id'] ) ) {
+            $src_id = (int) $payload['update_source_id'];
+            if ( $src_id > 0 && get_post_type( $src_id ) === 'attachment' ) {
+                if ( $title !== '' ) {
+                    wp_update_post( array( 'ID' => $src_id, 'post_title' => $title ) );
+                }
+                if ( $alt !== '' ) {
+                    update_post_meta( $src_id, '_wp_attachment_image_alt', $alt );
+                }
+            }
+        }
+
+        status_header( 200 );
+        echo wp_json_encode(
+            array(
+                'ok'            => true,
+                'attachment_id' => (int) $attach_id,
+                'url'           => wp_get_attachment_url( $attach_id ),
+                'title'         => get_the_title( $attach_id ),
+                'alt'           => get_post_meta( $attach_id, '_wp_attachment_image_alt', true ),
+                'width'         => isset( $attach_data['width'] ) ? (int) $attach_data['width'] : 0,
+                'height'        => isset( $attach_data['height'] ) ? (int) $attach_data['height'] : 0,
+            ),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+        );
+        exit;
+    }
+
     status_header( 400 );
     echo wp_json_encode( array( 'ok' => false, 'error' => 'Unknown action' ), JSON_UNESCAPED_UNICODE );
     exit;
