@@ -795,18 +795,136 @@
   }
 
   /* =========================================================================
-     4. Accessible (i) Tooltips in Left Configurator
+     4. Accessible, Viewport-Clamped (i) Tooltips in Left Configurator
      ========================================================================= */
   function initInfoTips() {
+    var box = null;
+    var activeTrigger = null;
+    var pinnedByClick = false;
+
+    function ensureBox() {
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'iz-floating-tooltip';
+        box.className = 'iz-floating-tooltip';
+        box.setAttribute('role', 'tooltip');
+        box.hidden = true;
+        document.body.appendChild(box);
+      }
+      return box;
+    }
+
+    function getTipText(el) {
+      if (!el) return '';
+      return el.getAttribute('data-tip') || el.getAttribute('data-tm-tooltip-html') || el.getAttribute('aria-label') || '';
+    }
+
+    function positionBox(el) {
+      if (!box || !el || box.hidden) return;
+      var rect = el.getBoundingClientRect();
+      var vw = window.innerWidth || document.documentElement.clientWidth;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var pad = 16;
+
+      box.style.left = '0px';
+      box.style.top = '0px';
+      var tipW = box.offsetWidth;
+      var tipH = box.offsetHeight;
+
+      var left = rect.left + (rect.width / 2) - (tipW / 2);
+      if (left < pad) left = pad;
+      if (left + tipW > vw - pad) left = Math.max(pad, vw - tipW - pad);
+
+      var top = rect.top - tipH - 10;
+      if (top < pad) {
+        top = rect.bottom + 10;
+      }
+      if (top + tipH > vh - pad) {
+        top = Math.max(pad, vh - tipH - pad);
+      }
+
+      box.style.left = Math.round(left) + 'px';
+      box.style.top = Math.round(top) + 'px';
+    }
+
+    function showTip(el, pinned) {
+      var txt = getTipText(el);
+      if (!txt) return;
+      ensureBox();
+      if (activeTrigger && activeTrigger !== el) {
+        activeTrigger.classList.remove('is-open');
+      }
+      activeTrigger = el;
+      pinnedByClick = !!pinned;
+      el.classList.add('is-open');
+      box.textContent = txt;
+      box.hidden = false;
+      positionBox(el);
+    }
+
+    function hideTip() {
+      if (activeTrigger) {
+        activeTrigger.classList.remove('is-open');
+        activeTrigger = null;
+      }
+      pinnedByClick = false;
+      if (box) box.hidden = true;
+    }
+
     document.addEventListener('click', function(e) {
       var tip = e.target.closest('.iz-info-tip');
-      Array.prototype.slice.call(document.querySelectorAll('.iz-info-tip.is-open')).forEach(function(el) {
-        if (el !== tip) el.classList.remove('is-open');
-      });
       if (tip) {
         e.preventDefault();
-        tip.classList.toggle('is-open');
+        e.stopPropagation();
+        if (activeTrigger === tip && pinnedByClick && box && !box.hidden) {
+          hideTip();
+        } else {
+          showTip(tip, true);
+        }
+        return;
       }
+      if (box && !box.contains(e.target)) {
+        hideTip();
+      }
+    });
+
+    document.addEventListener('mouseover', function(e) {
+      var tip = e.target.closest('.iz-info-tip');
+      if (tip && !pinnedByClick) {
+        showTip(tip, false);
+      }
+    });
+
+    document.addEventListener('mouseout', function(e) {
+      var tip = e.target.closest('.iz-info-tip');
+      if (tip && !pinnedByClick) {
+        var rel = e.relatedTarget;
+        if (!rel || (!tip.contains(rel) && (!box || !box.contains(rel)))) {
+          hideTip();
+        }
+      }
+    });
+
+    document.addEventListener('focusin', function(e) {
+      var tip = e.target.closest('.iz-info-tip');
+      if (tip) showTip(tip, false);
+    });
+
+    document.addEventListener('focusout', function(e) {
+      var tip = e.target.closest('.iz-info-tip');
+      if (tip && !pinnedByClick) hideTip();
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') hideTip();
+    });
+
+    window.addEventListener('scroll', function() {
+      if (activeTrigger && box && !box.hidden) positionBox(activeTrigger);
+    }, { passive: true });
+
+    window.addEventListener('resize', function() {
+      if (activeTrigger && box && !box.hidden) positionBox(activeTrigger);
     });
   }
 
@@ -1264,7 +1382,6 @@
     initMobileStickyBar();
     initUnifiedHero();
     initTrustCard();
-    initThumbNormalize();
     initProductCarousel();
   });
 })(window.jQuery);
