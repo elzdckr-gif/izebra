@@ -5057,33 +5057,34 @@ html body.iz-aqua-site .iz-banner__express {
   html body.iz-aqua-site .iz-banner__art { opacity: 0.35; }
 }
 
-/* --- Product thumbnail: fixed frame, image trimmed & scaled to ~85% by JS --- */
+/* --- Product thumbnail: single featured image, cleanly contained without zoom/clipping --- */
 html body.iz-aqua-site .iz-vp-thumb-card {
-  position: relative;
-  display: block;
-  height: 270px;
-  padding: 0 !important;
-  overflow: hidden;
-  background: #FFFFFF;
-}
-
-html body.iz-aqua-site .iz-vp-thumb-card img.iz-vp-thumb-img {
-  position: absolute;
-  max-width: none !important;
-  max-height: none !important;
-  width: 85% !important;
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   height: auto !important;
-  left: 7.5%;
-  top: 50%;
-  transform: translateY(-50%);
-  object-fit: contain;
-  border-radius: 0 !important;
+  min-height: 200px;
+  padding: 14px !important;
+  overflow: visible !important;
+  background: #FFFFFF !important;
 }
 
+html body.iz-aqua-site .iz-vp-thumb-card img,
+html body.iz-aqua-site .iz-vp-thumb-card img.iz-vp-thumb-img,
 html body.iz-aqua-site .iz-vp-thumb-card.is-normalized img.iz-vp-thumb-img {
-  transform: none;
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  max-width: 100% !important;
+  max-height: 260px !important;
   width: auto !important;
   height: auto !important;
+  object-fit: contain !important;
+  margin: 0 auto !important;
+  display: block !important;
+  border-radius: 6px !important;
 }
 
 /* --- Product realisations carousel --- */
