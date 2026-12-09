@@ -4906,3 +4906,351 @@ html body.iz-aqua-site h2.izp-heading {
   max-width: 1240px;
   box-sizing: border-box;
 }
+/* ============================================================================
+   PASS 7: Aqua Splash banners, thumbnails, product carousel, collapsible variants
+   ============================================================================ */
+
+/* --- Panoramic Aqua Splash banner replacing old raster banners in descriptions (ratio ~1200x360) --- */
+html body.iz-aqua-site .iz-desc .iz-banner,
+html body.iz-aqua-site .iz-desc a.iz-banner-link {
+  display: block;
+  width: 100%;
+  text-decoration: none !important;
+}
+
+html body.iz-aqua-site .iz-banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1200 / 360;
+  min-height: 220px;
+  margin: 18px 0 20px;
+  padding: 28px 36px;
+  border: 1px solid #B2EBF2;
+  border-radius: 12px;
+  background: linear-gradient(105deg, #FFFFFF 0%, #F0FAFB 55%, #D9F4F7 100%);
+  text-align: left;
+  line-height: 1.3;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06);
+}
+
+html body.iz-aqua-site .iz-banner__main {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 68%;
+}
+
+html body.iz-aqua-site .iz-banner__eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #008B99;
+}
+
+html body.iz-aqua-site .iz-banner__title {
+  font-size: clamp(26px, 4vw, 44px);
+  font-weight: 800;
+  line-height: 1.08;
+  color: #0F2A3D;
+}
+
+html body.iz-aqua-site .iz-banner__sub {
+  font-size: clamp(14px, 1.6vw, 18px);
+  font-weight: 600;
+  color: #334155;
+}
+
+html body.iz-aqua-site .iz-banner__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+html body.iz-aqua-site .iz-banner__chips li {
+  margin: 0 !important;
+  padding: 5px 12px !important;
+  list-style: none !important;
+  background: #FFFFFF;
+  border: 1px solid #B2EBF2;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #008B99;
+}
+
+html body.iz-aqua-site .iz-banner__chips li::before {
+  display: none !important;
+}
+
+html body.iz-aqua-site .iz-banner__art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 40%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+html body.iz-aqua-site .iz-banner__art i {
+  position: absolute;
+  border-radius: 50%;
+  display: block;
+}
+
+html body.iz-aqua-site .iz-banner__art i:nth-child(1) {
+  right: -60px;
+  top: -70px;
+  width: 300px;
+  height: 300px;
+  background: #00A8B5;
+  opacity: 0.95;
+}
+
+html body.iz-aqua-site .iz-banner__art i:nth-child(2) {
+  right: 120px;
+  bottom: -90px;
+  width: 220px;
+  height: 220px;
+  background: #26C6DA;
+  opacity: 0.55;
+}
+
+html body.iz-aqua-site .iz-banner__art i:nth-child(3) {
+  right: 40px;
+  bottom: 28px;
+  width: 90px;
+  height: 90px;
+  border: 10px solid #FFFFFF;
+  opacity: 0.9;
+}
+
+html body.iz-aqua-site .iz-banner__express {
+  position: absolute;
+  right: 28px;
+  top: 22px;
+  z-index: 3;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #008B99;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 640px) {
+  html body.iz-aqua-site .iz-banner {
+    aspect-ratio: auto;
+    min-height: 200px;
+    padding: 22px 20px;
+  }
+  html body.iz-aqua-site .iz-banner__main { max-width: 100%; }
+  html body.iz-aqua-site .iz-banner__art { opacity: 0.35; }
+}
+
+/* --- Product thumbnail: fixed frame, image trimmed & scaled to ~85% by JS --- */
+html body.iz-aqua-site .iz-vp-thumb-card {
+  position: relative;
+  display: block;
+  height: 270px;
+  padding: 0 !important;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+html body.iz-aqua-site .iz-vp-thumb-card img.iz-vp-thumb-img {
+  position: absolute;
+  max-width: none !important;
+  max-height: none !important;
+  width: 85% !important;
+  height: auto !important;
+  left: 7.5%;
+  top: 50%;
+  transform: translateY(-50%);
+  object-fit: contain;
+  border-radius: 0 !important;
+}
+
+html body.iz-aqua-site .iz-vp-thumb-card.is-normalized img.iz-vp-thumb-img {
+  transform: none;
+  width: auto !important;
+  height: auto !important;
+}
+
+/* --- Product realisations carousel --- */
+html body.iz-aqua-site .iz-pcar {
+  margin: 28px 0 8px;
+}
+
+html body.iz-aqua-site .iz-pcar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #B2EBF2;
+}
+
+html body.iz-aqua-site .iz-pcar__title {
+  margin: 0 !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+}
+
+html body.iz-aqua-site .iz-pcar__nav {
+  display: flex;
+  gap: 8px;
+}
+
+html body.iz-aqua-site .iz-pcar__btn {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #B2EBF2;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #008B99;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+html body.iz-aqua-site .iz-pcar__btn:hover:not(:disabled) {
+  background: #00A8B5;
+  border-color: #00A8B5;
+  color: #FFFFFF;
+}
+
+html body.iz-aqua-site .iz-pcar__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+html body.iz-aqua-site .iz-pcar.is-static .iz-pcar__nav {
+  display: none;
+}
+
+html body.iz-aqua-site .iz-pcar__track {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 4px 2px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #00A8B5 #E5E7EB;
+}
+
+html body.iz-aqua-site .iz-pcar__item {
+  flex: 0 0 calc(25% - 11px);
+  min-width: 220px;
+  aspect-ratio: 4 / 3;
+  scroll-snap-align: start;
+  overflow: hidden;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  background: #F6F8FA;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+html body.iz-aqua-site .iz-pcar__item img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover;
+  border-radius: 0 !important;
+}
+
+html body.iz-aqua-site .iz-pcar__item:hover {
+  border-color: #00A8B5;
+  box-shadow: 0 12px 26px rgba(0, 168, 181, 0.18);
+}
+
+@media (max-width: 767px) {
+  html body.iz-aqua-site .iz-pcar__item { flex-basis: 70%; }
+}
+
+/* --- Collapsible long variant tables (first 7 rows + gradient + toggle) --- */
+html body.iz-aqua-site .iz-vp-rows .iz-vp-row.is-extra {
+  display: none !important;
+}
+
+html body.iz-aqua-site .iz-vp-more {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+  padding-top: 10px;
+}
+
+html body.iz-aqua-site .iz-vp-more:not(.is-open)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -64px;
+  height: 64px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), #FFFFFF);
+}
+
+html body.iz-aqua-site .iz-vp-more__btn {
+  padding: 10px 22px;
+  border: 1px solid #00A8B5;
+  border-radius: 999px;
+  background: #F0FAFB;
+  color: #008B99;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+html body.iz-aqua-site .iz-vp-more__btn:hover {
+  background: #00A8B5;
+  color: #FFFFFF;
+}
+/* --- Page 66191 appended SEO section --- */
+html body.iz-aqua-site .iz-seo-section {
+  max-width: 980px;
+  margin: 36px auto 24px;
+  padding: 24px 28px;
+  background: #F0FAFB;
+  border: 1px solid #B2EBF2;
+  border-left: 4px solid #00A8B5;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #1F2937;
+}
+
+html body.iz-aqua-site .iz-seo-section h2 {
+  margin: 22px 0 10px !important;
+  padding-bottom: 6px;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+  border-bottom: 2px solid #B2EBF2;
+}
+
+html body.iz-aqua-site .iz-seo-section h2:first-child { margin-top: 0 !important; }
+
+html body.iz-aqua-site .iz-seo-section a { color: #008B99 !important; text-decoration: underline; }
+html body.iz-aqua-site .iz-seo-section ul,
+html body.iz-aqua-site .iz-seo-section ol { margin: 0 0 14px 20px; }
+html body.iz-aqua-site .iz-seo-section li { margin-bottom: 6px; }
+html body.iz-aqua-site .iz-seo-section ul li::marker,
+html body.iz-aqua-site .iz-seo-section ol li::marker { color: #00A8B5; font-weight: 700; }

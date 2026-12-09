@@ -172,7 +172,7 @@ add_filter( 'rank_math/frontend/title', function( $title ) {
 	}
 	$clean = iz_child_strip_emoji( (string) $title );
 	if ( mb_strlen( $clean ) > 65 || mb_strlen( $clean ) < 20 ) {
-		return 'Wizytówki od 55 zł – tania drukarnia Warszawa | iZebra';
+		return 'Tania drukarnia Warszawa – wizytówki od 55 zł | iZebra';
 	}
 	return $clean;
 }, 30 );
@@ -183,14 +183,14 @@ add_filter( 'rank_math/frontend/description', function( $desc ) {
 	}
 	$clean = iz_child_strip_emoji( (string) $desc );
 	if ( mb_strlen( $clean ) < 70 ) {
-		return 'Tania drukarnia online w Warszawie: wizytówki 200 szt. od 55 zł, ulotki, plakaty i naklejki. Profesjonalny projekt, ekspresowa wysyłka DPD i InPost. Zamów!';
+		return 'Tania drukarnia Warszawa iZebra.pl: wizytówki 200 szt. od 55 zł, ulotki, plakaty i naklejki. Profesjonalny projekt, wysyłka DPD i InPost. Zamów online!';
 	}
 	return $clean;
 }, 30 );
 
 foreach ( array( 'rank_math/opengraph/facebook/og_title', 'rank_math/opengraph/twitter/twitter_title' ) as $iz_og_hook ) {
 	add_filter( $iz_og_hook, function( $title ) {
-		return is_page( 66191 ) ? ( iz_child_strip_emoji( (string) $title ) ?: 'Wizytówki od 55 zł – tania drukarnia Warszawa | iZebra' ) : $title;
+		return is_page( 66191 ) ? ( iz_child_strip_emoji( (string) $title ) ?: 'Tania drukarnia Warszawa – wizytówki od 55 zł | iZebra' ) : $title;
 	}, 30 );
 }
 unset( $iz_og_hook );
@@ -226,3 +226,72 @@ add_action( 'init', function() {
 	}
 	update_option( 'iz_rm_66191_fix_v1', '1', false );
 }, 25 );
+/**
+ * One-time, backed-up SEO rebuild of page 66191 ("Produkty" /drukujemy/) - v2.
+ * Writes ONLY to page 66191: Rank Math focus keyword / title / description and an appended SEO section
+ * (H2 headings with the keyword, internal links, FAQ-style steps) after the existing product grid.
+ * Originals are stored in options `iz_rm_66191_backup_v2` (meta) and `iz_rm_66191_content_backup_v2` (content).
+ */
+function iz_child_page_66191_seo_html() {
+	$home = home_url( '/' );
+	return '<section class="iz-seo-section">'
+		. '<h2>Tania drukarnia Warszawa – zamów druk online w iZebra.pl</h2>'
+		. '<p>Szukasz sprawdzonego miejsca na zamówienie druku? iZebra.pl to <strong>tania drukarnia w Warszawie</strong> z 17-letnim doświadczeniem i ponad 30 000 zrealizowanych projektów. Drukujemy cyfrowo na maszynach Xerox w rozdzielczości 2400 dpi, dlatego kolory są wyraziste, a wydruki ostre – zarówno przy małych, jak i większych nakładach. Wybierz produkt z listy powyżej, ustaw nakład i parametry, a resztą zajmiemy się my.</p>'
+		. '<h2>Wizytówki, ulotki i plakaty – najczęściej zamawiane produkty</h2>'
+		. '<ul>'
+		. '<li><a href="' . esc_url( home_url( '/produkt/wizytowka/' ) ) . '">Wizytówki</a> – 200 szt. już od 55 zł, papier 350 g i gruby laminat (mat, błysk, Soft Touch),</li>'
+		. '<li><a href="' . esc_url( home_url( '/produkt/ulotki/' ) ) . '">Ulotki</a> – formaty A6, A5, A4, DL i ulotki składane,</li>'
+		. '<li><a href="' . esc_url( home_url( '/produkt/plakaty/' ) ) . '">Plakaty</a> – od A3 po B1, idealne na promocje i wydarzenia,</li>'
+		. '<li>oraz papier firmowy, koperty, teczki ofertowe, naklejki, kalendarze, dyplomy, bilety i banery reklamowe.</li>'
+		. '</ul>'
+		. '<h2>Dlaczego warto zamówić druk w naszej drukarni?</h2>'
+		. '<ul>'
+		. '<li><strong>Szybka realizacja:</strong> Standard w 2–4 dni robocze oraz tryb Express 24h – poprawne pliki zaakceptowane do godz. 12:00 wysyłamy jeszcze tego samego dnia roboczego,</li>'
+		. '<li><strong>Wygodna dostawa:</strong> kurier DPD oraz Paczkomaty InPost w całej Polsce,</li>'
+		. '<li><strong>Pomoc z plikami:</strong> w <a href="' . esc_url( home_url( '/centrum-pomocy/' ) ) . '">Centrum pomocy</a> znajdziesz makiety, spady i wskazówki DTP, a gdy nie masz projektu – przygotujemy <a href="' . esc_url( home_url( '/projekty/' ) ) . '">projekt graficzny</a> już od 40 zł,</li>'
+		. '<li><strong>Sprawdzona jakość:</strong> jesteśmy wielokrotnym Laureatem plebiscytu Orły Poligrafii (2018, 2019, 2021, 2022, 2023) – poznaj nas lepiej na stronie <a href="' . esc_url( home_url( '/zebra/' ) ) . '">O nas</a>.</li>'
+		. '</ul>'
+		. '<h2>Jak zamówić druk online?</h2>'
+		. '<ol>'
+		. '<li>Wybierz produkt i ustaw parametry – format, papier, zadruk i uszlachetnienie,</li>'
+		. '<li>wybierz nakład w tabeli cen i tryb: Standard lub Express 24h,</li>'
+		. '<li>załącz plik PDF w CMYK ze spadami albo zamów projekt graficzny,</li>'
+		. '<li>opłać zamówienie online (Przelewy24, BLIK lub przelew tradycyjny) i odbierz przesyłkę od kuriera lub w Paczkomacie.</li>'
+		. '</ol>'
+		. '<h2>Potrzebujesz indywidualnej wyceny?</h2>'
+		. '<p>Masz nietypowy projekt albo większe zamówienie? Napisz lub zadzwoń – <a href="' . esc_url( home_url( '/kontakt/' ) ) . '">skontaktuj się z naszą drukarnią w Warszawie</a>, a przygotujemy ofertę dopasowaną do Twoich potrzeb. Zainspiruj się też <a href="' . esc_url( home_url( '/projekty/' ) ) . '">naszymi realizacjami</a> oraz poradnikami na <a href="' . esc_url( home_url( '/blog/' ) ) . '">blogu poligraficznym</a>. Wróć na <a href="' . esc_url( $home ) . '">stronę główną iZebra.pl</a>.</p>'
+		. '</section>';
+}
+
+add_action( 'init', function() {
+	if ( get_option( 'iz_rm_66191_seo_v2' ) === '1' ) {
+		return;
+	}
+	$post = get_post( 66191 );
+	if ( ! $post || 'page' !== $post->post_type ) {
+		return;
+	}
+	global $wpdb;
+
+	// 1. Rank Math meta (backup first).
+	$meta_new = array(
+		'rank_math_focus_keyword' => 'tania drukarnia warszawa',
+		'rank_math_title'         => 'Tania drukarnia Warszawa – wizytówki od 55 zł | iZebra',
+		'rank_math_description'   => 'Tania drukarnia Warszawa iZebra.pl: wizytówki 200 szt. od 55 zł, ulotki, plakaty i naklejki. Profesjonalny projekt, wysyłka DPD i InPost. Zamów online!',
+	);
+	$backup = array();
+	foreach ( $meta_new as $k => $v ) {
+		$backup[ $k ] = get_post_meta( 66191, $k, true );
+		update_post_meta( 66191, $k, $v );
+	}
+	update_option( 'iz_rm_66191_backup_v2', $backup, false );
+
+	// 2. Content: append SEO section once (direct update avoids kses stripping for anonymous requests).
+	$content = (string) $post->post_content;
+	if ( false === strpos( $content, 'iz-seo-section' ) ) {
+		update_option( 'iz_rm_66191_content_backup_v2', $content, false );
+		$wpdb->update( $wpdb->posts, array( 'post_content' => $content . "\n\n" . iz_child_page_66191_seo_html() ), array( 'ID' => 66191 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		clean_post_cache( 66191 );
+	}
+	update_option( 'iz_rm_66191_seo_v2', '1', false );
+}, 30 );

@@ -892,7 +892,7 @@ add_filter( 'woocommerce_short_description', 'iz_child_strip_pelczynskiego', 30 
 
 
 // Aqua Splash feature modules.
-foreach ( array( 'iz-projects-gallery', 'iz-seo-polish', 'iz-product-desc' ) as $iz_mod ) {
+foreach ( array( 'iz-projects-gallery', 'iz-seo-polish', 'iz-product-desc', 'iz-product-gallery' ) as $iz_mod ) {
 	$iz_file = get_stylesheet_directory() . '/inc/' . $iz_mod . '.php';
 	if ( file_exists( $iz_file ) ) {
 		try {

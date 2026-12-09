@@ -77,7 +77,7 @@ $thumb_id   = $product->get_image_id();
 						<div class="iz-vp-thumb-card">
 							<?php
 							if ( $thumb_id ) {
-								echo wp_get_attachment_image( $thumb_id, 'medium', false, array( 'alt' => $product->get_name() ) );
+								echo wp_get_attachment_image( $thumb_id, 'large', false, array( 'alt' => $product->get_name(), 'class' => 'iz-vp-thumb-img' ) );
 							} else {
 								echo '<img src="' . esc_url( wc_placeholder_img_src( 'medium' ) ) . '" alt="' . esc_attr( $product->get_name() ) . '">';
 							}
@@ -168,6 +168,12 @@ $thumb_id   = $product->get_image_id();
 			</div>
 		</aside>
 	</div>
+
+	<?php
+	if ( function_exists( 'iz_child_render_product_carousel' ) ) {
+		iz_child_render_product_carousel( $product );
+	}
+	?>
 
 	<!-- Full SEO Description, Product Tabs, Up-sells & Related Products -->
 	<div class="iz-vp-below">

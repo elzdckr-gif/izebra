@@ -28,7 +28,7 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 			<div class="iz-vp-thumb-card">
 				<?php
 				if ( $thumb_id ) {
-					echo wp_get_attachment_image( $thumb_id, 'medium', false, array( 'alt' => $product->get_name() ) );
+					echo wp_get_attachment_image( $thumb_id, 'large', false, array( 'alt' => $product->get_name(), 'class' => 'iz-vp-thumb-img' ) );
 				} else {
 					echo '<img src="' . esc_url( wc_placeholder_img_src( 'medium' ) ) . '" alt="' . esc_attr( $product->get_name() ) . '">';
 				}
