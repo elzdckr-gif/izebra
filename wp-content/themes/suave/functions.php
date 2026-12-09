@@ -1270,6 +1270,10 @@ if ( ! function_exists( 'iz_render_blog_page_intro' ) ) {
     }
 }
 
+if ( file_exists( CG_FILEPATH . '/inc/iz-product-tabs.php' ) ) {
+    require_once CG_FILEPATH . '/inc/iz-product-tabs.php';
+}
+
 /**
  * Product SEO fixes: Rank Math JSON-LD, WC structured data, and legacy theme microdata cleanup.
  */
