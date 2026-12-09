@@ -866,27 +866,141 @@ add_filter( 'woocommerce_email_customer_details_fields', function( $fields ) {
 }, 99 );
 
 /**
- * Strip legacy personal pickup references to ul. Pelczynskiego on static pages & products
- * (explicitly skipping blog posts).
+ * Strip personal pickup references (odbiór osobisty) from all pages, guides, posts, and products
+ * (shipping-only sales).
  */
 function iz_child_strip_pelczynskiego( $html ) {
-	if ( ! is_string( $html ) || ( stripos( $html, 'Pełczyńskiego' ) === false && stripos( $html, 'Pelczynskiego' ) === false ) ) {
+	if ( ! is_string( $html ) ) {
 		return $html;
 	}
-	$html = preg_replace( '/<li[^>]*>[\s\S]*?(?:Pełczyńskiego|Pelczynskiego)[\s\S]*?<\/li>/iu', '', $html );
-	$html = preg_replace( '/[^.<>]*?(?:odbiór\s+osobisty|odbior\s+osobisty)[^.<>]*?(?:Pełczyńskiego|Pelczynskiego)[^.<>]*\.?/iu', '', $html );
-	$html = preg_replace( '/(?:,\s*)?(?:ul\.?\s*)?(?:Pełczyńskiego|Pelczynskiego)(?:\s*\d+[a-zA-Z0-9\/\-]*)?(?:\s*,?\s*Warszawa)?/iu', '', $html );
+	if ( stripos( $html, 'Pełczyńskiego' ) !== false || stripos( $html, 'Pelczynskiego' ) !== false ) {
+		$html = preg_replace( '/<li[^>]*>[\s\S]*?(?:Pełczyńskiego|Pelczynskiego)[\s\S]*?<\/li>/iu', '', $html );
+		$html = preg_replace( '/[^.<>]*?(?:odbiór\s+osobisty|odbior\s+osobisty)[^.<>]*?(?:Pełczyńskiego|Pelczynskiego)[^.<>]*\.?/iu', '', $html );
+		$html = preg_replace( '/(?:,\s*)?(?:ul\.?\s*)?(?:Pełczyńskiego|Pelczynskiego)(?:\s*\d+[a-zA-Z0-9\/\-]*)?(?:\s*,?\s*Warszawa)?/iu', '', $html );
+	}
+	if ( preg_match( '/odbi[oó]r\w*\s+osobist|odebra[cć]\s+osobi[sś]cie/iu', $html ) ) {
+		$html = preg_replace( '/<li[^>]*>[\s\S]*?(?:odbi[oó]r\w*\s+osobist|odebra[cć]\s+osobi[sś]cie)[\s\S]*?<\/li>/iu', '', $html );
+		$html = preg_replace( '/<p[^>]*>[^<]*(?:odbi[oó]r\w*\s+osobist|odebra[cć]\s+osobi[sś]cie)[^<]*<\/p>/iu', '', $html );
+		$html = preg_replace( '/[^.<>\n]*(?:odbi[oó]r\w*\s+osobist|odebra[cć]\s+osobi[sś]cie)[^.<>\n]*\.?/iu', '', $html );
+	}
 	return $html;
 }
 
-add_filter( 'the_content', function( $content ) {
-	if ( is_singular( 'post' ) || is_home() || is_archive() ) {
-		return $content;
-	}
-	return iz_child_strip_pelczynskiego( $content );
-}, 30 );
-
+add_filter( 'the_content', 'iz_child_strip_pelczynskiego', 30 );
 add_filter( 'woocommerce_short_description', 'iz_child_strip_pelczynskiego', 30 );
+
+/**
+ * One-time DB cleanup removing personal pickup mentions from wp_posts (pages, blog posts, guides, products).
+ */
+add_action( 'init', function() {
+	if ( get_option( 'iz_strip_pickup_db_v1', '' ) === '1' ) {
+		return;
+	}
+	global $wpdb;
+	$rows = $wpdb->get_results(
+		"SELECT ID, post_content, post_excerpt FROM {$wpdb->posts}
+		 WHERE post_type IN ('page','post','product','wc_product_tab')
+		   AND ( post_content LIKE '%osobist%' OR post_excerpt LIKE '%osobist%' OR post_content LIKE '%Pełczyń%' )"
+	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	foreach ( (array) $rows as $row ) {
+		$new_c = iz_child_strip_pelczynskiego( (string) $row->post_content );
+		$new_e = iz_child_strip_pelczynskiego( (string) $row->post_excerpt );
+		if ( $new_c !== $row->post_content || $new_e !== $row->post_excerpt ) {
+			$wpdb->update(
+				$wpdb->posts,
+				array(
+					'post_content' => $new_c,
+					'post_excerpt' => $new_e,
+				),
+				array( 'ID' => (int) $row->ID )
+			); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			clean_post_cache( (int) $row->ID );
+		}
+	}
+	update_option( 'iz_strip_pickup_db_v1', '1', false );
+}, 28 );
+
+/**
+ * Wizytowki minimum 2 sets when ordering 100-pc variation (no single 100-pc orders).
+ */
+add_filter( 'woocommerce_add_to_cart_quantity', function( $quantity, $product_id ) {
+	$prod = function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
+	if ( $prod && in_array( $prod->get_slug(), array( 'wizytowka', 'wizytowki-expres' ), true ) ) {
+		$naklad = '';
+		foreach ( $_POST as $k => $v ) { // phpcs:ignore WordPress.Security.NonceVerification
+			if ( stripos( (string) $k, 'naklad' ) !== false ) {
+				$naklad = trim( (string) wp_unslash( $v ) );
+				break;
+			}
+		}
+		if ( '100' === $naklad && (int) $quantity < 2 ) {
+			return 2;
+		}
+	}
+	return $quantity;
+}, 20, 2 );
+
+/**
+ * Plakaty shipping rule: Paczkomat InPost only up to A3; formats > A3 are courier-only.
+ */
+function iz_child_poster_format_is_large( $val ) {
+	$v = mb_strtolower( trim( (string) $val ), 'UTF-8' );
+	if ( '' === $v ) {
+		return false;
+	}
+	if ( preg_match( '/\b(a4|a3)\b/i', $v ) && ! preg_match( '/\b(a2|a1|a0|b2|b1|b0|50\s*[x×]\s*70|70\s*[x×]\s*100|100\s*[x×]\s*70)\b/i', $v ) ) {
+		return false;
+	}
+	return (bool) preg_match( '/\b(a2|a1|a0|b2|b1|b0|50\s*[x×]\s*70|70\s*[x×]\s*100|100\s*[x×]\s*70|480\s*[x×]\s*680|500\s*[x×]\s*700|700\s*[x×]\s*1000)\b/i', $v );
+}
+
+function iz_child_cart_has_large_poster() {
+	if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+		return false;
+	}
+	foreach ( WC()->cart->get_cart() as $item ) {
+		$prod = isset( $item['data'] ) ? $item['data'] : null;
+		if ( ! $prod || ! is_a( $prod, 'WC_Product' ) ) {
+			continue;
+		}
+		$parent_id = $prod->is_type( 'variation' ) ? $prod->get_parent_id() : $prod->get_id();
+		$parent    = $parent_id ? wc_get_product( $parent_id ) : $prod;
+		$slug      = $parent ? $parent->get_slug() : '';
+		if ( false === stripos( $slug, 'plakat' ) ) {
+			continue;
+		}
+		$attrs = isset( $item['variation'] ) && is_array( $item['variation'] ) ? $item['variation'] : array();
+		foreach ( $attrs as $ak => $av ) {
+			if ( ( stripos( (string) $ak, 'format' ) !== false || stripos( (string) $ak, 'rozmiar' ) !== false ) && iz_child_poster_format_is_large( $av ) ) {
+				return true;
+			}
+		}
+		if ( iz_child_poster_format_is_large( $prod->get_name() ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+add_filter( 'woocommerce_package_rates', function( $rates, $package ) {
+	if ( ! iz_child_cart_has_large_poster() ) {
+		return $rates;
+	}
+	foreach ( $rates as $rate_id => $rate ) {
+		$mid   = isset( $rate->method_id ) ? strtolower( (string) $rate->method_id ) : '';
+		$label = isset( $rate->label ) ? mb_strtolower( (string) $rate->label, 'UTF-8' ) : '';
+		if ( preg_match( '/easypack|paczkomat|parcel_machine|inpost_locker|punkt|odbi[oó]r/iu', $mid . ' ' . $label ) ) {
+			unset( $rates[ $rate_id ] );
+		}
+	}
+	return $rates;
+}, 99, 2 );
+
+add_action( 'woocommerce_before_cart_totals', function() {
+	if ( iz_child_cart_has_large_poster() ) {
+		echo '<div class="iz-config-notice" style="margin-bottom:14px;"><span class="iz-config-notice__icon">i</span><span>Dla plakatów w formatach większych niż A3 wysyłka realizowana jest wyłącznie kurierem (ze względu na gabaryt tuby/paczki).</span></div>';
+	}
+} );
 
 
 // Aqua Splash feature modules.
@@ -941,10 +1055,10 @@ add_filter( 'woocommerce_email_footer_text', function( $text ) {
 }, 99 );
 
 /**
- * Register Aqua Splash 512x512 favicon in Media Library and activate as WordPress site_icon.
+ * Register Aqua Splash 512x512 zebra-stripes favicon in Media Library and activate as WordPress site_icon.
  */
 add_action( 'init', function() {
-	if ( get_option( 'iz_child_site_icon_v1', '' ) === '1' ) {
+	if ( get_option( 'iz_child_site_icon_v2', '' ) === '1' ) {
 		return;
 	}
 	$src = get_stylesheet_directory() . '/assets/images/favicon-izebra-aqua-512.png';
@@ -955,16 +1069,17 @@ add_action( 'init', function() {
 	if ( ! empty( $upload_dir['error'] ) ) {
 		return;
 	}
-	$dest = trailingslashit( $upload_dir['path'] ) . 'favicon-izebra-aqua-512.png';
+	$filename = 'favicon-izebra-aqua-512-stripes.png';
+	$dest     = trailingslashit( $upload_dir['path'] ) . $filename;
 	if ( ! @copy( $src, $dest ) ) {
 		return;
 	}
 
 	require_once ABSPATH . 'wp-admin/includes/image.php';
 	$attachment = array(
-		'guid'           => trailingslashit( $upload_dir['url'] ) . 'favicon-izebra-aqua-512.png',
+		'guid'           => trailingslashit( $upload_dir['url'] ) . $filename,
 		'post_mime_type' => 'image/png',
-		'post_title'     => 'iZebra.pl – Ikona witryny Aqua Splash (512x512)',
+		'post_title'     => 'iZebra.pl – Ikona witryny Aqua Splash Paski (512x512)',
 		'post_content'   => '',
 		'post_status'    => 'inherit',
 	);
@@ -976,9 +1091,9 @@ add_action( 'init', function() {
 	if ( is_array( $attach_data ) ) {
 		wp_update_attachment_metadata( $attach_id, $attach_data );
 	}
-	update_option( 'iz_backup_site_icon_v1', get_option( 'site_icon', 0 ), false );
+	update_option( 'iz_backup_site_icon_v2', get_option( 'site_icon', 0 ), false );
 	update_option( 'site_icon', (int) $attach_id );
-	update_option( 'iz_child_site_icon_v1', '1', false );
+	update_option( 'iz_child_site_icon_v2', '1', false );
 
 	if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
 		autoptimizeCache::clearall();

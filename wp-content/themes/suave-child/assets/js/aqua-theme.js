@@ -166,9 +166,24 @@
       productId: pCfg.product_id
     };
 
+    var isWizytowki = (pCfg.slug === 'wizytowka' || pCfg.slug === 'wizytowki-expres');
+    var setsCount = 2;
+
+    function setFormQuantity(q) {
+      var qInp = form.querySelector('input[name="quantity"]');
+      if (!qInp) {
+        qInp = document.createElement('input');
+        qInp.type = 'hidden';
+        qInp.name = 'quantity';
+        form.appendChild(qInp);
+      }
+      qInp.value = String(q);
+    }
+
     var selectedChoice = {
       mode: pCfg.role || 'standard', // 'standard' | 'express'
       qtyVal: qtySelect ? qtySelect.value : '',
+      qtyMult: 1,
       isCurrent: true,
       varObj: null,
       targetProductId: pCfg.product_id,
@@ -426,8 +441,9 @@
         vidInp.value = String(selectedChoice.varObj.variation_id);
       }
       var basePrice = parseFloat(selectedChoice.varObj.price) || 0;
+      var mult = selectedChoice.qtyMult || 1;
       var epoExtra = computeEpoExtraPrice();
-      var totalPrice = basePrice + epoExtra;
+      var totalPrice = (basePrice * mult) + epoExtra;
       var totalHtml = formatMoney(totalPrice);
 
       var customTotalEl = form.querySelector('.iz-custom-total-amount');
@@ -440,7 +456,9 @@
       }
 
       var modeLabel = selectedChoice.mode === 'express' ? 'EXPRESS 24h' : 'Standard';
-      var qtyLabel = qtyClean === 'metrow-kwadratowych' ? (selectedChoice.qtyVal + ' m²') : (selectedChoice.qtyVal + ' szt.');
+      var qtyLabel = mult > 1
+        ? (mult + ' × 100 szt. (' + mult + ' kompl.)')
+        : (qtyClean === 'metrow-kwadratowych' ? (selectedChoice.qtyVal + ' m²') : (selectedChoice.qtyVal + ' szt.'));
       if (banner) {
         banner.innerHTML =
           '<span class="iz-vp-selected-banner__tag iz-vp-selected-banner__tag--' + escapeAttr(selectedChoice.mode) + '">' + escapeHtml(modeLabel) + '</span>' +
@@ -614,14 +632,65 @@
         }
       }
 
+      var std100Var = isWizytowki ? matchVariation(stdVars, '100', leftMap) : null;
+      var exp100Var = (isWizytowki && hasExpress) ? matchVariation(expVars, '100', leftMap) : null;
+      var setsRowInserted = false;
+
+      if (isWizytowki && selectedChoice.qtyVal === '100' && selectedChoice.qtyMult < 2) {
+        selectedChoice.qtyVal = '200';
+        selectedChoice.qtyMult = 1;
+        setFormQuantity(1);
+      }
+
+      function renderSetsRowHtml() {
+        if (!std100Var && !exp100Var) return '';
+        var unitSrc = std100Var || exp100Var;
+        var isSetsActive = (selectedChoice.qtyVal === '100' && selectedChoice.qtyMult >= 2);
+        var expForSets = (setsCount * 100 <= 1000) ? exp100Var : null;
+        var html = '<div class="iz-vp-row iz-vp-row--sets' + (isSetsActive ? ' is-row-active' : '') + '">';
+        html += '<div class="iz-vp-row__qty iz-vp-sets-wrap">';
+        html += '<div class="iz-vp-sets-ctrl">';
+        html += '<span class="iz-vp-sets-label">100 szt. ×</span>';
+        html += '<button type="button" class="iz-vp-sets-btn iz-vp-sets-btn--minus" aria-label="Zmniejsz liczbę kompletów"' + (setsCount <= 2 ? ' disabled' : '') + '>−</button>';
+        html += '<span class="iz-vp-sets-val">' + setsCount + '</span>';
+        html += '<button type="button" class="iz-vp-sets-btn iz-vp-sets-btn--plus" aria-label="Zwiększ liczbę kompletów">+</button>';
+        html += '<span class="iz-vp-sets-unit">kompl.</span>';
+        html += '</div>';
+        html += '<span class="iz-vp-row__qty-unit">' + escapeHtml(formatMoney(unitSrc.price)) + ' / kompl. (min. 2)</span>';
+        html += '</div>';
+        html += buildPriceCellHtml('standard', '100', std100Var, stdMeta, curIsStandard, isSetsActive && selectedChoice.mode === 'standard', setsCount);
+        if (hasExpress) {
+          html += buildPriceCellHtml('express', '100', expForSets, expMeta, !curIsStandard, isSetsActive && selectedChoice.mode === 'express', setsCount);
+        }
+        html += '</div>';
+        return html;
+      }
+
       rows.forEach(function(r) {
         var qVal = r.qVal;
+        if (isWizytowki) {
+          if (qVal === '100' || qVal === '3x100') {
+            return;
+          }
+          if (qVal === '2x100') {
+            if (!setsRowInserted) {
+              rowsHtml += renderSetsRowHtml();
+              setsRowInserted = true;
+            }
+            return;
+          }
+          if (!setsRowInserted && parseQtyCount(qVal) >= 200 && (std100Var || exp100Var)) {
+            rowsHtml += renderSetsRowHtml();
+            setsRowInserted = true;
+          }
+        }
+
         var stdVar = r.stdVar;
         var expVar = r.expVar;
         var unitSrc = stdVar || expVar;
         var unitTxt = unitSrc ? formatUnit(unitSrc.price, qVal, qtyClean) : '';
         var displayQty = (qtyClean === 'metrow-kwadratowych') ? (qVal + ' m²') : (qVal + ' szt.');
-        var rowActive = (selectedChoice.qtyVal === qVal);
+        var rowActive = (selectedChoice.qtyVal === qVal && !(isWizytowki && qVal === '100'));
 
         rowsHtml += '<div class="iz-vp-row' + (rowActive ? ' is-row-active' : '') + '">';
         rowsHtml += '<div class="iz-vp-row__qty">';
@@ -631,13 +700,17 @@
         }
         rowsHtml += '</div>';
 
-        rowsHtml += buildPriceCellHtml('standard', qVal, stdVar, stdMeta, curIsStandard, rowActive && selectedChoice.mode === 'standard');
+        rowsHtml += buildPriceCellHtml('standard', qVal, stdVar, stdMeta, curIsStandard, rowActive && selectedChoice.mode === 'standard', 1);
 
         if (hasExpress) {
-          rowsHtml += buildPriceCellHtml('express', qVal, expVar, expMeta, !curIsStandard, rowActive && selectedChoice.mode === 'express');
+          rowsHtml += buildPriceCellHtml('express', qVal, expVar, expMeta, !curIsStandard, rowActive && selectedChoice.mode === 'express', 1);
         }
         rowsHtml += '</div>';
       });
+
+      if (isWizytowki && !setsRowInserted && (std100Var || exp100Var)) {
+        rowsHtml += renderSetsRowHtml();
+      }
 
       var headHtml = '<div class="iz-vp-matrix-cols' + (hasExpress ? ' has-express' : ' single-col') + '">';
       headHtml += '<div class="iz-vp-colhead">' + escapeHtml(qtyColLabel) + '</div>';
@@ -662,7 +735,8 @@
       }
     }
 
-    function buildPriceCellHtml(mode, qtyVal, vObj, metaObj, isCurrentProd, isSelected) {
+    function buildPriceCellHtml(mode, qtyVal, vObj, metaObj, isCurrentProd, isSelected, qtyMult) {
+      var mult = qtyMult || 1;
       var cls = 'iz-vp-cell iz-vp-cell--' + mode + (isSelected ? ' is-selected' : '');
       if (!vObj) {
         return '<div class="' + cls + ' is-unavailable"><span class="iz-vp-na" title="Niedostępne dla tego wariantu">—</span></div>';
@@ -670,12 +744,13 @@
       var targetPid = metaObj ? metaObj.product_id : pCfg.product_id;
       var targetUrl = metaObj ? metaObj.permalink : pCfg.permalink;
       var cartSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>';
+      var shownPrice = (parseFloat(vObj.price) || 0) * mult;
 
-      return '<div class="' + cls + '" data-mode="' + escapeAttr(mode) + '" data-qty="' + escapeAttr(qtyVal) + '" data-var-id="' + escapeAttr(vObj.variation_id) + '" data-pid="' + escapeAttr(targetPid) + '" data-url="' + escapeAttr(targetUrl) + '" data-current="' + (isCurrentProd ? '1' : '0') + '">' +
-        '<button type="button" class="iz-vp-price-btn" title="Wybierz nakład ' + escapeAttr(qtyVal) + '">' +
-          '<span class="iz-vp-price-main">' + escapeHtml(formatMoney(vObj.price)) + '</span>' +
+      return '<div class="' + cls + '" data-mode="' + escapeAttr(mode) + '" data-qty="' + escapeAttr(qtyVal) + '" data-qty-mult="' + escapeAttr(mult) + '" data-var-id="' + escapeAttr(vObj.variation_id) + '" data-pid="' + escapeAttr(targetPid) + '" data-url="' + escapeAttr(targetUrl) + '" data-current="' + (isCurrentProd ? '1' : '0') + '">' +
+        '<button type="button" class="iz-vp-price-btn" title="Wybierz nakład">' +
+          '<span class="iz-vp-price-main">' + escapeHtml(formatMoney(shownPrice)) + '</span>' +
         '</button>' +
-        '<button type="button" class="iz-vp-quick-cart" title="Dodaj do koszyka" aria-label="Dodaj ' + escapeAttr(qtyVal) + ' (' + escapeAttr(mode) + ') do koszyka">' +
+        '<button type="button" class="iz-vp-quick-cart" title="Dodaj do koszyka" aria-label="Dodaj do koszyka">' +
           cartSvg +
         '</button>' +
       '</div>';
@@ -684,6 +759,7 @@
     function applyCellSelection(cellEl, submitNow) {
       var mode = cellEl.getAttribute('data-mode');
       var qtyVal = cellEl.getAttribute('data-qty');
+      var qtyMult = parseInt(cellEl.getAttribute('data-qty-mult') || '1', 10) || 1;
       var isCur = cellEl.getAttribute('data-current') === '1';
       var pid = parseInt(cellEl.getAttribute('data-pid'), 10);
       var url = cellEl.getAttribute('data-url');
@@ -696,10 +772,13 @@
 
       selectedChoice.mode = mode;
       selectedChoice.qtyVal = qtyVal;
+      selectedChoice.qtyMult = qtyMult;
       selectedChoice.isCurrent = isCur;
       selectedChoice.varObj = vObj;
       selectedChoice.targetProductId = pid;
       selectedChoice.targetPermalink = url;
+
+      setFormQuantity(qtyMult);
 
       if (isCur) {
         revertToCurrentProduct(qtyVal, vObj);
@@ -734,6 +813,23 @@
     }
 
     matrixBody.addEventListener('click', function(e) {
+      var minusBtn = e.target.closest('.iz-vp-sets-btn--minus');
+      var plusBtn = e.target.closest('.iz-vp-sets-btn--plus');
+      if (minusBtn || plusBtn) {
+        e.preventDefault();
+        if (minusBtn && setsCount > 2) setsCount--;
+        if (plusBtn && setsCount < 50) setsCount++;
+        if (selectedChoice.qtyVal === '100') {
+          selectedChoice.qtyMult = setsCount;
+          if (selectedChoice.mode === 'express' && setsCount * 100 > 1000) {
+            selectedChoice.mode = 'standard';
+          }
+          setFormQuantity(setsCount);
+        }
+        renderMatrix();
+        return;
+      }
+
       var quickBtn = e.target.closest('.iz-vp-quick-cart');
       var priceBtn = e.target.closest('.iz-vp-price-btn');
       var cellEl = e.target.closest('.iz-vp-cell');
@@ -865,10 +961,39 @@
       });
     }
 
+    var isPoster = (pCfg.slug && pCfg.slug.indexOf('plakat') !== -1);
+    function updatePosterShippingNotice() {
+      if (!isPoster) return;
+      var fmtSel = null;
+      leftSelects.forEach(function(s) {
+        var ck = cleanAttrKey(s.name);
+        if (ck === 'format' || ck === 'rozmiar') fmtSel = s;
+      });
+      if (!fmtSel) return;
+      var tableEl = fmtSel.closest('table.iz-vp-variations');
+      if (!tableEl) return;
+      var noteEl = document.querySelector('.iz-poster-ship-notice');
+      if (!noteEl) {
+        noteEl = document.createElement('div');
+        noteEl.className = 'iz-config-notice iz-poster-ship-notice';
+        tableEl.parentNode.insertBefore(noteEl, tableEl.nextSibling);
+      }
+      var v = String(fmtSel.value || '').toLowerCase();
+      var isLarge = /\b(a2|a1|a0|b2|b1|b0)\b|50\s*[x×]\s*70|70\s*[x×]\s*100|100\s*[x×]\s*70|480\s*[x×]\s*680|500\s*[x×]\s*700|700\s*[x×]\s*1000/.test(v);
+      if (isLarge) {
+        noteEl.classList.add('is-courier-only');
+        noteEl.innerHTML = '<span class="iz-config-notice__icon" aria-hidden="true">i</span><span>Dla formatów większych niż A3 wysyłka realizowana jest wyłącznie kurierem (ze względu na gabaryt tuby/paczki).</span>';
+      } else {
+        noteEl.classList.remove('is-courier-only');
+        noteEl.innerHTML = '<span class="iz-config-notice__icon" aria-hidden="true">i</span><span>Wysyłka dla formatu do A3: dostępny <strong>Paczkomat InPost</strong> oraz <strong>Kurier DPD</strong>.</span>';
+      }
+    }
+
     leftSelects.forEach(function(sel) {
       sel.addEventListener('change', function() {
         lastChangedSelect = sel;
         syncPaperFinishLock(sel);
+        updatePosterShippingNotice();
         if (!selectedChoice.isCurrent) {
           selectedChoice.mode = pCfg.role || 'standard';
           selectedChoice.isCurrent = true;
@@ -895,6 +1020,7 @@
 
     ensureInitialDefaults();
     syncPaperFinishLock(null);
+    updatePosterShippingNotice();
     renderMatrix();
   }
 

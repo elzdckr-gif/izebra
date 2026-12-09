@@ -66,7 +66,9 @@ $min_price   = $is_variable ? (float) $product->get_variation_price( 'min', true
 		<div class="iz-pw-tile__body">
 			<h3 class="iz-pw-tile__title"><?php echo esc_html( $product->get_name() ); ?></h3>
 			<div class="iz-pw-tile__price">
-				<?php if ( $min_price > 0 ) : ?>
+				<?php if ( in_array( $slug, array( 'wizytowka', 'wizytowki-expres' ), true ) && $min_price > 0 ) : ?>
+					od <strong><?php echo esc_html( number_format( $min_price, 2, ',', ' ' ) ); ?> zł / kompl.</strong> <span class="iz-pw-tile__min-note">(min. 2 kompl.)</span>
+				<?php elseif ( $min_price > 0 ) : ?>
 					od <strong><?php echo esc_html( number_format( $min_price, 2, ',', ' ' ) ); ?> zł</strong>
 				<?php else : ?>
 					<span>wycena indywidualna</span>

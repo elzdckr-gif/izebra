@@ -49,7 +49,9 @@ $thumb_id   = $product->get_image_id();
 				<?php endif; ?>
 			</div>
 			<div class="iz-vp-title-row__right">
-				<?php if ( $min_price > 0 ) : ?>
+				<?php if ( in_array( $slug, array( 'wizytowka', 'wizytowki-expres' ), true ) && $min_price > 0 ) : ?>
+					<div class="iz-vp-from-price">Cena już od <strong><?php echo esc_html( number_format( $min_price, 2, ',', ' ' ) ); ?> zł / kompl.</strong> <small>(min. 2 kompl.)</small></div>
+				<?php elseif ( $min_price > 0 ) : ?>
 					<div class="iz-vp-from-price">Cena już od <strong><?php echo esc_html( number_format( $min_price, 2, ',', ' ' ) ); ?> zł</strong></div>
 				<?php endif; ?>
 				<?php woocommerce_template_single_rating(); ?>
