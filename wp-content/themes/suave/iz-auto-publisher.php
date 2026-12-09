@@ -1387,6 +1387,38 @@ add_action( 'init', function() {
         exit;
     }
 
+    if ( $action === 'wp_core_check' ) {
+        require_once ABSPATH . 'wp-admin/includes/update.php';
+        delete_site_transient( 'update_core' );
+        wp_version_check( array(), true );
+        $t      = get_site_transient( 'update_core' );
+        $offers = array();
+        if ( is_object( $t ) && ! empty( $t->updates ) ) {
+            foreach ( (array) $t->updates as $uo ) {
+                $offers[] = array(
+                    'response' => isset( $uo->response ) ? $uo->response : '',
+                    'version'  => isset( $uo->version ) ? $uo->version : ( isset( $uo->current ) ? $uo->current : '' ),
+                    'locale'   => isset( $uo->locale ) ? $uo->locale : '',
+                );
+            }
+        }
+        $disk = function_exists( 'iz_read_wp_version_from_disk' ) ? iz_read_wp_version_from_disk() : array();
+        $trans = function_exists( 'wp_get_translation_updates' ) ? wp_get_translation_updates() : array();
+        status_header( 200 );
+        echo wp_json_encode(
+            array(
+                'ok'                 => true,
+                'wp_version_runtime' => get_bloginfo( 'version' ),
+                'wp_version_disk'    => $disk,
+                'db_version_option'  => (int) get_option( 'db_version', 0 ),
+                'offers'             => $offers,
+                'pending_translations'=> is_array( $trans ) ? count( $trans ) : 0,
+            ),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+        );
+        exit;
+    }
+
     status_header( 400 );
     echo wp_json_encode( array( 'ok' => false, 'error' => 'Unknown action' ), JSON_UNESCAPED_UNICODE );
     exit;
