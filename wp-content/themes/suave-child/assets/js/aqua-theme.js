@@ -108,7 +108,7 @@
 
   function normAttrVal(key, val) {
     var k = cleanAttrKey(key);
-    var v = String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    var v = String(val || '').trim().toLowerCase().replace(/[×✕✖]/g, 'x').replace(/\s+/g, ' ');
     if (k === 'zadruk') {
       if (v.indexOf('jednostronn') !== -1) return 'jednostronny';
       if (v.indexOf('dwustronn') !== -1) return 'dwustronny';
@@ -273,31 +273,47 @@
     function matchVariation(varsList, qtyVal, leftMap) {
       if (!varsList || !varsList.length) return null;
       var qNorm = normAttrVal(qtyClean, qtyVal);
+      var keys = Object.keys(leftMap);
+      var bestVar = null;
+      var bestScore = -1;
+
       for (var i = 0; i < varsList.length; i++) {
         var v = varsList[i];
         var vAttrs = v.attrs || {};
+        var score = 0;
+
         var vQtyObj = vAttrs[qtyClean];
-        if (!vQtyObj) continue;
-        if (vQtyObj.raw_val !== qtyVal && vQtyObj.norm !== qNorm) continue;
+        if (vQtyObj && vQtyObj.raw_val !== '') {
+          if (vQtyObj.raw_val !== qtyVal && vQtyObj.norm !== qNorm) continue;
+          score += 5;
+        } else {
+          // Wildcard qty ("Any ...") matches any qty option
+          score += 1;
+        }
 
         var ok = true;
-        var keys = Object.keys(leftMap);
         for (var j = 0; j < keys.length; j++) {
           var fk = keys[j];
           var expected = leftMap[fk];
           var actualObj = vAttrs[fk];
-          if (!actualObj) {
-            ok = false;
-            break;
+          // WooCommerce wildcard attribute ("" = Any) matches any selected value
+          if (!actualObj || actualObj.raw_val === '') {
+            score += 1;
+            continue;
           }
-          if (actualObj.raw_val !== expected.raw && actualObj.norm !== expected.norm) {
+          if (actualObj.raw_val === expected.raw || actualObj.norm === expected.norm) {
+            score += 3;
+          } else {
             ok = false;
             break;
           }
         }
-        if (ok) return v;
+        if (ok && score > bestScore) {
+          bestScore = score;
+          bestVar = v;
+        }
       }
-      return null;
+      return bestVar;
     }
 
     function buildQtyUnion() {
@@ -347,6 +363,7 @@
           // Ensure selects carry target product's exact attribute string values cleanly before POST
           Object.keys(varObj.attrs).forEach(function(ak) {
             var targetAttr = varObj.attrs[ak];
+            if (!targetAttr || targetAttr.raw_val === '') return; // Preserve user's selected value for WooCommerce wildcard attributes
             var sel = form.querySelector('select[name="' + targetAttr.raw_key + '"]');
             if (sel) {
               var hasOpt = false;
@@ -370,7 +387,7 @@
       }
     }
 
-    function revertToCurrentProduct(qtyVal, varObj) {
+    function revertToCurrentProduct(qtyVal, varObj, skipChange) {
       // Remove any temporary injected options from cross-mode switching
       Array.prototype.slice.call(form.querySelectorAll('option[data-iz-temp="1"]')).forEach(function(o) {
         if (o.parentNode) o.parentNode.removeChild(o);
@@ -382,7 +399,7 @@
       });
       if (qtySelect && qtyVal) {
         qtySelect.value = qtyVal;
-        if (typeof jQuery !== 'undefined') {
+        if (!skipChange && typeof jQuery !== 'undefined') {
           jQuery(qtySelect).trigger('change');
         }
       }
@@ -391,6 +408,78 @@
         var vidInp = form.querySelector('input[name="variation_id"]');
         if (vidInp) vidInp.value = String(varObj.variation_id);
       }
+    }
+
+    function pickCheapestRadioIndex(radios) {
+      var bestIdx = -1;
+      var bestPrice = Infinity;
+      for (var i = 0; i < radios.length; i++) {
+        var r = radios[i];
+        var p = parseDataPriceAttr(r);
+        if (p < bestPrice) {
+          bestPrice = p;
+          bestIdx = i;
+        }
+      }
+      return bestIdx >= 0 ? bestIdx : (radios.length ? 0 : -1);
+    }
+
+    function syncEpoBeforeSubmit() {
+      var epoWrap = form.querySelector('.tm-extra-product-options');
+      if (!epoWrap) return;
+
+      // 1. Re-enable any EPO containers/inputs transiently disabled by WooCommerce hide_variation AJAX cycle
+      Array.prototype.slice.call(epoWrap.querySelectorAll('.tc-container-disabled, .section-disabled')).forEach(function(node) {
+        if (node.classList.contains('tc-hidden') || node.classList.contains('tc-force-disabled')) return;
+        node.classList.remove('tc-container-disabled', 'section-disabled');
+      });
+      Array.prototype.slice.call(epoWrap.querySelectorAll('input.tmcp-radio, input.tmcp-checkbox, textarea.tmcp-textarea, input[type="file"], input.tmcp-upload-hidden, select.tmcp-select')).forEach(function(inp) {
+        if (inp.closest('.tc-hidden, .tc-force-disabled')) return;
+        if (inp.disabled) inp.disabled = false;
+      });
+
+      // 2. Sync every proxied select.iz-epo-select back onto its real TM EPO radio input
+      Array.prototype.slice.call(form.querySelectorAll('select.iz-epo-select')).forEach(function(sel) {
+        var tr = sel.closest('tr');
+        if (tr && tr.style.display === 'none') return;
+        var el = sel._izEpoEl;
+        if (!el) return;
+        var radios = Array.prototype.slice.call(el.querySelectorAll('li.tmcp-field-wrap input.tmcp-radio'));
+        if (!radios.length) return;
+        var idx = sel.value !== '' ? parseInt(sel.value, 10) : -1;
+        if (isNaN(idx) || idx < 0 || idx >= radios.length) {
+          idx = pickCheapestRadioIndex(radios);
+          if (idx >= 0) sel.value = String(idx);
+        }
+        var target = radios[idx];
+        if (target) {
+          target.disabled = false;
+          if (!target.checked) {
+            target.checked = true;
+            try {
+              target.dispatchEvent(new Event('change', { bubbles: true }));
+            } catch (e) {}
+            if (typeof jQuery !== 'undefined') {
+              jQuery(target).trigger('change.tmepo');
+            }
+          }
+        }
+      });
+
+      // 3. Fallback safety net: ensure every active TM EPO radio group has at least one checked option
+      Array.prototype.slice.call(epoWrap.querySelectorAll('.cpf-element.cpf-type-radio')).forEach(function(el) {
+        if (el.closest('.tc-hidden, .tc-force-disabled')) return;
+        var radios = Array.prototype.slice.call(el.querySelectorAll('li.tmcp-field-wrap input.tmcp-radio'));
+        if (!radios.length) return;
+        var anyChecked = radios.some(function(r) { return r.checked && !r.disabled; });
+        if (!anyChecked) {
+          var fallbackIdx = pickCheapestRadioIndex(radios);
+          if (fallbackIdx >= 0) {
+            radios[fallbackIdx].disabled = false;
+            radios[fallbackIdx].checked = true;
+          }
+        }
+      });
     }
 
     function parseDataPriceAttr(el) {
@@ -505,20 +594,25 @@
       if (!cv) return false;
       var cvNorm = normAttrVal(ck, cv);
       var candidate = null;
+      var wildcardCandidate = null;
       for (var i = 0; i < pCfg.current_vars.length; i++) {
         var v = pCfg.current_vars[i];
         var a = v.attrs && v.attrs[ck];
-        if (a && (a.raw_val === cv || a.norm === cvNorm)) {
+        if (a && a.raw_val !== '' && (a.raw_val === cv || a.norm === cvNorm)) {
           candidate = v;
           break;
         }
+        if ((!a || a.raw_val === '') && !wildcardCandidate) {
+          wildcardCandidate = v;
+        }
       }
+      if (!candidate) candidate = wildcardCandidate;
       if (!candidate || !candidate.attrs) return false;
       var changedAny = false;
       leftSelects.forEach(function(sel) {
         if (sel === lastChangedSelect) return;
         var ok = cleanAttrKey(sel.name);
-        if (!candidate.attrs[ok]) return;
+        if (!candidate.attrs[ok] || candidate.attrs[ok].raw_val === '') return; // Keep existing choice for wildcard attributes
         var wanted = candidate.attrs[ok].raw_val;
         for (var oi = 0; oi < sel.options.length; oi++) {
           if (sel.options[oi].value === wanted || normAttrVal(ok, sel.options[oi].value) === candidate.attrs[ok].norm) {
@@ -530,7 +624,7 @@
           }
         }
       });
-      if (qtySelect && candidate.attrs[qtyClean]) {
+      if (qtySelect && candidate.attrs[qtyClean] && candidate.attrs[qtyClean].raw_val !== '') {
         qtySelect.value = candidate.attrs[qtyClean].raw_val;
         selectedChoice.qtyVal = candidate.attrs[qtyClean].raw_val;
       }
@@ -801,7 +895,7 @@
       setFormQuantity(qtyMult);
 
       if (isCur) {
-        revertToCurrentProduct(qtyVal, vObj);
+        revertToCurrentProduct(qtyVal, vObj, !!submitNow);
       } else {
         setFormTarget(pid, url, vObj, false);
       }
@@ -817,13 +911,14 @@
       updateBannerAndCta();
 
       if (submitNow) {
-        // Re-assert variation_id + product targets cleanly and submit form natively without clicking button race
+        // Re-assert variation_id + product targets and sync all TM EPO fields synchronously before submit
         if (isCur && vObj && vObj.variation_id) {
           var vidInp = form.querySelector('input[name="variation_id"]');
           if (vidInp) vidInp.value = String(vObj.variation_id);
         } else if (!isCur && vObj) {
           setFormTarget(pid, url, vObj, false);
         }
+        syncEpoBeforeSubmit();
         if (typeof form.requestSubmit === 'function') {
           form.requestSubmit();
         } else {
@@ -874,25 +969,23 @@
       }
     });
 
-    // Guard when submitting form via main CTA after switching Standard<->Express cell or Variation
-    form.addEventListener('submit', function() {
+    // Guard in capture phase BEFORE TM EPO / WC submit validators so variation_id, target product and EPO inputs are always ready
+    function prepareFormForSubmit() {
       if (selectedChoice.isCurrent && selectedChoice.varObj && selectedChoice.varObj.variation_id) {
         var vidInp = form.querySelector('input[name="variation_id"]');
         if (vidInp) vidInp.value = String(selectedChoice.varObj.variation_id);
       } else if (!selectedChoice.isCurrent && selectedChoice.varObj) {
         setFormTarget(selectedChoice.targetProductId, selectedChoice.targetPermalink, selectedChoice.varObj, false);
       }
-      // Guarantee proxied TM EPO radio inputs match their visible select.iz-epo-select values before POST
-      Array.prototype.slice.call(form.querySelectorAll('select.iz-epo-select')).forEach(function(sel) {
-        var el = sel._izEpoEl;
-        if (!el || sel.value === '') return;
-        var radios = el.querySelectorAll('li.tmcp-field-wrap input.tmcp-radio');
-        var target = radios[parseInt(sel.value, 10)];
-        if (target && !target.disabled && !target.checked) {
-          target.checked = true;
-        }
-      });
-    });
+      syncEpoBeforeSubmit();
+    }
+
+    form.addEventListener('submit', prepareFormForSubmit, true);
+    form.addEventListener('click', function(e) {
+      if (e.target && e.target.closest('.single_add_to_cart_button')) {
+        prepareFormForSubmit();
+      }
+    }, true);
 
     var renderTimer = null;
     function scheduleRender() {

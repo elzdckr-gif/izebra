@@ -179,6 +179,7 @@ function iz_child_product_has_express( $slug ) {
  */
 function iz_child_normalize_attr_value( $key, $val ) {
 	$v = mb_strtolower( trim( (string) $val ), 'UTF-8' );
+	$v = str_replace( array( '×', '✕', '✖' ), 'x', $v );
 	$k = sanitize_title( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $key ) );
 	if ( $k === 'zadruk' ) {
 		if ( strpos( $v, 'jednostronn' ) !== false ) {
@@ -190,6 +191,40 @@ function iz_child_normalize_attr_value( $key, $val ) {
 	}
 	return preg_replace( '/\s+/u', ' ', $v );
 }
+
+/**
+ * Mirror TM Extra Product Options forms from each Standard product to its paired EXPRESS product.
+ * Ensures identical fields (including project notes + file uploads) and identical field indices
+ * during cross-mode (Standard <-> Express 24h) add-to-cart validation.
+ */
+add_filter( 'wc_epo_global_forms', function( $tmglobalprices, $post_id, $epo_instance = null, $variations_for_conditional_logic = array(), $no_cache = false, $no_disabled = false ) {
+	static $in_mirror = false;
+	if ( $in_mirror || ! $post_id || ! is_object( $epo_instance ) || ! method_exists( $epo_instance, 'get_product_tm_epos' ) ) {
+		return $tmglobalprices;
+	}
+	$post_obj = get_post( $post_id );
+	if ( ! $post_obj || 'product' !== $post_obj->post_type ) {
+		return $tmglobalprices;
+	}
+	$pairs = iz_child_get_express_pairs();
+	$slug  = $post_obj->post_name;
+	if ( ! isset( $pairs[ $slug ] ) || 'express' !== $pairs[ $slug ]['role'] ) {
+		return $tmglobalprices;
+	}
+	$std_post = get_page_by_path( $pairs[ $slug ]['paired_slug'], OBJECT, 'product' );
+	if ( ! $std_post || (int) $std_post->ID === (int) $post_id ) {
+		return $tmglobalprices;
+	}
+
+	$in_mirror = true;
+	$std_epos  = $epo_instance->get_product_tm_epos( $std_post->ID, '', (bool) $no_cache, (bool) $no_disabled );
+	$in_mirror = false;
+
+	if ( is_array( $std_epos ) && ! empty( $std_epos['global_ids'] ) && is_array( $std_epos['global_ids'] ) ) {
+		return $std_epos['global_ids'];
+	}
+	return $tmglobalprices;
+}, 20, 6 );
 
 /**
  * Identify which attribute key acts as the middle-table quantity/size row dimension.

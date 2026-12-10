@@ -1031,9 +1031,9 @@ a.iz-pw-tile:hover .iz-pw-tile__title {
 }
 
 .iz-vp-variation-wrap {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--iz-border);
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .iz-vp-variation-wrap .woocommerce-variation-add-to-cart {
@@ -5568,43 +5568,66 @@ html body.iz-aqua-site.single-product .iz-vp-order-total__amount {
 }
 
 /* Keep Column 1 variation wrap clean without duplicate total row, gray lines, or excess gaps */
-html body.iz-aqua-site.single-product .iz-vp-config-box table.variations,
-html body.iz-aqua-site.single-product .iz-vp-config-box table.variations tbody,
-html body.iz-aqua-site.single-product .iz-vp-config-box table.variations tr,
-html body.iz-aqua-site.single-product .iz-vp-config-box table.variations th,
-html body.iz-aqua-site.single-product .iz-vp-config-box table.variations td,
-html body.iz-aqua-site.single-product .iz-vp-config-box .iz-vp-variation-wrap,
-html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation,
-html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation-add-to-cart,
-html body.iz-aqua-site.single-product .iz-vp-config-box .iz-epo-selects,
-html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table,
-html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table tbody,
-html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table tr,
-html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table th,
-html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table td,
-html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options,
-html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-section {
+html body.iz-aqua-site.single-product #wrapper div.product form.cart.variations_form,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box table.variations,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box table.variations tbody,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box table.variations tr,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box table.variations th,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box table.variations td,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .single_variation_wrap,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .iz-vp-variation-wrap,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .woocommerce-variation,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .woocommerce-variation-add-to-cart,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .iz-epo-selects,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box table.iz-epo-selects-table,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box table.iz-epo-selects-table tbody,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box table.iz-epo-selects-table tr,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box table.iz-epo-selects-table th,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box table.iz-epo-selects-table td,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .tm-extra-product-options,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .tm-extra-product-options .cpf-section {
   border-top: 0 !important;
   border-bottom: 0 !important;
   border-left: 0 !important;
   border-right: 0 !important;
 }
 
-html body.iz-aqua-site.single-product .iz-vp-config-box hr,
-html body.iz-aqua-site.single-product .iz-vp-config-box .cpf-type-divider,
-html body.iz-aqua-site.single-product .iz-vp-config-box .single_variation,
-html body.iz-aqua-site.single-product .iz-vp-config-box .single_variation:has(.price),
-html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation,
-html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation-price,
-html body.iz-aqua-site.single-product .iz-vp-config-box .iz-epo-selects > .iz-custom-total-row,
-html body.iz-aqua-site.single-product .iz-vp-config-box .iz-vp-variations a.reset_variations,
-html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation-add-to-cart > div:empty,
-html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation:empty {
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box hr,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .cpf-type-divider,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .single_variation_wrap .single_variation,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .single_variation_wrap .single_variation:has(.price),
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .single_variation_wrap .woocommerce-variation,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .single_variation_wrap .woocommerce-variation-price,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .iz-epo-selects > .iz-custom-total-row,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .iz-vp-variations a.reset_variations,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .woocommerce-variation-add-to-cart > div:empty,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .woocommerce-variation:empty {
   display: none !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
   height: 0 !important;
+}
+
+/* Guarantee project notes textarea & attachments box sections are never clipped or hidden */
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .tm-extra-product-options .cpf-section:has(.cpf-type-textarea),
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .tm-extra-product-options .cpf-section:has(.cpf-type-upload),
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box .tm-extra-product-options .cpf-section:has(.iz-upload-unified-box) {
+  position: static !important;
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  clip: auto !important;
+  clip-path: none !important;
+  white-space: normal !important;
+  pointer-events: auto !important;
 }
 
 /* Keep proxied TM EPO radios & totals visually hidden via clip (NOT display:none) so jQuery :visible & TM EPO validation work */
