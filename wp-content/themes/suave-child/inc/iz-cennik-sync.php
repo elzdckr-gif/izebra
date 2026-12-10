@@ -509,79 +509,134 @@ add_action( 'init', function() {
 }, 26 );
 
 /**
- * Ensure options exist on a specific WooCommerce product attribute key (taxonomy pa_* or custom attribute).
+ * Ensure options exist on the REAL matching WooCommerce product attribute (handling URL-encoded/accented keys like Nakład -> nak%c5%82ad).
  */
 function iz_child_sync_ensure_attr_options_by_key( $product, $attr_key, $wanted_options ) {
-	$attrs = $product->get_attributes();
-	if ( '' === $attr_key || ! isset( $attrs[ $attr_key ] ) ) {
-		$clean = sanitize_title( preg_replace( '/^pa_/', '', (string) $attr_key ) );
-		return iz_child_sync_ensure_attr_options( $product, '' !== $clean ? $clean : 'naklad', $wanted_options );
-	}
+	$attrs      = $product->get_attributes();
+	$target_key = '';
+	$norm_want  = sanitize_title( preg_replace( '/^pa_/', '', urldecode( (string) $attr_key ) ) );
 
-	$attr = $attrs[ $attr_key ];
-	if ( $attr->is_taxonomy() ) {
-		$tax      = $attr->get_name();
-		$cur_ids  = (array) $attr->get_options();
-		$opt_strs = array();
-		foreach ( $cur_ids as $tid ) {
-			$term = get_term( (int) $tid, $tax );
-			if ( $term && ! is_wp_error( $term ) ) {
-				$opt_strs[] = $term->name;
+	// 1. Prefer an existing attribute whose display name or decoded key matches (e.g. "Nakład" even if stored under encoded key).
+	foreach ( $attrs as $k => $a ) {
+		$k_dec  = sanitize_title( preg_replace( '/^pa_/', '', urldecode( (string) $k ) ) );
+		$n_dec  = is_object( $a ) && method_exists( $a, 'get_name' ) ? sanitize_title( preg_replace( '/^pa_/', '', (string) $a->get_name() ) ) : '';
+		if ( (string) $k === (string) $attr_key || $k_dec === $norm_want || ( '' !== $n_dec && $n_dec === $norm_want ) ) {
+			// Prefer the attribute that already has options (e.g. original "Nakład" with 100,200,500,1000) over an empty duplicate.
+			if ( '' === $target_key ) {
+				$target_key = $k;
+			} elseif ( is_object( $a ) && method_exists( $a, 'get_options' ) && count( (array) $a->get_options() ) > count( (array) $attrs[ $target_key ]->get_options() ) ) {
+				$target_key = $k;
 			}
 		}
-		foreach ( $wanted_options as $w ) {
-			$term = get_term_by( 'name', $w, $tax );
-			if ( ! $term ) {
-				$term = get_term_by( 'slug', sanitize_title( $w ), $tax );
-			}
-			if ( ! $term ) {
-				$res = wp_insert_term( $w, $tax );
-				if ( ! is_wp_error( $res ) && isset( $res['term_id'] ) ) {
-					$cur_ids[]  = (int) $res['term_id'];
-					$opt_strs[] = $w;
+	}
+
+	if ( '' === $target_key ) {
+		return iz_child_sync_ensure_attr_options( $product, '' !== $norm_want ? $norm_want : 'naklad', $wanted_options );
+	}
+
+	// Update every matching attribute key (and keep the primary one populated) so get_variation_attributes() always includes $wanted_options.
+	$primary_info = null;
+	foreach ( $attrs as $k => $attr ) {
+		$k_dec = sanitize_title( preg_replace( '/^pa_/', '', urldecode( (string) $k ) ) );
+		$n_dec = is_object( $attr ) && method_exists( $attr, 'get_name' ) ? sanitize_title( preg_replace( '/^pa_/', '', (string) $attr->get_name() ) ) : '';
+		if ( (string) $k !== (string) $target_key && $k_dec !== $norm_want && $n_dec !== $norm_want ) {
+			continue;
+		}
+
+		if ( $attr->is_taxonomy() ) {
+			$tax      = $attr->get_name();
+			$cur_ids  = (array) $attr->get_options();
+			$opt_strs = array();
+			foreach ( $cur_ids as $tid ) {
+				$term = get_term( (int) $tid, $tax );
+				if ( $term && ! is_wp_error( $term ) ) {
+					$opt_strs[] = $term->name;
 				}
-			} elseif ( ! in_array( (int) $term->term_id, $cur_ids, true ) ) {
-				$cur_ids[]  = (int) $term->term_id;
-				$opt_strs[] = $term->name;
+			}
+			foreach ( $wanted_options as $w ) {
+				$term = get_term_by( 'name', $w, $tax );
+				if ( ! $term ) {
+					$term = get_term_by( 'slug', sanitize_title( $w ), $tax );
+				}
+				if ( ! $term ) {
+					$res = wp_insert_term( $w, $tax );
+					if ( ! is_wp_error( $res ) && isset( $res['term_id'] ) ) {
+						$cur_ids[]  = (int) $res['term_id'];
+						$opt_strs[] = $w;
+					}
+				} elseif ( ! in_array( (int) $term->term_id, $cur_ids, true ) ) {
+					$cur_ids[]  = (int) $term->term_id;
+					$opt_strs[] = $term->name;
+				}
+			}
+			$attr->set_options( array_values( array_unique( array_map( 'intval', $cur_ids ) ) ) );
+			$attrs[ $k ] = $attr;
+			if ( (string) $k === (string) $target_key ) {
+				$primary_info = array( 'key' => $k, 'options' => array_values( array_unique( $opt_strs ) ), 'is_tax' => true );
+			}
+		} else {
+			$cur_opts = (array) $attr->get_options();
+			$merged   = array_values( array_unique( array_merge( $cur_opts, $wanted_options ) ) );
+			$attr->set_options( $merged );
+			$attrs[ $k ] = $attr;
+			if ( (string) $k === (string) $target_key ) {
+				$primary_info = array( 'key' => $k, 'options' => $merged, 'is_tax' => false );
 			}
 		}
-		$attr->set_options( array_values( array_unique( array_map( 'intval', $cur_ids ) ) ) );
-		$attrs[ $attr_key ] = $attr;
-		$product->set_attributes( $attrs );
-		return array( 'key' => $attr_key, 'options' => array_values( array_unique( $opt_strs ) ), 'is_tax' => true );
 	}
 
-	$cur_opts = (array) $attr->get_options();
-	$merged   = array_values( array_unique( array_merge( $cur_opts, $wanted_options ) ) );
-	$attr->set_options( $merged );
-	$attrs[ $attr_key ] = $attr;
 	$product->set_attributes( $attrs );
-	return array( 'key' => $attr_key, 'options' => $merged, 'is_tax' => false );
+	return $primary_info ? $primary_info : array( 'key' => $target_key, 'options' => $wanted_options, 'is_tax' => false );
 }
 
 /**
- * v3/v4 migration (named callable):
- * Add / sync exact Standard prices for Ulotki (/produkt/ulotki/) quantities 1500–5000 szt.
+ * Helper: Resolve a WooCommerce variable product reliably by slug, wc_get_products, or title.
+ */
+function iz_child_sync_find_product_by_slug( $slug, $fallback_title = '' ) {
+	$page = get_page_by_path( $slug, OBJECT, 'product' );
+	if ( $page ) {
+		$prod = wc_get_product( $page->ID );
+		if ( $prod && $prod->is_type( 'variable' ) ) {
+			return $prod;
+		}
+	}
+	if ( function_exists( 'wc_get_products' ) ) {
+		$found = wc_get_products( array( 'slug' => $slug, 'limit' => 1, 'status' => 'publish' ) );
+		if ( ! empty( $found ) && $found[0]->is_type( 'variable' ) ) {
+			return $found[0];
+		}
+	}
+	if ( '' !== $fallback_title ) {
+		$by_title = get_page_by_title( $fallback_title, OBJECT, 'product' );
+		if ( $by_title ) {
+			$prod = wc_get_product( $by_title->ID );
+			if ( $prod && $prod->is_type( 'variable' ) ) {
+				return $prod;
+			}
+		}
+	}
+	return null;
+}
+
+/**
+ * v5 migration (named callable):
+ * Add / sync & deduplicate exact Standard prices for Ulotki (/produkt/ulotki/) quantities 1500–5000 szt.
  * (A6 starts at 2000 szt.; A5, A4, DL start at 1500 szt.).
- * Auto-detects the real quantity (via iz_child_detect_qty_attr_key + existing variations),
- * format, and zadruk attribute keys on the live product.
+ * Updates the REAL Nakład attribute (including accented/URL-encoded keys), deduplicates older decimal variations,
+ * sets v5 option ONLY when > 0 variations were created/updated, and clears WC transients + WPFC + Autoptimize.
  * NEVER touches existing <= 1000 szt. prices and NEVER adds > 1000 szt. variations to Ulotki EXPRESS.
  */
 function iz_cennik_sync_v3_ulotki_high_qty( $force = false ) {
-	if ( ! $force && get_option( 'iz_cennik_sync_v4_ulotki_high_qty_done', '' ) === '1' ) {
+	if ( ! $force && get_option( 'iz_cennik_sync_v5_ulotki_high_qty_done', '' ) === '1' ) {
 		return array( 'skipped' => true );
 	}
 	if ( ! function_exists( 'wc_get_product' ) || ! class_exists( 'WC_Product_Variation' ) ) {
 		return array( 'error' => 'WooCommerce not loaded' );
 	}
 
-	$std_page = get_page_by_path( 'ulotki', OBJECT, 'product' );
-	if ( ! $std_page ) {
+	$std_prod = iz_child_sync_find_product_by_slug( 'ulotki', 'Ulotki' );
+	if ( ! $std_prod ) {
 		return array( 'error' => 'Product ulotki not found' );
-	}
-	$std_prod = wc_get_product( $std_page->ID );
-	if ( ! $std_prod || ! $std_prod->is_type( 'variable' ) ) {
-		return array( 'error' => 'Product ulotki is not variable' );
 	}
 
 	$resolve_term_label = function( $attr_key, $raw_val ) {
@@ -649,7 +704,7 @@ function iz_cennik_sync_v3_ulotki_high_qty( $force = false ) {
 	$detected_format_key = ! empty( $format_key_hits ) ? (string) key( $format_key_hits ) : '';
 	if ( '' === $detected_format_key ) {
 		foreach ( $prod_attr_keys as $ak ) {
-			$c = sanitize_title( preg_replace( '/^pa_/', '', (string) $ak ) );
+			$c = sanitize_title( preg_replace( '/^pa_/', '', urldecode( (string) $ak ) ) );
 			if ( in_array( $c, array( 'format', 'rozmiar', 'format-ulotki' ), true ) ) {
 				$detected_format_key = $ak;
 				break;
@@ -663,7 +718,7 @@ function iz_cennik_sync_v3_ulotki_high_qty( $force = false ) {
 	$detected_zadruk_key = ! empty( $zadruk_key_hits ) ? (string) key( $zadruk_key_hits ) : '';
 	if ( '' === $detected_zadruk_key ) {
 		foreach ( $prod_attr_keys as $ak ) {
-			$c = sanitize_title( preg_replace( '/^pa_/', '', (string) $ak ) );
+			$c = sanitize_title( preg_replace( '/^pa_/', '', urldecode( (string) $ak ) ) );
 			if ( in_array( $c, array( 'zadruk', 'kolorystyka', 'strony', 'druk' ), true ) ) {
 				$detected_zadruk_key = $ak;
 				break;
@@ -684,6 +739,30 @@ function iz_cennik_sync_v3_ulotki_high_qty( $force = false ) {
 	$zadruk_info = iz_child_sync_ensure_attr_options_by_key( $std_prod, $detected_zadruk_key, array() );
 	$naklad_info = iz_child_sync_ensure_attr_options_by_key( $std_prod, $detected_qty_key, $high_qtys );
 	$std_prod->save();
+
+	// Also guarantee raw _product_attributes meta has 1500..5000 on every Nakład/naklad entry.
+	$raw_pa = get_post_meta( $std_prod->get_id(), '_product_attributes', true );
+	if ( is_array( $raw_pa ) ) {
+		$pa_changed = false;
+		foreach ( $raw_pa as $pak => $pav ) {
+			$p_name_clean = isset( $pav['name'] ) ? sanitize_title( (string) $pav['name'] ) : '';
+			$p_key_clean  = sanitize_title( preg_replace( '/^pa_/', '', urldecode( (string) $pak ) ) );
+			if ( in_array( $p_name_clean, array( 'naklad', 'ilosc' ), true ) || in_array( $p_key_clean, array( 'naklad', 'ilosc' ), true ) ) {
+				if ( empty( $pav['is_taxonomy'] ) && isset( $pav['value'] ) ) {
+					$parts  = array_filter( array_map( 'trim', explode( '|', (string) $pav['value'] ) ), 'strlen' );
+					$merged = array_values( array_unique( array_merge( $parts, $high_qtys ) ) );
+					$new_v  = implode( ' | ', $merged );
+					if ( $new_v !== (string) $pav['value'] ) {
+						$raw_pa[ $pak ]['value'] = $new_v;
+						$pa_changed              = true;
+					}
+				}
+			}
+		}
+		if ( $pa_changed ) {
+			update_post_meta( $std_prod->get_id(), '_product_attributes', $raw_pa );
+		}
+	}
 
 	$exact_prices = array(
 		// A6 (105 x 148 mm) — 2000..5000 (brak 1500 szt.)
@@ -733,9 +812,9 @@ function iz_cennik_sync_v3_ulotki_high_qty( $force = false ) {
 	foreach ( $loaded_vars as $vid => $entry ) {
 		$vp      = $entry['vp'];
 		$va      = $entry['va'];
-		$fmt_str = isset( $va[ $format_info['key'] ] ) ? $resolve_term_label( $format_info['key'], $va[ $format_info['key'] ] ) : '';
-		$zad_str = isset( $va[ $zadruk_info['key'] ] ) ? $resolve_term_label( $zadruk_info['key'], $va[ $zadruk_info['key'] ] ) : '';
-		$nak_str = isset( $va[ $naklad_info['key'] ] ) ? $resolve_term_label( $naklad_info['key'], $va[ $naklad_info['key'] ] ) : '';
+		$fmt_str = isset( $va[ $detected_format_key ] ) ? $resolve_term_label( $detected_format_key, $va[ $detected_format_key ] ) : '';
+		$zad_str = isset( $va[ $detected_zadruk_key ] ) ? $resolve_term_label( $detected_zadruk_key, $va[ $detected_zadruk_key ] ) : '';
+		$nak_str = isset( $va[ $detected_qty_key ] ) ? $resolve_term_label( $detected_qty_key, $va[ $detected_qty_key ] ) : '';
 
 		// Skip folded flyers (składane).
 		if ( false !== stripos( $fmt_str, 'składan' ) || false !== stripos( $fmt_str, 'skladan' ) ) {
@@ -762,19 +841,26 @@ function iz_cennik_sync_v3_ulotki_high_qty( $force = false ) {
 				}
 				continue;
 			}
-			$existing_high[ $fmt_code . '|' . $side . '|' . $qty_num ] = (int) $vid;
+			$sig_k = $fmt_code . '|' . $side . '|' . $qty_num;
+			if ( ! isset( $existing_high[ $sig_k ] ) ) {
+				$existing_high[ $sig_k ] = array();
+			}
+			$existing_high[ $sig_k ][] = (int) $vid;
 		}
 	}
 
 	$created_count = 0;
 	$updated_count = 0;
+	$deduped_count = 0;
 
 	foreach ( $exact_prices as $sig => $price_val ) {
 		list( $fmt_code, $side, $qty_str ) = explode( '|', $sig );
 		$qty_disp                          = $qty_has_szt ? ( $qty_str . ' szt.' ) : $qty_str;
 
-		if ( isset( $existing_high[ $sig ] ) ) {
-			$vp = wc_get_product( $existing_high[ $sig ] );
+		if ( ! empty( $existing_high[ $sig ] ) ) {
+			$ids     = $existing_high[ $sig ];
+			$keep_id = array_shift( $ids );
+			$vp      = wc_get_product( $keep_id );
 			if ( $vp ) {
 				$vp->set_regular_price( (string) $price_val );
 				$vp->set_price( (string) $price_val );
@@ -782,6 +868,15 @@ function iz_cennik_sync_v3_ulotki_high_qty( $force = false ) {
 				$vp->set_stock_status( 'instock' );
 				$vp->save();
 				$updated_count++;
+			}
+			// Hide duplicate variations for the exact same (format, side, qty) so old decimal prices never shadow exact integer prices.
+			foreach ( $ids as $dup_id ) {
+				$dvp = wc_get_product( $dup_id );
+				if ( $dvp && 'private' !== $dvp->get_status() ) {
+					$dvp->set_status( 'private' );
+					$dvp->save();
+					$deduped_count++;
+				}
 			}
 			continue;
 		}
@@ -792,11 +887,11 @@ function iz_cennik_sync_v3_ulotki_high_qty( $force = false ) {
 			$fmt_disp      = iz_child_sync_map_format( $fmt_code, $format_info['options'] );
 			$zad_disp      = iz_child_sync_map_zadruk( '2' === $side ? 'Dwustronne (4+4)' : 'Jednostronne (4+0)', $zadruk_info['options'] );
 			$attrs_for_var = array(
-				$format_info['key'] => iz_child_sync_meta_val( $format_info, $fmt_disp ),
-				$zadruk_info['key'] => iz_child_sync_meta_val( $zadruk_info, $zad_disp ),
+				$detected_format_key => iz_child_sync_meta_val( $format_info, $fmt_disp ),
+				$detected_zadruk_key => iz_child_sync_meta_val( $zadruk_info, $zad_disp ),
 			);
 		}
-		$attrs_for_var[ $naklad_info['key'] ] = iz_child_sync_meta_val( $naklad_info, $qty_disp );
+		$attrs_for_var[ $detected_qty_key ] = iz_child_sync_meta_val( $naklad_info, $qty_disp );
 
 		$vp = new WC_Product_Variation();
 		$vp->set_parent_id( $std_prod->get_id() );
@@ -813,43 +908,58 @@ function iz_cennik_sync_v3_ulotki_high_qty( $force = false ) {
 	wc_delete_product_transients( $std_prod->get_id() );
 
 	// Ensure Ulotki EXPRESS has NO active variations > 1000 szt. and clear its WooCommerce transients too.
-	$exp_page = get_page_by_path( 'ulotki-express', OBJECT, 'product' );
-	if ( $exp_page ) {
-		$exp_prod = wc_get_product( $exp_page->ID );
-		if ( $exp_prod && $exp_prod->is_type( 'variable' ) ) {
-			$exp_attr_keys = array_keys( $exp_prod->get_attributes() );
-			$exp_nak_k     = function_exists( 'iz_child_detect_qty_attr_key' )
-				? (string) iz_child_detect_qty_attr_key( $exp_attr_keys )
-				: '';
-			if ( '' !== $exp_nak_k ) {
-				foreach ( $exp_prod->get_children() as $evid ) {
-					$evp = wc_get_product( $evid );
-					if ( ! $evp ) {
-						continue;
-					}
-					$eva     = $evp->get_attributes();
-					$nak_raw = isset( $eva[ $exp_nak_k ] ) ? $resolve_term_label( $exp_nak_k, $eva[ $exp_nak_k ] ) : '';
-					$q_num   = preg_match( '/(\d+)/', $nak_raw, $qm ) ? (int) $qm[1] : 0;
-					if ( $q_num > 1000 && 'private' !== $evp->get_status() ) {
-						$evp->set_status( 'private' );
-						$evp->save();
-					}
+	$exp_prod = iz_child_sync_find_product_by_slug( 'ulotki-express', 'Ulotki EXPRESS' );
+	if ( $exp_prod ) {
+		$exp_attr_keys = array_keys( $exp_prod->get_attributes() );
+		$exp_nak_k     = function_exists( 'iz_child_detect_qty_attr_key' )
+			? (string) iz_child_detect_qty_attr_key( $exp_attr_keys )
+			: '';
+		if ( '' !== $exp_nak_k ) {
+			foreach ( $exp_prod->get_children() as $evid ) {
+				$evp = wc_get_product( $evid );
+				if ( ! $evp ) {
+					continue;
+				}
+				$eva     = $evp->get_attributes();
+				$nak_raw = isset( $eva[ $exp_nak_k ] ) ? $resolve_term_label( $exp_nak_k, $eva[ $exp_nak_k ] ) : '';
+				$q_num   = preg_match( '/(\d+)/', $nak_raw, $qm ) ? (int) $qm[1] : 0;
+				if ( $q_num > 1000 && 'private' !== $evp->get_status() ) {
+					$evp->set_status( 'private' );
+					$evp->save();
 				}
 			}
-			WC_Product_Variable::sync( $exp_prod->get_id() );
-			wc_delete_product_transients( $exp_prod->get_id() );
+		}
+		WC_Product_Variable::sync( $exp_prod->get_id() );
+		wc_delete_product_transients( $exp_prod->get_id() );
+	}
+
+	// Only mark v5 done when at least 1 variation was created or updated.
+	if ( ( $created_count + $updated_count ) > 0 ) {
+		update_option( 'iz_cennik_sync_v5_ulotki_high_qty_done', '1', false );
+
+		// Clear Autoptimize, WP Fastest Cache, and WP Object Cache so new variations appear immediately.
+		if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
+			autoptimizeCache::clearall();
+		}
+		if ( isset( $GLOBALS['wp_fastest_cache'] ) && is_object( $GLOBALS['wp_fastest_cache'] ) && method_exists( $GLOBALS['wp_fastest_cache'], 'deleteCache' ) ) {
+			$GLOBALS['wp_fastest_cache']->deleteCache( true );
+		} elseif ( function_exists( 'wpfc_clear_all_cache' ) ) {
+			wpfc_clear_all_cache( true );
+		}
+		if ( function_exists( 'wp_cache_flush' ) ) {
+			wp_cache_flush();
 		}
 	}
 
-	update_option( 'iz_cennik_sync_v4_ulotki_high_qty_done', '1', false );
-
 	return array(
+		'product_id'     => (int) $std_prod->get_id(),
 		'created'        => $created_count,
 		'updated'        => $updated_count,
+		'deduped'        => $deduped_count,
 		'hidden_a6_1500' => $hidden_a6_1500,
-		'qty_key'        => $naklad_info['key'],
-		'format_key'     => $format_info['key'],
-		'zadruk_key'     => $zadruk_info['key'],
+		'qty_key'        => $detected_qty_key,
+		'format_key'     => $detected_format_key,
+		'zadruk_key'     => $detected_zadruk_key,
 	);
 }
 

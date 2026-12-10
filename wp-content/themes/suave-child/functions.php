@@ -560,6 +560,20 @@ function iz_child_build_product_payload( $product ) {
 	$cur_attrs = $product->is_type( 'variable' ) ? $product->get_variation_attributes() : array();
 	$qty_key   = iz_child_detect_qty_attr_key( array_keys( $cur_attrs ) );
 	$qty_clean = $qty_key ? sanitize_title( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', $qty_key ) ) : '';
+	$cur_vars  = $extract_vars( $product );
+	$qty_opts  = ( $qty_key && isset( $cur_attrs[ $qty_key ] ) ) ? array_values( $cur_attrs[ $qty_key ] ) : array();
+
+	// Safety net: ensure >1000 quantities present on active Ulotki Standard variations always appear in qty_options.
+	if ( 'ulotki' === $slug && '' !== $qty_clean ) {
+		foreach ( $cur_vars as $cv ) {
+			if ( isset( $cv['attrs'][ $qty_clean ]['raw_val'] ) ) {
+				$rv = (string) $cv['attrs'][ $qty_clean ]['raw_val'];
+				if ( preg_match( '/(\d+)/', $rv, $qm ) && (int) $qm[1] > 1000 && ! in_array( $rv, $qty_opts, true ) ) {
+					$qty_opts[] = $rv;
+				}
+			}
+		}
+	}
 
 	$payload = array(
 		'product_id'   => (int) $product->get_id(),
@@ -571,14 +585,29 @@ function iz_child_build_product_payload( $product ) {
 		'has_express'  => (bool) $pair,
 		'qty_attr_key' => $qty_key,
 		'qty_clean'    => $qty_clean,
-		'qty_options'  => ( $qty_key && isset( $cur_attrs[ $qty_key ] ) ) ? array_values( $cur_attrs[ $qty_key ] ) : array(),
-		'current_vars' => $extract_vars( $product ),
+		'qty_options'  => $qty_opts,
+		'current_vars' => $cur_vars,
 		'paired'       => null,
 	);
 
 	if ( $paired ) {
-		$p_attrs           = $paired->is_type( 'variable' ) ? $paired->get_variation_attributes() : array();
-		$p_qty_key         = iz_child_detect_qty_attr_key( array_keys( $p_attrs ) );
+		$p_attrs    = $paired->is_type( 'variable' ) ? $paired->get_variation_attributes() : array();
+		$p_qty_key  = iz_child_detect_qty_attr_key( array_keys( $p_attrs ) );
+		$p_qty_clean = $p_qty_key ? sanitize_title( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', $p_qty_key ) ) : '';
+		$p_vars_arr = $extract_vars( $paired );
+		$p_qty_opts = ( $p_qty_key && isset( $p_attrs[ $p_qty_key ] ) ) ? array_values( $p_attrs[ $p_qty_key ] ) : array();
+
+		if ( 'ulotki' === $paired->get_slug() && '' !== $p_qty_clean ) {
+			foreach ( $p_vars_arr as $pv ) {
+				if ( isset( $pv['attrs'][ $p_qty_clean ]['raw_val'] ) ) {
+					$rv = (string) $pv['attrs'][ $p_qty_clean ]['raw_val'];
+					if ( preg_match( '/(\d+)/', $rv, $qm ) && (int) $qm[1] > 1000 && ! in_array( $rv, $p_qty_opts, true ) ) {
+						$p_qty_opts[] = $rv;
+					}
+				}
+			}
+		}
+
 		$payload['paired'] = array(
 			'product_id'   => (int) $paired->get_id(),
 			'slug'         => $paired->get_slug(),
@@ -586,8 +615,8 @@ function iz_child_build_product_payload( $product ) {
 			'title'        => $paired->get_name(),
 			'role'         => ( $pair && $pair['role'] === 'standard' ) ? 'express' : 'standard',
 			'qty_attr_key' => $p_qty_key,
-			'qty_options'  => ( $p_qty_key && isset( $p_attrs[ $p_qty_key ] ) ) ? array_values( $p_attrs[ $p_qty_key ] ) : array(),
-			'vars'         => $extract_vars( $paired ),
+			'qty_options'  => $p_qty_opts,
+			'vars'         => $p_vars_arr,
 		);
 	}
 
@@ -1685,3 +1714,53 @@ add_action( 'init', function() {
 	}
 	update_option( 'iz_fix_blog_html_cyrillic_db_v1', '1', false );
 }, 46 );
+
+/**
+ * Temporary admin-only HTML debug comment in wp_footer showing Ulotki product ID,
+ * total variation count, and unique Nakład values in DB.
+ */
+add_action( 'wp_footer', function() {
+	if ( ! function_exists( 'current_user_can' ) || ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	if ( ! function_exists( 'wc_get_product' ) ) {
+		return;
+	}
+	$ulotki = function_exists( 'iz_child_sync_find_product_by_slug' )
+		? iz_child_sync_find_product_by_slug( 'ulotki', 'Ulotki' )
+		: null;
+	if ( ! $ulotki ) {
+		echo "\n<!-- IZ-ULOTKI-DEBUG: product_not_found -->\n";
+		return;
+	}
+	$children  = $ulotki->get_children();
+	$var_attrs = $ulotki->get_variation_attributes();
+	$q_key     = iz_child_detect_qty_attr_key( array_keys( $var_attrs ) );
+	$attr_qtys = ( $q_key && isset( $var_attrs[ $q_key ] ) ) ? array_values( $var_attrs[ $q_key ] ) : array();
+	$db_qtys   = array();
+	$pub_count = 0;
+	foreach ( $children as $vid ) {
+		$vp = wc_get_product( $vid );
+		if ( ! $vp || 'publish' !== $vp->get_status() ) {
+			continue;
+		}
+		$pub_count++;
+		foreach ( $vp->get_attributes() as $ak => $av ) {
+			$ck = sanitize_title( preg_replace( '/^pa_/', '', urldecode( (string) $ak ) ) );
+			if ( in_array( $ck, array( 'naklad', 'ilosc' ), true ) && '' !== (string) $av ) {
+				$db_qtys[ (string) $av ] = true;
+			}
+		}
+	}
+	$db_qty_list = array_keys( $db_qtys );
+	natsort( $db_qty_list );
+	$v5_flag = (string) get_option( 'iz_cennik_sync_v5_ulotki_high_qty_done', '0' );
+	echo "\n<!-- IZ-ULOTKI-DEBUG: id=" . (int) $ulotki->get_id()
+		. ' | published_variations=' . (int) $pub_count
+		. ' | total_children=' . count( $children )
+		. ' | attr_qty_key=' . esc_html( (string) $q_key )
+		. ' | attr_qty_options=' . esc_html( implode( ', ', $attr_qtys ) )
+		. ' | variation_qtys=' . esc_html( implode( ', ', $db_qty_list ) )
+		. ' | sync_v5=' . esc_html( $v5_flag )
+		. " -->\n";
+}, 99 );
