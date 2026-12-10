@@ -419,10 +419,21 @@
       var extra = 0;
       var checked = epoWrap.querySelectorAll('input[type="checkbox"]:checked, input[type="radio"]:checked');
       Array.prototype.slice.call(checked).forEach(function(inp) {
-        extra += parseDataPriceAttr(inp);
+        if (inp.disabled || inp.closest('.tc-hidden, .tc-container-disabled, .section-disabled')) return;
+        var p = parseDataPriceAttr(inp);
+        if (!p) {
+          var li = inp.closest('li.tmcp-field-wrap');
+          var pw = li ? li.querySelector('.tc-price-wrap') : null;
+          if (pw) {
+            var parsed = parseFloat(pw.textContent.replace(/\s+/g, '').replace(/[^0-9,.\-]/g, '').replace(',', '.'));
+            if (!isNaN(parsed)) p = parsed;
+          }
+        }
+        extra += p;
       });
       var selectsEpo = epoWrap.querySelectorAll('select');
       Array.prototype.slice.call(selectsEpo).forEach(function(sel) {
+        if (sel.disabled || sel.closest('.tc-hidden, .tc-container-disabled, .section-disabled')) return;
         var opt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
         if (opt && opt.value !== '') {
           extra += parseDataPriceAttr(opt);
@@ -443,10 +454,15 @@
       }
       var basePrice = parseFloat(selectedChoice.varObj.price) || 0;
       var mult = selectedChoice.qtyMult || 1;
+      form._izVariationPrice = basePrice;
       var epoExtra = computeEpoExtraPrice();
       var totalPrice = (basePrice * mult) + epoExtra;
       var totalHtml = formatMoney(totalPrice);
 
+      var orderTotalEl = document.getElementById('iz-order-total-amount');
+      if (orderTotalEl) {
+        orderTotalEl.textContent = totalHtml;
+      }
       var customTotalEl = form.querySelector('.iz-custom-total-amount');
       if (customTotalEl) {
         customTotalEl.textContent = totalHtml;
@@ -1025,8 +1041,11 @@
         }
         scheduleRender();
       });
-      jQuery(form).on('change input', '.tm-extra-product-options input, .tm-extra-product-options select', function() {
+      jQuery(form).on('change input', '.tm-extra-product-options input, .tm-extra-product-options select, select.iz-epo-select', function() {
         setTimeout(updateBannerAndCta, 35);
+      });
+      jQuery(form).on('tm-epo-update', function() {
+        setTimeout(updateBannerAndCta, 45);
       });
       jQuery(document).on('tm-epo-after-update tc-epo-after-update', function() {
         setTimeout(updateBannerAndCta, 35);
@@ -1181,7 +1200,7 @@
     if (!boxes.length) return;
 
     var firstBox = boxes[0];
-    if (boxes.length > 1 && firstBox.parentNode && !document.querySelector('.iz-upload-unified-box')) {
+    if (firstBox.parentNode && !document.querySelector('.iz-upload-unified-box')) {
       var unified = document.createElement('div');
       unified.className = 'iz-upload-unified-box';
       var heading = document.createElement('div');
@@ -1189,11 +1208,16 @@
       heading.innerHTML = '<strong>Załączniki do zamówienia</strong><span>Dodaj przód i tył projektu lub materiały (PDF, CDR, TIFF, JPG)</span>';
       unified.appendChild(heading);
 
+      var slotsGrid = document.createElement('div');
+      slotsGrid.className = 'iz-upload-unified-box__slots' + (boxes.length === 1 ? ' is-single' : '');
+      unified.appendChild(slotsGrid);
+
       var oldParents = boxes.map(function(b) { return b.parentNode; });
       firstBox.parentNode.insertBefore(unified, firstBox);
       boxes.forEach(function(b) {
         b.classList.add('iz-upload-slot');
-        unified.appendChild(b);
+        b.style.removeProperty('margin-bottom');
+        slotsGrid.appendChild(b);
       });
       // Collapse emptied wrappers left behind (removes the big blank gap between Plik nr 1 and Plik nr 2)
       var epoRoot = document.querySelector('.tm-extra-product-options');
@@ -1209,20 +1233,42 @@
       });
     }
 
+    function clearUploadInlineSpacing() {
+      boxes.forEach(function(b) {
+        if (b.style.marginBottom) {
+          b.style.removeProperty('margin-bottom');
+        }
+      });
+    }
+    clearUploadInlineSpacing();
+    window.addEventListener('load', clearUploadInlineSpacing);
+    window.addEventListener('resize', clearUploadInlineSpacing);
+    setTimeout(clearUploadInlineSpacing, 350);
+    setTimeout(clearUploadInlineSpacing, 900);
+    if (typeof MutationObserver !== 'undefined') {
+      var slotsWrap = document.querySelector('.iz-upload-unified-box__slots');
+      if (slotsWrap && !slotsWrap.dataset.izObs) {
+        slotsWrap.dataset.izObs = '1';
+        new MutationObserver(function() {
+          clearUploadInlineSpacing();
+        }).observe(slotsWrap, { subtree: true, attributes: true, attributeFilter: ['style'] });
+      }
+    }
+
     boxes.forEach(function(box, idx) {
       var input = box.querySelector('input[type="file"]');
       if (!input || box.dataset.izUploadBound) return;
       box.dataset.izUploadBound = '1';
 
       var statusEl = box.querySelector('.iz-upload-feedback');
+      var emptyMsg = 'Kliknij, aby wybra\u0107 plik';
       if (!statusEl) {
         statusEl = document.createElement('div');
         statusEl.className = 'iz-upload-feedback';
-        statusEl.textContent = 'Plik nr ' + (idx + 1) + ': kliknij powyżej, aby wybrać plik';
+        statusEl.textContent = emptyMsg;
         box.appendChild(statusEl);
       }
 
-      var emptyMsg = 'Plik nr ' + (idx + 1) + ': kliknij powy\u017cej, aby wybra\u0107 plik';
       var runId = 0;
 
       function fmtSize(n) {
@@ -1312,7 +1358,84 @@
           box.classList.remove('izebra-has-file', 'iz-upload-active');
           statusEl.textContent = emptyMsg;
         }
-      });    });
+      });
+    });
+  }
+
+  /* =========================================================================
+     5b. Move Order Summary (EPO Notes/Uploads + Add-to-Cart CTA) to Right Column Card
+     ========================================================================= */
+  function initOrderSidebarCard() {
+    var form = document.querySelector('form.variations_form');
+    var orderCard = document.getElementById('iz-vp-order-card');
+    var epoSlot = document.getElementById('iz-vp-order-epo-slot');
+    var ctaSlot = document.getElementById('iz-vp-order-cta-slot');
+    if (!form || !orderCard || !epoSlot || !ctaSlot) return;
+
+    function placeOrderElements() {
+      var addWrap = form.querySelector('.iz-vp-variation-wrap .woocommerce-variation-add-to-cart') || form.querySelector('.iz-vp-variation-wrap');
+      var epo = form.querySelector('.tm-extra-product-options');
+
+      // Ensure .iz-epo-selects anchor stays in Column 1 before moving #tm-extra-product-options to Column 3
+      if (epo && addWrap && !form.querySelector('.iz-epo-selects')) {
+        var hasProxiedRadios = Array.prototype.some.call(
+          epo.querySelectorAll('.cpf-element.cpf-type-radio'),
+          function(el) {
+            if (!el.querySelector('input.tmcp-radio')) return false;
+            var lbl = el.querySelector('.tm-epo-element-label .tc-epo-element-label-text') || el.querySelector('.tm-epo-element-label');
+            var txt = lbl ? lbl.textContent.replace(/\*/g, '').replace(/\s+/g, ' ').trim() : '';
+            return /zaokr[aą]glen|projekt\s+graficzn/i.test(txt);
+          }
+        );
+        if (hasProxiedRadios) {
+          var anchorBox = document.createElement('div');
+          anchorBox.className = 'iz-epo-selects';
+          anchorBox.style.display = 'none';
+          anchorBox.innerHTML = '<table class="iz-epo-selects-table" role="presentation"><tbody></tbody></table><div class="iz-custom-total-row"><span>Razem do zapłaty:</span><strong class="iz-custom-total-amount">0.00 zł</strong></div>';
+          addWrap.insertBefore(anchorBox, epo);
+        }
+      }
+
+      if (epo && epo.parentNode !== epoSlot) {
+        epoSlot.appendChild(epo);
+      }
+
+      if (epo) {
+        Array.prototype.forEach.call(epo.querySelectorAll('textarea.tmcp-textarea, textarea[id^="tmcp_textarea_"]'), function(ta) {
+          ta.setAttribute('rows', '2');
+          if (!ta.value) {
+            ta.style.height = '64px';
+          }
+        });
+        var hasVisibleEpo = !!epo.querySelector('.cpf-type-textarea, .cpf-type-upload, .iz-upload-unified-box, .cpf-type-textfield, .cpf-type-checkbox');
+        epoSlot.classList.toggle('is-empty', !hasVisibleEpo);
+      } else {
+        epoSlot.classList.add('is-empty');
+      }
+
+      var ctaBtn = form.querySelector('.single_add_to_cart_button');
+      if (ctaBtn && ctaBtn.parentNode !== ctaSlot) {
+        ctaSlot.appendChild(ctaBtn);
+      }
+
+      var gBadge = form.querySelector('.iz-product-google-badge-wrap');
+      if (gBadge && gBadge.parentNode !== ctaSlot) {
+        ctaSlot.appendChild(gBadge);
+      }
+
+      // Sync total fallback if matrix hasn't populated #iz-order-total-amount yet
+      var orderTotalEl = document.getElementById('iz-order-total-amount');
+      if (orderTotalEl && (orderTotalEl.textContent.trim() === '' || orderTotalEl.textContent.trim() === '—')) {
+        var customAmt = form.querySelector('.iz-custom-total-amount');
+        if (customAmt && customAmt.textContent.trim() !== '' && customAmt.textContent.trim() !== '0.00 zł') {
+          orderTotalEl.textContent = customAmt.textContent.trim().replace(/(\d)\.(\d{2})/, '$1,$2');
+        }
+      }
+    }
+
+    placeOrderElements();
+    window.addEventListener('load', placeOrderElements);
+    setTimeout(placeOrderElements, 300);
   }
 
   /* =========================================================================
@@ -1327,6 +1450,10 @@
     if (!bar || !priceEl || !btnEl || !form) return;
 
     function readEpoOrFormTotal(fallbackText) {
+      var orderAmt = document.getElementById('iz-order-total-amount');
+      if (orderAmt && orderAmt.textContent.trim() !== '' && orderAmt.textContent.trim() !== '—') {
+        return orderAmt.textContent.trim();
+      }
       var customAmt = form.querySelector('.iz-custom-total-amount');
       if (customAmt && customAmt.textContent.trim() !== '') {
         return customAmt.textContent.trim();
@@ -1624,6 +1751,7 @@
     initInfoTips();
     initProductMatrix();
     initUploadZones();
+    initOrderSidebarCard();
     initMobileStickyBar();
     initUnifiedHero();
     initTrustCard();

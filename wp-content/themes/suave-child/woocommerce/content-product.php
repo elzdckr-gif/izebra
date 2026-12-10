@@ -10,19 +10,17 @@ if ( empty( $product ) || ! $product->is_visible() ) {
 	return;
 }
 
-$slug        = $product->get_slug();
-$is_express  = ( strpos( $slug, 'expres' ) !== false );
-$has_express = function_exists( 'iz_child_product_has_express' ) && iz_child_product_has_express( $slug );
-$is_variable = $product->is_type( 'variable' );
-$min_price   = $is_variable ? (float) $product->get_variation_price( 'min', true ) : (float) $product->get_price();
+$slug          = $product->get_slug();
+$express_slugs = array( 'wizytowki-expres', 'ulotki-express', 'plakaty-express' );
+$is_express    = in_array( $slug, $express_slugs, true );
+$is_variable   = $product->is_type( 'variable' );
+$min_price     = $is_variable ? (float) $product->get_variation_price( 'min', true ) : (float) $product->get_price();
 ?>
 <li <?php wc_product_class( 'iz-pw-item cg-product-wrap', $product ); ?>>
 	<a href="<?php echo esc_url( $product->get_permalink() ); ?>" class="iz-pw-tile" aria-label="<?php echo esc_attr( $product->get_name() ); ?>">
 		<div class="iz-pw-tile__top">
 			<?php if ( $is_express ) : ?>
-				<span class="iz-pw-badge iz-pw-badge--express">EXPRESS 24h</span>
-			<?php elseif ( $has_express ) : ?>
-				<span class="iz-pw-badge iz-pw-badge--soft">EXPRESS</span>
+				<span class="iz-pw-badge iz-pw-badge--express">EXPRESS 24H</span>
 			<?php else : ?>
 				<span class="iz-pw-badge iz-pw-badge--spacer" aria-hidden="true"></span>
 			<?php endif; ?>

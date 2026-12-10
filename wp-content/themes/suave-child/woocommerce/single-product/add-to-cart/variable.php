@@ -1,6 +1,6 @@
 <?php
 /**
- * 2-Column Interactive Variable Product Form (Left Configurator 28% + Middle Naklad Table 46%).
+ * 3-Column Interactive Variable Product Form (Left Configurator 28% + Middle Naklad Table 46% + Right Order Summary & Help 26%).
  * Preserves ALL WooCommerce variation hooks and TM Extra Product Options fields.
  */
 defined( 'ABSPATH' ) || exit;
@@ -27,7 +27,7 @@ $thumb_id        = $product->get_image_id();
 
 do_action( 'woocommerce_before_add_to_cart_form' );
 ?>
-<form class="variations_form cart iz-vp-form-grid" action="<?php echo esc_url( apply_filters( 'woocommerce_add_to_cart_form_action', $product->get_permalink() ) ); ?>" method="post" enctype="multipart/form-data" data-product_id="<?php echo absint( $product->get_id() ); ?>" data-product_variations="<?php echo $variations_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>">
+<form class="variations_form cart iz-vp-form-grid iz-vp-form-grid--3col" action="<?php echo esc_url( apply_filters( 'woocommerce_add_to_cart_form_action', $product->get_permalink() ) ); ?>" method="post" enctype="multipart/form-data" data-product_id="<?php echo absint( $product->get_id() ); ?>" data-product_variations="<?php echo $variations_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>">
 	<?php do_action( 'woocommerce_before_variations_form' ); ?>
 
 	<?php if ( empty( $available_variations ) && false !== $available_variations ) : ?>
@@ -121,6 +121,24 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 				</div>
 			</div>
 		</section>
+
+		<!-- RIGHT COLUMN (26%): Order Summary + Attachments + CTA, followed by Pomoc i makiety -->
+		<aside class="iz-vp-col iz-vp-col--right" aria-label="Podsumowanie zamówienia i pomoc">
+			<div class="iz-vp-box iz-vp-order-card" id="iz-vp-order-card">
+				<div class="iz-vp-order-total">
+					<span class="iz-vp-order-total__label">Razem do zapłaty:</span>
+					<strong class="iz-vp-order-total__amount" id="iz-order-total-amount">—</strong>
+				</div>
+				<div class="iz-vp-order-card__epo" id="iz-vp-order-epo-slot"></div>
+				<div class="iz-vp-order-card__cta" id="iz-vp-order-cta-slot"></div>
+			</div>
+
+			<?php
+			if ( function_exists( 'iz_child_render_help_card' ) ) {
+				iz_child_render_help_card( $product );
+			}
+			?>
+		</aside>
 	<?php endif; ?>
 
 	<?php do_action( 'woocommerce_after_variations_form' ); ?>

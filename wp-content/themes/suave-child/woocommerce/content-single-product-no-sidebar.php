@@ -64,15 +64,19 @@ $thumb_id   = $product->get_image_id();
 		<?php endif; ?>
 	</div>
 
-	<!-- Main 3-Column Viperprint Shell (74% Left+Middle form | 26% Right Help & Makiety) -->
-	<div class="iz-vp-shell">
-		<div class="iz-vp-main-area">
-			<?php if ( $product->is_type( 'variable' ) ) : ?>
+	<!-- Main 3-Column Viperprint Shell (28% Configurator / 46% Price Matrix / 26% Order Summary + Help & Makiety) -->
+	<?php if ( $product->is_type( 'variable' ) ) : ?>
+		<div class="iz-vp-shell iz-vp-shell--variable">
+			<div class="iz-vp-main-area iz-vp-main-area--variable">
 				<?php
-				// Calls suave-child/woocommerce/single-product/add-to-cart/variable.php which renders both Col 1 & Col 2 inside the single form.
+				// Calls suave-child/woocommerce/single-product/add-to-cart/variable.php which renders Col 1, Col 2 & Col 3 inside the single form.
 				woocommerce_variable_add_to_cart();
 				?>
-			<?php else : ?>
+			</div>
+		</div>
+	<?php else : ?>
+		<div class="iz-vp-shell">
+			<div class="iz-vp-main-area">
 				<!-- Simple / Custom Amount Product (e.g. Dopłata do wydruków i projektów) -->
 				<div class="iz-vp-form-grid iz-vp-form-grid--simple">
 					<div class="iz-vp-col iz-vp-col--config">
@@ -108,68 +112,18 @@ $thumb_id   = $product->get_image_id();
 						</div>
 					</div>
 				</div>
-			<?php endif; ?>
-		</div>
-
-		<!-- Right Column (26%): Pomoc i makiety -->
-		<aside class="iz-vp-col iz-vp-col--help" aria-label="Pomoc i makiety">
-			<div class="iz-vp-box iz-vp-help-card">
-				<div class="iz-vp-help-card__head">
-					<span class="iz-vp-help-card__icon" aria-hidden="true">
-						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-					</span>
-					<h2 class="iz-vp-box__title">Pomoc i makiety</h2>
-				</div>
-
-				<?php if ( ! empty( $dtp_pack['makiety'] ) ) : ?>
-					<div class="iz-vp-help-sub">
-						<h3 class="iz-vp-help-sub__title">Makiety do pobrania (1:1)</h3>
-						<p class="iz-vp-help-sub__desc">Pobierz gotowy szablon PDF ze spadami i linią bezpieczną dla formatu <strong><?php echo esc_html( $dtp_pack['title'] ); ?></strong>:</p>
-						<div class="iz-vp-makiety-pills">
-							<?php foreach ( $dtp_pack['makiety'] as $mk ) : ?>
-								<a class="iz-makieta-pill" href="<?php echo esc_url( $mk['url'] ); ?>" target="_blank" rel="noopener">
-									<span class="iz-makieta-pill__badge"><?php echo esc_html( $mk['badge'] ); ?></span>
-									<span class="iz-makieta-pill__text"><?php echo esc_html( $mk['label'] ); ?></span>
-									<span class="iz-makieta-pill__dl" aria-hidden="true">↓</span>
-								</a>
-							<?php endforeach; ?>
-						</div>
-					</div>
-				<?php endif; ?>
-
-				<div class="iz-vp-help-sub">
-					<h3 class="iz-vp-help-sub__title">Przykładowe pliki i podpowiedzi DTP</h3>
-					<?php if ( ! empty( $dtp_pack['tips'] ) ) : ?>
-						<ul class="iz-vp-dtp-list">
-							<?php foreach ( $dtp_pack['tips'] as $tip ) : ?>
-								<li><?php echo esc_html( $tip ); ?></li>
-							<?php endforeach; ?>
-						</ul>
-					<?php endif; ?>
-
-					<?php if ( ! empty( $dtp_pack['express_note'] ) ) : ?>
-						<div class="iz-vp-express-tip">
-							<strong>EXPRESS 24h:</strong> <?php echo esc_html( $dtp_pack['express_note'] ); ?>
-						</div>
-					<?php endif; ?>
-
-					<?php if ( ! empty( $dtp_pack['guide']['url'] ) ) : ?>
-						<a class="iz-makieta-pill iz-makieta-pill--guide" href="<?php echo esc_url( $dtp_pack['guide']['url'] ); ?>" target="_blank" rel="noopener">
-							<span class="iz-makieta-pill__badge"><?php echo esc_html( $dtp_pack['guide']['badge'] ); ?></span>
-							<span class="iz-makieta-pill__text"><?php echo esc_html( $dtp_pack['guide']['label'] ); ?></span>
-							<span class="iz-makieta-pill__dl" aria-hidden="true">↓</span>
-						</a>
-					<?php endif; ?>
-				</div>
-
-				<div class="iz-vp-help-contact">
-					<div>Masz pytania o plik lub spady?</div>
-					<a href="mailto:projekty@i-zebra.pl">projekty@i-zebra.pl</a>
-					<a href="tel:+48663244441">+48 663 244 441</a>
-				</div>
 			</div>
-		</aside>
-	</div>
+
+			<!-- Right Column (26%): Pomoc i makiety -->
+			<aside class="iz-vp-col iz-vp-col--help" aria-label="Pomoc i makiety">
+				<?php
+				if ( function_exists( 'iz_child_render_help_card' ) ) {
+					iz_child_render_help_card( $product );
+				}
+				?>
+			</aside>
+		</div>
+	<?php endif; ?>
 
 	<?php
 	if ( function_exists( 'iz_child_render_product_carousel' ) ) {

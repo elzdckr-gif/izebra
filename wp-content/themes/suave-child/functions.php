@@ -161,6 +161,8 @@ function iz_child_get_express_pairs() {
 		'wizytowki-expres' => array( 'paired_slug' => 'wizytowka', 'role' => 'express', 'group' => 'wizytowki' ),
 		'ulotki'           => array( 'paired_slug' => 'ulotki-express', 'role' => 'standard', 'group' => 'ulotki' ),
 		'ulotki-express'   => array( 'paired_slug' => 'ulotki', 'role' => 'express', 'group' => 'ulotki' ),
+		'plakaty'          => array( 'paired_slug' => 'plakaty-express', 'role' => 'standard', 'group' => 'plakaty' ),
+		'plakaty-express'  => array( 'paired_slug' => 'plakaty', 'role' => 'express', 'group' => 'plakaty' ),
 	);
 }
 
@@ -399,6 +401,73 @@ function iz_child_get_dtp_pack( $slug ) {
 		$pack['express_note'] = 'Tryb EXPRESS 24h: poprawne pliki PDF zaakceptowane do godz. 12:00 wysyłamy jeszcze tego samego dnia roboczego.';
 	}
 	return $pack;
+}
+
+/**
+ * Render the "Pomoc i makiety" right-column card for single product pages.
+ */
+function iz_child_render_help_card( $product ) {
+	if ( ! $product || ! is_a( $product, 'WC_Product' ) ) {
+		return;
+	}
+	$dtp_pack = iz_child_get_dtp_pack( $product->get_slug() );
+	?>
+	<div class="iz-vp-box iz-vp-help-card">
+		<div class="iz-vp-help-card__head">
+			<span class="iz-vp-help-card__icon" aria-hidden="true">
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+			</span>
+			<h2 class="iz-vp-box__title">Pomoc i makiety</h2>
+		</div>
+
+		<?php if ( ! empty( $dtp_pack['makiety'] ) ) : ?>
+			<div class="iz-vp-help-sub">
+				<h3 class="iz-vp-help-sub__title">Makiety do pobrania (1:1)</h3>
+				<p class="iz-vp-help-sub__desc">Pobierz gotowy szablon PDF ze spadami i linią bezpieczną dla formatu <strong><?php echo esc_html( $dtp_pack['title'] ); ?></strong>:</p>
+				<div class="iz-vp-makiety-pills">
+					<?php foreach ( $dtp_pack['makiety'] as $mk ) : ?>
+						<a class="iz-makieta-pill" href="<?php echo esc_url( $mk['url'] ); ?>" target="_blank" rel="noopener">
+							<span class="iz-makieta-pill__badge"><?php echo esc_html( $mk['badge'] ); ?></span>
+							<span class="iz-makieta-pill__text"><?php echo esc_html( $mk['label'] ); ?></span>
+							<span class="iz-makieta-pill__dl" aria-hidden="true">↓</span>
+						</a>
+					<?php endforeach; ?>
+				</div>
+			</div>
+		<?php endif; ?>
+
+		<div class="iz-vp-help-sub">
+			<h3 class="iz-vp-help-sub__title">Przykładowe pliki i podpowiedzi DTP</h3>
+			<?php if ( ! empty( $dtp_pack['tips'] ) ) : ?>
+				<ul class="iz-vp-dtp-list">
+					<?php foreach ( $dtp_pack['tips'] as $tip ) : ?>
+						<li><?php echo esc_html( $tip ); ?></li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+
+			<?php if ( ! empty( $dtp_pack['express_note'] ) ) : ?>
+				<div class="iz-vp-express-tip">
+					<strong>EXPRESS 24h:</strong> <?php echo esc_html( $dtp_pack['express_note'] ); ?>
+				</div>
+			<?php endif; ?>
+
+			<?php if ( ! empty( $dtp_pack['guide']['url'] ) ) : ?>
+				<a class="iz-makieta-pill iz-makieta-pill--guide" href="<?php echo esc_url( $dtp_pack['guide']['url'] ); ?>" target="_blank" rel="noopener">
+					<span class="iz-makieta-pill__badge"><?php echo esc_html( $dtp_pack['guide']['badge'] ); ?></span>
+					<span class="iz-makieta-pill__text"><?php echo esc_html( $dtp_pack['guide']['label'] ); ?></span>
+					<span class="iz-makieta-pill__dl" aria-hidden="true">↓</span>
+				</a>
+			<?php endif; ?>
+		</div>
+
+		<div class="iz-vp-help-contact">
+			<div>Masz pytania o plik lub spady?</div>
+			<a href="mailto:projekty@i-zebra.pl">projekty@i-zebra.pl</a>
+			<a href="tel:+48663244441">+48 663 244 441</a>
+		</div>
+	</div>
+	<?php
 }
 
 /**
