@@ -380,3 +380,19 @@ add_action( 'init', function() {
 
 	update_option( 'iz_seo_audit_sync_v1', '1', false );
 }, 32 );
+
+/**
+ * 7. Ensure /drukujemy/ (WooCommerce shop archive, page 66191) renders keyword-rich H1 and the SEO section under the product grid.
+ */
+add_filter( 'woocommerce_page_title', function( $title ) {
+	if ( function_exists( 'is_shop' ) && is_shop() ) {
+		return 'Tania drukarnia Warszawa – produkty poligraficzne online';
+	}
+	return $title;
+}, 20 );
+
+add_action( 'woocommerce_after_shop_loop', function() {
+	if ( function_exists( 'is_shop' ) && is_shop() && function_exists( 'iz_child_page_66191_seo_html' ) ) {
+		echo '<div class="iz-shop-seo-wrap" style="margin-top:32px;">' . iz_child_page_66191_seo_html() . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+}, 25 );
