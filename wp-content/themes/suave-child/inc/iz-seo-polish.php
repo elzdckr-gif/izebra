@@ -295,3 +295,88 @@ add_action( 'init', function() {
 	}
 	update_option( 'iz_rm_66191_seo_v2', '1', false );
 }, 30 );
+
+/**
+ * 6. One-time SEO audit & sync (v1):
+ *    - Enable Rank Math Image SEO (add_img_alt / add_img_title) in rank-math-options-general.
+ *    - Backfill missing _wp_attachment_image_alt for attachment images.
+ *    - Remove old ul. Dzialdowska 3 address from /kontakt/ rank_math_description (backed up).
+ *    - Ensure no published product or core static page has accidental noindex.
+ *    Blog posts (post_type = 'post') are never modified.
+ */
+add_action( 'init', function() {
+	if ( get_option( 'iz_seo_audit_sync_v1' ) === '1' ) {
+		return;
+	}
+	global $wpdb;
+
+	// A. Enable Rank Math Image SEO auto-alt & auto-title.
+	$rm_general = get_option( 'rank-math-options-general', array() );
+	if ( is_array( $rm_general ) ) {
+		$rm_general['add_img_alt']      = 'on';
+		$rm_general['img_alt_format']   = ! empty( $rm_general['img_alt_format'] ) ? $rm_general['img_alt_format'] : '%filename%';
+		$rm_general['add_img_title']    = 'on';
+		$rm_general['img_title_format'] = ! empty( $rm_general['img_title_format'] ) ? $rm_general['img_title_format'] : '%title%';
+		update_option( 'rank-math-options-general', $rm_general );
+	}
+
+	// B. Clean Dzialdowska 3 from /kontakt/ meta description (keep backup).
+	$kontakt = get_page_by_path( 'kontakt', OBJECT, 'page' );
+	if ( $kontakt ) {
+		$k_desc = (string) get_post_meta( $kontakt->ID, 'rank_math_description', true );
+		if ( '' !== $k_desc && false !== stripos( $k_desc, 'Działdowska' ) ) {
+			update_option( 'iz_rm_kontakt_desc_backup_v1', $k_desc, false );
+			$new_desc = 'Kontakt drukarnia Warszawa (iZebra.pl, Wola). Szybkie wyceny druku wizytówek i ulotek: projekty@i-zebra.pl, tel. +48 663 244 441. Napisz do nas!';
+			update_post_meta( $kontakt->ID, 'rank_math_description', $new_desc );
+		}
+	}
+
+	// C. Guard core pages and all published products against accidental noindex.
+	$core_slugs = array( 'zebra', 'centrum-pomocy', 'projekty', 'kontakt', 'drukujemy', 'blog' );
+	foreach ( $core_slugs as $slug ) {
+		$p = get_page_by_path( $slug, OBJECT, 'page' );
+		if ( $p ) {
+			$robots = get_post_meta( $p->ID, 'rank_math_robots', true );
+			if ( is_array( $robots ) && in_array( 'noindex', $robots, true ) ) {
+				$robots = array_values( array_diff( $robots, array( 'noindex' ) ) );
+				if ( empty( $robots ) ) {
+					$robots = array( 'index' );
+				}
+				update_post_meta( $p->ID, 'rank_math_robots', $robots );
+			}
+		}
+	}
+	$prod_ids = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status = 'publish'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	foreach ( (array) $prod_ids as $pid ) {
+		$robots = get_post_meta( (int) $pid, 'rank_math_robots', true );
+		if ( is_array( $robots ) && in_array( 'noindex', $robots, true ) ) {
+			$robots = array_values( array_diff( $robots, array( 'noindex' ) ) );
+			if ( empty( $robots ) ) {
+				$robots = array( 'index' );
+			}
+			update_post_meta( (int) $pid, 'rank_math_robots', $robots );
+		}
+	}
+
+	// D. Backfill missing _wp_attachment_image_alt for attachments.
+	$att_rows = $wpdb->get_results(
+		"SELECT p.ID, p.post_title, p.guid
+		 FROM {$wpdb->posts} p
+		 LEFT JOIN {$wpdb->postmeta} pm ON ( p.ID = pm.post_id AND pm.meta_key = '_wp_attachment_image_alt' )
+		 WHERE p.post_type = 'attachment'
+		   AND p.post_mime_type LIKE 'image/%'
+		   AND ( pm.meta_id IS NULL OR pm.meta_value = '' )
+		 LIMIT 500"
+	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	foreach ( (array) $att_rows as $att ) {
+		$alt = trim( wp_strip_all_tags( (string) $att->post_title ) );
+		if ( '' === $alt || preg_match( '/^(?:image[_-]?[a-f0-9]+|img[-_]?\d+|\d+)$/i', $alt ) ) {
+			$alt = iz_child_alt_from_src( (string) $att->guid );
+		}
+		if ( '' !== $alt ) {
+			update_post_meta( (int) $att->ID, '_wp_attachment_image_alt', $alt );
+		}
+	}
+
+	update_option( 'iz_seo_audit_sync_v1', '1', false );
+}, 32 );
