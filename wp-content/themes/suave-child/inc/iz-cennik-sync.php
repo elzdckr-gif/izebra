@@ -507,3 +507,203 @@ add_action( 'init', function() {
 		wp_cache_flush();
 	}
 }, 26 );
+
+/**
+ * v3 migration:
+ * Add / sync exact Standard prices for Ulotki (/produkt/ulotki/) quantities 1500–5000 szt.
+ * (A6 starts at 2000 szt.; A5, A4, DL start at 1500 szt.).
+ * NEVER touches existing <= 1000 szt. prices and NEVER adds > 1000 szt. variations to Ulotki EXPRESS.
+ */
+add_action( 'init', function() {
+	if ( get_option( 'iz_cennik_sync_v3_ulotki_high_qty', '' ) === '1' ) {
+		return;
+	}
+	if ( ! function_exists( 'wc_get_product' ) || ! class_exists( 'WC_Product_Variation' ) ) {
+		return;
+	}
+
+	$std_page = get_page_by_path( 'ulotki', OBJECT, 'product' );
+	if ( ! $std_page ) {
+		return;
+	}
+	$std_prod = wc_get_product( $std_page->ID );
+	if ( ! $std_prod || ! $std_prod->is_type( 'variable' ) ) {
+		return;
+	}
+
+	$high_qtys   = array( '1500', '2000', '2500', '3000', '3500', '4000', '4500', '5000' );
+	$format_info = iz_child_sync_ensure_attr_options( $std_prod, 'format', array() );
+	$zadruk_info = iz_child_sync_ensure_attr_options( $std_prod, 'zadruk', array() );
+	$naklad_info = iz_child_sync_ensure_attr_options( $std_prod, 'naklad', $high_qtys );
+	$std_prod->save();
+
+	$exact_prices = array(
+		// A6 (105 x 148 mm) — 2000..5000 (brak 1500 szt.)
+		'A6|1|2000' => 324, 'A6|2|2000' => 330,
+		'A6|1|2500' => 342, 'A6|2|2500' => 349,
+		'A6|1|3000' => 353, 'A6|2|3000' => 360,
+		'A6|1|3500' => 367, 'A6|2|3500' => 383,
+		'A6|1|4000' => 373, 'A6|2|4000' => 390,
+		'A6|1|4500' => 382, 'A6|2|4500' => 399,
+		'A6|1|5000' => 393, 'A6|2|5000' => 405,
+
+		// A5 (148 x 210 mm) — 1500..5000
+		'A5|1|1500' => 372, 'A5|2|1500' => 390,
+		'A5|1|2000' => 430, 'A5|2|2000' => 431,
+		'A5|1|2500' => 464, 'A5|2|2500' => 466,
+		'A5|1|3000' => 494, 'A5|2|3000' => 495,
+		'A5|1|3500' => 530, 'A5|2|3500' => 546,
+		'A5|1|4000' => 545, 'A5|2|4000' => 556,
+		'A5|1|4500' => 560, 'A5|2|4500' => 572,
+		'A5|1|5000' => 619, 'A5|2|5000' => 586,
+
+		// A4 (210 x 297 mm) — 1500..5000
+		'A4|1|1500' => 511, 'A4|2|1500' => 512,
+		'A4|1|2000' => 576, 'A4|2|2000' => 577,
+		'A4|1|2500' => 628, 'A4|2|2500' => 629,
+		'A4|1|3000' => 666, 'A4|2|3000' => 668,
+		'A4|1|3500' => 764, 'A4|2|3500' => 810,
+		'A4|1|4000' => 777, 'A4|2|4000' => 840,
+		'A4|1|4500' => 844, 'A4|2|4500' => 911,
+		'A4|1|5000' => 870, 'A4|2|5000' => 930,
+
+		// DL (99 x 210 mm) — 1500..5000
+		'DL|1|1500' => 320, 'DL|2|1500' => 360,
+		'DL|1|2000' => 345, 'DL|2|2000' => 380,
+		'DL|1|2500' => 361, 'DL|2|2500' => 411,
+		'DL|1|3000' => 367, 'DL|2|3000' => 436,
+		'DL|1|3500' => 396, 'DL|2|3500' => 455,
+		'DL|1|4000' => 400, 'DL|2|4000' => 529,
+		'DL|1|4500' => 438, 'DL|2|4500' => 534,
+		'DL|1|5000' => 440, 'DL|2|5000' => 535,
+	);
+
+	$resolve_term_label = function( $attr_key, $raw_val ) {
+		if ( strpos( (string) $attr_key, 'pa_' ) === 0 ) {
+			$term = get_term_by( 'slug', (string) $raw_val, (string) $attr_key );
+			if ( $term && ! is_wp_error( $term ) ) {
+				return (string) $term->name;
+			}
+		}
+		return (string) $raw_val;
+	};
+
+	$template_attrs = array();
+	$existing_high  = array();
+
+	foreach ( $std_prod->get_children() as $vid ) {
+		$vp = wc_get_product( $vid );
+		if ( ! $vp ) {
+			continue;
+		}
+		$va      = $vp->get_attributes();
+		$fmt_str = isset( $va[ $format_info['key'] ] ) ? $resolve_term_label( $format_info['key'], $va[ $format_info['key'] ] ) : '';
+		$zad_str = isset( $va[ $zadruk_info['key'] ] ) ? $resolve_term_label( $zadruk_info['key'], $va[ $zadruk_info['key'] ] ) : '';
+		$nak_str = isset( $va[ $naklad_info['key'] ] ) ? $resolve_term_label( $naklad_info['key'], $va[ $naklad_info['key'] ] ) : '';
+
+		// Skip folded flyers (składane).
+		if ( false !== stripos( $fmt_str, 'składan' ) || false !== stripos( $fmt_str, 'skladan' ) ) {
+			continue;
+		}
+		if ( ! preg_match( '/^(A6|A5|A4|DL)\b/i', trim( $fmt_str ), $fm ) ) {
+			continue;
+		}
+		$fmt_code = strtoupper( $fm[1] );
+		$side     = ( mb_stripos( $zad_str, 'dwustron', 0, 'UTF-8' ) !== false || strpos( $zad_str, '4+4' ) !== false ) ? '2' : '1';
+		$qty_num  = preg_match( '/(\d+)/', $nak_str, $qm ) ? (int) $qm[1] : 0;
+
+		if ( $qty_num > 0 && $qty_num <= 1000 && ! isset( $template_attrs[ $fmt_code . '|' . $side ] ) ) {
+			$template_attrs[ $fmt_code . '|' . $side ] = $va;
+		}
+
+		if ( $qty_num > 1000 ) {
+			// A6 does not have 1500 szt. in the price list — hide if previously created.
+			if ( 'A6' === $fmt_code && 1500 === $qty_num ) {
+				if ( 'private' !== $vp->get_status() ) {
+					$vp->set_status( 'private' );
+					$vp->save();
+				}
+				continue;
+			}
+			$existing_high[ $fmt_code . '|' . $side . '|' . $qty_num ] = (int) $vid;
+		}
+	}
+
+	foreach ( $exact_prices as $sig => $price_val ) {
+		list( $fmt_code, $side, $qty_str ) = explode( '|', $sig );
+
+		if ( isset( $existing_high[ $sig ] ) ) {
+			$vp = wc_get_product( $existing_high[ $sig ] );
+			if ( $vp ) {
+				$vp->set_regular_price( (string) $price_val );
+				$vp->set_price( (string) $price_val );
+				$vp->set_status( 'publish' );
+				$vp->set_stock_status( 'instock' );
+				$vp->save();
+			}
+			continue;
+		}
+
+		if ( isset( $template_attrs[ $fmt_code . '|' . $side ] ) ) {
+			$attrs_for_var = $template_attrs[ $fmt_code . '|' . $side ];
+		} else {
+			$fmt_disp      = iz_child_sync_map_format( $fmt_code, $format_info['options'] );
+			$zad_disp      = iz_child_sync_map_zadruk( '2' === $side ? 'Dwustronne (4+4)' : 'Jednostronne (4+0)', $zadruk_info['options'] );
+			$attrs_for_var = array(
+				$format_info['key'] => iz_child_sync_meta_val( $format_info, $fmt_disp ),
+				$zadruk_info['key'] => iz_child_sync_meta_val( $zadruk_info, $zad_disp ),
+			);
+		}
+		$attrs_for_var[ $naklad_info['key'] ] = iz_child_sync_meta_val( $naklad_info, $qty_str );
+
+		$vp = new WC_Product_Variation();
+		$vp->set_parent_id( $std_prod->get_id() );
+		$vp->set_attributes( $attrs_for_var );
+		$vp->set_regular_price( (string) $price_val );
+		$vp->set_price( (string) $price_val );
+		$vp->set_status( 'publish' );
+		$vp->set_stock_status( 'instock' );
+		$vp->save();
+	}
+
+	WC_Product_Variable::sync( $std_prod->get_id() );
+	wc_delete_product_transients( $std_prod->get_id() );
+
+	// Ensure Ulotki EXPRESS has NO active variations > 1000 szt. (so Express 24h displays "—").
+	$exp_page = get_page_by_path( 'ulotki-express', OBJECT, 'product' );
+	if ( $exp_page ) {
+		$exp_prod = wc_get_product( $exp_page->ID );
+		if ( $exp_prod && $exp_prod->is_type( 'variable' ) ) {
+			$exp_nak_k = '';
+			foreach ( $exp_prod->get_attributes() as $ak => $attr ) {
+				if ( 'naklad' === sanitize_title( preg_replace( '/^pa_/', '', (string) $ak ) ) ) {
+					$exp_nak_k = $ak;
+					break;
+				}
+			}
+			$exp_dirty = false;
+			if ( '' !== $exp_nak_k ) {
+				foreach ( $exp_prod->get_children() as $evid ) {
+					$evp = wc_get_product( $evid );
+					if ( ! $evp ) {
+						continue;
+					}
+					$eva     = $evp->get_attributes();
+					$nak_raw = isset( $eva[ $exp_nak_k ] ) ? $resolve_term_label( $exp_nak_k, $eva[ $exp_nak_k ] ) : '';
+					$q_num   = preg_match( '/(\d+)/', $nak_raw, $qm ) ? (int) $qm[1] : 0;
+					if ( $q_num > 1000 && 'private' !== $evp->get_status() ) {
+						$evp->set_status( 'private' );
+						$evp->save();
+						$exp_dirty = true;
+					}
+				}
+			}
+			if ( $exp_dirty ) {
+				WC_Product_Variable::sync( $exp_prod->get_id() );
+				wc_delete_product_transients( $exp_prod->get_id() );
+			}
+		}
+	}
+
+	update_option( 'iz_cennik_sync_v3_ulotki_high_qty', '1', false );
+}, 27 );
