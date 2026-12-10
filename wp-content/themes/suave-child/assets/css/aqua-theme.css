@@ -5827,11 +5827,81 @@ html body.iz-aqua-site.single-product div.product form.cart .iz-vp-order-card .i
   box-sizing: border-box !important;
 }
 
+html body.iz-aqua-site.single-product.woocommerce div.product form.cart .iz-vp-order-card .iz-vp-order-card__cta button.single_add_to_cart_button.button.alt.is-loading,
+html body.iz-aqua-site.single-product div.product form.cart .iz-vp-order-card .iz-vp-order-card__cta button.single_add_to_cart_button.is-loading,
+html body.iz-aqua-site.single-product .iz-vp-quick-cart.is-loading {
+  opacity: 0.7 !important;
+  cursor: wait !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-cart-feedback {
+  margin-top: 10px !important;
+  padding: 8px 12px !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  text-align: center !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-cart-feedback.is-success {
+  background: #E6F8FA !important;
+  border: 1px solid #99E2EA !important;
+  color: #007480 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-cart-feedback.is-error {
+  background: #FEF2F2 !important;
+  border: 1px solid #FECACA !important;
+  color: #B91C1C !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-order-card a.iz-vp-view-cart-btn {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-height: 44px !important;
+  margin-top: 10px !important;
+  padding: 10px 16px !important;
+  border-radius: 8px !important;
+  border: 1.5px solid var(--iz-aqua) !important;
+  background: var(--iz-white) !important;
+  color: var(--iz-aqua-hover) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  text-decoration: none !important;
+  text-align: center !important;
+  box-sizing: border-box !important;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-order-card a.iz-vp-view-cart-btn:hover {
+  background: var(--iz-aqua-tint) !important;
+  border-color: var(--iz-aqua-hover) !important;
+  color: var(--iz-aqua-hover) !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-order-card a.iz-vp-view-cart-btn.is-highlighted {
+  background: var(--iz-aqua-tint) !important;
+  border-color: var(--iz-aqua-hover) !important;
+  box-shadow: 0 0 0 3px rgba(0, 168, 181, 0.18) !important;
+}
+
 /* ============================================================================
-   PASS 9: Cart (/koszyk/) Visible Quantity Input + Aqua (- / +) Stepper
+   PASS 9: Cart (/koszyk/) Clean 2-Column Table (PRODUKT + LACZNIE, No Quantity Col)
    ============================================================================ */
 html body.iz-aqua-site.woocommerce-cart table.shop_table.cart {
+  width: 100% !important;
   overflow: visible !important;
+}
+
+html body.iz-aqua-site.woocommerce-cart table.shop_table.cart th.product-quantity,
+html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity,
+html body.iz-aqua-site.woocommerce-cart .cart-collaterals input.update-button[name="update_cart"],
+html body.iz-aqua-site.woocommerce-cart .cart-collaterals button[name="update_cart"] {
+  display: none !important;
 }
 
 html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td,
@@ -5840,118 +5910,20 @@ html body.iz-aqua-site.woocommerce-cart table.shop_table.cart tr.cart_item td {
   vertical-align: top !important;
 }
 
-html body.iz-aqua-site.woocommerce-cart table.shop_table.cart thead th.product-quantity,
-html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity {
-  vertical-align: top !important;
-  text-align: center !important;
-  overflow: visible !important;
+html body.iz-aqua-site.woocommerce-cart table.shop_table.cart thead th.product-name {
+  text-align: left !important;
 }
 
-html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity,
-html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity.iz-cart-qty {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  position: static !important;
-  width: auto !important;
-  height: auto !important;
-  min-height: 36px !important;
-  margin: 0 auto !important;
-  padding: 0 !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-}
-
-html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity input.qty {
-  position: static !important;
-  top: auto !important;
-  left: auto !important;
-  right: auto !important;
-  bottom: auto !important;
-  display: inline-block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  width: 44px !important;
-  min-width: 44px !important;
-  max-width: 52px !important;
-  height: 34px !important;
-  min-height: 34px !important;
-  max-height: 34px !important;
-  line-height: 32px !important;
-  padding: 0 4px !important;
-  margin: 0 !important;
-  border: 1.5px solid #00A8B5 !important;
-  border-radius: 6px !important;
-  background: #FFFFFF !important;
-  color: #111827 !important;
-  font-size: 14px !important;
-  font-weight: 700 !important;
-  text-align: center !important;
-  font-variant-numeric: tabular-nums !important;
-  box-shadow: none !important;
-  -moz-appearance: textfield !important;
-}
-
-html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity input.qty::-webkit-outer-spin-button,
-html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity input.qty::-webkit-inner-spin-button {
-  -webkit-appearance: none !important;
-  margin: 0 !important;
-}
-
-html body.iz-aqua-site.woocommerce-cart button.iz-cart-qty__btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 30px !important;
-  min-width: 30px !important;
-  height: 34px !important;
-  min-height: 34px !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  border: 1.5px solid #00A8B5 !important;
-  border-radius: 6px !important;
-  background: #FFFFFF !important;
-  color: #008B99 !important;
-  font-size: 16px !important;
-  font-weight: 800 !important;
-  line-height: 1 !important;
-  cursor: pointer !important;
-  transition: background-color 0.15s ease, color 0.15s ease !important;
-}
-
-html body.iz-aqua-site.woocommerce-cart button.iz-cart-qty__btn:hover {
-  background: #00A8B5 !important;
-  color: #FFFFFF !important;
+html body.iz-aqua-site.woocommerce-cart table.shop_table.cart thead th.product-subtotal,
+html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-subtotal {
+  text-align: right !important;
+  white-space: nowrap !important;
+  width: 120px !important;
 }
 
 @media (max-width: 768px) {
-  html body.iz-aqua-site.woocommerce-cart table.shop_table.cart tbody tr.cart_item td.product-quantity {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 8px !important;
+  html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-subtotal {
     width: auto !important;
-    padding: 6px 0 0 0 !important;
-  }
-
-  html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity.iz-cart-qty {
-    gap: 5px !important;
-    margin: 0 !important;
-  }
-
-  html body.iz-aqua-site.woocommerce-cart button.iz-cart-qty__btn {
-    width: 30px !important;
-    height: 32px !important;
-    min-height: 32px !important;
-  }
-
-  html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity input.qty {
-    width: 40px !important;
-    min-width: 40px !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    max-height: 32px !important;
-    line-height: 30px !important;
-    font-size: 13.5px !important;
+    text-align: right !important;
   }
 }

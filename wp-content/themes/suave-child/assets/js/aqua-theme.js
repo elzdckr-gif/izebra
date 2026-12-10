@@ -106,6 +106,12 @@
     return String(name || '').replace(/^attribute_/, '').replace(/^pa_/, '').toLowerCase();
   }
 
+  function cleanZadrukLabel(text) {
+    var s = String(text || '');
+    if (!/4\s*\+\s*[04]/i.test(s)) return s;
+    return s.replace(/\s*(?:\(\s*)?4\s*\+\s*[04](?:\s*\))?/gi, '').replace(/\s{2,}/g, ' ').replace(/^[\s\-–—]+|[\s\-–—]+$/g, '');
+  }
+
   function normAttrVal(key, val) {
     var k = cleanAttrKey(key);
     var v = String(val || '').trim().toLowerCase().replace(/[×✕✖]/g, 'x').replace(/\s+/g, ' ');
@@ -153,7 +159,15 @@
     var lastChangedSelect = null;
 
     selects.forEach(function(sel) {
-      if (cleanAttrKey(sel.name) === qtyClean) {
+      var ck = cleanAttrKey(sel.name);
+      if (ck === 'zadruk') {
+        Array.prototype.slice.call(sel.options).forEach(function(opt) {
+          if (opt.value !== '') {
+            opt.textContent = cleanZadrukLabel(opt.textContent);
+          }
+        });
+      }
+      if (ck === qtyClean) {
         qtySelect = sel;
       } else {
         leftSelects.push(sel);
@@ -376,7 +390,9 @@
               if (!hasOpt) {
                 var dynOpt = document.createElement('option');
                 dynOpt.value = targetAttr.raw_val;
-                dynOpt.textContent = targetAttr.raw_val;
+                dynOpt.textContent = (cleanAttrKey(sel.name) === 'zadruk')
+                  ? cleanZadrukLabel(targetAttr.raw_val)
+                  : targetAttr.raw_val;
                 dynOpt.setAttribute('data-iz-temp', '1');
                 sel.appendChild(dynOpt);
               }
@@ -388,10 +404,35 @@
     }
 
     function revertToCurrentProduct(qtyVal, varObj, skipChange) {
+      // Snapshot current left-column selections BEFORE removing temporary cross-mode options so Zadruk etc. never reset to "Wybierz opcję"
+      var leftSnap = leftSelects.map(function(sel) {
+        var k = cleanAttrKey(sel.name);
+        return { sel: sel, key: k, raw: sel.value || '', norm: normAttrVal(k, sel.value || '') };
+      });
+
       // Remove any temporary injected options from cross-mode switching
       Array.prototype.slice.call(form.querySelectorAll('option[data-iz-temp="1"]')).forEach(function(o) {
         if (o.parentNode) o.parentNode.removeChild(o);
       });
+
+      // Restore native matching option if removing a temp option cleared the select's value
+      leftSnap.forEach(function(item) {
+        var sel = item.sel;
+        var k = item.key;
+        if (sel.value && sel.value !== '') return;
+        var wantedRaw = (varObj && varObj.attrs && varObj.attrs[k] && varObj.attrs[k].raw_val) ? varObj.attrs[k].raw_val : item.raw;
+        var wantedNorm = (varObj && varObj.attrs && varObj.attrs[k] && varObj.attrs[k].norm) ? varObj.attrs[k].norm : item.norm;
+        if (!wantedRaw && !wantedNorm) return;
+        for (var oi = 0; oi < sel.options.length; oi++) {
+          var ov = sel.options[oi].value;
+          if (!ov) continue;
+          if (ov === wantedRaw || (wantedNorm && normAttrVal(k, ov) === wantedNorm)) {
+            sel.value = ov;
+            break;
+          }
+        }
+      });
+
       form.setAttribute('action', origFormState.action);
       ['add-to-cart', 'product_id', 'tcaddtocart'].forEach(function(nm) {
         var inp = form.querySelector('input[name="' + nm + '"]');
@@ -572,13 +613,7 @@
         banner.hidden = false;
       }
       if (ctaBtn) {
-        if (!selectedChoice.isCurrent && selectedChoice.mode === 'express') {
-          ctaBtn.textContent = 'Dodaj EXPRESS 24h do koszyka (' + totalHtml + ')';
-        } else if (!selectedChoice.isCurrent && selectedChoice.mode === 'standard') {
-          ctaBtn.textContent = 'Dodaj Standard do koszyka (' + totalHtml + ')';
-        } else {
-          ctaBtn.textContent = 'Dodaj do koszyka (' + totalHtml + ')';
-        }
+        ctaBtn.textContent = 'Dodaj do koszyka (' + totalHtml + ')';
         ctaBtn.classList.remove('disabled', 'wc-variation-selection-needed');
         ctaBtn.disabled = false;
       }
@@ -911,7 +946,7 @@
       updateBannerAndCta();
 
       if (submitNow) {
-        // Re-assert variation_id + product targets and sync all TM EPO fields synchronously before submit
+        // Re-assert variation_id + product targets and sync all TM EPO fields synchronously before AJAX add-to-cart
         if (isCur && vObj && vObj.variation_id) {
           var vidInp = form.querySelector('input[name="variation_id"]');
           if (vidInp) vidInp.value = String(vObj.variation_id);
@@ -919,12 +954,115 @@
           setFormTarget(pid, url, vObj, false);
         }
         syncEpoBeforeSubmit();
-        if (typeof form.requestSubmit === 'function') {
-          form.requestSubmit();
-        } else {
-          form.submit();
-        }
+        var quickBtnEl = cellEl.querySelector('.iz-vp-quick-cart');
+        submitCartAjax(quickBtnEl);
       }
+    }
+
+    var isAjaxSubmitting = false;
+    var feedbackTimer = null;
+
+    function showCartFeedback(type, msg) {
+      var fb = document.getElementById('iz-vp-cart-feedback');
+      var viewBtn = document.getElementById('iz-vp-view-cart-btn');
+      if (!fb) return;
+      clearTimeout(feedbackTimer);
+      if (!msg) {
+        fb.hidden = true;
+        fb.textContent = '';
+        fb.classList.remove('is-success', 'is-error');
+        return;
+      }
+      fb.classList.remove('is-success', 'is-error');
+      fb.classList.add(type === 'error' ? 'is-error' : 'is-success');
+      fb.textContent = msg;
+      fb.hidden = false;
+      if (viewBtn && type === 'success') {
+        viewBtn.classList.add('is-highlighted');
+        feedbackTimer = setTimeout(function() {
+          viewBtn.classList.remove('is-highlighted');
+        }, 4500);
+      }
+    }
+
+    function submitCartAjax(triggerBtn) {
+      if (isAjaxSubmitting) return;
+      if (typeof window.fetch !== 'function' || typeof window.FormData !== 'function') {
+        prepareFormForSubmit();
+        form.submit();
+        return;
+      }
+
+      prepareFormForSubmit();
+      isAjaxSubmitting = true;
+      showCartFeedback('', '');
+
+      var ctaBtn = form.querySelector('.single_add_to_cart_button');
+      var prevCtaText = ctaBtn ? ctaBtn.textContent : '';
+      if (ctaBtn) {
+        ctaBtn.classList.add('is-loading');
+        ctaBtn.disabled = true;
+        ctaBtn.textContent = 'Dodawanie do koszyka…';
+      }
+      if (triggerBtn && triggerBtn !== ctaBtn) {
+        triggerBtn.classList.add('is-loading');
+        triggerBtn.disabled = true;
+      }
+
+      var targetUrl = form.getAttribute('action') || window.location.href;
+      var fd = new FormData(form);
+      var targetPid = selectedChoice.isCurrent ? origFormState.productId : (selectedChoice.targetProductId || origFormState.productId);
+      if (!fd.get('add-to-cart') && targetPid) {
+        fd.set('add-to-cart', String(targetPid));
+      }
+
+      window.fetch(targetUrl, {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin'
+      }).then(function(resp) {
+        return resp.text();
+      }).then(function(html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var errItems = Array.prototype.slice.call(doc.querySelectorAll('.woocommerce-error li, ul.woocommerce-error li'));
+        if (errItems.length) {
+          var errMsgs = errItems.map(function(li) {
+            var t = (li.textContent || '').replace(/\s+/g, ' ').trim();
+            var m = t.match(/^"([^"]+)"\s+is a required field\.?$/i);
+            return m ? ('Pole „' + m[1] + '” jest wymagane.') : t;
+          }).filter(Boolean);
+          showCartFeedback('error', errMsgs.join(' '));
+          return;
+        }
+
+        // Update header cart counter & total immediately from response HTML
+        var newCartLink = doc.querySelector('a.iz-header-cart-link');
+        var curCartLink = document.querySelector('a.iz-header-cart-link');
+        if (newCartLink && curCartLink && curCartLink.parentNode) {
+          curCartLink.outerHTML = newCartLink.outerHTML;
+        }
+        if (typeof jQuery !== 'undefined') {
+          jQuery(document.body).trigger('wc_fragment_refresh');
+        }
+        showCartFeedback('success', '✓ Dodano do koszyka');
+      }).catch(function() {
+        showCartFeedback('error', 'Nie udało się dodać produktu do koszyka. Spróbuj ponownie.');
+      }).finally(function() {
+        isAjaxSubmitting = false;
+        if (ctaBtn) {
+          ctaBtn.classList.remove('is-loading');
+          ctaBtn.disabled = false;
+          if (selectedChoice.varObj) {
+            updateBannerAndCta();
+          } else if (prevCtaText) {
+            ctaBtn.textContent = prevCtaText;
+          }
+        }
+        if (triggerBtn && triggerBtn !== ctaBtn) {
+          triggerBtn.classList.remove('is-loading');
+          triggerBtn.disabled = false;
+        }
+      });
     }
 
     matrixBody.addEventListener('click', function(e) {
@@ -980,7 +1118,11 @@
       syncEpoBeforeSubmit();
     }
 
-    form.addEventListener('submit', prepareFormForSubmit, true);
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      submitCartAjax(form.querySelector('.single_add_to_cart_button'));
+    }, true);
     form.addEventListener('click', function(e) {
       if (e.target && e.target.closest('.single_add_to_cart_button')) {
         prepareFormForSubmit();
@@ -1819,86 +1961,6 @@
     });
   }
 
-  function initCartQuantityStepper() {
-    if (!document.body.classList.contains('woocommerce-cart')) return;
-    var qtyBoxes = document.querySelectorAll('table.cart td.product-quantity .quantity, table.shop_table.cart td.product-quantity .quantity');
-    var updateTimer = null;
-
-    function triggerCartUpdate(form) {
-      if (!form) return;
-      var updateBtn = form.querySelector('input[name="update_cart"], button[name="update_cart"]');
-      if (updateBtn) {
-        updateBtn.disabled = false;
-        updateBtn.removeAttribute('disabled');
-        clearTimeout(updateTimer);
-        updateTimer = setTimeout(function() {
-          updateBtn.click();
-        }, 280);
-      }
-    }
-
-    qtyBoxes.forEach(function(box) {
-      var input = box.querySelector('input.qty');
-      if (!input || box.dataset.izCartQtyBound === '1') return;
-      box.dataset.izCartQtyBound = '1';
-      box.classList.add('iz-cart-qty');
-
-      // Remove legacy theme +/- inputs if any exist so we render one clean Aqua stepper
-      Array.prototype.slice.call(box.querySelectorAll('input.minus, input.plus')).forEach(function(oldBtn) {
-        if (oldBtn.parentNode) oldBtn.parentNode.removeChild(oldBtn);
-      });
-
-      var minus = document.createElement('button');
-      minus.type = 'button';
-      minus.className = 'iz-cart-qty__btn iz-cart-qty__btn--minus';
-      minus.setAttribute('aria-label', 'Zmniejsz ilość');
-      minus.textContent = '−';
-
-      var plus = document.createElement('button');
-      plus.type = 'button';
-      plus.className = 'iz-cart-qty__btn iz-cart-qty__btn--plus';
-      plus.setAttribute('aria-label', 'Zwiększ ilość');
-      plus.textContent = '+';
-
-      box.insertBefore(minus, input);
-      box.appendChild(plus);
-
-      function step(delta) {
-        var min = parseInt(input.getAttribute('min') || '1', 10);
-        if (isNaN(min) || min < 1) min = 1;
-        var maxRaw = input.getAttribute('max');
-        var max = (maxRaw !== null && maxRaw !== '') ? parseInt(maxRaw, 10) : Infinity;
-        var cur = parseInt(input.value || '1', 10);
-        if (isNaN(cur)) cur = min;
-        var next = Math.max(min, Math.min(isNaN(max) ? Infinity : max, cur + delta));
-        if (next === cur) return;
-        input.value = String(next);
-        if (typeof jQuery !== 'undefined') {
-          jQuery(input).trigger('change');
-        } else {
-          input.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-        triggerCartUpdate(input.closest('form'));
-      }
-
-      minus.addEventListener('click', function(e) {
-        e.preventDefault();
-        step(-1);
-      });
-      plus.addEventListener('click', function(e) {
-        e.preventDefault();
-        step(1);
-      });
-      input.addEventListener('change', function() {
-        var min = parseInt(input.getAttribute('min') || '1', 10);
-        if (isNaN(min) || min < 1) min = 1;
-        var cur = parseInt(input.value || String(min), 10);
-        if (isNaN(cur) || cur < min) input.value = String(min);
-        triggerCartUpdate(input.closest('form'));
-      });
-    });
-  }
-
   function escapeHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -1918,13 +1980,11 @@
     initTrustCard();
     initProductCarousel();
     initFrontendTranslations();
-    initCartQuantityStepper();
   });
 
   if (typeof jQuery !== 'undefined') {
     jQuery(document.body).on('updated_wc_div updated_cart_totals updated_checkout wc_fragments_refreshed', function() {
       initFrontendTranslations();
-      initCartQuantityStepper();
     });
   }
 })(window.jQuery);

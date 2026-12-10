@@ -130,6 +130,8 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 					<strong class="iz-vp-order-total__amount" id="iz-order-total-amount">—</strong>
 				</div>
 				<div class="iz-vp-order-card__cta" id="iz-vp-order-cta-slot"></div>
+				<div class="iz-vp-cart-feedback" id="iz-vp-cart-feedback" role="status" aria-live="polite" hidden></div>
+				<a href="<?php echo esc_url( function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/koszyk/' ) ); ?>" class="iz-vp-view-cart-btn" id="iz-vp-view-cart-btn">Pokaż koszyk</a>
 			</div>
 
 			<?php

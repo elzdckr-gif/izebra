@@ -1460,3 +1460,83 @@ function iz_child_translate_epo_cart_links( $html ) {
 }
 add_filter( 'woocommerce_cart_item_name', 'iz_child_translate_epo_cart_links', 99 );
 add_filter( 'woocommerce_order_item_name', 'iz_child_translate_epo_cart_links', 99 );
+
+/**
+ * 16. Standardize "Zadruk" display labels (strip "4+0" / "4+4") while preserving WooCommerce slugs,
+ *     disable auto-redirect to cart after add-to-cart, and keep each added configuration as a separate cart item.
+ */
+function iz_child_clean_zadruk_label( $text ) {
+	if ( ! is_string( $text ) || '' === $text ) {
+		return $text;
+	}
+	if ( ! preg_match( '/4\s*\+\s*[04]/i', $text ) ) {
+		return $text;
+	}
+	$cleaned = preg_replace( '/\s*(?:\(\s*)?4\s*\+\s*[04](?:\s*\))?/i', '', $text );
+	$cleaned = preg_replace( '/\s{2,}/u', ' ', (string) $cleaned );
+	return trim( $cleaned, " \t\n\r\0\x0B-–—" );
+}
+
+add_filter( 'woocommerce_dropdown_variation_attribute_options_html', function( $html, $args ) {
+	if ( ! is_string( $html ) || '' === $html ) {
+		return $html;
+	}
+	$attr = isset( $args['attribute'] ) ? sanitize_title( preg_replace( '/^(?:attribute_)?(?:pa_)?/', '', (string) $args['attribute'] ) ) : '';
+	if ( 'zadruk' !== $attr ) {
+		return $html;
+	}
+	return preg_replace_callback(
+		'/(<option\b[^>]*>)(.*?)(<\/option>)/is',
+		function( $m ) {
+			return $m[1] . iz_child_clean_zadruk_label( $m[2] ) . $m[3];
+		},
+		$html
+	);
+}, 20, 2 );
+
+add_filter( 'woocommerce_variation_option_name', function( $term_name ) {
+	if ( is_string( $term_name ) && preg_match( '/(?:jednostronn|dwustronn)/iu', $term_name ) ) {
+		return iz_child_clean_zadruk_label( $term_name );
+	}
+	return $term_name;
+}, 20 );
+
+add_filter( 'woocommerce_get_item_data', function( $item_data ) {
+	if ( ! is_array( $item_data ) ) {
+		return $item_data;
+	}
+	foreach ( $item_data as $idx => $row ) {
+		$key = isset( $row['key'] ) ? (string) $row['key'] : ( isset( $row['name'] ) ? (string) $row['name'] : '' );
+		$val = isset( $row['display'] ) ? (string) $row['display'] : ( isset( $row['value'] ) ? (string) $row['value'] : '' );
+		if ( false !== stripos( $key, 'zadruk' ) || preg_match( '/(?:jednostronn|dwustronn)/iu', $val ) ) {
+			if ( isset( $row['display'] ) && is_string( $row['display'] ) ) {
+				$item_data[ $idx ]['display'] = iz_child_clean_zadruk_label( $row['display'] );
+			}
+			if ( isset( $row['value'] ) && is_string( $row['value'] ) ) {
+				$item_data[ $idx ]['value'] = iz_child_clean_zadruk_label( $row['value'] );
+			}
+		}
+	}
+	return $item_data;
+}, 99 );
+
+add_filter( 'woocommerce_order_item_display_meta_value', function( $display_value, $meta = null ) {
+	if ( is_string( $display_value ) && preg_match( '/(?:jednostronn|dwustronn)/iu', $display_value ) ) {
+		return iz_child_clean_zadruk_label( $display_value );
+	}
+	return $display_value;
+}, 99, 2 );
+
+// Never auto-redirect to /koszyk/ after adding a product (AJAX add-to-cart + explicit "Pokaż koszyk" button)
+add_filter( 'pre_option_woocommerce_cart_redirect_after_add', function() {
+	return 'no';
+}, 99 );
+add_filter( 'woocommerce_add_to_cart_redirect', '__return_false', 99 );
+
+// Every add-to-cart creates an independent cart line item (own files, project notes & naklad)
+add_filter( 'woocommerce_add_cart_item_data', function( $cart_item_data, $product_id, $variation_id ) {
+	if ( empty( $cart_item_data['iz_unique_item_key'] ) ) {
+		$cart_item_data['iz_unique_item_key'] = md5( microtime( true ) . '_' . wp_rand() . '_' . (int) $product_id . '_' . (int) $variation_id );
+	}
+	return $cart_item_data;
+}, 20, 3 );
