@@ -882,6 +882,16 @@
       } else if (!selectedChoice.isCurrent && selectedChoice.varObj) {
         setFormTarget(selectedChoice.targetProductId, selectedChoice.targetPermalink, selectedChoice.varObj, false);
       }
+      // Guarantee proxied TM EPO radio inputs match their visible select.iz-epo-select values before POST
+      Array.prototype.slice.call(form.querySelectorAll('select.iz-epo-select')).forEach(function(sel) {
+        var el = sel._izEpoEl;
+        if (!el || sel.value === '') return;
+        var radios = el.querySelectorAll('li.tmcp-field-wrap input.tmcp-radio');
+        var target = radios[parseInt(sel.value, 10)];
+        if (target && !target.disabled && !target.checked) {
+          target.checked = true;
+        }
+      });
     });
 
     var renderTimer = null;
@@ -1373,8 +1383,13 @@
 
     function placeOrderElements() {
       var ctaBtn = form.querySelector('.single_add_to_cart_button');
-      if (ctaBtn && ctaBtn.parentNode !== ctaSlot) {
-        ctaSlot.appendChild(ctaBtn);
+      if (ctaBtn) {
+        if (form.id) {
+          ctaBtn.setAttribute('form', form.id);
+        }
+        if (ctaBtn.parentNode !== ctaSlot) {
+          ctaSlot.appendChild(ctaBtn);
+        }
       }
 
       // Sync total fallback if matrix hasn't populated #iz-order-total-amount yet
