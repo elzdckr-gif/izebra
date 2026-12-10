@@ -357,6 +357,44 @@
       return list;
     }
 
+    function sanitizeAndDedupeSelects() {
+      selects.forEach(function(sel) {
+        var ck = cleanAttrKey(sel.name);
+        var currentVal = sel.value || '';
+        var currentNorm = currentVal ? normAttrVal(ck, currentVal) : '';
+        var seenNorm = {};
+        var firstOptByNorm = {};
+        var opts = Array.prototype.slice.call(sel.options);
+
+        opts.forEach(function(opt) {
+          if (opt.getAttribute('data-iz-temp') === '1') {
+            if (opt.parentNode) opt.parentNode.removeChild(opt);
+            return;
+          }
+          if (!opt.value) return;
+          if (ck === 'zadruk') {
+            opt.textContent = cleanZadrukLabel(opt.textContent);
+          }
+          var normKey = normAttrVal(ck, opt.value) || opt.textContent.trim().toLowerCase();
+          if (seenNorm[normKey]) {
+            var wasSelected = opt.selected;
+            if (opt.parentNode) opt.parentNode.removeChild(opt);
+            if (wasSelected && firstOptByNorm[normKey]) {
+              sel.value = firstOptByNorm[normKey].value;
+            }
+          } else {
+            seenNorm[normKey] = true;
+            firstOptByNorm[normKey] = opt;
+          }
+        });
+
+        // If removing a duplicate or temp option cleared selection, restore matching existing option
+        if ((!sel.value || sel.value === '') && currentNorm && firstOptByNorm[currentNorm]) {
+          sel.value = firstOptByNorm[currentNorm].value;
+        }
+      });
+    }
+
     function setFormTarget(targetPid, targetPermalink, varObj, keepCurrentLeft) {
       form.setAttribute('action', targetPermalink || origFormState.action);
       var mapHidden = {
@@ -374,48 +412,51 @@
         if (vidInp) vidInp.value = String(varObj.variation_id);
 
         if (!keepCurrentLeft && varObj.attrs) {
-          // Ensure selects carry target product's exact attribute string values cleanly before POST
+          // Map target attribute onto an ALREADY EXISTING native <option> by normalized value — never inject duplicate <option>s
           Object.keys(varObj.attrs).forEach(function(ak) {
             var targetAttr = varObj.attrs[ak];
-            if (!targetAttr || targetAttr.raw_val === '') return; // Preserve user's selected value for WooCommerce wildcard attributes
+            if (!targetAttr || targetAttr.raw_val === '') return;
             var sel = form.querySelector('select[name="' + targetAttr.raw_key + '"]');
-            if (sel) {
-              var hasOpt = false;
-              for (var oi = 0; oi < sel.options.length; oi++) {
-                if (sel.options[oi].value === targetAttr.raw_val) {
-                  hasOpt = true;
+            if (!sel) {
+              for (var si = 0; si < selects.length; si++) {
+                if (cleanAttrKey(selects[si].name) === ak) {
+                  sel = selects[si];
                   break;
                 }
               }
-              if (!hasOpt) {
-                var dynOpt = document.createElement('option');
-                dynOpt.value = targetAttr.raw_val;
-                dynOpt.textContent = (cleanAttrKey(sel.name) === 'zadruk')
-                  ? cleanZadrukLabel(targetAttr.raw_val)
-                  : targetAttr.raw_val;
-                dynOpt.setAttribute('data-iz-temp', '1');
-                sel.appendChild(dynOpt);
+            }
+            if (!sel) return;
+            var matchedVal = '';
+            for (var oi = 0; oi < sel.options.length; oi++) {
+              var ov = sel.options[oi].value;
+              if (!ov) continue;
+              if (ov === targetAttr.raw_val) {
+                matchedVal = ov;
+                break;
               }
-              sel.value = targetAttr.raw_val;
+              if (!matchedVal && targetAttr.norm && normAttrVal(ak, ov) === targetAttr.norm) {
+                matchedVal = ov;
+              }
+            }
+            if (matchedVal && sel.value !== matchedVal) {
+              sel.value = matchedVal;
             }
           });
         }
       }
+      sanitizeAndDedupeSelects();
     }
 
     function revertToCurrentProduct(qtyVal, varObj, skipChange) {
-      // Snapshot current left-column selections BEFORE removing temporary cross-mode options so Zadruk etc. never reset to "Wybierz opcję"
+      // Snapshot current left-column selections before cleanup so Zadruk etc. never reset to "Wybierz opcję"
       var leftSnap = leftSelects.map(function(sel) {
         var k = cleanAttrKey(sel.name);
         return { sel: sel, key: k, raw: sel.value || '', norm: normAttrVal(k, sel.value || '') };
       });
 
-      // Remove any temporary injected options from cross-mode switching
-      Array.prototype.slice.call(form.querySelectorAll('option[data-iz-temp="1"]')).forEach(function(o) {
-        if (o.parentNode) o.parentNode.removeChild(o);
-      });
+      sanitizeAndDedupeSelects();
 
-      // Restore native matching option if removing a temp option cleared the select's value
+      // Restore native matching option if needed
       leftSnap.forEach(function(item) {
         var sel = item.sel;
         var k = item.key;
@@ -444,7 +485,7 @@
           jQuery(qtySelect).trigger('change');
         }
       }
-      // Always stamp variation_id synchronously AFTER trigger('change') so instant quick-cart never waits on wc-ajax=get_variation
+      // Always stamp variation_id synchronously AFTER trigger('change')
       if (varObj && varObj.variation_id) {
         var vidInp = form.querySelector('input[name="variation_id"]');
         if (vidInp) vidInp.value = String(varObj.variation_id);
@@ -1011,6 +1052,15 @@
       if (!fd.get('add-to-cart') && targetPid) {
         fd.set('add-to-cart', String(targetPid));
       }
+      // When submitting a cross-mode (Standard <-> Express 24h) variation, stamp target product's exact attribute slugs in FormData only (never mutating DOM <select> options)
+      if (!selectedChoice.isCurrent && selectedChoice.varObj && selectedChoice.varObj.attrs) {
+        Object.keys(selectedChoice.varObj.attrs).forEach(function(ak) {
+          var targetAttr = selectedChoice.varObj.attrs[ak];
+          if (targetAttr && targetAttr.raw_key && targetAttr.raw_val !== '') {
+            fd.set(targetAttr.raw_key, targetAttr.raw_val);
+          }
+        });
+      }
 
       window.fetch(targetUrl, {
         method: 'POST',
@@ -1269,7 +1319,11 @@
     });
 
     if (typeof jQuery !== 'undefined') {
+      jQuery(form).on('woocommerce_update_variation_values', function() {
+        sanitizeAndDedupeSelects();
+      });
       jQuery(form).on('woocommerce_variation_has_changed found_variation reset_data', function() {
+        sanitizeAndDedupeSelects();
         if (qtySelect && qtySelect.value && selectedChoice.isCurrent) {
           selectedChoice.qtyVal = qtySelect.value;
         }
@@ -1287,6 +1341,7 @@
     }
 
     ensureInitialDefaults();
+    sanitizeAndDedupeSelects();
     syncPaperFinishLock(null);
     updatePosterShippingNotice();
     renderMatrix();
