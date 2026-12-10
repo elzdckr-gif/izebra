@@ -1692,6 +1692,105 @@
     });
   }
 
+  /* =========================================================================
+     10. Front-end i18n Safety Net + Cart Quantity Stepper (- / +)
+     ========================================================================= */
+  function initFrontendTranslations() {
+    document.querySelectorAll('.tm-cart-edit-options').forEach(function(link) {
+      var txt = (link.textContent || '').trim();
+      if (/^edit\s+(options|product)$/i.test(txt)) {
+        link.textContent = 'Edytuj opcje';
+      }
+    });
+    document.querySelectorAll('.woocommerce-error li, ul.woocommerce-error li').forEach(function(li) {
+      var txt = (li.textContent || '').trim();
+      var m = txt.match(/^"([^"]+)"\s+is a required field\.?$/i);
+      if (m) {
+        li.textContent = 'Pole „' + m[1] + '” jest wymagane.';
+      }
+    });
+  }
+
+  function initCartQuantityStepper() {
+    if (!document.body.classList.contains('woocommerce-cart')) return;
+    var qtyBoxes = document.querySelectorAll('table.cart td.product-quantity .quantity, table.shop_table.cart td.product-quantity .quantity');
+    var updateTimer = null;
+
+    function triggerCartUpdate(form) {
+      if (!form) return;
+      var updateBtn = form.querySelector('input[name="update_cart"], button[name="update_cart"]');
+      if (updateBtn) {
+        updateBtn.disabled = false;
+        updateBtn.removeAttribute('disabled');
+        clearTimeout(updateTimer);
+        updateTimer = setTimeout(function() {
+          updateBtn.click();
+        }, 280);
+      }
+    }
+
+    qtyBoxes.forEach(function(box) {
+      var input = box.querySelector('input.qty');
+      if (!input || box.dataset.izCartQtyBound === '1') return;
+      box.dataset.izCartQtyBound = '1';
+      box.classList.add('iz-cart-qty');
+
+      // Remove legacy theme +/- inputs if any exist so we render one clean Aqua stepper
+      Array.prototype.slice.call(box.querySelectorAll('input.minus, input.plus')).forEach(function(oldBtn) {
+        if (oldBtn.parentNode) oldBtn.parentNode.removeChild(oldBtn);
+      });
+
+      var minus = document.createElement('button');
+      minus.type = 'button';
+      minus.className = 'iz-cart-qty__btn iz-cart-qty__btn--minus';
+      minus.setAttribute('aria-label', 'Zmniejsz ilość');
+      minus.textContent = '−';
+
+      var plus = document.createElement('button');
+      plus.type = 'button';
+      plus.className = 'iz-cart-qty__btn iz-cart-qty__btn--plus';
+      plus.setAttribute('aria-label', 'Zwiększ ilość');
+      plus.textContent = '+';
+
+      box.insertBefore(minus, input);
+      box.appendChild(plus);
+
+      function step(delta) {
+        var min = parseInt(input.getAttribute('min') || '1', 10);
+        if (isNaN(min) || min < 1) min = 1;
+        var maxRaw = input.getAttribute('max');
+        var max = (maxRaw !== null && maxRaw !== '') ? parseInt(maxRaw, 10) : Infinity;
+        var cur = parseInt(input.value || '1', 10);
+        if (isNaN(cur)) cur = min;
+        var next = Math.max(min, Math.min(isNaN(max) ? Infinity : max, cur + delta));
+        if (next === cur) return;
+        input.value = String(next);
+        if (typeof jQuery !== 'undefined') {
+          jQuery(input).trigger('change');
+        } else {
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        triggerCartUpdate(input.closest('form'));
+      }
+
+      minus.addEventListener('click', function(e) {
+        e.preventDefault();
+        step(-1);
+      });
+      plus.addEventListener('click', function(e) {
+        e.preventDefault();
+        step(1);
+      });
+      input.addEventListener('change', function() {
+        var min = parseInt(input.getAttribute('min') || '1', 10);
+        if (isNaN(min) || min < 1) min = 1;
+        var cur = parseInt(input.value || String(min), 10);
+        if (isNaN(cur) || cur < min) input.value = String(min);
+        triggerCartUpdate(input.closest('form'));
+      });
+    });
+  }
+
   function escapeHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -1710,5 +1809,14 @@
     initUnifiedHero();
     initTrustCard();
     initProductCarousel();
+    initFrontendTranslations();
+    initCartQuantityStepper();
   });
+
+  if (typeof jQuery !== 'undefined') {
+    jQuery(document.body).on('updated_wc_div updated_cart_totals updated_checkout wc_fragments_refreshed', function() {
+      initFrontendTranslations();
+      initCartQuantityStepper();
+    });
+  }
 })(window.jQuery);

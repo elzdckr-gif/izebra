@@ -1323,3 +1323,105 @@ add_filter( 'get_site_icon_url', function( $url, $size, $blog_id ) {
 	}
 	return $url;
 }, 10, 3 );
+
+/**
+ * Global front-end Polish translations for WooCommerce, TM Extra Product Options, and parent Suave theme.
+ * Never alters wp-admin (unless processing front-end AJAX).
+ */
+function iz_child_is_frontend_i18n_context() {
+	if ( ! is_admin() ) {
+		return true;
+	}
+	if ( wp_doing_ajax() ) {
+		$action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( 0 === strpos( $action, 'woocommerce_' ) || false !== strpos( $action, 'cart' ) || false !== strpos( $action, 'checkout' ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+function iz_child_frontend_translation_map() {
+	return array(
+		'Edit options'                                                        => 'Edytuj opcje',
+		'Edit product'                                                        => 'Edytuj opcje',
+		'"%s" is a required field.'                                           => 'Pole „%s” jest wymagane.',
+		'%s is a required field.'                                             => 'Pole %s jest wymagane.',
+		'Invalid file type.'                                                  => 'Nieprawidłowy format pliku.',
+		'File size is too big.'                                               => 'Plik jest za duży.',
+		'Maximum file size: %s'                                               => 'Maksymalny rozmiar pliku: %s',
+		'Choose an option'                                                    => 'Wybierz opcję',
+		'Select an option'                                                    => 'Wybierz opcję',
+		'Final total'                                                         => 'Razem do zapłaty',
+		'Options amount'                                                      => 'Dodatkowe opcje',
+		'Product price'                                                       => 'Cena produktu',
+		'Quantity'                                                            => 'Ilość',
+		'Product'                                                             => 'Produkt',
+		'Total'                                                               => 'Łącznie',
+		'Subtotal'                                                            => 'Kwota',
+		'Shipping'                                                            => 'Przesyłka',
+		'Coupon'                                                              => 'Kupon rabatowy',
+		'Apply Coupon'                                                        => 'Zastosuj kupon',
+		'Enter Coupon'                                                        => 'Wpisz kod kuponu',
+		'Update cart'                                                         => 'Przelicz koszyk',
+		'Proceed to Checkout'                                                 => 'Kontynuuj',
+		'Continue shopping'                                                   => 'Kontynuuj zakupy',
+		'View cart'                                                           => 'Zobacz koszyk',
+		'Remove this item'                                                    => 'Usuń ten produkt',
+		'Available on backorder'                                              => 'Dostępny na zamówienie',
+		'This product is currently out of stock and unavailable.'             => 'Ten produkt jest obecnie niedostępny.',
+		'Out of stock'                                                        => 'Brak w magazynie',
+		'In stock'                                                            => 'Dostępny',
+		'Clear'                                                               => 'Wyczyść',
+		'Close'                                                               => 'Zamknij',
+		'Search'                                                              => 'Szukaj',
+		'No products were found matching your selection.'                     => 'Nie znaleziono produktów spełniających kryteria.',
+		'Please select some product options before adding this product to your cart.' => 'Wybierz parametry produktu przed dodaniem do koszyka.',
+		'Sorry, this product is unavailable. Please choose a different combination.' => 'Ten wariant jest niedostępny. Wybierz inną kombinację parametrów.',
+		'Related Products'                                                    => 'Klienci zamawiają również',
+		'Order:'                                                              => 'Numer zamówienia:',
+	);
+}
+
+add_filter( 'gettext', function( $translated, $text, $domain ) {
+	if ( ! iz_child_is_frontend_i18n_context() ) {
+		return $translated;
+	}
+	if ( $translated !== $text ) {
+		return $translated;
+	}
+	$map = iz_child_frontend_translation_map();
+	if ( isset( $map[ $text ] ) ) {
+		return $map[ $text ];
+	}
+	if ( preg_match( '/^"(.+)"\s+is a required field\.?$/iu', $text, $m ) ) {
+		return 'Pole „' . $m[1] . '” jest wymagane.';
+	}
+	return $translated;
+}, 25, 3 );
+
+add_filter( 'woocommerce_add_error', function( $message ) {
+	if ( ! is_string( $message ) || '' === $message ) {
+		return $message;
+	}
+	if ( preg_match( '/"([^"]+)"\s+is a required field\.?/iu', $message ) ) {
+		$message = preg_replace( '/"([^"]+)"\s+is a required field\.?/iu', 'Pole „$1” jest wymagane.', $message );
+	}
+	if ( preg_match( '/^(.+?)\s+is a required field\.?$/iu', $message ) ) {
+		$message = preg_replace( '/^(.+?)\s+is a required field\.?$/iu', 'Pole $1 jest wymagane.', $message );
+	}
+	return $message;
+}, 25 );
+
+function iz_child_translate_epo_cart_links( $html ) {
+	if ( ! is_string( $html ) || '' === $html ) {
+		return $html;
+	}
+	return preg_replace(
+		'/(<a\b[^>]*class="[^"]*tm-cart-edit-options[^"]*"[^>]*>)\s*(?:Edit options|Edit product)\s*(<\/a>)/iu',
+		'$1Edytuj opcje$2',
+		$html
+	);
+}
+add_filter( 'woocommerce_cart_item_name', 'iz_child_translate_epo_cart_links', 99 );
+add_filter( 'woocommerce_order_item_name', 'iz_child_translate_epo_cart_links', 99 );

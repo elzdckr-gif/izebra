@@ -5781,3 +5781,125 @@ html body.iz-aqua-site.single-product div.product form.cart .iz-vp-order-card .i
   border-radius: 8px !important;
   box-sizing: border-box !important;
 }
+
+/* ============================================================================
+   PASS 9: Cart (/koszyk/) Visible Quantity Input + Aqua (- / +) Stepper
+   ============================================================================ */
+html body.iz-aqua-site.woocommerce-cart table.shop_table.cart {
+  overflow: visible !important;
+}
+
+html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity {
+  vertical-align: middle !important;
+  text-align: center !important;
+  overflow: visible !important;
+}
+
+html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity,
+html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity.iz-cart-qty {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 36px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity input.qty {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  display: inline-block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 52px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  line-height: 32px !important;
+  padding: 0 4px !important;
+  margin: 0 !important;
+  border: 1.5px solid #00A8B5 !important;
+  border-radius: 6px !important;
+  background: #FFFFFF !important;
+  color: #111827 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  font-variant-numeric: tabular-nums !important;
+  box-shadow: none !important;
+  -moz-appearance: textfield !important;
+}
+
+html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity input.qty::-webkit-outer-spin-button,
+html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity input.qty::-webkit-inner-spin-button {
+  -webkit-appearance: none !important;
+  margin: 0 !important;
+}
+
+html body.iz-aqua-site.woocommerce-cart button.iz-cart-qty__btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 1.5px solid #00A8B5 !important;
+  border-radius: 6px !important;
+  background: #FFFFFF !important;
+  color: #008B99 !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+html body.iz-aqua-site.woocommerce-cart button.iz-cart-qty__btn:hover {
+  background: #00A8B5 !important;
+  color: #FFFFFF !important;
+}
+
+@media (max-width: 768px) {
+  html body.iz-aqua-site.woocommerce-cart table.shop_table.cart tbody tr.cart_item td.product-quantity {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: auto !important;
+    padding: 6px 0 0 0 !important;
+  }
+
+  html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity.iz-cart-qty {
+    gap: 5px !important;
+    margin: 0 !important;
+  }
+
+  html body.iz-aqua-site.woocommerce-cart button.iz-cart-qty__btn {
+    width: 30px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+  }
+
+  html body.iz-aqua-site.woocommerce-cart table.shop_table.cart td.product-quantity .quantity input.qty {
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    line-height: 30px !important;
+    font-size: 13.5px !important;
+  }
+}
