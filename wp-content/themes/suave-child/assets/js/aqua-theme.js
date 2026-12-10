@@ -1904,7 +1904,7 @@
   /* =========================================================================
      9. Shared lightbox + product realisation carousel
      ========================================================================= */
-  function izLightbox(items, startIdx) {
+  function izLightbox(items, startIdx, onClose) {
     var lb = document.querySelector('.izp-lb.iz-lb-shared');
     if (!lb) {
       lb = document.createElement('div');
@@ -1934,6 +1934,7 @@
       img.removeAttribute('src');
       document.documentElement.classList.remove('izp-lb-open');
       document.removeEventListener('keydown', onKey);
+      if (typeof onClose === 'function') onClose();
     }
     function onKey(e) {
       if (e.key === 'Escape') close();
@@ -1967,23 +1968,122 @@
     var links = Array.prototype.slice.call(track.querySelectorAll('.iz-pcar__item'));
     if (!links.length) return;
 
+    var AUTOPLAY_MS = 3500;
+    var autoTimer = null;
+    var resumeTimer = null;
+    var isInView = false;
+    var isHovered = false;
+    var isLightboxOpen = false;
+    var isTouchPaused = false;
+
     function step() { return Math.max(200, Math.round(track.clientWidth * 0.8)); }
+    function tileStep() {
+      if (links.length >= 2) {
+        var dx = Math.round(links[1].getBoundingClientRect().left - links[0].getBoundingClientRect().left);
+        if (dx > 0) return dx;
+      }
+      return Math.max(200, (links[0].offsetWidth || 220) + 14);
+    }
     function refresh() {
       var max = track.scrollWidth - track.clientWidth - 2;
       prev.disabled = track.scrollLeft <= 2;
       next.disabled = track.scrollLeft >= max;
       car.classList.toggle('is-static', max <= 0);
     }
-    prev.addEventListener('click', function() { track.scrollBy({ left: -step(), behavior: 'smooth' }); });
-    next.addEventListener('click', function() { track.scrollBy({ left: step(), behavior: 'smooth' }); });
+    function stopAuto() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+    }
+    function startAuto() {
+      stopAuto();
+      if (!isInView || isHovered || isLightboxOpen || isTouchPaused || document.hidden) return;
+      if (track.scrollWidth - track.clientWidth <= 2) return;
+      autoTimer = setInterval(function() {
+        if (!isInView || isHovered || isLightboxOpen || isTouchPaused || document.hidden) {
+          stopAuto();
+          return;
+        }
+        var max = track.scrollWidth - track.clientWidth - 2;
+        if (max <= 0) return;
+        if (track.scrollLeft >= max - 2) {
+          track.scrollTo({ left: 0, behavior: 'smooth' });
+        } else {
+          track.scrollBy({ left: tileStep(), behavior: 'smooth' });
+        }
+      }, AUTOPLAY_MS);
+    }
+
+    prev.addEventListener('click', function() {
+      stopAuto();
+      track.scrollBy({ left: -step(), behavior: 'smooth' });
+      if (!isHovered) startAuto();
+    });
+    next.addEventListener('click', function() {
+      stopAuto();
+      track.scrollBy({ left: step(), behavior: 'smooth' });
+      if (!isHovered) startAuto();
+    });
+    car.addEventListener('mouseenter', function() {
+      isHovered = true;
+      stopAuto();
+    });
+    car.addEventListener('mouseleave', function() {
+      isHovered = false;
+      startAuto();
+    });
+    car.addEventListener('touchstart', function() {
+      isTouchPaused = true;
+      clearTimeout(resumeTimer);
+      stopAuto();
+    }, { passive: true });
+    car.addEventListener('touchend', function() {
+      clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(function() {
+        isTouchPaused = false;
+        startAuto();
+      }, 5000);
+    }, { passive: true });
+
+    document.addEventListener('visibilitychange', function() {
+      if (document.hidden) stopAuto();
+      else startAuto();
+    });
+
     track.addEventListener('scroll', function() { window.requestAnimationFrame(refresh); }, { passive: true });
-    window.addEventListener('resize', refresh);
+    window.addEventListener('resize', function() {
+      refresh();
+      if (isInView) startAuto();
+    });
     refresh();
 
     var items = links.map(function(a) { return { full: a.getAttribute('data-full'), alt: a.getAttribute('data-alt') }; });
     links.forEach(function(a, i) {
-      a.addEventListener('click', function(e) { e.preventDefault(); izLightbox(items, i); });
+      a.addEventListener('click', function(e) {
+        e.preventDefault();
+        isLightboxOpen = true;
+        stopAuto();
+        izLightbox(items, i, function() {
+          isLightboxOpen = false;
+          startAuto();
+        });
+      });
     });
+
+    if (typeof window.IntersectionObserver === 'function') {
+      var io = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          isInView = !!entry.isIntersecting;
+          if (isInView) startAuto();
+          else stopAuto();
+        });
+      }, { threshold: 0.15 });
+      io.observe(car);
+    } else {
+      isInView = true;
+      startAuto();
+    }
   }
 
   /* =========================================================================
