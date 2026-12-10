@@ -766,6 +766,7 @@ class IZ_SEO_Scheduler {
             // Upewnij się, że po tabeli DTP widnieje wyróżniony boks CTA oraz boks klastrowy przed FAQ
             $final_content = self::ensure_mid_cta_box_in_content( (string) $article['content'], $assignment['product'] );
             $final_content = self::ensure_cluster_box_in_content( $final_content, $cluster_posts );
+            $final_content = self::sanitize_generated_html( $final_content );
 
             $slug     = sanitize_title( (string) $article['slug'] );
             $focus_kw = sanitize_text_field( (string) $article['focus_keyword'] );
@@ -1075,6 +1076,74 @@ class IZ_SEO_Scheduler {
             $out[] = $prod;
         }
         return array_slice( $out, 0, 3 );
+    }
+
+    /**
+     * Usuwa nadmiarowe/przedwczesne </div> (i </article>, </main>) oraz wtrącenia cyrylicy (np. векторы -> wektory).
+     */
+    public static function sanitize_generated_html( $html ) {
+        $html = (string) $html;
+        if ( $html === '' ) {
+            return $html;
+        }
+
+        if ( preg_match( '/\p{Cyrillic}/u', $html ) ) {
+            $html = strtr(
+                $html,
+                array(
+                    'векторы' => 'wektory',
+                    'Векторы' => 'Wektory',
+                    'вектор'  => 'wektor',
+                    'Вектор'  => 'Wektor',
+                    'кривые'  => 'krzywe',
+                    'Кривые'  => 'Krzywe',
+                    'шрифты'  => 'czcionki',
+                    'Шрифты'  => 'Czcionki',
+                    'печать'  => 'druk',
+                    'Печать'  => 'Druk',
+                    'бумага'  => 'papier',
+                    'Бумага'  => 'Papier',
+                    'макет'   => 'projekt',
+                    'Макет'   => 'Projekt',
+                    'формат'  => 'format',
+                    'Формат'  => 'Format',
+                    'цвет'    => 'kolor',
+                    'Цвет'    => 'Kolor',
+                    'вылеты'  => 'spady',
+                    'Вылеты'  => 'Spady',
+                    'обрезка' => 'cięcie',
+                    'Обрезка' => 'Cięcie',
+                )
+            );
+        }
+
+        $html = preg_replace( '/<\/(?:article|main)\s*>/i', '', $html );
+
+        if ( stripos( $html, '<div' ) !== false || stripos( $html, '</div' ) !== false ) {
+            $depth = 0;
+            $html  = preg_replace_callback(
+                '/<(\/?)div\b[^>]*>/i',
+                function( $m ) use ( &$depth ) {
+                    if ( $m[1] === '/' ) {
+                        if ( $depth <= 0 ) {
+                            return '';
+                        }
+                        $depth--;
+                        return $m[0];
+                    }
+                    if ( substr( rtrim( $m[0] ), -2 ) !== '/>' ) {
+                        $depth++;
+                    }
+                    return $m[0];
+                },
+                $html
+            );
+            if ( $depth > 0 ) {
+                $html .= str_repeat( '</div>', $depth );
+            }
+        }
+
+        return $html;
     }
 
     /**

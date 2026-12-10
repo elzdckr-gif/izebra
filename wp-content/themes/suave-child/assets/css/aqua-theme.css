@@ -6328,3 +6328,56 @@ html body.iz-aqua-site.single-product #reviews #review_form #respond input.submi
     width: 100% !important;
   }
 }
+
+/* ============================================================================
+   PASS 11: Single Blog Post (.single-post) Unified Centered Container Guard
+   ============================================================================ */
+html body.iz-aqua-site.single-post .iz-single-post-main {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+html body.iz-aqua-site.single-post .iz-single-post-container,
+html body.iz-aqua-site.single-post .iz-single-post-main > *:not(.iz-single-post-container) {
+  width: 100% !important;
+  max-width: 820px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+  box-sizing: border-box !important;
+}
+
+html body.iz-aqua-site.single-post article,
+html body.iz-aqua-site.single-post article.iz-article {
+  width: 100% !important;
+  max-width: 820px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+  overflow-wrap: break-word;
+}
+
+html body.iz-aqua-site.single-post .entry-content,
+html body.iz-aqua-site.single-post .iz-article__content {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+
+html body.iz-aqua-site.single-post .entry-content > *,
+html body.iz-aqua-site.single-post .iz-article__content > * {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 640px) {
+  html body.iz-aqua-site.single-post .iz-single-post-container,
+  html body.iz-aqua-site.single-post .iz-single-post-main > *:not(.iz-single-post-container) {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+}

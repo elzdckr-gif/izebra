@@ -1582,3 +1582,106 @@ add_filter( 'woocommerce_add_cart_item_data', function( $cart_item_data, $produc
 	}
 	return $cart_item_data;
 }, 20, 3 );
+
+/**
+ * Sanitize blog post HTML: remove premature/unmatched </div> (and stray </article>, </main>)
+ * that break .iz-article / .iz-single-post-container layout, and fix Cyrillic intrusions (e.g. векторы -> wektory).
+ */
+function iz_child_sanitize_blog_post_html( $html ) {
+	if ( ! is_string( $html ) || $html === '' ) {
+		return $html;
+	}
+
+	// 1. Replace Cyrillic printing-term intrusions with clean Polish equivalents.
+	if ( preg_match( '/\p{Cyrillic}/u', $html ) ) {
+		$cyr_map = array(
+			'векторы' => 'wektory',
+			'Векторы' => 'Wektory',
+			'вектор'  => 'wektor',
+			'Вектор'  => 'Wektor',
+			'кривые'  => 'krzywe',
+			'Кривые'  => 'Krzywe',
+			'шрифты'  => 'czcionki',
+			'Шрифты'  => 'Czcionki',
+			'печать'  => 'druk',
+			'Печать'  => 'Druk',
+			'бумага'  => 'papier',
+			'Бумага'  => 'Papier',
+			'макет'   => 'projekt',
+			'Макет'   => 'Projekt',
+			'формат'  => 'format',
+			'Формат'  => 'Format',
+			'цвет'    => 'kolor',
+			'Цвет'    => 'Kolor',
+			'вылеты'  => 'spady',
+			'Вылеты'  => 'Spady',
+			'обрезка' => 'cięcie',
+			'Обрезка' => 'Cięcie',
+		);
+		$html = strtr( $html, $cyr_map );
+	}
+
+	// 2. Never allow stray </article> or </main> closing tags inside post content.
+	$html = preg_replace( '/<\/(?:article|main)\s*>/i', '', $html );
+
+	// 3. Balance <div> / </div> tags so an extra </div> cannot close .entry-content / .iz-article prematurely.
+	if ( stripos( $html, '<div' ) !== false || stripos( $html, '</div' ) !== false ) {
+		$depth = 0;
+		$html  = preg_replace_callback(
+			'/<(\/?)div\b[^>]*>/i',
+			function( $m ) use ( &$depth ) {
+				if ( $m[1] === '/' ) {
+					if ( $depth <= 0 ) {
+						return '';
+					}
+					$depth--;
+					return $m[0];
+				}
+				if ( substr( rtrim( $m[0] ), -2 ) !== '/>' ) {
+					$depth++;
+				}
+				return $m[0];
+			},
+			$html
+		);
+		if ( $depth > 0 ) {
+			$html .= str_repeat( '</div>', $depth );
+		}
+	}
+
+	return $html;
+}
+
+add_filter( 'the_content', function( $content ) {
+	if ( is_singular( 'post' ) ) {
+		return iz_child_sanitize_blog_post_html( $content );
+	}
+	return $content;
+}, 28 );
+
+/**
+ * One-time DB cleanup for existing blog posts: fix unmatched </div> tags and Cyrillic intrusions (векторы -> wektory).
+ */
+add_action( 'init', function() {
+	if ( get_option( 'iz_fix_blog_html_cyrillic_db_v1', '' ) === '1' ) {
+		return;
+	}
+	global $wpdb;
+	$rows = $wpdb->get_results(
+		"SELECT ID, post_content FROM {$wpdb->posts}
+		 WHERE post_type = 'post'
+		   AND post_status IN ('publish', 'draft', 'future', 'private')"
+	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	foreach ( (array) $rows as $row ) {
+		$orig  = (string) $row->post_content;
+		$clean = iz_child_sanitize_blog_post_html( $orig );
+		if ( $clean !== $orig ) {
+			$wpdb->update(
+				$wpdb->posts,
+				array( 'post_content' => $clean ),
+				array( 'ID' => (int) $row->ID )
+			); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+	}
+	update_option( 'iz_fix_blog_html_cyrillic_db_v1', '1', false );
+}, 46 );

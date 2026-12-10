@@ -451,6 +451,9 @@ ZASADY GOOGLE E-E-A-T, TABELE, CHECKLISTA I ZAKAZ SZABLONOWOŚCI AI:
 7. SEKCJA FAQ NA KOŃCU WPISU (OBOWIĄZKOWA!):
    - Na końcu treści HTML dodaj sekcję <h2>Najczęstsze pytania (FAQ)</h2> zawierającą dokładnie 3-4 konkretne pytania techniczne lub logistyczne oznaczone jako <h3>...</h3> z wyczerpującymi odpowiedziami w <p>...</p>.
    - Te same 3-4 pytania i odpowiedzi umieść także w tablicy "faq" w zwracanym obiekcie JSON (pod schemat JSON-LD FAQPage).
+8. CZYSTY JĘZYK POLSKI I POPRAWNY HTML (KRYTYCZNE!):
+   - Pisz wyłącznie czystą, poprawną polszczyzną (dozwolone są tylko standardowe terminy angielskie DTP takie jak outlines, CMYK, DPI, PDF/X-1a, Soft Touch). BEZWZGLĘDNY ZAKAZ wtrąceń cyrylicy (np. nigdy "векторы" — zawsze "wektory") ani innych obcych alfabetów.
+   - Każdy otwarty znacznik <div> (np. iz-dtp-tip, iz-mid-cta-box, iz-dtp-checklist, iz-topic-cluster-box) MUSI mieć dokładnie jedno zamknięcie </div>. BEZWZGLĘDNY ZAKAZ nadmiarowych lub przedwczesnych tagów </div>, </article> oraz </main>.
 
 ANTY-KANIBALIZACJA SEO — OCHRONA KART PRODUKTÓW I ISTNIEJĄCYCH WPISÓW (KRYTYCZNE!):
 1. BEZWZGLĘDNY ZAKAZ KANIBALIZACJI PRODUKTÓW: Wpis blogowy ma mieć intencję PORADNIKOWĄ / INFORMACYJNĄ / LOGISTYCZNĄ (jak wybrać, jak przygotować, jak szybko dostarczyć, błędy, porównanie), NIGDY czysto transakcyjną jak karta sklepu!

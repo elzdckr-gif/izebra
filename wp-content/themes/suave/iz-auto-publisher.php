@@ -610,7 +610,9 @@ add_action( 'init', function() {
             $post_data = array(
                 'post_title'    => sanitize_text_field( (string) $art['post_title'] ),
                 'post_name'     => $slug,
-                'post_content'  => (string) $art['content'],
+                'post_content'  => class_exists( 'IZ_SEO_Scheduler' ) && method_exists( 'IZ_SEO_Scheduler', 'sanitize_generated_html' )
+                    ? IZ_SEO_Scheduler::sanitize_generated_html( (string) $art['content'] )
+                    : (string) $art['content'],
                 'post_status'   => 'publish',
                 'post_type'     => 'post',
                 'post_author'   => 18,

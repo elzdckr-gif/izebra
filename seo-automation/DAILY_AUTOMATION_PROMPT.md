@@ -16,9 +16,10 @@ System publikuje **3 unikalne artykuły eksperckie dziennie** w 3 niezależnych 
 2. **Konkretne liczby, warianty i logistyka dostawy:**
    - Zamiast ogólników umieszczaj twarde dane i **tabelę HTML `<table>`** dopasowaną do produktu: np. **Standard (2–3 dni robocze) vs Express (wysyłka tego samego dnia do godz. 12:00)**, **Kreda Mat 350g vs Folia Soft Touch vs Folia Błysk**, progi nakładów (**100 / 250 / 500 / 1000 szt.**), dokładne wymiary ze spadem `4 mm` i rozdzielczość `300 DPI`.
    - Podawaj realną logistykę wysyłki z Warszawy: **Paczkomaty InPost 24/7**, **kurier DPD (1–2 dni robocze do wskazanego miasta)** oraz odbiór osobisty w Warszawie.
-3. **Język polskiego drukarza / doradcy klienta — ZAKAZ frazesów AI:**
+3. **Język polskiego drukarza / doradcy klienta — ZAKAZ frazesów AI, cyrylicy i błędnego HTML:**
    - Pisz rzeczowo, konkretnie, z perspektywy praktyka, który codziennie sprawdza pliki produkcyjne i rozmawia z klientami.
    - **Zabronione puste wstępy i zwroty charakterystyczne dla AI:** *„W dzisiejszym dynamicznym świecie biznesu…”*, *„W erze cyfryzacji…”*, *„Współczesny rynek wymaga…”*, *„Podsumowując…”*, *„Reasumując…”*, *„Nie ulega wątpliwości, że…”*, *„Kluczową rolę odgrywa…”*, *„Warto również pamiętać, że…”*. Zaczynaj wstęp bezpośrednio od konkretnego problemu poligraficznego, kosztu błędu lub sytuacji klienta.
+   - **Czysty język polski i zbilansowany HTML:** bezwzględny zakaz wtrąceń cyrylicy (np. zawsze `wektory`, nigdy `векторы`); każdy otwarty `<div>` musi mieć dokładnie jedno zamknięcie `</div>` (bez nadmiarowych `</div>`, `</article>`, `</main>`).
 
 ---
 
