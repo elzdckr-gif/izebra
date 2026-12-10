@@ -5574,6 +5574,10 @@ html body.iz-aqua-site.single-product .iz-vp-config-box .iz-vp-variation-wrap {
   border-top: 0 !important;
 }
 
+html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation-price {
+  display: none !important;
+}
+
 html body.iz-aqua-site.single-product .iz-vp-config-box .iz-epo-selects {
   margin-top: 10px !important;
   padding-top: 10px !important;
@@ -5584,67 +5588,17 @@ html body.iz-aqua-site.single-product .iz-vp-config-box .iz-epo-selects > .iz-cu
   display: none !important;
 }
 
-/* Order Card EPO slots (compact textarea + 2-col attachments) */
-html body.iz-aqua-site.single-product .iz-vp-order-card__epo.is-empty {
-  display: none !important;
+/* Left Column: Notes, 2-col Attachments & Google Badge */
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options {
+  margin-top: 10px !important;
+  margin-bottom: 12px !important;
 }
 
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options {
-  margin: 0 !important;
-  padding: 0 !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .cpf-section,
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .cpf-section:has(.cpf-type-textarea),
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .cpf-section:has(.cpf-type-upload) {
-  margin: 0 !important;
-  padding: 0 !important;
-  min-height: 0 !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .cpf-type-textarea {
-  margin: 0 0 12px 0 !important;
-  padding: 0 !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .cpf-type-textarea textarea.tmcp-textarea,
-html body.iz-aqua-site.single-product .iz-vp-order-card textarea[id^="tmcp_textarea_"],
-html body.iz-aqua-site.single-product .iz-vp-order-card textarea.iz-project-notes-textarea {
-  min-height: 62px !important;
-  height: 64px;
-  padding: 9px 11px !important;
-  font-size: 13px !important;
-  line-height: 1.4 !important;
-  border: 1.5px solid var(--iz-aqua-border) !important;
-  border-radius: 8px !important;
-  background-color: var(--iz-white) !important;
-  color: var(--iz-dark) !important;
-  resize: vertical !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card .iz-upload-unified-box {
-  background: #F0FAFB !important;
-  border: 1px dashed #80DEEA !important;
-  border-radius: 10px !important;
-  padding: 10px 12px !important;
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-textarea {
   margin: 0 0 12px 0 !important;
 }
 
-html body.iz-aqua-site.single-product .iz-vp-order-card .iz-upload-unified-box__head {
-  margin-bottom: 8px !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card .iz-upload-unified-box__head strong {
-  font-size: 13px !important;
-  margin-bottom: 2px !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card .iz-upload-unified-box__head span {
-  font-size: 11px !important;
-  line-height: 1.35 !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card .iz-upload-unified-box__slots {
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-upload-unified-box__slots {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 8px !important;
@@ -5652,84 +5606,29 @@ html body.iz-aqua-site.single-product .iz-vp-order-card .iz-upload-unified-box__
   width: 100% !important;
 }
 
-html body.iz-aqua-site.single-product .iz-vp-order-card .iz-upload-unified-box__slots.is-single {
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-upload-unified-box__slots.is-single {
   grid-template-columns: 1fr !important;
 }
 
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload.iz-upload-slot {
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload.iz-upload-slot {
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
   flex: none !important;
   float: none !important;
   clear: none !important;
-  display: block !important;
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  min-height: 0 !important;
-  height: auto !important;
-  box-sizing: border-box !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload.iz-upload-slot .tc-element-inner-wrap,
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload.iz-upload-slot .tc-row,
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload.iz-upload-slot .tc-element-container,
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload.iz-upload-slot ul.tmcp-ul-wrap,
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload.iz-upload-slot li.tmcp-field-wrap,
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload.iz-upload-slot .tmcp-field-wrap-inner {
-  width: 100% !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
-  display: block !important;
 }
 
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .tm-epo-element-label,
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .tm-description,
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .tm-filename {
-  display: none !important;
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .iz-upload-unified-box ul.tmcp-ul-wrap li.tmcp-field-wrap label.cpf-upload-container {
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
 }
 
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box ul.tmcp-ul-wrap li.tmcp-field-wrap label.cpf-upload-container {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 100% !important;
-  height: 36px !important;
-  min-height: 36px !important;
-  max-height: 36px !important;
-  border: 1.5px solid var(--iz-aqua-border) !important;
-  border-radius: 8px !important;
-  background: var(--iz-white) !important;
-  position: relative !important;
-  overflow: hidden !important;
-  cursor: pointer !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box ul.tmcp-ul-wrap li.tmcp-field-wrap label.cpf-upload-container:hover {
-  border-color: var(--iz-aqua) !important;
-  background: var(--iz-aqua-tint) !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box label.cpf-upload-container::after {
-  color: var(--iz-aqua-hover) !important;
-  font-weight: 700 !important;
-  font-size: 12.5px !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload.izebra-has-file::after,
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload.izebra-has-file .tmcp-field-wrap-inner::after,
-html body.iz-aqua-site.single-product .iz-vp-order-card .tm-extra-product-options .iz-upload-unified-box .cpf-type-upload:has(.tm-filename:not(:empty)) .tmcp-field-wrap-inner::after {
-  display: none !important;
-  content: none !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card .iz-upload-feedback,
-html body.iz-aqua-site.single-product .iz-vp-order-card .iz-upload-status-line {
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-upload-feedback,
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-upload-status-line {
   margin-top: 4px !important;
   font-size: 10.5px !important;
   line-height: 1.3 !important;
@@ -5738,27 +5637,34 @@ html body.iz-aqua-site.single-product .iz-vp-order-card .iz-upload-status-line {
   overflow-wrap: anywhere;
 }
 
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-product-google-badge-wrap {
+  width: 100% !important;
+  margin-top: 12px !important;
+}
+
+/* Right Column Order Card CTA Button (high specificity to override custom-izebra.css 48px height/line-height) */
 html body.iz-aqua-site.single-product .iz-vp-order-card__cta {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-html body.iz-aqua-site.single-product .iz-vp-order-card__cta button.single_add_to_cart_button {
+html body.iz-aqua-site.single-product.woocommerce div.product form.cart .iz-vp-order-card .iz-vp-order-card__cta button.single_add_to_cart_button.button.alt,
+html body.iz-aqua-site.single-product div.product form.cart .iz-vp-order-card .iz-vp-order-card__cta button.single_add_to_cart_button {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
   width: 100% !important;
   height: auto !important;
-  min-height: 44px !important;
+  min-height: 48px !important;
   max-height: none !important;
   line-height: 1.3 !important;
-  padding: 11px 14px !important;
-  white-space: normal !important;
-  text-align: center !important;
-  border-radius: 8px !important;
+  padding: 12px 16px !important;
   font-size: 14.5px !important;
   font-weight: 700 !important;
-}
-
-html body.iz-aqua-site.single-product .iz-vp-order-card__cta .iz-product-google-badge-wrap {
-  width: 100% !important;
-  margin-top: 2px !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+  border-radius: 8px !important;
+  box-sizing: border-box !important;
 }

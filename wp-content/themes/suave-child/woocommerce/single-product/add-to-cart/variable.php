@@ -129,7 +129,6 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 					<span class="iz-vp-order-total__label">Razem do zapłaty:</span>
 					<strong class="iz-vp-order-total__amount" id="iz-order-total-amount">—</strong>
 				</div>
-				<div class="iz-vp-order-card__epo" id="iz-vp-order-epo-slot"></div>
 				<div class="iz-vp-order-card__cta" id="iz-vp-order-cta-slot"></div>
 			</div>
 

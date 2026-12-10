@@ -1363,64 +1363,18 @@
   }
 
   /* =========================================================================
-     5b. Move Order Summary (EPO Notes/Uploads + Add-to-Cart CTA) to Right Column Card
+     5b. Move Order Summary (Total + Add-to-Cart CTA) to Right Column Card
      ========================================================================= */
   function initOrderSidebarCard() {
     var form = document.querySelector('form.variations_form');
     var orderCard = document.getElementById('iz-vp-order-card');
-    var epoSlot = document.getElementById('iz-vp-order-epo-slot');
     var ctaSlot = document.getElementById('iz-vp-order-cta-slot');
-    if (!form || !orderCard || !epoSlot || !ctaSlot) return;
+    if (!form || !orderCard || !ctaSlot) return;
 
     function placeOrderElements() {
-      var addWrap = form.querySelector('.iz-vp-variation-wrap .woocommerce-variation-add-to-cart') || form.querySelector('.iz-vp-variation-wrap');
-      var epo = form.querySelector('.tm-extra-product-options');
-
-      // Ensure .iz-epo-selects anchor stays in Column 1 before moving #tm-extra-product-options to Column 3
-      if (epo && addWrap && !form.querySelector('.iz-epo-selects')) {
-        var hasProxiedRadios = Array.prototype.some.call(
-          epo.querySelectorAll('.cpf-element.cpf-type-radio'),
-          function(el) {
-            if (!el.querySelector('input.tmcp-radio')) return false;
-            var lbl = el.querySelector('.tm-epo-element-label .tc-epo-element-label-text') || el.querySelector('.tm-epo-element-label');
-            var txt = lbl ? lbl.textContent.replace(/\*/g, '').replace(/\s+/g, ' ').trim() : '';
-            return /zaokr[aą]glen|projekt\s+graficzn/i.test(txt);
-          }
-        );
-        if (hasProxiedRadios) {
-          var anchorBox = document.createElement('div');
-          anchorBox.className = 'iz-epo-selects';
-          anchorBox.style.display = 'none';
-          anchorBox.innerHTML = '<table class="iz-epo-selects-table" role="presentation"><tbody></tbody></table><div class="iz-custom-total-row"><span>Razem do zapłaty:</span><strong class="iz-custom-total-amount">0.00 zł</strong></div>';
-          addWrap.insertBefore(anchorBox, epo);
-        }
-      }
-
-      if (epo && epo.parentNode !== epoSlot) {
-        epoSlot.appendChild(epo);
-      }
-
-      if (epo) {
-        Array.prototype.forEach.call(epo.querySelectorAll('textarea.tmcp-textarea, textarea[id^="tmcp_textarea_"]'), function(ta) {
-          ta.setAttribute('rows', '2');
-          if (!ta.value) {
-            ta.style.height = '64px';
-          }
-        });
-        var hasVisibleEpo = !!epo.querySelector('.cpf-type-textarea, .cpf-type-upload, .iz-upload-unified-box, .cpf-type-textfield, .cpf-type-checkbox');
-        epoSlot.classList.toggle('is-empty', !hasVisibleEpo);
-      } else {
-        epoSlot.classList.add('is-empty');
-      }
-
       var ctaBtn = form.querySelector('.single_add_to_cart_button');
       if (ctaBtn && ctaBtn.parentNode !== ctaSlot) {
         ctaSlot.appendChild(ctaBtn);
-      }
-
-      var gBadge = form.querySelector('.iz-product-google-badge-wrap');
-      if (gBadge && gBadge.parentNode !== ctaSlot) {
-        ctaSlot.appendChild(gBadge);
       }
 
       // Sync total fallback if matrix hasn't populated #iz-order-total-amount yet
