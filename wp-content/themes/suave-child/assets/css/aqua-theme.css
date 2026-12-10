@@ -5567,35 +5567,120 @@ html body.iz-aqua-site.single-product .iz-vp-order-total__amount {
   margin-left: auto !important;
 }
 
-/* Keep Column 1 variation wrap clean without duplicate total row */
-html body.iz-aqua-site.single-product .iz-vp-config-box .iz-vp-variation-wrap {
-  margin-top: 0 !important;
-  padding-top: 0 !important;
+/* Keep Column 1 variation wrap clean without duplicate total row, gray lines, or excess gaps */
+html body.iz-aqua-site.single-product .iz-vp-config-box table.variations,
+html body.iz-aqua-site.single-product .iz-vp-config-box table.variations tbody,
+html body.iz-aqua-site.single-product .iz-vp-config-box table.variations tr,
+html body.iz-aqua-site.single-product .iz-vp-config-box table.variations th,
+html body.iz-aqua-site.single-product .iz-vp-config-box table.variations td,
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-vp-variation-wrap,
+html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation,
+html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation-add-to-cart,
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-epo-selects,
+html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table,
+html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table tbody,
+html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table tr,
+html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table th,
+html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table td,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-section {
   border-top: 0 !important;
+  border-bottom: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
 }
 
-html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation-price {
+html body.iz-aqua-site.single-product .iz-vp-config-box hr,
+html body.iz-aqua-site.single-product .iz-vp-config-box .cpf-type-divider,
+html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation-price,
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-epo-selects > .iz-custom-total-row,
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-vp-variations a.reset_variations,
+html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation-add-to-cart > div:empty,
+html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation:empty,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-section.iz-epo-section-proxied,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-element.iz-epo-proxied {
   display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  height: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box table.variations {
+  margin: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-vp-variations tr.iz-vp-attr-row {
+  margin-bottom: 12px !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-vp-variation-wrap {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .woocommerce-variation-add-to-cart {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 html body.iz-aqua-site.single-product .iz-vp-config-box .iz-epo-selects {
-  margin-top: 10px !important;
-  padding-top: 10px !important;
-  border-top: 1px solid var(--iz-border) !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
-html body.iz-aqua-site.single-product .iz-vp-config-box .iz-epo-selects > .iz-custom-total-row {
-  display: none !important;
+html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table {
+  margin: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table tr {
+  display: flex !important;
+  flex-direction: column !important;
+  margin-bottom: 12px !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table tr:last-child {
+  margin-bottom: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table th.label,
+html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table td.value {
+  display: block !important;
+  width: 100% !important;
+  padding: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box table.iz-epo-selects-table th.label {
+  margin-bottom: 5px !important;
 }
 
 /* Left Column: Notes, 2-col Attachments & Google Badge */
 html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options {
-  margin-top: 10px !important;
-  margin-bottom: 12px !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options ul#tm-extra-product-options-fields {
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-section,
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-section:has(.cpf-type-textarea),
+html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-section:has(.cpf-type-upload),
 html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-textarea {
-  margin: 0 0 12px 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+}
+
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-upload-unified-box {
+  margin: 0 !important;
+  padding: 12px !important;
 }
 
 html body.iz-aqua-site.single-product .iz-vp-config-box .iz-upload-unified-box__slots {
@@ -5639,7 +5724,8 @@ html body.iz-aqua-site.single-product .iz-vp-config-box .iz-upload-status-line {
 
 html body.iz-aqua-site.single-product .iz-vp-config-box .iz-product-google-badge-wrap {
   width: 100% !important;
-  margin-top: 12px !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 /* Right Column Order Card CTA Button (high specificity to override custom-izebra.css 48px height/line-height) */
