@@ -137,8 +137,8 @@ $all_products     = function_exists( 'iz_child_get_header_products_list' ) ? iz_
 						<?php foreach ( $all_products as $mp ) : ?>
 							<a href="<?php echo esc_url( $mp['url'] ); ?>">
 								<span><?php echo esc_html( $mp['title'] ); ?></span>
-								<?php if ( ! empty( $mp['has_express'] ) ) : ?>
-									<em>EXPRESS</em>
+								<?php if ( ! empty( $mp['is_express'] ) ) : ?>
+									<em>EXPRESS 24H</em>
 								<?php endif; ?>
 							</a>
 						<?php endforeach; ?>

@@ -827,8 +827,8 @@ class IZ_Aqua_Nav_Walker extends Walker_Nav_Menu {
 					$output .= '<span class="iz-products-dd__name">' . esc_html( $pr['title'] ) . '</span>';
 					$output .= '<span class="iz-products-dd__sub">' . esc_html( $pr['price_text'] ) . '</span>';
 					$output .= '</span>';
-					if ( ! empty( $pr['has_express'] ) ) {
-						$output .= '<span class="iz-products-dd__exp">EXPRESS</span>';
+					if ( ! empty( $pr['is_express'] ) ) {
+						$output .= '<span class="iz-products-dd__exp">EXPRESS 24H</span>';
 					}
 					$output .= '</a>';
 				}
@@ -1451,6 +1451,11 @@ add_filter( 'woocommerce_add_error', function( $message ) {
 function iz_child_translate_epo_cart_links( $html ) {
 	if ( ! is_string( $html ) || '' === $html ) {
 		return $html;
+	}
+	$is_checkout_ctx = ( function_exists( 'is_checkout' ) && is_checkout() )
+		|| ( wp_doing_ajax() && isset( $_REQUEST['wc-ajax'] ) && 'update_order_review' === sanitize_key( wp_unslash( $_REQUEST['wc-ajax'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	if ( $is_checkout_ctx ) {
+		return preg_replace( '/<a\b[^>]*class="[^"]*tm-cart-edit-options[^"]*"[^>]*>.*?<\/a>/is', '', $html );
 	}
 	return preg_replace(
 		'/(<a\b[^>]*class="[^"]*tm-cart-edit-options[^"]*"[^>]*>)\s*(?:Edit options|Edit product)\s*(<\/a>)/iu',

@@ -107,9 +107,9 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 					<h2 class="iz-vp-box__title">2. Wybierz nakład produktu i dodaj do koszyka</h2>
 					<p class="iz-vp-matrix-sub">
 						<?php if ( $has_express ) : ?>
-							Kliknij cenę w kolumnie <strong>Standard</strong> (2–4 dni rob.) lub <strong>Express 24h</strong> (wysyłka tego samego dnia przy zamówieniu do 12:00).
+							Kliknij cenę w kolumnie <strong>Standard</strong> (2–4 dni rob.) lub <strong>Express 24h</strong> (wysyłka tego samego dnia przy zamówieniu do 12:00), a następnie kliknij <strong>Dodaj do koszyka</strong>.
 						<?php else : ?>
-							Ceny aktualizują się na żywo na podstawie parametrów wybranych po lewej stronie. Kliknij nakład lub ikonę koszyka, aby zamówić.
+							Ceny aktualizują się na żywo na podstawie parametrów wybranych po lewej stronie. Kliknij nakład, aby wybrać wariant, a następnie kliknij <strong>Dodaj do koszyka</strong>.
 						<?php endif; ?>
 					</p>
 				</div>

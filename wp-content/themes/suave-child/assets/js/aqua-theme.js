@@ -892,15 +892,11 @@
       }
       var targetPid = metaObj ? metaObj.product_id : pCfg.product_id;
       var targetUrl = metaObj ? metaObj.permalink : pCfg.permalink;
-      var cartSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>';
       var shownPrice = (parseFloat(vObj.price) || 0) * mult;
 
       return '<div class="' + cls + '" data-mode="' + escapeAttr(mode) + '" data-qty="' + escapeAttr(qtyVal) + '" data-qty-mult="' + escapeAttr(mult) + '" data-var-id="' + escapeAttr(vObj.variation_id) + '" data-pid="' + escapeAttr(targetPid) + '" data-url="' + escapeAttr(targetUrl) + '" data-current="' + (isCurrentProd ? '1' : '0') + '">' +
         '<button type="button" class="iz-vp-price-btn" title="Wybierz nakład">' +
           '<span class="iz-vp-price-main">' + escapeHtml(formatMoney(shownPrice)) + '</span>' +
-        '</button>' +
-        '<button type="button" class="iz-vp-quick-cart" title="Dodaj do koszyka" aria-label="Dodaj do koszyka">' +
-          cartSvg +
         '</button>' +
       '</div>';
     }
@@ -1094,17 +1090,10 @@
         return;
       }
 
-      var quickBtn = e.target.closest('.iz-vp-quick-cart');
-      var priceBtn = e.target.closest('.iz-vp-price-btn');
       var cellEl = e.target.closest('.iz-vp-cell');
       if (!cellEl || cellEl.classList.contains('is-unavailable')) return;
-      if (quickBtn) {
-        e.preventDefault();
-        applyCellSelection(cellEl, true);
-      } else if (priceBtn) {
-        e.preventDefault();
-        applyCellSelection(cellEl, false);
-      }
+      e.preventDefault();
+      applyCellSelection(cellEl, false);
     });
 
     // Guard in capture phase BEFORE TM EPO / WC submit validators so variation_id, target product and EPO inputs are always ready
