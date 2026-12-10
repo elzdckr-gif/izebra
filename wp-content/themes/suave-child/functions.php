@@ -1415,8 +1415,45 @@ function iz_child_frontend_translation_map() {
 		'Sorry, this product is unavailable. Please choose a different combination.' => 'Ten wariant jest niedostępny. Wybierz inną kombinację parametrów.',
 		'Related Products'                                                    => 'Klienci zamawiają również',
 		'Order:'                                                              => 'Numer zamówienia:',
+		'Reviews'                                                             => 'Opinie',
+		'Reviews (%d)'                                                        => 'Opinie (%d)',
+		'There are no reviews yet.'                                           => 'Brak jeszcze opinii o tym produkcie.',
+		'There are no reviews yet!'                                           => 'Brak jeszcze opinii o tym produkcie.',
+		'Be the first to review &ldquo;%s&rdquo;'                             => 'Bądź pierwszą osobą, która oceni produkt „%s”',
+		'Be the first to review “%s”'                                         => 'Bądź pierwszą osobą, która oceni produkt „%s”',
+		'Be the first to write a review'                                      => 'Dodaj pierwszą opinię',
+		'Add a review'                                                        => 'Dodaj opinię',
+		'Your email address will not be published.'                           => 'Twój adres e-mail nie zostanie opublikowany.',
+		'Required fields are marked %s'                                       => 'Wymagane pola są oznaczone %s',
+		'Your email address will not be published. Required fields are marked *' => 'Twój adres e-mail nie zostanie opublikowany. Wymagane pola są oznaczone *',
+		'Your rating'                                                         => 'Twoja ocena',
+		'Rating'                                                              => 'Twoja ocena',
+		'Rate&hellip;'                                                        => 'Oceń…',
+		'Rate…'                                                               => 'Oceń…',
+		'Perfect'                                                             => 'Doskonały',
+		'Good'                                                                => 'Dobry',
+		'Average'                                                             => 'Przeciętny',
+		'Not that bad'                                                        => 'Nie najlepszy',
+		'Very poor'                                                           => 'Bardzo słaby',
+		'Very Poor'                                                           => 'Bardzo słaby',
+		'Your review'                                                         => 'Treść opinii',
+		'Your Review'                                                         => 'Treść opinii',
+		'Name'                                                                => 'Imię',
+		'Email'                                                               => 'Adres e-mail',
+		'Save my name, email, and website in this browser for the next time I comment.' => 'Zapamiętaj moje imię i adres e-mail w przeglądarce podczas pisania kolejnych opinii.',
+		'Submit'                                                              => 'Wyślij opinię',
+		'Submit Review'                                                       => 'Wyślij opinię',
 	);
 }
+
+add_filter( 'woocommerce_product_tabs', function( $tabs ) {
+	if ( isset( $tabs['reviews'] ) ) {
+		global $product;
+		$cnt = ( $product && is_a( $product, 'WC_Product' ) ) ? (int) $product->get_review_count() : 0;
+		$tabs['reviews']['title'] = sprintf( 'Opinie (%d)', $cnt );
+	}
+	return $tabs;
+}, 98 );
 
 add_filter( 'gettext', function( $translated, $text, $domain ) {
 	if ( ! iz_child_is_frontend_i18n_context() ) {

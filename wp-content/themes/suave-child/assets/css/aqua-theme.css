@@ -5939,3 +5939,320 @@ html body.iz-aqua-site.woocommerce-checkout .tm-cart-edit-options,
 html body.iz-aqua-site.woocommerce-checkout .woocommerce-checkout-review-order-table .tm-cart-edit-options {
   display: none !important;
 }
+
+/* ============================================================================
+   PASS 10: Compact Marine Aqua Product Reviews Card (#reviews)
+   ============================================================================ */
+html body.iz-aqua-site.single-product #reviews,
+html body.iz-aqua-site.single-product #reviews.woocommerce-Reviews {
+  max-width: 720px !important;
+  width: 100% !important;
+  margin: 8px 0 12px 0 !important;
+  padding: 24px 28px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E2ECEF !important;
+  border-top: 3px solid #00A8B5 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 6px 20px rgba(17, 24, 39, 0.05) !important;
+  box-sizing: border-box !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #comments {
+  width: 100% !important;
+  margin: 0 0 18px 0 !important;
+  padding: 0 !important;
+  float: none !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #comments h2,
+html body.iz-aqua-site.single-product #reviews #comments h2.woocommerce-Reviews-title {
+  margin: 0 0 12px 0 !important;
+  padding: 0 0 10px 0 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+  border-bottom: 1px solid #E2ECEF !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #comments .woocommerce-noreviews,
+html body.iz-aqua-site.single-product #reviews #comments .noreviews {
+  margin: 0 0 6px 0 !important;
+  padding: 10px 14px !important;
+  border-radius: 10px !important;
+  background: #F4FBFB !important;
+  border: 1px solid #D9F2F5 !important;
+  color: #4B5563 !important;
+  font-size: 13.5px !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #comments ol.commentlist {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #comments ol.commentlist li.review {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #comments ol.commentlist li.review .comment_container {
+  padding: 14px 16px !important;
+  background: #F8FCFD !important;
+  border: 1px solid #E2ECEF !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #comments ol.commentlist li.review .comment-text {
+  margin-left: 52px !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #comments ol.commentlist li.review img.avatar {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 50% !important;
+  border: 1px solid #D9F2F5 !important;
+  padding: 0 !important;
+  background: #FFFFFF !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #comments ol.commentlist li.review .meta {
+  margin: 0 0 6px 0 !important;
+  font-size: 13px !important;
+  color: #6B7280 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #comments ol.commentlist li.review .description p {
+  margin: 0 !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+  color: #1F2937 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form_wrapper,
+html body.iz-aqua-site.single-product #reviews #review_form_wrapper_visible {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 18px 0 0 0 !important;
+  border-top: 1px solid #E2ECEF !important;
+  float: none !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form #respond {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form #reply-title {
+  display: block !important;
+  margin: 0 0 6px 0 !important;
+  font-size: 16.5px !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+  line-height: 1.35 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form .comment-notes {
+  margin: 0 0 14px 0 !important;
+  font-size: 12.5px !important;
+  color: #6B7280 !important;
+  line-height: 1.45 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form form.comment-form {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 12px 14px !important;
+  margin: 0 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form form.comment-form > * {
+  grid-column: 1 / -1 !important;
+  margin: 0 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form form.comment-form .comment-form-author {
+  grid-column: 1 / 2 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form form.comment-form .comment-form-email {
+  grid-column: 2 / 3 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form label {
+  display: block !important;
+  margin: 0 0 5px 0 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #1F2937 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form .required {
+  color: #00A8B5 !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+}
+
+/* Warm golden rating stars */
+html body.iz-aqua-site.single-product #reviews .star-rating::before {
+  color: #CBD5E1 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews .star-rating span::before {
+  color: #F59E0B !important;
+}
+
+html body.iz-aqua-site.single-product #reviews .comment-form-rating {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px 12px !important;
+}
+
+html body.iz-aqua-site.single-product #reviews .comment-form-rating > label {
+  margin: 0 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews p.stars {
+  margin: 0 !important;
+  line-height: 1 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews p.stars a {
+  color: #CBD5E1 !important;
+  font-size: 18px !important;
+  transition: color 0.14s ease !important;
+}
+
+html body.iz-aqua-site.single-product #reviews p.stars a:hover,
+html body.iz-aqua-site.single-product #reviews p.stars a.active,
+html body.iz-aqua-site.single-product #reviews p.stars.selected a.active,
+html body.iz-aqua-site.single-product #reviews p.stars.selected a:not(.active),
+html body.iz-aqua-site.single-product #reviews p.stars:hover a {
+  color: #F59E0B !important;
+}
+
+html body.iz-aqua-site.single-product #reviews p.stars.selected a.active ~ a,
+html body.iz-aqua-site.single-product #reviews p.stars a:hover ~ a {
+  color: #CBD5E1 !important;
+}
+
+/* Form inputs & compact textarea */
+html body.iz-aqua-site.single-product #reviews #review_form input[type="text"],
+html body.iz-aqua-site.single-product #reviews #review_form input[type="email"],
+html body.iz-aqua-site.single-product #reviews #review_form textarea,
+html body.iz-aqua-site.single-product #reviews #review_form textarea#comment {
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 10px 12px !important;
+  border: 1px solid #B8E6EA !important;
+  border-radius: 10px !important;
+  background: #FFFFFF !important;
+  color: #111827 !important;
+  font-size: 14px !important;
+  line-height: 1.45 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form textarea,
+html body.iz-aqua-site.single-product #reviews #review_form textarea#comment {
+  min-height: 110px !important;
+  height: 110px !important;
+  resize: vertical !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form input[type="text"]:focus,
+html body.iz-aqua-site.single-product #reviews #review_form input[type="email"]:focus,
+html body.iz-aqua-site.single-product #reviews #review_form textarea:focus {
+  border-color: #00A8B5 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(0, 168, 181, 0.14) !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form .comment-form-cookies-consent {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  margin-top: 2px !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form .comment-form-cookies-consent input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 2px 0 0 0 !important;
+  accent-color: #00A8B5 !important;
+  flex-shrink: 0 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form .comment-form-cookies-consent label {
+  display: inline !important;
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: #4B5563 !important;
+  line-height: 1.4 !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form .form-submit {
+  margin-top: 4px !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form #respond .form-submit input#submit,
+html body.iz-aqua-site.single-product #reviews #review_form #respond input.submit {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-height: 44px !important;
+  padding: 12px 24px !important;
+  background: #00A8B5 !important;
+  border: 1px solid #00A8B5 !important;
+  border-radius: 10px !important;
+  color: #FFFFFF !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-transform: none !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 12px rgba(0, 168, 181, 0.2) !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+html body.iz-aqua-site.single-product #reviews #review_form #respond .form-submit input#submit:hover,
+html body.iz-aqua-site.single-product #reviews #review_form #respond input.submit:hover {
+  background: #008B99 !important;
+  border-color: #008B99 !important;
+  box-shadow: 0 6px 16px rgba(0, 168, 181, 0.28) !important;
+}
+
+@media (max-width: 640px) {
+  html body.iz-aqua-site.single-product #reviews,
+  html body.iz-aqua-site.single-product #reviews.woocommerce-Reviews {
+    padding: 18px 16px !important;
+    border-radius: 14px !important;
+  }
+
+  html body.iz-aqua-site.single-product #reviews #review_form form.comment-form {
+    grid-template-columns: 1fr !important;
+  }
+
+  html body.iz-aqua-site.single-product #reviews #review_form form.comment-form .comment-form-author,
+  html body.iz-aqua-site.single-product #reviews #review_form form.comment-form .comment-form-email {
+    grid-column: 1 / -1 !important;
+  }
+
+  html body.iz-aqua-site.single-product #reviews #review_form #respond .form-submit input#submit {
+    width: 100% !important;
+  }
+}
