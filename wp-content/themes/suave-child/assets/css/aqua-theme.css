@@ -4174,7 +4174,7 @@ html body.iz-aqua-site .iz-nav-item {
   white-space: nowrap !important;
 }
 
-/* Kontakt: trust card (Ponad 15 lat doswiadczenia) in O nas card style */
+/* Kontakt: trust card (Ponad 17 lat doswiadczenia) in O nas card style */
 html body.iz-aqua-site .iz-trust-card {
   display: grid !important;
   grid-template-columns: auto minmax(0, 1fr) auto auto !important;
@@ -4653,7 +4653,7 @@ html body.iz-aqua-site .iz-blog-grid .iz-blog-card__media {
    PASS 5: Kontakt trust card, upload progress, login field, projects gallery, product descriptions
    ============================================================================ */
 
-/* --- Kontakt: "Ponad 15 lat doswiadczenia" card = emblem | text | button --- */
+/* --- Kontakt: "Ponad 17 lat doswiadczenia" card = emblem | text | button --- */
 html body.iz-aqua-site .iz-trust-card {
   display: flex !important;
   align-items: center !important;
@@ -6379,5 +6379,402 @@ html body.iz-aqua-site.single-post .iz-article__content > * {
   html body.iz-aqua-site.single-post .iz-single-post-main > *:not(.iz-single-post-container) {
     padding-left: 14px !important;
     padding-right: 14px !important;
+  }
+}
+
+/* ============================================================================
+   PASS 12: Mobile Product Page Fixes (< 768px) + Built-in Break Pop-up Modal
+   ============================================================================ */
+
+/* 1. Always hide duplicate Naklad attribute row in Configurator (beats suave/custom-izebra.css #wrapper mobile rule) */
+html body.iz-aqua-site.single-product #wrapper div.product form.cart .iz-vp-config-box table.variations tr.iz-vp-attr-row--hidden,
+html body.iz-aqua-site.single-product #wrapper div.product form.cart table.variations tr.iz-vp-attr-row--hidden,
+html body.iz-aqua-site.single-product table.variations tr.iz-vp-attr-row--hidden {
+  display: none !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  visibility: hidden !important;
+}
+
+/* 2. Variant list expand/collapse button touch & spacing polish */
+html body.iz-aqua-site .iz-vp-more {
+  position: relative;
+  z-index: 2;
+  padding-bottom: 8px;
+}
+
+html body.iz-aqua-site .iz-vp-more__btn {
+  min-height: 44px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+@media (max-width: 767px) {
+  /* Extra bottom clearance above the sticky purchase bar so "Zwiń listę wariantów" & footer are never obscured */
+  html body.iz-aqua-site.single-product {
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  html body.iz-aqua-site.single-product .iz-vp-box--matrix {
+    padding-bottom: 18px !important;
+  }
+
+  html body.iz-aqua-site.single-product .iz-vp-more {
+    margin-top: 8px;
+    margin-bottom: 12px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  html body.iz-aqua-site.single-product .iz-vp-more__btn {
+    width: 100%;
+    max-width: 320px;
+    padding: 11px 20px;
+  }
+
+  /* Updated Mobile Sticky Bottom Bar with "Pokaż koszyk" + "Dodaj do koszyka" + Toast */
+  html body.iz-aqua-site.single-product .iz-mobile-sticky-bar {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 950;
+    background: var(--iz-white, #FFFFFF);
+    border-top: 2px solid var(--iz-aqua, #00A8B5);
+    box-shadow: 0 -6px 22px rgba(15, 23, 42, 0.14);
+    padding: 9px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .iz-mobile-sticky-bar__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .iz-mobile-sticky-bar__info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .iz-mobile-sticky-bar__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+
+  .iz-mobile-sticky-bar__cart-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 9px 13px;
+    border-radius: 8px;
+    border: 1.5px solid var(--iz-aqua, #00A8B5);
+    background: #FFFFFF;
+    color: var(--iz-aqua-hover, #008B99) !important;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-decoration: none !important;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .iz-mobile-sticky-bar__cart-btn:hover,
+  .iz-mobile-sticky-bar__cart-btn:active {
+    background: var(--iz-aqua-bg, #F0FAFB);
+    color: var(--iz-aqua-hover, #008B99) !important;
+  }
+
+  .iz-mobile-sticky-bar__cart-btn.is-highlighted {
+    background: var(--iz-aqua-bg, #F0FAFB);
+    box-shadow: 0 0 0 3px rgba(0, 168, 181, 0.24);
+  }
+
+  .iz-mobile-sticky-bar__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 9px 15px;
+    border-radius: 8px;
+    border: 1.5px solid var(--iz-aqua, #00A8B5);
+    background: var(--iz-aqua, #00A8B5);
+    color: #FFFFFF;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .iz-mobile-sticky-bar__btn.is-loading {
+    opacity: 0.78;
+    cursor: wait;
+  }
+
+  /* Mobile Sticky Toast Confirmation Banner (floats directly above sticky bar) */
+  .iz-mobile-sticky-toast {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: calc(100% + 8px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+    z-index: 960;
+    animation: izToastSlideUp 0.2s ease-out;
+  }
+
+  .iz-mobile-sticky-toast[hidden] {
+    display: none !important;
+  }
+
+  .iz-mobile-sticky-toast.is-success {
+    background: #F0FAFB;
+    border: 1.5px solid #00A8B5;
+    color: #0F5156;
+  }
+
+  .iz-mobile-sticky-toast.is-error {
+    background: #FEF2F2;
+    border: 1.5px solid #EF4444;
+    color: #991B1B;
+  }
+
+  .iz-mobile-sticky-toast__msg {
+    flex: 1 1 auto;
+    line-height: 1.3;
+  }
+
+  .iz-mobile-sticky-toast__link {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: #00A8B5;
+    color: #FFFFFF !important;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none !important;
+    white-space: nowrap;
+  }
+
+  .iz-mobile-sticky-toast__link[hidden] {
+    display: none !important;
+  }
+}
+
+/* Compact 2-tier layout on narrow phones (< 520px) so both buttons have generous tap width */
+@media (max-width: 520px) {
+  .iz-mobile-sticky-bar__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+  }
+
+  .iz-mobile-sticky-bar__info {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .iz-mobile-sticky-bar__mode {
+    font-size: 12px;
+  }
+
+  .iz-mobile-sticky-bar__price {
+    font-size: 17px;
+  }
+
+  .iz-mobile-sticky-bar__actions {
+    width: 100%;
+  }
+
+  .iz-mobile-sticky-bar__cart-btn {
+    flex: 1 1 44%;
+  }
+
+  .iz-mobile-sticky-bar__btn {
+    flex: 1 1 56%;
+  }
+}
+
+@keyframes izToastSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 3. Built-in Break / Announcement Pop-up Modal (iZebra Aqua Splash) */
+html.iz-popup-open,
+html.iz-popup-open body {
+  overflow: hidden;
+}
+
+.iz-break-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.iz-break-popup[hidden] {
+  display: none !important;
+}
+
+.iz-break-popup.is-open {
+  opacity: 1;
+}
+
+.iz-break-popup__dialog {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  background: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid #D8F1F4;
+  border-top: 4px solid var(--iz-aqua, #00A8B5);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+  padding: 28px 26px 24px;
+  text-align: center;
+  color: #1F2937;
+  transform: translateY(10px) scale(0.98);
+  transition: transform 0.22s ease;
+}
+
+.iz-break-popup.is-open .iz-break-popup__dialog {
+  transform: translateY(0) scale(1);
+}
+
+.iz-break-popup__close-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #E5E7EB;
+  background: #F9FAFB;
+  color: #4B5563;
+  font-size: 20px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.iz-break-popup__close-x:hover,
+.iz-break-popup__close-x:focus-visible {
+  background: #F0FAFB;
+  border-color: var(--iz-aqua, #00A8B5);
+  color: var(--iz-aqua-hover, #008B99);
+  outline: none;
+}
+
+.iz-break-popup__icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #E6F8FA;
+  border: 1.5px solid #B2EBF2;
+  color: var(--iz-aqua-hover, #008B99);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.iz-break-popup__title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 800;
+  color: #111827;
+}
+
+.iz-break-popup__body {
+  margin: 0 0 22px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #374151;
+}
+
+.iz-break-popup__body p {
+  margin: 0 0 10px;
+}
+
+.iz-break-popup__body p:last-child {
+  margin-bottom: 0;
+}
+
+.iz-break-popup__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 190px;
+  min-height: 44px;
+  padding: 11px 26px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--iz-aqua, #00A8B5);
+  color: #FFFFFF;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.iz-break-popup__btn:hover,
+.iz-break-popup__btn:focus-visible {
+  background: var(--iz-aqua-hover, #008B99);
+  outline: none;
+}
+
+@media (max-width: 480px) {
+  .iz-break-popup__dialog {
+    padding: 24px 18px 20px;
+  }
+
+  .iz-break-popup__title {
+    font-size: 18px;
+  }
+
+  .iz-break-popup__btn {
+    width: 100%;
   }
 }

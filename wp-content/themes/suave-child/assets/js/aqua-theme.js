@@ -169,6 +169,10 @@
       }
       if (ck === qtyClean) {
         qtySelect = sel;
+        var qtyRow = sel.closest('tr');
+        if (qtyRow) {
+          qtyRow.classList.add('iz-vp-attr-row--hidden');
+        }
       } else {
         leftSelects.push(sel);
       }
@@ -713,6 +717,7 @@
     // Long variant tables: show first 7 rows, rest behind a gradient + toggle button.
     var COLLAPSE_AFTER = 7;
     var rowsExpanded = false;
+    var userCollapsedRows = false;
 
     function applyRowCollapse() {
       var rowsWrap = matrixBody.querySelector('.iz-vp-rows');
@@ -725,10 +730,10 @@
       if (rowEls.length <= COLLAPSE_AFTER + 1) return;
 
       var extra = rowEls.length - COLLAPSE_AFTER;
-      // Keep the selected row visible: auto-expand when it sits in the hidden part.
+      // Keep the selected row visible on initial load / filter change, unless the user explicitly collapsed the list.
       var activeIdx = -1;
       rowEls.forEach(function(r, i) { if (r.classList.contains('is-row-active') && activeIdx === -1) activeIdx = i; });
-      if (activeIdx >= COLLAPSE_AFTER) rowsExpanded = true;
+      if (activeIdx >= COLLAPSE_AFTER && !userCollapsedRows) rowsExpanded = true;
 
       var wrap = document.createElement('div');
       wrap.className = 'iz-vp-more' + (rowsExpanded ? ' is-open' : '');
@@ -744,12 +749,15 @@
         rowEls.forEach(function(r, i) { if (i >= COLLAPSE_AFTER) r.classList.add('is-extra'); });
       }
 
-      btn.addEventListener('click', function() {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
         rowsExpanded = !rowsExpanded;
+        userCollapsedRows = !rowsExpanded;
         applyRowCollapse();
         if (!rowsExpanded) {
           var top = matrixBody.getBoundingClientRect().top + window.pageYOffset - 90;
-          if (top < window.pageYOffset) window.scrollTo({ top: top, behavior: 'smooth' });
+          if (top < window.pageYOffset) window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
         }
       });
       rowsWrap.parentNode.insertBefore(wrap, rowsWrap.nextSibling);
@@ -1002,19 +1010,23 @@
     function showCartFeedback(type, msg) {
       var fb = document.getElementById('iz-vp-cart-feedback');
       var viewBtn = document.getElementById('iz-vp-view-cart-btn');
-      if (!fb) return;
       clearTimeout(feedbackTimer);
-      if (!msg) {
-        fb.hidden = true;
-        fb.textContent = '';
-        fb.classList.remove('is-success', 'is-error');
-        return;
+      if (fb) {
+        if (!msg) {
+          fb.hidden = true;
+          fb.textContent = '';
+          fb.classList.remove('is-success', 'is-error');
+        } else {
+          fb.classList.remove('is-success', 'is-error');
+          fb.classList.add(type === 'error' ? 'is-error' : 'is-success');
+          fb.textContent = msg;
+          fb.hidden = false;
+        }
       }
-      fb.classList.remove('is-success', 'is-error');
-      fb.classList.add(type === 'error' ? 'is-error' : 'is-success');
-      fb.textContent = msg;
-      fb.hidden = false;
-      if (viewBtn && type === 'success') {
+      if (typeof window.izShowMobileStickyToast === 'function') {
+        window.izShowMobileStickyToast(type, msg);
+      }
+      if (viewBtn && type === 'success' && msg) {
         viewBtn.classList.add('is-highlighted');
         feedbackTimer = setTimeout(function() {
           viewBtn.classList.remove('is-highlighted');
@@ -1040,6 +1052,9 @@
         ctaBtn.classList.add('is-loading');
         ctaBtn.disabled = true;
         ctaBtn.textContent = 'Dodawanie do koszyka…';
+      }
+      if (typeof window.izSetMobileStickyLoading === 'function') {
+        window.izSetMobileStickyLoading(true);
       }
       if (triggerBtn && triggerBtn !== ctaBtn) {
         triggerBtn.classList.add('is-loading');
@@ -1095,6 +1110,9 @@
         showCartFeedback('error', 'Nie udało się dodać produktu do koszyka. Spróbuj ponownie.');
       }).finally(function() {
         isAjaxSubmitting = false;
+        if (typeof window.izSetMobileStickyLoading === 'function') {
+          window.izSetMobileStickyLoading(false);
+        }
         if (ctaBtn) {
           ctaBtn.classList.remove('is-loading');
           ctaBtn.disabled = false;
@@ -1694,8 +1712,47 @@
     var modeEl = document.getElementById('iz-sticky-mode');
     var priceEl = document.getElementById('iz-sticky-price');
     var btnEl = document.getElementById('iz-mobile-sticky-add');
+    var cartBtnEl = document.getElementById('iz-mobile-sticky-cart');
+    var toastEl = document.getElementById('iz-mobile-sticky-toast');
+    var toastMsgEl = document.getElementById('iz-mobile-sticky-toast-msg');
+    var toastLinkEl = document.getElementById('iz-mobile-sticky-toast-link');
     var form = document.querySelector('form.variations_form, form.cart');
     if (!bar || !priceEl || !btnEl || !form) return;
+
+    var toastTimer = null;
+    var defaultBtnText = btnEl.textContent || 'Dodaj do koszyka';
+
+    window.izSetMobileStickyLoading = function(isLoading) {
+      btnEl.disabled = !!isLoading;
+      btnEl.classList.toggle('is-loading', !!isLoading);
+      btnEl.textContent = isLoading ? 'Dodawanie…' : defaultBtnText;
+    };
+
+    window.izShowMobileStickyToast = function(type, msg) {
+      if (!toastEl || !toastMsgEl) return;
+      clearTimeout(toastTimer);
+      if (!msg) {
+        toastEl.hidden = true;
+        toastEl.classList.remove('is-success', 'is-error', 'is-visible');
+        return;
+      }
+      var isErr = (type === 'error');
+      toastEl.classList.remove('is-success', 'is-error');
+      toastEl.classList.add(isErr ? 'is-error' : 'is-success', 'is-visible');
+      toastMsgEl.textContent = msg;
+      if (toastLinkEl) {
+        toastLinkEl.hidden = isErr;
+      }
+      toastEl.hidden = false;
+      if (cartBtnEl && !isErr) {
+        cartBtnEl.classList.add('is-highlighted');
+      }
+      toastTimer = setTimeout(function() {
+        toastEl.hidden = true;
+        toastEl.classList.remove('is-visible');
+        if (cartBtnEl) cartBtnEl.classList.remove('is-highlighted');
+      }, isErr ? 6000 : 5000);
+    };
 
     function readEpoOrFormTotal(fallbackText) {
       var orderAmt = document.getElementById('iz-order-total-amount');
@@ -1763,6 +1820,12 @@
         form.submit();
       }
     });
+
+    // For non-AJAX simple products, if WooCommerce reloaded with "dodany do koszyka" notice, mirror it in the mobile toast
+    var wcMsg = document.querySelector('.woocommerce-message');
+    if (wcMsg && /koszyk/i.test(wcMsg.textContent || '') && !form.classList.contains('variations_form')) {
+      window.izShowMobileStickyToast('success', '✓ Dodano do koszyka');
+    }
   }
 
   /* =========================================================================
@@ -1814,7 +1877,7 @@
     cands.reverse().forEach(function(el) {
       if (!el.isConnected || el.dataset.izTrust || seen.indexOf(el) !== -1) return;
       var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (txt.indexOf('Ponad 15 lat do\u015bwiadczenia') !== 0 || txt.indexOf('Laureat') === -1 || txt.length > 300) return;
+      if ((txt.indexOf('Ponad 15 lat do\u015bwiadczenia') !== 0 && txt.indexOf('Ponad 17 lat do\u015bwiadczenia') !== 0) || txt.indexOf('Laureat') === -1 || txt.length > 300) return;
       // Skip wrappers that contain another matching block (use the innermost).
       if (el.querySelector('.iz-trust-card')) return;
       var link = el.querySelector('a[href]');
@@ -1826,7 +1889,7 @@
       el.innerHTML =
         (emblem ? '<img class="iz-trust-card__emblem" src="' + escapeAttr(emblem) + '" alt="Laureat plebiscytu Or\u0142y Poligrafii" width="64" height="64" loading="lazy">' : '') +
         '<div class="iz-trust-card__body">' +
-          '<h3 class="iz-trust-card__title">Ponad 15 lat do\u015bwiadczenia i zaufanie klient\u00f3w</h3>' +
+          '<h3 class="iz-trust-card__title">Ponad 17 lat do\u015bwiadczenia i zaufanie klient\u00f3w</h3>' +
           '<p class="iz-trust-card__text">Drukarnia iZebra.pl jest wielokrotnym Laureatem plebiscytu Or\u0142y Poligrafii (2018, 2019, 2021, 2022, 2023).</p>' +
         '</div>' +
         '<a class="iz-trust-card__btn" href="' + escapeAttr(href) + '">Zobacz profil laureata \u2192</a>';
@@ -2105,6 +2168,60 @@
     });
   }
 
+  /* =========================================================================
+     11. Built-in Break / Announcement Modal Pop-up (sessionStorage)
+     ========================================================================= */
+  function initBreakPopup() {
+    var modal = document.getElementById('iz-break-popup');
+    if (!modal) return;
+
+    var storageKey = modal.getAttribute('data-storage-key') || 'iz_break_popup_dismissed';
+    try {
+      if (window.sessionStorage && window.sessionStorage.getItem(storageKey) === '1') {
+        return;
+      }
+    } catch (e) {}
+
+    function closePopup() {
+      modal.classList.remove('is-open');
+      modal.hidden = true;
+      document.documentElement.classList.remove('iz-popup-open');
+      document.removeEventListener('keydown', onKeyDown);
+      try {
+        if (window.sessionStorage) {
+          window.sessionStorage.setItem(storageKey, '1');
+        }
+      } catch (e) {}
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        closePopup();
+      }
+    }
+
+    var closeEls = modal.querySelectorAll('[data-iz-popup-close]');
+    Array.prototype.slice.call(closeEls).forEach(function(el) {
+      el.addEventListener('click', function(e) {
+        e.preventDefault();
+        closePopup();
+      });
+    });
+
+    modal.addEventListener('click', function(e) {
+      if (e.target === modal) {
+        closePopup();
+      }
+    });
+
+    modal.hidden = false;
+    window.requestAnimationFrame(function() {
+      modal.classList.add('is-open');
+    });
+    document.documentElement.classList.add('iz-popup-open');
+    document.addEventListener('keydown', onKeyDown);
+  }
+
   function escapeHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -2124,6 +2241,7 @@
     initTrustCard();
     initProductCarousel();
     initFrontendTranslations();
+    initBreakPopup();
   });
 
   if (typeof jQuery !== 'undefined') {

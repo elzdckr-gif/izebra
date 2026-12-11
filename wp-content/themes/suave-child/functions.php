@@ -1716,51 +1716,111 @@ add_action( 'init', function() {
 }, 46 );
 
 /**
- * Temporary admin-only HTML debug comment in wp_footer showing Ulotki product ID,
- * total variation count, and unique Nakład values in DB.
+ * Replace "od 15 lat" / "15 lat" with "od 17 lat" / "17 lat" preserving whitespace/nbsp.
  */
-add_action( 'wp_footer', function() {
-	if ( ! function_exists( 'current_user_can' ) || ! current_user_can( 'manage_options' ) ) {
+function iz_child_replace_tenure_15_to_17( $text ) {
+	if ( ! is_string( $text ) || stripos( $text, '15' ) === false ) {
+		return $text;
+	}
+	return preg_replace( '/\b15((?:\s|&nbsp;|\x{00A0})+)lat\b/iu', '17$1lat', $text );
+}
+
+/**
+ * One-time safe DB migration: unify printing house tenure ("od 15 lat" / "15 lat" -> "od 17 lat" / "17 lat")
+ * across pages, posts, products, non-serialized postmeta, and text/HTML widgets.
+ */
+add_action( 'init', function() {
+	if ( get_option( 'iz_migrate_tenure_17_lat_v1', '' ) === '1' ) {
 		return;
 	}
-	if ( ! function_exists( 'wc_get_product' ) ) {
-		return;
+	global $wpdb;
+	$changed = false;
+
+	// 1. Posts, pages, products (content, excerpt, title).
+	$rows = $wpdb->get_results(
+		"SELECT ID, post_title, post_content, post_excerpt FROM {$wpdb->posts}
+		 WHERE post_type IN ('page', 'post', 'product')
+		   AND post_status IN ('publish', 'draft', 'future', 'private')
+		   AND (post_content LIKE '%15%lat%' OR post_excerpt LIKE '%15%lat%' OR post_title LIKE '%15%lat%')"
+	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	foreach ( (array) $rows as $row ) {
+		$new_title   = iz_child_replace_tenure_15_to_17( (string) $row->post_title );
+		$new_content = iz_child_replace_tenure_15_to_17( (string) $row->post_content );
+		$new_excerpt = iz_child_replace_tenure_15_to_17( (string) $row->post_excerpt );
+		if ( $new_title !== (string) $row->post_title || $new_content !== (string) $row->post_content || $new_excerpt !== (string) $row->post_excerpt ) {
+			$wpdb->update(
+				$wpdb->posts,
+				array(
+					'post_title'   => $new_title,
+					'post_content' => $new_content,
+					'post_excerpt' => $new_excerpt,
+				),
+				array( 'ID' => (int) $row->ID )
+			); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			clean_post_cache( (int) $row->ID );
+			$changed = true;
+		}
 	}
-	$ulotki = function_exists( 'iz_child_sync_find_product_by_slug' )
-		? iz_child_sync_find_product_by_slug( 'ulotki', 'Ulotki' )
-		: null;
-	if ( ! $ulotki ) {
-		echo "\n<!-- IZ-ULOTKI-DEBUG: product_not_found -->\n";
-		return;
-	}
-	$children  = $ulotki->get_children();
-	$var_attrs = $ulotki->get_variation_attributes();
-	$q_key     = iz_child_detect_qty_attr_key( array_keys( $var_attrs ) );
-	$attr_qtys = ( $q_key && isset( $var_attrs[ $q_key ] ) ) ? array_values( $var_attrs[ $q_key ] ) : array();
-	$db_qtys   = array();
-	$pub_count = 0;
-	foreach ( $children as $vid ) {
-		$vp = wc_get_product( $vid );
-		if ( ! $vp || 'publish' !== $vp->get_status() ) {
+
+	// 2. Non-serialized postmeta values (e.g. SEO titles/descriptions, custom page fields).
+	$meta_rows = $wpdb->get_results(
+		"SELECT meta_id, post_id, meta_value FROM {$wpdb->postmeta}
+		 WHERE meta_value LIKE '%15%lat%'"
+	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	foreach ( (array) $meta_rows as $mrow ) {
+		$orig = (string) $mrow->meta_value;
+		if ( is_serialized( $orig ) ) {
 			continue;
 		}
-		$pub_count++;
-		foreach ( $vp->get_attributes() as $ak => $av ) {
-			$ck = sanitize_title( preg_replace( '/^pa_/', '', urldecode( (string) $ak ) ) );
-			if ( in_array( $ck, array( 'naklad', 'ilosc' ), true ) && '' !== (string) $av ) {
-				$db_qtys[ (string) $av ] = true;
-			}
+		$upd = iz_child_replace_tenure_15_to_17( $orig );
+		if ( $upd !== $orig ) {
+			$wpdb->update(
+				$wpdb->postmeta,
+				array( 'meta_value' => $upd ),
+				array( 'meta_id' => (int) $mrow->meta_id )
+			); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			clean_post_cache( (int) $mrow->post_id );
+			$changed = true;
 		}
 	}
-	$db_qty_list = array_keys( $db_qtys );
-	natsort( $db_qty_list );
-	$v5_flag = (string) get_option( 'iz_cennik_sync_v5_ulotki_high_qty_done', '0' );
-	echo "\n<!-- IZ-ULOTKI-DEBUG: id=" . (int) $ulotki->get_id()
-		. ' | published_variations=' . (int) $pub_count
-		. ' | total_children=' . count( $children )
-		. ' | attr_qty_key=' . esc_html( (string) $q_key )
-		. ' | attr_qty_options=' . esc_html( implode( ', ', $attr_qtys ) )
-		. ' | variation_qtys=' . esc_html( implode( ', ', $db_qty_list ) )
-		. ' | sync_v5=' . esc_html( $v5_flag )
-		. " -->\n";
-}, 99 );
+
+	// 3. Text & Custom HTML widgets (handled safely through WP Options API).
+	foreach ( array( 'widget_text', 'widget_custom_html' ) as $opt_name ) {
+		$widgets = get_option( $opt_name );
+		if ( ! is_array( $widgets ) ) {
+			continue;
+		}
+		$w_changed = false;
+		foreach ( $widgets as $k => $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			foreach ( array( 'title', 'text', 'content' ) as $field ) {
+				if ( isset( $item[ $field ] ) && is_string( $item[ $field ] ) ) {
+					$upd = iz_child_replace_tenure_15_to_17( $item[ $field ] );
+					if ( $upd !== $item[ $field ] ) {
+						$widgets[ $k ][ $field ] = $upd;
+						$w_changed               = true;
+					}
+				}
+			}
+		}
+		if ( $w_changed ) {
+			update_option( $opt_name, $widgets );
+			$changed = true;
+		}
+	}
+
+	if ( $changed && function_exists( 'wp_cache_flush' ) ) {
+		wp_cache_flush();
+	}
+
+	update_option( 'iz_migrate_tenure_17_lat_v1', '1', false );
+}, 47 );
+
+/**
+ * Built-in lightweight Break / Announcement Pop-up (Wygląd -> Komunikat / Pop-up).
+ */
+if ( file_exists( get_stylesheet_directory() . '/inc/iz-break-popup.php' ) ) {
+	require_once get_stylesheet_directory() . '/inc/iz-break-popup.php';
+}

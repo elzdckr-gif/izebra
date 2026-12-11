@@ -143,12 +143,22 @@ $thumb_id   = $product->get_image_id();
 	</div>
 
 	<!-- Sticky Mobile Price & Add-to-Cart Bar (< 768px) -->
+	<?php $iz_sticky_cart_url = function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/koszyk/' ); ?>
 	<div id="iz-mobile-sticky-bar" class="iz-mobile-sticky-bar" aria-live="polite">
-		<div class="iz-mobile-sticky-bar__info">
-			<span id="iz-sticky-mode" class="iz-mobile-sticky-bar__mode"><?php echo $min_price > 0 ? 'Cena zestawu' : 'Wycena indywidualna'; ?></span>
-			<strong id="iz-sticky-price" class="iz-mobile-sticky-bar__price"><?php echo $min_price > 0 ? esc_html( number_format( $min_price, 2, ',', ' ' ) . ' zł' ) : 'Wpisz kwotę'; ?></strong>
+		<div id="iz-mobile-sticky-toast" class="iz-mobile-sticky-toast" role="status" aria-live="polite" hidden>
+			<span class="iz-mobile-sticky-toast__msg" id="iz-mobile-sticky-toast-msg"></span>
+			<a href="<?php echo esc_url( $iz_sticky_cart_url ); ?>" class="iz-mobile-sticky-toast__link" id="iz-mobile-sticky-toast-link">Przejdź do koszyka &rarr;</a>
 		</div>
-		<button type="button" id="iz-mobile-sticky-add" class="iz-mobile-sticky-bar__btn">Dodaj do koszyka</button>
+		<div class="iz-mobile-sticky-bar__row">
+			<div class="iz-mobile-sticky-bar__info">
+				<span id="iz-sticky-mode" class="iz-mobile-sticky-bar__mode"><?php echo $min_price > 0 ? 'Cena zestawu' : 'Wycena indywidualna'; ?></span>
+				<strong id="iz-sticky-price" class="iz-mobile-sticky-bar__price"><?php echo $min_price > 0 ? esc_html( number_format( $min_price, 2, ',', ' ' ) . ' zł' ) : 'Wpisz kwotę'; ?></strong>
+			</div>
+			<div class="iz-mobile-sticky-bar__actions">
+				<a href="<?php echo esc_url( $iz_sticky_cart_url ); ?>" id="iz-mobile-sticky-cart" class="iz-mobile-sticky-bar__cart-btn">Pokaż koszyk</a>
+				<button type="button" id="iz-mobile-sticky-add" class="iz-mobile-sticky-bar__btn">Dodaj do koszyka</button>
+			</div>
+		</div>
 	</div>
 
 </div>
