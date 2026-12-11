@@ -58,13 +58,28 @@ if ( 70837 === $iz_pid ) {
 </div>
 
 <?php
-$iz_carousel_html = '';
-$iz_gallery_html  = '';
+$iz_carousel_html     = '';
+$iz_carousel_injected = false;
+$iz_gallery_html      = '';
 if ( is_page( 'projekty' ) ) {
 	if ( function_exists( 'iz_child_render_projects_carousel' ) ) {
 		ob_start();
 		iz_child_render_projects_carousel();
 		$iz_carousel_html = ob_get_clean();
+	}
+	if ( '' !== $iz_carousel_html ) {
+		// Place carousel directly BELOW "Projekty i realizacje druku..." + "Zobacz wybrane realizacje..." and ABOVE "Zamów indywidualny projekt graficzny...".
+		if ( preg_match( '/Zobacz\s+wybrane\s+realizacje[\s\S]*?<\/p>/iu', $iz_content, $cm, PREG_OFFSET_CAPTURE ) ) {
+			$ins_pos              = $cm[0][1] + strlen( $cm[0][0] );
+			$iz_content           = substr_replace( $iz_content, "\n" . $iz_carousel_html . "\n", $ins_pos, 0 );
+			$iz_carousel_injected = true;
+		} elseif ( preg_match( '/<div[^>]+(?:id=["\']metaslider|class=["\'][^"\']*\bmetaslider\b)[^>]*>/i', $iz_content, $cm, PREG_OFFSET_CAPTURE ) ) {
+			$iz_content           = substr_replace( $iz_content, "\n" . $iz_carousel_html . "\n", $cm[0][1], 0 );
+			$iz_carousel_injected = true;
+		} elseif ( preg_match( '/<h[1-6][^>]*>[^<]*Zam[óo]w\s+indywidualny\s+projekt/iu', $iz_content, $cm, PREG_OFFSET_CAPTURE ) ) {
+			$iz_content           = substr_replace( $iz_content, "\n" . $iz_carousel_html . "\n", $cm[0][1], 0 );
+			$iz_carousel_injected = true;
+		}
 	}
 	if ( function_exists( 'iz_child_render_projects_gallery' ) ) {
 		ob_start();
@@ -80,7 +95,7 @@ if ( is_page( 'projekty' ) ) {
 $iz_article_class = 'iz-fullwidth-page' . ( ( '' !== $iz_gallery_html || '' !== $iz_carousel_html ) ? ' iz-projects-page' : '' );
 ?>
 <article id="post-<?php the_ID(); ?>" <?php post_class( $iz_article_class ); ?>>
-	<?php if ( '' !== $iz_carousel_html ) : ?>
+	<?php if ( '' !== $iz_carousel_html && ! $iz_carousel_injected ) : ?>
 		<?php echo $iz_carousel_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 	<?php endif; ?>
 	<div class="entry-content">

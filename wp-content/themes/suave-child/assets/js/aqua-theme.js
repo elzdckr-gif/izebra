@@ -2040,19 +2040,41 @@
       var next = car.querySelector('.iz-pcar__btn--next');
       if (!track || !prev || !next) return;
 
-      // On /projekty/, also absorb any realization images inside collapsible panels/tabs/galleries in .entry-content
+      // On /projekty/, ensure exact placement BELOW intro text & ABOVE pricing, absorb collapsible-panel images, and run continuous infinite marquee
       if (car.classList.contains('iz-pcar--projects')) {
+        var contentScope = document.querySelector('.iz-projects-page .entry-content');
+        if (contentScope && !contentScope.contains(car)) {
+          var placed = false;
+          var nodes = Array.prototype.slice.call(contentScope.querySelectorAll('p, div, h2, h3'));
+          for (var ni = 0; ni < nodes.length; ni++) {
+            var nt = (nodes[ni].textContent || '').replace(/\s+/g, ' ').trim();
+            if (nodes[ni].tagName === 'P' && nt.indexOf('Zobacz wybrane realizacje') !== -1) {
+              nodes[ni].parentNode.insertBefore(car, nodes[ni].nextSibling);
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) {
+            for (var hi = 0; hi < nodes.length; hi++) {
+              var ht = (nodes[hi].textContent || '').replace(/\s+/g, ' ').trim();
+              if (/^H[1-6]$/.test(nodes[hi].tagName) && ht.indexOf('Zam\u00f3w indywidualny projekt') !== -1) {
+                nodes[hi].parentNode.insertBefore(car, nodes[hi]);
+                break;
+              }
+            }
+          }
+        }
+
         var seenKeys = {};
         Array.prototype.slice.call(track.querySelectorAll('.iz-pcar__item')).forEach(function(a) {
           var k = a.getAttribute('data-file-key') || normImgKey(a.getAttribute('data-full') || a.getAttribute('href'));
           if (k) seenKeys[k] = true;
         });
-        var contentScope = document.querySelector('.iz-projects-page .entry-content');
         if (contentScope) {
           var blockRe = /logo|ikon|icon|favicon|banner|baner|makiet|placeholder|avatar|orly|hero|aqua|sprite|flag|partner|google|inpost|dpd|przelewy|blik|payment|badge|screenshot|zrzut|prod-aqua/i;
           var imgs = Array.prototype.slice.call(contentScope.querySelectorAll('img'));
           imgs.forEach(function(im) {
-            if (im.closest('.metaslider, [id^="metaslider"], .ml-slider, .iz-trust-card')) return;
+            if (im.closest('.iz-pcar, .metaslider, [id^="metaslider"], .ml-slider, .iz-trust-card')) return;
             var src = im.getAttribute('data-lazy-src') || im.getAttribute('data-src') || im.getAttribute('src') || '';
             if (!src || src.indexOf('data:') === 0) return;
             var link = im.closest('a[href]');
@@ -2078,6 +2100,160 @@
             track.appendChild(aEl);
           });
         }
+
+        var origLinks = Array.prototype.slice.call(track.querySelectorAll('.iz-pcar__item'));
+        if (!origLinks.length) return;
+        var origItems = origLinks.map(function(a) {
+          return { full: a.getAttribute('data-full') || a.href, alt: a.getAttribute('data-alt') || '' };
+        });
+
+        // Build continuous 2x cloned rail for seamless infinite marquee
+        var rail = document.createElement('div');
+        rail.className = 'iz-pcar__rail';
+        origLinks.forEach(function(a, idx) {
+          a.setAttribute('data-idx', String(idx));
+          rail.appendChild(a);
+        });
+        origLinks.forEach(function(a, idx) {
+          var clone = a.cloneNode(true);
+          clone.setAttribute('data-idx', String(idx));
+          clone.setAttribute('aria-hidden', 'true');
+          clone.setAttribute('tabindex', '-1');
+          rail.appendChild(clone);
+        });
+        track.innerHTML = '';
+        track.appendChild(rail);
+
+        var SPEED = 54; // px per second
+        var offset = 0;
+        var nudgeRem = 0;
+        var halfWidth = 0;
+        var lastTs = 0;
+        var hovered = false;
+        var dragging = false;
+        var touchPaused = false;
+        var lbOpen = false;
+        var touchResumeTimer = null;
+        var dragStartX = 0;
+        var dragStartOffset = 0;
+        var didDrag = false;
+
+        function measureHalf() {
+          halfWidth = rail.scrollWidth / 2;
+        }
+        function wrapOffset() {
+          if (halfWidth <= 0) return;
+          while (offset >= halfWidth) offset -= halfWidth;
+          while (offset < 0) offset += halfWidth;
+        }
+        function render() {
+          rail.style.transform = 'translate3d(' + (-offset).toFixed(2) + 'px, 0, 0)';
+        }
+        function tick(ts) {
+          if (!lastTs) lastTs = ts;
+          var dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+          lastTs = ts;
+          if (halfWidth <= 0) measureHalf();
+          if (halfWidth > 0 && !document.hidden) {
+            if (Math.abs(nudgeRem) > 0.5) {
+              var delta = nudgeRem * Math.min(1, dt * 9);
+              offset += delta;
+              nudgeRem -= delta;
+            } else {
+              nudgeRem = 0;
+              if (!hovered && !dragging && !touchPaused && !lbOpen) {
+                offset += SPEED * dt;
+              }
+            }
+            wrapOffset();
+            render();
+          }
+          window.requestAnimationFrame(tick);
+        }
+
+        prev.disabled = false;
+        next.disabled = false;
+        prev.addEventListener('click', function() {
+          nudgeRem -= Math.max(260, Math.round(track.clientWidth * 0.45));
+        });
+        next.addEventListener('click', function() {
+          nudgeRem += Math.max(260, Math.round(track.clientWidth * 0.45));
+        });
+
+        car.addEventListener('mouseenter', function() { hovered = true; });
+        car.addEventListener('mouseleave', function() { hovered = false; dragging = false; track.classList.remove('is-dragging'); });
+
+        // Touch swipe support on mobile
+        track.addEventListener('touchstart', function(e) {
+          if (!e.touches || e.touches.length !== 1) return;
+          dragging = true;
+          touchPaused = true;
+          didDrag = false;
+          nudgeRem = 0;
+          clearTimeout(touchResumeTimer);
+          dragStartX = e.touches[0].clientX;
+          dragStartOffset = offset;
+        }, { passive: true });
+
+        track.addEventListener('touchmove', function(e) {
+          if (!dragging || !e.touches || e.touches.length !== 1) return;
+          var dx = e.touches[0].clientX - dragStartX;
+          if (Math.abs(dx) > 6) didDrag = true;
+          offset = dragStartOffset - dx;
+          wrapOffset();
+          render();
+        }, { passive: true });
+
+        track.addEventListener('touchend', function() {
+          dragging = false;
+          clearTimeout(touchResumeTimer);
+          touchResumeTimer = setTimeout(function() { touchPaused = false; }, 1600);
+        }, { passive: true });
+
+        // Mouse drag support on desktop
+        track.addEventListener('mousedown', function(e) {
+          if (e.button !== 0) return;
+          dragging = true;
+          didDrag = false;
+          nudgeRem = 0;
+          dragStartX = e.clientX;
+          dragStartOffset = offset;
+          track.classList.add('is-dragging');
+        });
+        window.addEventListener('mousemove', function(e) {
+          if (!dragging) return;
+          var dx = e.clientX - dragStartX;
+          if (Math.abs(dx) > 6) didDrag = true;
+          offset = dragStartOffset - dx;
+          wrapOffset();
+          render();
+        });
+        window.addEventListener('mouseup', function() {
+          if (!dragging) return;
+          dragging = false;
+          track.classList.remove('is-dragging');
+        });
+
+        rail.addEventListener('click', function(e) {
+          var a = e.target.closest('.iz-pcar__item');
+          if (!a) return;
+          e.preventDefault();
+          if (didDrag) {
+            didDrag = false;
+            return;
+          }
+          var idx = parseInt(a.getAttribute('data-idx'), 10) || 0;
+          lbOpen = true;
+          izLightbox(origItems, idx, function() {
+            lbOpen = false;
+          });
+        });
+
+        window.addEventListener('resize', measureHalf);
+        window.addEventListener('load', measureHalf);
+        measureHalf();
+        window.requestAnimationFrame(tick);
+        return;
       }
 
       var links = Array.prototype.slice.call(track.querySelectorAll('.iz-pcar__item'));
@@ -2090,7 +2266,6 @@
       var isHovered = false;
       var isLightboxOpen = false;
       var isTouchPaused = false;
-      var loopNav = car.classList.contains('iz-pcar--projects');
 
       function step() { return Math.max(200, Math.round(track.clientWidth * 0.8)); }
       function tileStep() {
@@ -2102,13 +2277,8 @@
       }
       function refresh() {
         var max = track.scrollWidth - track.clientWidth - 2;
-        if (loopNav) {
-          prev.disabled = max <= 0;
-          next.disabled = max <= 0;
-        } else {
-          prev.disabled = track.scrollLeft <= 2;
-          next.disabled = track.scrollLeft >= max;
-        }
+        prev.disabled = track.scrollLeft <= 2;
+        next.disabled = track.scrollLeft >= max;
         car.classList.toggle('is-static', max <= 0);
       }
       function stopAuto() {
@@ -2138,22 +2308,12 @@
 
       prev.addEventListener('click', function() {
         stopAuto();
-        var max = track.scrollWidth - track.clientWidth - 2;
-        if (loopNav && track.scrollLeft <= 2 && max > 0) {
-          track.scrollTo({ left: max, behavior: 'smooth' });
-        } else {
-          track.scrollBy({ left: -step(), behavior: 'smooth' });
-        }
+        track.scrollBy({ left: -step(), behavior: 'smooth' });
         if (!isHovered) startAuto();
       });
       next.addEventListener('click', function() {
         stopAuto();
-        var max = track.scrollWidth - track.clientWidth - 2;
-        if (loopNav && track.scrollLeft >= max - 2 && max > 0) {
-          track.scrollTo({ left: 0, behavior: 'smooth' });
-        } else {
-          track.scrollBy({ left: step(), behavior: 'smooth' });
-        }
+        track.scrollBy({ left: step(), behavior: 'smooth' });
         if (!isHovered) startAuto();
       });
       car.addEventListener('mouseenter', function() {
