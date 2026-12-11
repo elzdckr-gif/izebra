@@ -207,10 +207,7 @@ function iz_child_render_projects_carousel() {
 	?>
 	<section class="iz-pcar iz-pcar--projects iz-container" aria-label="Karuzela realizacji druku">
 		<div class="iz-pcar__head">
-			<div class="iz-pcar__head-text">
-				<h2 class="iz-pcar__title">Wybrane realizacje druku</h2>
-				<span class="iz-pcar__sub">Przesuwaj lub kliknij zdjęcie, aby powiększyć</span>
-			</div>
+			<span class="iz-pcar__sub">Przesuwaj lub kliknij zdjęcie, aby powiększyć</span>
 			<div class="iz-pcar__nav">
 				<button type="button" class="iz-pcar__btn iz-pcar__btn--prev" aria-label="Poprzednie realizacje">&larr;</button>
 				<button type="button" class="iz-pcar__btn iz-pcar__btn--next" aria-label="Następne realizacje">&rarr;</button>
