@@ -1716,32 +1716,56 @@ add_action( 'init', function() {
 }, 46 );
 
 /**
- * Replace "od 15 lat" / "15 lat" with "od 17 lat" / "17 lat" preserving whitespace/nbsp.
+ * Replace "od 15 lat", "15 lat", "15+ lat", and "15+" (stat tiles) with "17" equivalents.
  */
 function iz_child_replace_tenure_15_to_17( $text ) {
-	if ( ! is_string( $text ) || stripos( $text, '15' ) === false ) {
+	if ( ! is_string( $text ) || strpos( $text, '15' ) === false ) {
 		return $text;
 	}
-	return preg_replace( '/\b15((?:\s|&nbsp;|\x{00A0})+)lat\b/iu', '17$1lat', $text );
+	// 1. "15 lat", "15+ lat", "15 + lat", "15&nbsp;lat", "15+&nbsp;lat" -> "17..."
+	$text = preg_replace( '/\b15(\s*\+)?((?:\s|&nbsp;|\x{00A0})+)lat\b/iu', '17$1$2lat', $text );
+	// 2. "15+" (e.g. "<strong>15+</strong> lat doświadczenia" or standalone stat value "15+") -> "17+"
+	$text = preg_replace( '/\b15(\s*)\+(?!\d)/u', '17$1+', $text );
+	return $text;
 }
 
 /**
- * One-time safe DB migration: unify printing house tenure ("od 15 lat" / "15 lat" -> "od 17 lat" / "17 lat")
- * across pages, posts, products, non-serialized postmeta, and text/HTML widgets.
+ * Recursively apply tenure replacement inside strings or unserialized arrays.
+ */
+function iz_child_replace_tenure_recursive( $data ) {
+	if ( is_string( $data ) ) {
+		return iz_child_replace_tenure_15_to_17( $data );
+	}
+	if ( is_array( $data ) ) {
+		foreach ( $data as $k => $v ) {
+			$data[ $k ] = iz_child_replace_tenure_recursive( $v );
+		}
+	}
+	return $data;
+}
+
+/**
+ * One-time safe DB migration (v2): unify printing house tenure ("od 15 lat", "15 lat", "15+ lat", "15+")
+ * to "17" / "17+" across wp_posts, wp_postmeta (plain & serialized arrays), and text/HTML widgets,
+ * then purge Autoptimize, WP Fastest Cache, and WP Object Cache.
  */
 add_action( 'init', function() {
-	if ( get_option( 'iz_migrate_tenure_17_lat_v1', '' ) === '1' ) {
+	if ( get_option( 'iz_migrate_tenure_17_lat_v2', '' ) === '1' ) {
 		return;
 	}
 	global $wpdb;
 	$changed = false;
 
-	// 1. Posts, pages, products (content, excerpt, title).
+	// 1. Posts, pages, products (content, excerpt, title) — covers /zebra/ ("O nas") and all other pages.
 	$rows = $wpdb->get_results(
 		"SELECT ID, post_title, post_content, post_excerpt FROM {$wpdb->posts}
 		 WHERE post_type IN ('page', 'post', 'product')
 		   AND post_status IN ('publish', 'draft', 'future', 'private')
-		   AND (post_content LIKE '%15%lat%' OR post_excerpt LIKE '%15%lat%' OR post_title LIKE '%15%lat%')"
+		   AND (
+		     post_content LIKE '%15%lat%' OR post_content LIKE '%15+%'
+		     OR post_excerpt LIKE '%15%lat%' OR post_excerpt LIKE '%15+%'
+		     OR post_title LIKE '%15%lat%' OR post_title LIKE '%15+%'
+		   )"
 	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	foreach ( (array) $rows as $row ) {
 		$new_title   = iz_child_replace_tenure_15_to_17( (string) $row->post_title );
@@ -1762,14 +1786,27 @@ add_action( 'init', function() {
 		}
 	}
 
-	// 2. Non-serialized postmeta values (e.g. SEO titles/descriptions, custom page fields).
+	// 2. Postmeta values (plain strings & safely re-serialized arrays, e.g. SEO meta / page builder fields).
 	$meta_rows = $wpdb->get_results(
 		"SELECT meta_id, post_id, meta_value FROM {$wpdb->postmeta}
-		 WHERE meta_value LIKE '%15%lat%'"
+		 WHERE meta_value LIKE '%15%lat%' OR meta_value LIKE '%15+%'"
 	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	foreach ( (array) $meta_rows as $mrow ) {
 		$orig = (string) $mrow->meta_value;
 		if ( is_serialized( $orig ) ) {
+			$unser = @unserialize( $orig, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+			if ( is_array( $unser ) ) {
+				$upd_arr = iz_child_replace_tenure_recursive( $unser );
+				if ( $upd_arr !== $unser ) {
+					$wpdb->update(
+						$wpdb->postmeta,
+						array( 'meta_value' => maybe_serialize( $upd_arr ) ),
+						array( 'meta_id' => (int) $mrow->meta_id )
+					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					clean_post_cache( (int) $mrow->post_id );
+					$changed = true;
+				}
+			}
 			continue;
 		}
 		$upd = iz_child_replace_tenure_15_to_17( $orig );
@@ -1811,11 +1848,20 @@ add_action( 'init', function() {
 		}
 	}
 
-	if ( $changed && function_exists( 'wp_cache_flush' ) ) {
+	// Purge Autoptimize, WP Fastest Cache, and WP Object Cache so updated /zebra/ content is served immediately.
+	if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
+		autoptimizeCache::clearall();
+	}
+	if ( isset( $GLOBALS['wp_fastest_cache'] ) && is_object( $GLOBALS['wp_fastest_cache'] ) && method_exists( $GLOBALS['wp_fastest_cache'], 'deleteCache' ) ) {
+		$GLOBALS['wp_fastest_cache']->deleteCache( true );
+	} elseif ( function_exists( 'wpfc_clear_all_cache' ) ) {
+		wpfc_clear_all_cache( true );
+	}
+	if ( function_exists( 'wp_cache_flush' ) ) {
 		wp_cache_flush();
 	}
 
-	update_option( 'iz_migrate_tenure_17_lat_v1', '1', false );
+	update_option( 'iz_migrate_tenure_17_lat_v2', '1', false );
 }, 47 );
 
 /**
