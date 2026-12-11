@@ -192,16 +192,20 @@ function iz_child_projects_item_html( $it ) {
 
 /**
  * Render the top scrollable realization carousel on /projekty/ (above "Zamów indywidualny projekt graficzny").
- * Uses the Media Library slides from the legacy MetaSlider 90316 (plus product realization fallback)
- * without any MetaSlider or WPBakery dependency.
+ * Includes ALL realization photos from the bottom "Galeria realizacji" (visible + infinite-scroll items),
+ * and aqua-theme.js also merges any extra realization images from collapsible panels/tabs in .entry-content.
  */
 function iz_child_render_projects_carousel() {
-	$items = iz_child_projects_items( 0, 20 );
+	$ids = iz_child_projects_ids();
+	if ( empty( $ids ) ) {
+		return false;
+	}
+	$items = iz_child_projects_items( 0, count( $ids ) );
 	if ( empty( $items ) ) {
 		return false;
 	}
 	?>
-	<section class="iz-pcar iz-pcar--projects iz-container" aria-label="Karuzela wybranych realizacji druku">
+	<section class="iz-pcar iz-pcar--projects iz-container" aria-label="Karuzela realizacji druku">
 		<div class="iz-pcar__head">
 			<div class="iz-pcar__head-text">
 				<h2 class="iz-pcar__title">Wybrane realizacje druku</h2>
@@ -214,7 +218,8 @@ function iz_child_render_projects_carousel() {
 		</div>
 		<div class="iz-pcar__track" tabindex="0">
 			<?php foreach ( $items as $it ) : ?>
-				<a class="iz-pcar__item" href="<?php echo esc_url( $it['full'] ); ?>" data-full="<?php echo esc_url( $it['full'] ); ?>" data-alt="<?php echo esc_attr( $it['alt'] ); ?>">
+				<?php $fkey = iz_child_projects_file_key( (string) wp_parse_url( $it['full'], PHP_URL_PATH ) ); ?>
+				<a class="iz-pcar__item" href="<?php echo esc_url( $it['full'] ); ?>" data-full="<?php echo esc_url( $it['full'] ); ?>" data-alt="<?php echo esc_attr( $it['alt'] ); ?>" data-file-key="<?php echo esc_attr( $fkey ); ?>">
 					<img src="<?php echo esc_url( $it['thumb'] ); ?>" width="<?php echo (int) $it['w']; ?>" height="<?php echo (int) $it['h']; ?>" alt="<?php echo esc_attr( $it['alt'] ); ?>" loading="lazy" decoding="async">
 				</a>
 			<?php endforeach; ?>

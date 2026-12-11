@@ -2025,11 +2025,61 @@
   function initProductCarousel() {
     var cars = Array.prototype.slice.call(document.querySelectorAll('.iz-pcar'));
     if (!cars.length) return;
+
+    function normImgKey(url) {
+      var clean = String(url || '').split('?')[0].split('#')[0];
+      var base = clean.substring(clean.lastIndexOf('/') + 1).toLowerCase();
+      base = base.replace(/\.[a-z0-9]+$/, '');
+      base = base.replace(/-\d+x\d+$/, '').replace(/-scaled$/, '');
+      return base;
+    }
+
     cars.forEach(function(car) {
       var track = car.querySelector('.iz-pcar__track');
       var prev = car.querySelector('.iz-pcar__btn--prev');
       var next = car.querySelector('.iz-pcar__btn--next');
       if (!track || !prev || !next) return;
+
+      // On /projekty/, also absorb any realization images inside collapsible panels/tabs/galleries in .entry-content
+      if (car.classList.contains('iz-pcar--projects')) {
+        var seenKeys = {};
+        Array.prototype.slice.call(track.querySelectorAll('.iz-pcar__item')).forEach(function(a) {
+          var k = a.getAttribute('data-file-key') || normImgKey(a.getAttribute('data-full') || a.getAttribute('href'));
+          if (k) seenKeys[k] = true;
+        });
+        var contentScope = document.querySelector('.iz-projects-page .entry-content');
+        if (contentScope) {
+          var blockRe = /logo|ikon|icon|favicon|banner|baner|makiet|placeholder|avatar|orly|hero|aqua|sprite|flag|partner|google|inpost|dpd|przelewy|blik|payment|badge|screenshot|zrzut|prod-aqua/i;
+          var imgs = Array.prototype.slice.call(contentScope.querySelectorAll('img'));
+          imgs.forEach(function(im) {
+            if (im.closest('.metaslider, [id^="metaslider"], .ml-slider, .iz-trust-card')) return;
+            var src = im.getAttribute('data-lazy-src') || im.getAttribute('data-src') || im.getAttribute('src') || '';
+            if (!src || src.indexOf('data:') === 0) return;
+            var link = im.closest('a[href]');
+            var full = (link && /\.(jpe?g|png|webp)(\?.*)?$/i.test(link.getAttribute('href') || '')) ? link.getAttribute('href') : src;
+            var key = normImgKey(full) || normImgKey(src);
+            if (!key || seenKeys[key] || blockRe.test(key)) return;
+            var wAttr = parseInt(im.getAttribute('width'), 10) || im.naturalWidth || 0;
+            var hAttr = parseInt(im.getAttribute('height'), 10) || im.naturalHeight || 0;
+            if ((wAttr > 0 && wAttr < 160) || (hAttr > 0 && hAttr < 120)) return;
+            seenKeys[key] = true;
+            var aEl = document.createElement('a');
+            aEl.className = 'iz-pcar__item';
+            aEl.href = full;
+            aEl.setAttribute('data-full', full);
+            aEl.setAttribute('data-alt', im.getAttribute('alt') || 'Realizacja druku w drukarni iZebra.pl');
+            aEl.setAttribute('data-file-key', key);
+            var imgEl = document.createElement('img');
+            imgEl.src = src;
+            imgEl.alt = im.getAttribute('alt') || 'Realizacja druku w drukarni iZebra.pl';
+            imgEl.loading = 'lazy';
+            imgEl.decoding = 'async';
+            aEl.appendChild(imgEl);
+            track.appendChild(aEl);
+          });
+        }
+      }
+
       var links = Array.prototype.slice.call(track.querySelectorAll('.iz-pcar__item'));
       if (!links.length) return;
 
@@ -2040,6 +2090,7 @@
       var isHovered = false;
       var isLightboxOpen = false;
       var isTouchPaused = false;
+      var loopNav = car.classList.contains('iz-pcar--projects');
 
       function step() { return Math.max(200, Math.round(track.clientWidth * 0.8)); }
       function tileStep() {
@@ -2051,8 +2102,13 @@
       }
       function refresh() {
         var max = track.scrollWidth - track.clientWidth - 2;
-        prev.disabled = track.scrollLeft <= 2;
-        next.disabled = track.scrollLeft >= max;
+        if (loopNav) {
+          prev.disabled = max <= 0;
+          next.disabled = max <= 0;
+        } else {
+          prev.disabled = track.scrollLeft <= 2;
+          next.disabled = track.scrollLeft >= max;
+        }
         car.classList.toggle('is-static', max <= 0);
       }
       function stopAuto() {
@@ -2082,12 +2138,22 @@
 
       prev.addEventListener('click', function() {
         stopAuto();
-        track.scrollBy({ left: -step(), behavior: 'smooth' });
+        var max = track.scrollWidth - track.clientWidth - 2;
+        if (loopNav && track.scrollLeft <= 2 && max > 0) {
+          track.scrollTo({ left: max, behavior: 'smooth' });
+        } else {
+          track.scrollBy({ left: -step(), behavior: 'smooth' });
+        }
         if (!isHovered) startAuto();
       });
       next.addEventListener('click', function() {
         stopAuto();
-        track.scrollBy({ left: step(), behavior: 'smooth' });
+        var max = track.scrollWidth - track.clientWidth - 2;
+        if (loopNav && track.scrollLeft >= max - 2 && max > 0) {
+          track.scrollTo({ left: 0, behavior: 'smooth' });
+        } else {
+          track.scrollBy({ left: step(), behavior: 'smooth' });
+        }
         if (!isHovered) startAuto();
       });
       car.addEventListener('mouseenter', function() {
