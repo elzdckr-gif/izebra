@@ -12,11 +12,9 @@ if ( !defined( 'ABSPATH' ) )
     exit; // Exit if accessed directly
 
 global $cg_options, $post;
-$meta_icons = $cg_options['product_share_icons'];
-$cg_pin_img_src = '';
-$cg_pin_img = '';
-$cg_pin_img_src =  wp_get_attachment_image_src( get_post_thumbnail_id($post->ID), 'large');
-$cg_pin_img = $cg_pin_img_src['0'];
+$meta_icons = isset( $cg_options['product_share_icons'] ) ? $cg_options['product_share_icons'] : 'no';
+$cg_pin_img_src = wp_get_attachment_image_src( get_post_thumbnail_id( $post->ID ), 'large' );
+$cg_pin_img = is_array( $cg_pin_img_src ) && ! empty( $cg_pin_img_src[0] ) ? $cg_pin_img_src[0] : '';
 
 ?>
 

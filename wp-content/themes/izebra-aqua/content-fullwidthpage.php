@@ -8,7 +8,8 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-$iz_pid = (int) get_the_ID();
+$iz_pid         = (int) get_the_ID();
+$iz_is_front    = is_front_page();
 
 ob_start();
 the_content();
@@ -17,7 +18,9 @@ $iz_content = ob_get_clean();
 $iz_title = get_the_title();
 $iz_sub   = '';
 
-if ( 70837 === $iz_pid ) {
+if ( $iz_is_front ) {
+	// Front page renders its own hero inside the page content; never print a "Strona główna" hero bar.
+} elseif ( 70837 === $iz_pid ) {
 	// Centrum pomocy keeps its illustrated intro card; demote the in-card H1 so the page keeps a single H1.
 	$iz_content = preg_replace_callback(
 		'/<h1\b([^>]*)>(.*?)<\/h1>/is',
@@ -45,6 +48,7 @@ if ( 70837 === $iz_pid ) {
 	}
 }
 ?>
+<?php if ( ! $iz_is_front ) : ?>
 <div class="iz-page-hero iz-page-hero--compact iz-page-hero--static">
 	<div class="iz-container">
 		<?php if ( function_exists( 'rank_math_the_breadcrumbs' ) ) : ?>
@@ -56,6 +60,7 @@ if ( 70837 === $iz_pid ) {
 		<?php endif; ?>
 	</div>
 </div>
+<?php endif; ?>
 
 <?php
 $iz_carousel_html     = '';

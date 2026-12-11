@@ -36,13 +36,17 @@ function iz_aqua_default_cg_options() {
 		'product_layout'             => 'grid-layout',
 		'product_grid_count'         => 5,
 		'product_listing_sidebar'    => 'none',
+		'product_share_icons'        => 'no',
+		'upsell_title'               => '',
+		'returns_tab_title'          => '',
+		'returns_tab_content'        => '',
 		'wc_product_sku'             => 'no',
 		'cg_favicon'                 => array( 'url' => '' ),
 		'cg_retina_favicon'          => array( 'url' => '' ),
 	);
 
 	// Preserve non-empty saved footer text & footer visibility flags from wp_options if present.
-	foreach ( array( 'cg_footer_message', 'cg_footer_top_active', 'cg_footer_bottom_active', 'cg_below_body_widget' ) as $keep_key ) {
+	foreach ( array( 'cg_footer_message', 'cg_footer_top_active', 'cg_footer_bottom_active', 'cg_below_body_widget', 'product_share_icons', 'upsell_title', 'returns_tab_title', 'returns_tab_content' ) as $keep_key ) {
 		if ( isset( $saved[ $keep_key ] ) && '' !== $saved[ $keep_key ] ) {
 			$defaults[ $keep_key ] = $saved[ $keep_key ];
 		}
@@ -78,6 +82,57 @@ function iz_aqua_theme_setup() {
 }
 add_action( 'after_setup_theme', 'iz_aqua_theme_setup' );
 
+/**
+ * Automatically inherit nav_menu_locations from suave-child / suave when switching to izebra-aqua
+ * so the existing DB primary/mobile menu attaches immediately without manual reassignment.
+ */
+function iz_aqua_sync_legacy_theme_mods() {
+	$current_locs = get_theme_mod( 'nav_menu_locations', array() );
+	if ( is_array( $current_locs ) && ! empty( $current_locs['primary'] ) && wp_get_nav_menu_object( (int) $current_locs['primary'] ) ) {
+		return;
+	}
+
+	foreach ( array( 'theme_mods_suave-child', 'theme_mods_suave' ) as $legacy_opt ) {
+		$legacy_mods = get_option( $legacy_opt, array() );
+		if ( ! is_array( $legacy_mods ) || empty( $legacy_mods['nav_menu_locations'] ) || ! is_array( $legacy_mods['nav_menu_locations'] ) ) {
+			continue;
+		}
+		$migrated = is_array( $current_locs ) ? $current_locs : array();
+		foreach ( array( 'primary', 'mobile' ) as $loc_key ) {
+			if ( empty( $migrated[ $loc_key ] ) && ! empty( $legacy_mods['nav_menu_locations'][ $loc_key ] ) ) {
+				$menu_id = (int) $legacy_mods['nav_menu_locations'][ $loc_key ];
+				if ( $menu_id > 0 && wp_get_nav_menu_object( $menu_id ) ) {
+					$migrated[ $loc_key ] = $menu_id;
+				}
+			}
+		}
+		if ( ! empty( $migrated['primary'] ) ) {
+			set_theme_mod( 'nav_menu_locations', $migrated );
+			return;
+		}
+	}
+}
+add_action( 'after_switch_theme', 'iz_aqua_sync_legacy_theme_mods', 5 );
+add_action( 'after_setup_theme', 'iz_aqua_sync_legacy_theme_mods', 20 );
+
+/**
+ * Guarantee core body_class() tokens expected by Aqua Splash & Suave CSS.
+ */
+function iz_aqua_body_classes( $classes ) {
+	global $cg_options;
+	if ( ! in_array( 'iz-aqua-site', $classes, true ) ) {
+		$classes[] = 'iz-aqua-site';
+	}
+	if ( is_multi_author() && ! in_array( 'group-blog', $classes, true ) ) {
+		$classes[] = 'group-blog';
+	}
+	if ( is_array( $cg_options ) && isset( $cg_options['cg_sticky_menu'] ) && 'yes' === $cg_options['cg_sticky_menu'] && ! in_array( 'cg-sticky-enabled', $classes, true ) ) {
+		$classes[] = 'cg-sticky-enabled';
+	}
+	return $classes;
+}
+add_filter( 'body_class', 'iz_aqua_body_classes', 20 );
+
 if ( ! isset( $content_width ) ) {
 	$content_width = 1200;
 }
@@ -92,6 +147,50 @@ function iz_aqua_widgets_init() {
 			'id'            => 'sidebar-1',
 			'before_widget' => '<aside id="%1$s" class="widget %2$s">',
 			'after_widget'  => '</aside>',
+			'before_title'  => '<h4 class="widget-title"><span>',
+			'after_title'   => '</span></h4>',
+		)
+	);
+
+	register_sidebar(
+		array(
+			'name'          => 'Top Toolbar - Left',
+			'id'            => 'top-bar-left',
+			'before_widget' => '<div id="%1$s" class="%2$s">',
+			'after_widget'  => '</div>',
+			'before_title'  => '<h4 class="widget-title"><span>',
+			'after_title'   => '</span></h4>',
+		)
+	);
+
+	register_sidebar(
+		array(
+			'name'          => 'Top Toolbar - Right',
+			'id'            => 'top-bar-right',
+			'before_widget' => '<div id="%1$s" class="%2$s">',
+			'after_widget'  => '</div>',
+			'before_title'  => '<h4 class="widget-title"><span>',
+			'after_title'   => '</span></h4>',
+		)
+	);
+
+	register_sidebar(
+		array(
+			'name'          => 'Mobile Search',
+			'id'            => 'mobile-search',
+			'before_widget' => '<div id="%1$s" class="%2$s">',
+			'after_widget'  => '</div>',
+			'before_title'  => '<h4 class="widget-title"><span>',
+			'after_title'   => '</span></h4>',
+		)
+	);
+
+	register_sidebar(
+		array(
+			'name'          => 'Header Search',
+			'id'            => 'header-search',
+			'before_widget' => '<div id="%1$s" class="%2$s">',
+			'after_widget'  => '</div>',
 			'before_title'  => '<h4 class="widget-title"><span>',
 			'after_title'   => '</span></h4>',
 		)
@@ -147,12 +246,19 @@ add_action( 'widgets_init', 'iz_aqua_widgets_init' );
  * Enqueue only essential base CSS (no legacy Suave JS libraries, no livepreview/ie/non-responsive CSS).
  */
 function iz_aqua_enqueue_base_styles() {
+	$dir = get_template_directory();
 	$uri = get_template_directory_uri();
 
-	wp_enqueue_style( 'cg-font-awesome', $uri . '/css/font-awesome/font-awesome.min.css', array(), IZ_CHILD_VERSION );
-	wp_enqueue_style( 'cg-bootstrap', $uri . '/css/bootstrap.min.css', array(), IZ_CHILD_VERSION );
-	wp_enqueue_style( 'cg-commercegurus', $uri . '/css/commercegurus.css', array( 'cg-bootstrap' ), IZ_CHILD_VERSION );
-	wp_enqueue_style( 'cg-responsive', $uri . '/css/responsive.css', array( 'cg-commercegurus' ), IZ_CHILD_VERSION );
+	$ver = static function( $rel ) use ( $dir ) {
+		$path = $dir . $rel;
+		return file_exists( $path ) ? (string) filemtime( $path ) : IZ_CHILD_VERSION;
+	};
+
+	wp_enqueue_style( 'cg-style', get_stylesheet_uri(), array(), $ver( '/style.css' ) );
+	wp_enqueue_style( 'cg-font-awesome', $uri . '/css/font-awesome/font-awesome.min.css', array(), $ver( '/css/font-awesome/font-awesome.min.css' ) );
+	wp_enqueue_style( 'cg-bootstrap', $uri . '/css/bootstrap.min.css', array(), $ver( '/css/bootstrap.min.css' ) );
+	wp_enqueue_style( 'cg-commercegurus', $uri . '/css/commercegurus.css', array( 'cg-bootstrap' ), $ver( '/css/commercegurus.css' ) );
+	wp_enqueue_style( 'cg-responsive', $uri . '/css/responsive.css', array( 'cg-commercegurus' ), $ver( '/css/responsive.css' ) );
 
 	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
 		wp_enqueue_script( 'comment-reply' );
@@ -183,6 +289,9 @@ if ( ! function_exists( 'is_wc_shop' ) ) {
  */
 if ( ! function_exists( 'cg_get_page_title' ) ) {
 	function cg_get_page_title() {
+		if ( is_front_page() ) {
+			return;
+		}
 		?>
 		<div class="iz-page-hero iz-page-hero--compact">
 			<div class="iz-container">

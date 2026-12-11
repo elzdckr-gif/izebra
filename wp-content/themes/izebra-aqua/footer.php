@@ -80,6 +80,11 @@ if ( 'yes' === $cg_below_body_widget && is_active_sidebar( 'below-body' ) ) : ?>
 
 <?php wp_footer(); ?>
 
+<?php /* Minimalny, niezależny od arkuszy styl paska cookie (działa nawet przy opóźnionym/scalonym CSS przez Autoptimize / WPFC). Pełny wygląd: custom-izebra.css. */ ?>
+<style id="iz-consent-critical">
+#iz-consent-bar.iz-consent-bar--visible{position:fixed;left:0;right:0;bottom:0;z-index:999999;width:100%;box-sizing:border-box;padding:12px 24px;background:#111827;color:#f8fafc}
+#iz-consent-bar.iz-consent-bar--visible a{color:#4dd0e1}
+</style>
 <div id="iz-consent-bar" class="iz-consent-bar" role="dialog" aria-label="Zgoda na pliki cookie" style="display:none;">
 	<div class="iz-consent-bar__inner">
 		<div class="iz-consent-bar__text">
@@ -99,8 +104,9 @@ if ( 'yes' === $cg_below_body_widget && is_active_sidebar( 'below-body' ) ) : ?>
     var hasLs = false;
     try { hasLs = !!localStorage.getItem('iz_cookie_consent'); } catch (e) {}
     var hasCk = document.cookie.indexOf('iz_cookie_consent=') !== -1 || document.cookie.indexOf('cmplz_banner-status=dismissed') !== -1;
-    if (!hasLs && !hasCk) {
-      bar.style.display = 'block';
+    window.izConsentNeeded = (!hasLs && !hasCk);
+    if (window.izConsentNeeded) {
+      bar.style.setProperty('display', 'block', 'important');
       bar.classList.add('iz-consent-bar--visible');
     }
   } catch (e) {}

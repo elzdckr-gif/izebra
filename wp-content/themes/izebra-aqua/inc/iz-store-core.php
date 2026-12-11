@@ -80,9 +80,12 @@ function x_translated_text($translated) {
 function iz_enqueue_custom_styles() {
     $css_path = get_template_directory() . '/custom-izebra.css';
     if ( file_exists( $css_path ) ) {
-        $deps = wp_style_is( 'cg-responsive', 'enqueued' )
-            ? array( 'cg-style', 'cg-commercegurus', 'cg-responsive' )
-            : array( 'cg-style', 'cg-commercegurus' );
+        $deps = array();
+        foreach ( array( 'cg-style', 'cg-bootstrap', 'cg-commercegurus', 'cg-responsive' ) as $handle ) {
+            if ( wp_style_is( $handle, 'registered' ) || wp_style_is( $handle, 'enqueued' ) ) {
+                $deps[] = $handle;
+            }
+        }
         wp_enqueue_style(
             'iz-custom-style',
             get_template_directory_uri() . '/custom-izebra.css',
@@ -2219,6 +2222,7 @@ function iz_enqueue_frontend_ui_scripts() {
       function izSetConsentChoice(mode) {
         var bar = document.getElementById('iz-consent-bar');
         var isAccept = (mode === 'accepted');
+        window.izConsentNeeded = false;
 
         try {
           localStorage.setItem('iz_cookie_consent', mode);
@@ -2273,11 +2277,17 @@ function iz_enqueue_frontend_ui_scripts() {
         var footerLink = document.getElementById('iz-open-cookie-settings');
 
         if (bar) {
-          var hasLs = false;
-          try { hasLs = !!localStorage.getItem('iz_cookie_consent'); } catch (e) {}
-          var hasCk = document.cookie.indexOf('iz_cookie_consent=') !== -1 || document.cookie.indexOf('cmplz_banner-status=dismissed') !== -1;
+          /* Decyzja o pokazaniu paska zapada RAZ (przy pierwszym wywołaniu, wcześniej w stopce).
+             Późniejsze wywołania (event "load") nie mogą go ukryć tylko dlatego, że Complianz
+             asynchronicznie zapisał własne ciasteczko cmplz_banner-status – to powodowało mignięcie i zniknięcie paska. */
+          if (typeof window.izConsentNeeded !== 'boolean') {
+            var hasLs = false;
+            try { hasLs = !!localStorage.getItem('iz_cookie_consent'); } catch (e) {}
+            var hasCk = document.cookie.indexOf('iz_cookie_consent=') !== -1 || document.cookie.indexOf('cmplz_banner-status=dismissed') !== -1;
+            window.izConsentNeeded = (!hasLs && !hasCk);
+          }
 
-          if (!hasLs && !hasCk) {
+          if (window.izConsentNeeded) {
             bar.style.setProperty('display', 'block', 'important');
             bar.classList.add('iz-consent-bar--visible');
           } else {

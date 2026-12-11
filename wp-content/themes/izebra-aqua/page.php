@@ -6,8 +6,8 @@ defined( 'ABSPATH' ) || exit;
 
 get_header();
 
-$show_hero = true;
-if ( function_exists( 'is_cart' ) && ( is_cart() || is_checkout() || is_account_page() ) ) {
+$show_hero = ! is_front_page();
+if ( $show_hero && function_exists( 'is_cart' ) && ( is_cart() || is_checkout() || is_account_page() ) ) {
 	// Keep hero crisp & compact on WC pages too.
 	$show_hero = true;
 }

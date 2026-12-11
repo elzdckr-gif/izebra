@@ -620,11 +620,9 @@ function iz_child_build_product_payload( $product ) {
 }
 
 /**
- * 5. Remove conflicting legacy Suave stylesheets and enqueue child CSS/JS cleanly AFTER iz-custom-style.
+ * 5. Remove unused legacy Suave stylesheets and enqueue Aqua Splash CSS/JS cleanly AFTER all base styles.
  */
 add_action( 'wp_enqueue_scripts', function() {
-	// Legacy suave/style.css contains old #ff003a overrides and .tm-final-totals hide hacks; remove cleanly.
-	wp_dequeue_style( 'cg-style' );
 	wp_dequeue_style( 'cg-livepreviewcss' );
 	wp_dequeue_style( 'cg-non-responsive' );
 
@@ -633,10 +631,10 @@ add_action( 'wp_enqueue_scripts', function() {
 
 	$css_file = $child_dir . '/assets/css/aqua-theme.css';
 	$deps     = array();
-	if ( wp_style_is( 'iz-custom-style', 'enqueued' ) ) {
-		$deps[] = 'iz-custom-style';
-	} elseif ( wp_style_is( 'cg-commercegurus', 'enqueued' ) ) {
-		$deps[] = 'cg-commercegurus';
+	foreach ( array( 'cg-style', 'cg-font-awesome', 'cg-bootstrap', 'cg-commercegurus', 'cg-responsive', 'iz-custom-style' ) as $base_handle ) {
+		if ( wp_style_is( $base_handle, 'registered' ) || wp_style_is( $base_handle, 'enqueued' ) ) {
+			$deps[] = $base_handle;
+		}
 	}
 
 	wp_enqueue_style(

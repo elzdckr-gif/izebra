@@ -72,15 +72,24 @@ $all_products     = function_exists( 'iz_child_get_header_products_list' ) ? iz_
 
 			<nav class="iz-header__nav" aria-label="Menu główne">
 				<?php
+				$iz_nav_args = array(
+					'theme_location' => 'primary',
+					'container'      => false,
+					'menu_class'     => 'iz-nav-list',
+					'menu_id'        => 'iz-primary-nav',
+					'depth'          => 2,
+					'fallback_cb'    => false,
+					'walker'         => new IZ_Aqua_Nav_Walker(),
+				);
 				if ( has_nav_menu( 'primary' ) ) {
-					wp_nav_menu( array(
-						'theme_location' => 'primary',
-						'container'      => false,
-						'menu_class'     => 'iz-nav-list',
-						'menu_id'        => 'iz-primary-nav',
-						'depth'          => 2,
-						'walker'         => new IZ_Aqua_Nav_Walker(),
-					) );
+					wp_nav_menu( $iz_nav_args );
+				} else {
+					$iz_menus = wp_get_nav_menus();
+					if ( ! empty( $iz_menus ) ) {
+						$iz_nav_args['menu'] = $iz_menus[0]->term_id;
+						unset( $iz_nav_args['theme_location'] );
+						wp_nav_menu( $iz_nav_args );
+					}
 				}
 				?>
 			</nav>
