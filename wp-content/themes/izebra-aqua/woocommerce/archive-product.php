@@ -44,7 +44,7 @@ $cat_desc = term_description( $cat_id, 'product_cat' );
 
 <div class="header-wrapper">
     <div class="overlay"></div>
-    <div class="container">
+    <div class="iz-container">
         <div class="row">
             <div class="col-lg-12 col-md-12">
                 <header class="entry-header">
@@ -62,8 +62,7 @@ $cat_desc = term_description( $cat_id, 'product_cat' );
             </div>
         </div>
     </div>
-</div><!--/container -->
-</div><!--/wrapper -->
+</div><!--/header-wrapper -->
 
 <?php if ( $cat_desc ) { ?>
     <div class="product-category-description">
@@ -77,7 +76,7 @@ $cat_desc = term_description( $cat_id, 'product_cat' );
     </div>
 <?php } ?>
 
-<div class="container">
+<div class="container iz-container iz-shop-container">
     <div class="row cg-shop-archive">
 
         <?php
