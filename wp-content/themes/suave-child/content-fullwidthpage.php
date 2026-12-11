@@ -58,20 +58,31 @@ if ( 70837 === $iz_pid ) {
 </div>
 
 <?php
-$iz_gallery_html = '';
-if ( is_page( 'projekty' ) && function_exists( 'iz_child_render_projects_gallery' ) ) {
-	ob_start();
-	$iz_gallery_ok  = iz_child_render_projects_gallery();
-	$iz_gallery_out = ob_get_clean();
-	if ( $iz_gallery_ok ) {
-		$iz_gallery_html = $iz_gallery_out;
-	} elseif ( current_user_can( 'manage_options' ) ) {
-		echo $iz_gallery_out; // debug comment only (admins, ?izp_debug=1)
+$iz_carousel_html = '';
+$iz_gallery_html  = '';
+if ( is_page( 'projekty' ) ) {
+	if ( function_exists( 'iz_child_render_projects_carousel' ) ) {
+		ob_start();
+		iz_child_render_projects_carousel();
+		$iz_carousel_html = ob_get_clean();
+	}
+	if ( function_exists( 'iz_child_render_projects_gallery' ) ) {
+		ob_start();
+		$iz_gallery_ok  = iz_child_render_projects_gallery();
+		$iz_gallery_out = ob_get_clean();
+		if ( $iz_gallery_ok ) {
+			$iz_gallery_html = $iz_gallery_out;
+		} elseif ( current_user_can( 'manage_options' ) ) {
+			echo $iz_gallery_out; // debug comment only (admins, ?izp_debug=1)
+		}
 	}
 }
-$iz_article_class = 'iz-fullwidth-page' . ( '' !== $iz_gallery_html ? ' iz-projects-page' : '' );
+$iz_article_class = 'iz-fullwidth-page' . ( ( '' !== $iz_gallery_html || '' !== $iz_carousel_html ) ? ' iz-projects-page' : '' );
 ?>
 <article id="post-<?php the_ID(); ?>" <?php post_class( $iz_article_class ); ?>>
+	<?php if ( '' !== $iz_carousel_html ) : ?>
+		<?php echo $iz_carousel_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+	<?php endif; ?>
 	<div class="entry-content">
 		<?php echo $iz_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 		<?php

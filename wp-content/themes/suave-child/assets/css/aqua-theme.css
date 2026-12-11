@@ -6778,3 +6778,58 @@ html.iz-popup-open body {
     width: 100%;
   }
 }
+
+/* 4. /projekty/ Top Realization Carousel (above pricing section, white-turquoise Aqua Splash) */
+html body.iz-aqua-site .iz-pcar--projects {
+  margin: 18px auto 28px !important;
+  padding: 20px 22px 16px;
+  background: #FFFFFF;
+  border: 1px solid #D8F1F4;
+  border-top: 3px solid var(--iz-aqua, #00A8B5);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  box-sizing: border-box;
+}
+
+html body.iz-aqua-site .iz-pcar--projects .iz-pcar__head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+html body.iz-aqua-site .iz-pcar--projects .iz-pcar__sub {
+  font-size: 12.5px;
+  color: #6B7280;
+  font-weight: 500;
+}
+
+html body.iz-aqua-site .iz-pcar--projects .iz-pcar__track {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+
+@media (max-width: 1023px) {
+  html body.iz-aqua-site .iz-pcar--projects .iz-pcar__item {
+    flex: 0 0 calc(33.333% - 10px);
+    min-width: 210px;
+  }
+}
+
+@media (max-width: 767px) {
+  html body.iz-aqua-site .iz-pcar--projects {
+    margin: 12px 12px 22px !important;
+    padding: 16px 14px 12px;
+    border-radius: 14px;
+    width: auto !important;
+  }
+
+  html body.iz-aqua-site .iz-pcar--projects .iz-pcar__title {
+    font-size: 17px !important;
+  }
+
+  html body.iz-aqua-site .iz-pcar--projects .iz-pcar__item {
+    flex: 0 0 76%;
+    min-width: 230px;
+  }
+}

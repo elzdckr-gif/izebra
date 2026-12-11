@@ -191,6 +191,40 @@ function iz_child_projects_item_html( $it ) {
 }
 
 /**
+ * Render the top scrollable realization carousel on /projekty/ (above "Zamów indywidualny projekt graficzny").
+ * Uses the Media Library slides from the legacy MetaSlider 90316 (plus product realization fallback)
+ * without any MetaSlider or WPBakery dependency.
+ */
+function iz_child_render_projects_carousel() {
+	$items = iz_child_projects_items( 0, 20 );
+	if ( empty( $items ) ) {
+		return false;
+	}
+	?>
+	<section class="iz-pcar iz-pcar--projects iz-container" aria-label="Karuzela wybranych realizacji druku">
+		<div class="iz-pcar__head">
+			<div class="iz-pcar__head-text">
+				<h2 class="iz-pcar__title">Wybrane realizacje druku</h2>
+				<span class="iz-pcar__sub">Przesuwaj lub kliknij zdjęcie, aby powiększyć</span>
+			</div>
+			<div class="iz-pcar__nav">
+				<button type="button" class="iz-pcar__btn iz-pcar__btn--prev" aria-label="Poprzednie realizacje">&larr;</button>
+				<button type="button" class="iz-pcar__btn iz-pcar__btn--next" aria-label="Następne realizacje">&rarr;</button>
+			</div>
+		</div>
+		<div class="iz-pcar__track" tabindex="0">
+			<?php foreach ( $items as $it ) : ?>
+				<a class="iz-pcar__item" href="<?php echo esc_url( $it['full'] ); ?>" data-full="<?php echo esc_url( $it['full'] ); ?>" data-alt="<?php echo esc_attr( $it['alt'] ); ?>">
+					<img src="<?php echo esc_url( $it['thumb'] ); ?>" width="<?php echo (int) $it['w']; ?>" height="<?php echo (int) $it['h']; ?>" alt="<?php echo esc_attr( $it['alt'] ); ?>" loading="lazy" decoding="async">
+				</a>
+			<?php endforeach; ?>
+		</div>
+	</section>
+	<?php
+	return true;
+}
+
+/**
  * Render the gallery section. Returns true when something was printed.
  */
 function iz_child_render_projects_gallery() {
