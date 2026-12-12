@@ -25,8 +25,8 @@ defined( 'ABSPATH' ) || exit;
 												Drukarnia internetowa iZebra.pl
 											</p>
 											<p style="margin:0 0 6px;font-size:12.5px;color:#4B5563;line-height:1.5;">
-												ul. Działdowska 3, 01-184 Warszawa &nbsp;•&nbsp;
-												tel. <a href="tel:+48663244441" style="color:#008B99;text-decoration:none;font-weight:600;">+48 663 244 441</a> &nbsp;•&nbsp;
+												Marcin Król iZebra, Chabówka 85B, 34-700 Chabówka &nbsp;•&nbsp;
+												tel. <a href="tel:+48504444498" style="color:#008B99;text-decoration:none;font-weight:600;">+48 504 444 498</a> &nbsp;•&nbsp;
 												e-mail: <a href="mailto:projekty@i-zebra.pl" style="color:#008B99;text-decoration:none;font-weight:600;">projekty@i-zebra.pl</a>
 											</p>
 											<p style="margin:8px 0 0;font-size:11.5px;color:#6B7280;">

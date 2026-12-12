@@ -495,7 +495,7 @@ function iz_child_render_help_card( $product ) {
 		<div class="iz-vp-help-contact">
 			<div>Masz pytania o plik lub spady?</div>
 			<a href="mailto:projekty@i-zebra.pl">projekty@i-zebra.pl</a>
-			<a href="tel:+48663244441">+48 663 244 441</a>
+			<a href="tel:+48504444498">+48 504 444 498</a>
 		</div>
 	</div>
 	<?php

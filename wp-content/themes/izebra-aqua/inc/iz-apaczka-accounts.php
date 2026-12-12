@@ -600,6 +600,17 @@ if ( ! class_exists( 'IZ_Apaczka_Dual_Accounts' ) ) {
 				$dirty = true;
 			}
 
+			// Always keep sender on unsent orders synced with current global Apaczka sender settings.
+			if ( class_exists( 'Inspire_Labs\Apaczka_Woocommerce\Global_Settings' ) ) {
+				$fresh_sender = ( new \Inspire_Labs\Apaczka_Woocommerce\Global_Settings() )->get_current_sender_config();
+				if ( is_array( $fresh_sender ) && ! empty( $fresh_sender['street'] ) ) {
+					if ( ! isset( $meta['sender'] ) || $meta['sender'] !== $fresh_sender ) {
+						$meta['sender'] = $fresh_sender;
+						$dirty          = true;
+					}
+				}
+			}
+
 			if ( $dirty ) {
 				$order->update_meta_data( '_apaczka', $meta );
 				$order->save();

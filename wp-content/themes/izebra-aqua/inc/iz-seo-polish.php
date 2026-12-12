@@ -326,7 +326,7 @@ add_action( 'init', function() {
 		$k_desc = (string) get_post_meta( $kontakt->ID, 'rank_math_description', true );
 		if ( '' !== $k_desc && false !== stripos( $k_desc, 'Działdowska' ) ) {
 			update_option( 'iz_rm_kontakt_desc_backup_v1', $k_desc, false );
-			$new_desc = 'Kontakt drukarnia Warszawa (iZebra.pl, Wola). Szybkie wyceny druku wizytówek i ulotek: projekty@i-zebra.pl, tel. +48 663 244 441. Napisz do nas!';
+			$new_desc = 'Kontakt drukarnia internetowa iZebra.pl (Marcin Król iZebra, Chabówka 85B, 34-700 Chabówka). Szybkie wyceny druku wizytówek i ulotek: projekty@i-zebra.pl, tel. +48 504 444 498. Napisz do nas!';
 			update_post_meta( $kontakt->ID, 'rank_math_description', $new_desc );
 		}
 	}

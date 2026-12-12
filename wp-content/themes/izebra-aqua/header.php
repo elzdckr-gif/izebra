@@ -46,9 +46,9 @@ $all_products     = function_exists( 'iz_child_get_header_products_list' ) ? iz_
 	<div class="iz-topbar">
 		<div class="iz-container iz-topbar__inner">
 			<div class="iz-topbar__left">
-				<a class="iz-topbar__item iz-topbar__link" href="tel:+48663244441" aria-label="Telefon do drukarni">
+				<a class="iz-topbar__item iz-topbar__link" href="tel:+48504444498" aria-label="Telefon do drukarni">
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-					<span>+48 663 244 441</span>
+					<span>+48 504 444 498</span>
 				</a>
 				<a class="iz-topbar__item iz-topbar__link" href="mailto:projekty@i-zebra.pl">
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg>
