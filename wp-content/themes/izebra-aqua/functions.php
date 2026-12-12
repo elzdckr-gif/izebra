@@ -1884,3 +1884,10 @@ if ( file_exists( get_stylesheet_directory() . '/inc/iz-break-popup.php' ) ) {
 if ( file_exists( get_stylesheet_directory() . '/inc/iz-checkout-fields.php' ) ) {
 	require_once get_stylesheet_directory() . '/inc/iz-checkout-fields.php';
 }
+
+/**
+ * Apaczka.pl dual-account switcher (courier vs InPost Paczkomat) & manual dispatch safeguards.
+ */
+if ( file_exists( get_stylesheet_directory() . '/inc/iz-apaczka-accounts.php' ) ) {
+	require_once get_stylesheet_directory() . '/inc/iz-apaczka-accounts.php';
+}
