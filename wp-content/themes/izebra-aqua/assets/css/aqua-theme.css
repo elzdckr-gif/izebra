@@ -201,7 +201,29 @@ body.iz-aqua-site {
 .iz-nav-list > li.menu-item-gtranslate {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   margin-left: 4px;
+  white-space: nowrap;
+}
+
+.iz-nav-list > li.menu-item-gtranslate a,
+.iz-nav-list > li.menu-item-gtranslate .gt-selected a,
+.iz-nav-list > li.menu-item-gtranslate .gt-current-lang {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+}
+
+.iz-nav-list > li.menu-item-gtranslate img {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+body.logged-in .iz-nav-list > li.menu-item-gtranslate,
+body.logged-in .iz-header .gtranslate_wrapper,
+body.logged-in .iz-header .gt_switcher_wrapper {
+  display: none !important;
 }
 
 /* Produkty Aqua Mega-Dropdown */
@@ -1773,7 +1795,8 @@ html body.iz-aqua-site.woocommerce-checkout .woocommerce-additional-fields {
 }
 
 html body.iz-aqua-site.woocommerce-cart .cart_totals,
-html body.iz-aqua-site.woocommerce-checkout .order-wrap {
+html body.iz-aqua-site.woocommerce-checkout .order-wrap,
+html body.iz-aqua-site.woocommerce-checkout .woocommerce-billing-fields {
   border-top: 3px solid var(--iz-aqua);
 }
 
@@ -1822,6 +1845,8 @@ html body.iz-aqua-site.woocommerce-checkout .woocommerce-shipping-fields h3 {
   font-weight: 700 !important;
   color: var(--iz-dark) !important;
   margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: 0 !important;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--iz-border);
 }
@@ -2266,15 +2291,15 @@ html body.iz-aqua-site .page .entry-content h3 {
   margin: 20px 0 8px;
 }
 
-html body.iz-aqua-site .iz-article__content a:not(.button),
-html body.iz-aqua-site .page .entry-content a:not(.button):not(.iz-pw-tile):not(.iz-hero-pill):not(.iz-mid-cta-box__btn) {
+html body.iz-aqua-site .iz-article__content a:not(.button):not(.showlogin),
+html body.iz-aqua-site .page .entry-content a:not(.button):not(.showlogin):not(.iz-pw-tile):not(.iz-hero-pill):not(.iz-mid-cta-box__btn) {
   color: var(--iz-aqua-hover) !important;
   text-decoration: underline !important;
   text-underline-offset: 2px;
 }
 
-html body.iz-aqua-site .iz-article__content a:not(.button):hover,
-html body.iz-aqua-site .page .entry-content a:not(.button):hover {
+html body.iz-aqua-site .iz-article__content a:not(.button):not(.showlogin):hover,
+html body.iz-aqua-site .page .entry-content a:not(.button):not(.showlogin):hover {
   color: var(--iz-aqua) !important;
 }
 
