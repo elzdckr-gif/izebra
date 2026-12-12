@@ -185,16 +185,22 @@ if ( ! function_exists( 'iz_checkout_customize_fields' ) ) {
 				$fields[ $group ][ $company_key ]['label']       = 'Nazwa firmy';
 				$fields[ $group ][ $company_key ]['placeholder'] = 'np. Studio Kreatywne Sp. z o.o. (opcjonalnie)';
 				$fields[ $group ][ $company_key ]['required']    = false;
-				if ( isset( $fields[ $group ][ $company_key ]['class'] ) && is_array( $fields[ $group ][ $company_key ]['class'] ) ) {
-					$fields[ $group ][ $company_key ]['class'] = array_values(
-						array_diff( $fields[ $group ][ $company_key ]['class'], array( 'validate-required' ) )
-					);
-				}
+				$fields[ $group ][ $company_key ]['class']       = array( 'form-row-wide' );
 			}
 		}
 
-		// Ensure shipping postcode, city, and required shipping_phone exist when shipping section is active.
+		// Ensure shipping postcode, city, hidden shipping_country, and required shipping_phone exist when shipping section is active.
 		if ( isset( $fields['shipping'] ) && is_array( $fields['shipping'] ) && ! empty( $fields['shipping'] ) ) {
+			if ( ! isset( $fields['shipping']['shipping_country'] ) ) {
+				$fields['shipping']['shipping_country'] = array(
+					'type'     => 'hidden',
+					'label'    => '',
+					'required' => false,
+					'default'  => 'PL',
+					'class'    => array( 'form-row-wide', 'iz-hidden-field' ),
+					'priority' => 40,
+				);
+			}
 			if ( ! isset( $fields['shipping']['shipping_postcode'] ) ) {
 				$fields['shipping']['shipping_postcode'] = array(
 					'type'         => 'text',
@@ -323,6 +329,34 @@ if ( ! function_exists( 'iz_checkout_customize_fields' ) ) {
 		return $fields;
 	}
 	add_filter( 'woocommerce_checkout_fields', 'iz_checkout_customize_fields', 1050 );
+}
+
+if ( ! function_exists( 'iz_checkout_optional_company_field_args' ) ) {
+	/**
+	 * Guarantee billing_company and shipping_company never carry validate-required
+	 * class tokens from legacy Checkout Field Editor options.
+	 *
+	 * @param array  $args Field arguments.
+	 * @param string $key  Field key.
+	 * @return array
+	 */
+	function iz_checkout_optional_company_field_args( $args, $key ) {
+		if ( ( 'billing_company' === $key || 'shipping_company' === $key ) && is_array( $args ) ) {
+			$args['required'] = false;
+			$classes          = is_array( $args['class'] ) ? $args['class'] : explode( ' ', (string) $args['class'] );
+			$clean            = array();
+			foreach ( $classes as $c ) {
+				foreach ( preg_split( '/\s+/', trim( (string) $c ) ) as $token ) {
+					if ( '' !== $token && 'validate-required' !== $token ) {
+						$clean[] = $token;
+					}
+				}
+			}
+			$args['class'] = array_values( array_unique( $clean ) );
+		}
+		return $args;
+	}
+	add_filter( 'woocommerce_form_field_args', 'iz_checkout_optional_company_field_args', 999, 2 );
 }
 
 if ( ! function_exists( 'iz_checkout_force_pl_country_value' ) ) {
