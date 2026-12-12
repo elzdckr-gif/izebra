@@ -511,17 +511,19 @@
     }
 
     function syncEpoBeforeSubmit() {
-      var epoWrap = form.querySelector('.tm-extra-product-options');
-      if (!epoWrap) return;
+      var epoWraps = Array.prototype.slice.call(form.querySelectorAll('.tm-extra-product-options'));
+      if (!epoWraps.length) return;
 
-      // 1. Re-enable any EPO containers/inputs transiently disabled by WooCommerce hide_variation AJAX cycle
-      Array.prototype.slice.call(epoWrap.querySelectorAll('.tc-container-disabled, .section-disabled')).forEach(function(node) {
-        if (node.classList.contains('tc-hidden') || node.classList.contains('tc-force-disabled')) return;
-        node.classList.remove('tc-container-disabled', 'section-disabled');
-      });
-      Array.prototype.slice.call(epoWrap.querySelectorAll('input.tmcp-radio, input.tmcp-checkbox, textarea.tmcp-textarea, input[type="file"], input.tmcp-upload-hidden, select.tmcp-select')).forEach(function(inp) {
-        if (inp.closest('.tc-hidden, .tc-force-disabled')) return;
-        if (inp.disabled) inp.disabled = false;
+      // 1. Re-enable any EPO containers/inputs transiently disabled by WooCommerce hide_variation AJAX cycle across ALL EPO containers
+      epoWraps.forEach(function(epoWrap) {
+        Array.prototype.slice.call(epoWrap.querySelectorAll('.tc-container-disabled, .section-disabled')).forEach(function(node) {
+          if (node.classList.contains('tc-hidden') || node.classList.contains('tc-force-disabled')) return;
+          node.classList.remove('tc-container-disabled', 'section-disabled');
+        });
+        Array.prototype.slice.call(epoWrap.querySelectorAll('input.tmcp-radio, input.tmcp-checkbox, textarea.tmcp-textarea, input[type="file"], input.tmcp-upload-hidden, select.tmcp-select')).forEach(function(inp) {
+          if (inp.closest('.tc-hidden, .tc-force-disabled')) return;
+          if (inp.disabled) inp.disabled = false;
+        });
       });
 
       // 2. Sync every proxied select.iz-epo-select back onto its real TM EPO radio input
@@ -552,19 +554,21 @@
         }
       });
 
-      // 3. Fallback safety net: ensure every active TM EPO radio group has at least one checked option
-      Array.prototype.slice.call(epoWrap.querySelectorAll('.cpf-element.cpf-type-radio')).forEach(function(el) {
-        if (el.closest('.tc-hidden, .tc-force-disabled')) return;
-        var radios = Array.prototype.slice.call(el.querySelectorAll('li.tmcp-field-wrap input.tmcp-radio'));
-        if (!radios.length) return;
-        var anyChecked = radios.some(function(r) { return r.checked && !r.disabled; });
-        if (!anyChecked) {
-          var fallbackIdx = pickCheapestRadioIndex(radios);
-          if (fallbackIdx >= 0) {
-            radios[fallbackIdx].disabled = false;
-            radios[fallbackIdx].checked = true;
+      // 3. Fallback safety net: ensure every active TM EPO radio group across ALL EPO containers has at least one checked option
+      epoWraps.forEach(function(epoWrap) {
+        Array.prototype.slice.call(epoWrap.querySelectorAll('.cpf-element.cpf-type-radio')).forEach(function(el) {
+          if (el.closest('.tc-hidden, .tc-force-disabled')) return;
+          var radios = Array.prototype.slice.call(el.querySelectorAll('li.tmcp-field-wrap input.tmcp-radio'));
+          if (!radios.length) return;
+          var anyChecked = radios.some(function(r) { return r.checked && !r.disabled; });
+          if (!anyChecked) {
+            var fallbackIdx = pickCheapestRadioIndex(radios);
+            if (fallbackIdx >= 0) {
+              radios[fallbackIdx].disabled = false;
+              radios[fallbackIdx].checked = true;
+            }
           }
-        }
+        });
       });
     }
 
@@ -589,30 +593,37 @@
     }
 
     function computeEpoExtraPrice() {
-      var epoWrap = form.querySelector('.tm-extra-product-options');
-      if (!epoWrap) return 0;
+      var epoWraps = Array.prototype.slice.call(form.querySelectorAll('.tm-extra-product-options'));
+      if (!epoWraps.length) return 0;
       var extra = 0;
-      var checked = epoWrap.querySelectorAll('input[type="checkbox"]:checked, input[type="radio"]:checked');
-      Array.prototype.slice.call(checked).forEach(function(inp) {
-        if (inp.disabled || inp.closest('.tc-hidden, .tc-container-disabled, .section-disabled')) return;
-        var p = parseDataPriceAttr(inp);
-        if (!p) {
-          var li = inp.closest('li.tmcp-field-wrap');
-          var pw = li ? li.querySelector('.tc-price-wrap') : null;
-          if (pw) {
-            var parsed = parseFloat(pw.textContent.replace(/\s+/g, '').replace(/[^0-9,.\-]/g, '').replace(',', '.'));
-            if (!isNaN(parsed)) p = parsed;
+      var seenInputs = [];
+      epoWraps.forEach(function(epoWrap) {
+        var checked = epoWrap.querySelectorAll('input[type="checkbox"]:checked, input[type="radio"]:checked');
+        Array.prototype.slice.call(checked).forEach(function(inp) {
+          if (seenInputs.indexOf(inp) !== -1) return;
+          seenInputs.push(inp);
+          if (inp.disabled || inp.closest('.tc-hidden, .tc-container-disabled, .section-disabled')) return;
+          var p = parseDataPriceAttr(inp);
+          if (!p) {
+            var li = inp.closest('li.tmcp-field-wrap');
+            var pw = li ? li.querySelector('.tc-price-wrap') : null;
+            if (pw) {
+              var parsed = parseFloat(pw.textContent.replace(/\s+/g, '').replace(/[^0-9,.\-]/g, '').replace(',', '.'));
+              if (!isNaN(parsed)) p = parsed;
+            }
           }
-        }
-        extra += p;
-      });
-      var selectsEpo = epoWrap.querySelectorAll('select');
-      Array.prototype.slice.call(selectsEpo).forEach(function(sel) {
-        if (sel.disabled || sel.closest('.tc-hidden, .tc-container-disabled, .section-disabled')) return;
-        var opt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
-        if (opt && opt.value !== '') {
-          extra += parseDataPriceAttr(opt);
-        }
+          extra += p;
+        });
+        var selectsEpo = epoWrap.querySelectorAll('select');
+        Array.prototype.slice.call(selectsEpo).forEach(function(sel) {
+          if (seenInputs.indexOf(sel) !== -1) return;
+          seenInputs.push(sel);
+          if (sel.disabled || sel.closest('.tc-hidden, .tc-container-disabled, .section-disabled')) return;
+          var opt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+          if (opt && opt.value !== '') {
+            extra += parseDataPriceAttr(opt);
+          }
+        });
       });
       return extra;
     }
@@ -1527,7 +1538,7 @@
         slotsGrid.appendChild(b);
       });
       // Collapse emptied wrappers left behind (removes the big blank gap between Plik nr 1 and Plik nr 2)
-      var epoRoot = document.querySelector('.tm-extra-product-options');
+      var epoRoot = firstBox.closest('.tm-extra-product-options') || document.querySelector('.tm-extra-product-options');
       oldParents.forEach(function(p) {
         var node = p;
         while (node && node !== epoRoot && node !== document.body && !unified.contains(node)) {
