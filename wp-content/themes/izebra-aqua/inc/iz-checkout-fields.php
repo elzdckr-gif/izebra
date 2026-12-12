@@ -223,6 +223,10 @@ if ( ! function_exists( 'iz_checkout_pl_country_locale' ) ) {
 			'hidden'   => true,
 		);
 
+		$locales['PL']['company'] = array(
+			'required' => false,
+		);
+
 		return $locales;
 	}
 	add_filter( 'woocommerce_get_country_locale', 'iz_checkout_pl_country_locale', 999 );
@@ -462,7 +466,7 @@ if ( ! function_exists( 'iz_checkout_optional_company_field_args' ) ) {
 		}
 		return $args;
 	}
-	add_filter( 'woocommerce_form_field_args', 'iz_checkout_optional_company_field_args', 999, 2 );
+	add_filter( 'woocommerce_form_field_args', 'iz_checkout_optional_company_field_args', 9999, 2 );
 }
 
 if ( ! function_exists( 'iz_checkout_force_pl_country_value' ) ) {
@@ -773,6 +777,21 @@ if ( ! function_exists( 'iz_checkout_admin_display_shipping_phone' ) ) {
 	add_action( 'woocommerce_admin_order_data_after_shipping_address', 'iz_checkout_admin_display_shipping_phone', 10, 1 );
 }
 
+if ( ! function_exists( 'iz_checkout_top_row_open' ) ) {
+	/**
+	 * Open a flex/grid wrapper so the returning-customer box and coupon box sit side by side.
+	 */
+	function iz_checkout_top_row_open() {
+		$solo = is_user_logged_in() || 'yes' !== get_option( 'woocommerce_enable_checkout_login_reminder' );
+		echo '<div class="iz-checkout-top' . ( $solo ? ' iz-checkout-top--solo' : '' ) . '">';
+	}
+	function iz_checkout_top_row_close() {
+		echo '</div>';
+	}
+	add_action( 'woocommerce_before_checkout_form', 'iz_checkout_top_row_open', 5 );
+	add_action( 'woocommerce_before_checkout_form', 'iz_checkout_top_row_close', 99 );
+}
+
 if ( ! function_exists( 'iz_checkout_hidden_fields_and_coupon_css' ) ) {
 	/**
 	 * Hide technical split/locale fields and always display the checkout coupon box
@@ -839,6 +858,67 @@ if ( ! function_exists( 'iz_checkout_hidden_fields_and_coupon_css' ) ) {
 			.woocommerce-checkout form.checkout_coupon.woocommerce-form-coupon button[name="apply_coupon"]:hover {
 				background: #008B99 !important;
 				border-color: #008B99 !important;
+			}
+			/* Top row: returning customer + coupon side by side */
+			.iz-checkout-top {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 16px;
+				align-items: stretch;
+				margin: 0 0 22px 0;
+			}
+			.iz-checkout-top > .woocommerce-form-login-toggle { grid-column: 1; grid-row: 1; margin: 0 !important; }
+			.iz-checkout-top > form.checkout_coupon.woocommerce-form-coupon { grid-column: 2; grid-row: 1; margin: 0 !important; box-sizing: border-box; height: 100%; flex-wrap: nowrap !important; }
+			.iz-checkout-top > form.woocommerce-form-login { grid-column: 1 / -1; grid-row: 2; margin: 0 !important; }
+			.iz-checkout-top--solo > form.checkout_coupon.woocommerce-form-coupon { grid-column: 1 / -1; }
+			.iz-checkout-top > .woocommerce-form-login-toggle .woocommerce-info {
+				display: flex !important;
+				align-items: center;
+				justify-content: space-between;
+				gap: 12px;
+				box-sizing: border-box;
+				height: 100%;
+				margin: 0 !important;
+				padding: 14px 18px !important;
+				background: #F0FAFB !important;
+				border: 1px solid #B2EBF2 !important;
+				border-radius: 10px !important;
+				color: #111827;
+				font-weight: 600;
+			}
+			.iz-checkout-top > .woocommerce-form-login-toggle .woocommerce-info::before { display: none !important; }
+			.iz-checkout-top > .woocommerce-form-login-toggle a.showlogin,
+			.woocommerce-checkout form.checkout_coupon.woocommerce-form-coupon button[name="apply_coupon"] {
+				display: inline-flex !important;
+				align-items: center;
+				justify-content: center;
+				box-sizing: border-box;
+				min-height: 42px;
+				padding: 9px 18px !important;
+				border: 1px solid #00A8B5 !important;
+				border-radius: 8px !important;
+				background: #00A8B5 !important;
+				color: #FFFFFF !important;
+				font-size: 13px !important;
+				font-weight: 700 !important;
+				text-transform: uppercase;
+				text-decoration: none !important;
+				white-space: nowrap;
+				cursor: pointer;
+				transition: background-color .15s ease, border-color .15s ease;
+			}
+			.iz-checkout-top > .woocommerce-form-login-toggle a.showlogin:hover,
+			.iz-checkout-top > .woocommerce-form-login-toggle a.showlogin:focus {
+				background: #008B99 !important;
+				border-color: #008B99 !important;
+				color: #FFFFFF !important;
+			}
+			@media (max-width: 767px) {
+				.iz-checkout-top { grid-template-columns: 1fr; }
+				.iz-checkout-top > .woocommerce-form-login-toggle,
+				.iz-checkout-top > form.checkout_coupon.woocommerce-form-coupon,
+				.iz-checkout-top > form.woocommerce-form-login { grid-column: 1; grid-row: auto; }
+				.iz-checkout-top > form.checkout_coupon.woocommerce-form-coupon { flex-wrap: wrap !important; }
 			}
 		</style>
 		<?php

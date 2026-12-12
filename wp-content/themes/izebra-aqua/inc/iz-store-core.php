@@ -1197,7 +1197,20 @@ function iz_enqueue_frontend_ui_scripts() {
         }
       }
 
+      function stripCompanyRequired() {
+        var wraps = document.querySelectorAll('#billing_company_field, #shipping_company_field');
+        for (var w = 0; w < wraps.length; w++) {
+          wraps[w].classList.remove('validate-required', 'woocommerce-invalid', 'woocommerce-invalid-required-field');
+          var inp = wraps[w].querySelector('input, textarea, select');
+          if (inp) {
+            inp.removeAttribute('required');
+            inp.removeAttribute('aria-required');
+          }
+        }
+      }
+
       function updateCheckoutLabels() {
+        stripCompanyRequired();
         var billingHeading = document.querySelector('.woocommerce-billing-fields > h3');
         if (billingHeading) {
           billingHeading.textContent = 'Twoje dane';
