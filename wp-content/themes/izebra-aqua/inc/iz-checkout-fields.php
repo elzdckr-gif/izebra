@@ -920,6 +920,27 @@ if ( ! function_exists( 'iz_checkout_hidden_fields_and_coupon_css' ) ) {
 				.iz-checkout-top > form.woocommerce-form-login { grid-column: 1; grid-row: auto; }
 				.iz-checkout-top > form.checkout_coupon.woocommerce-form-coupon { flex-wrap: wrap !important; }
 			}
+			/* Beat custom-izebra.css 769-1200px block rule and aqua-theme link colour rule */
+			@media (min-width: 768px) {
+				html body.woocommerce-checkout .woocommerce .iz-checkout-top {
+					display: grid !important;
+					grid-template-columns: 1fr 1fr !important;
+					width: 100% !important;
+				}
+				html body.woocommerce-checkout .woocommerce .iz-checkout-top > .woocommerce-form-login-toggle,
+				html body.woocommerce-checkout .woocommerce .iz-checkout-top > form.checkout_coupon.woocommerce-form-coupon {
+					display: flex !important;
+					width: auto !important;
+					float: none !important;
+				}
+				html body.woocommerce-checkout .woocommerce .iz-checkout-top > .woocommerce-form-login-toggle { display: block !important; }
+				html body.woocommerce-checkout .woocommerce .iz-checkout-top > form.woocommerce-form-login { width: auto !important; }
+			}
+			html body.iz-aqua-site .page .entry-content .iz-checkout-top a.showlogin:not(.button),
+			html body.iz-aqua-site .iz-checkout-top a.showlogin {
+				color: #FFFFFF !important;
+				text-decoration: none !important;
+			}
 		</style>
 		<?php
 	}
