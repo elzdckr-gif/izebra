@@ -251,7 +251,7 @@ if ( ! class_exists( 'IZ_Apaczka_Dual_Accounts' ) ) {
 
 			// Do NOT override options on Apaczka's own global settings tab.
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			if ( is_admin() && isset( $_GET['page'], $_GET['tab'] ) && 'wc-settings' === $_GET['page'] && 'apaczka_settings' === $_GET['tab'] ) {
+			if ( is_admin() && isset( $_GET['page'], $_GET['tab'] ) && 'wc-settings' === $_GET['page'] && ( 'apaczka_woocommerce_settings_general' === $_GET['tab'] || 'apaczka_settings' === $_GET['tab'] ) ) {
 				return null;
 			}
 
