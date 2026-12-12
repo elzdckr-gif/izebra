@@ -54,6 +54,8 @@ if ( ! class_exists( 'IZ_Apaczka_Dual_Accounts' ) ) {
 		public static function init() {
 			add_action( 'admin_menu', array( __CLASS__, 'register_admin_menu' ), 60 );
 			add_action( 'admin_init', array( __CLASS__, 'handle_admin_actions' ), 5 );
+			add_action( 'init', array( __CLASS__, 'sync_default_sender_chabowka' ), 25 );
+			add_action( 'admin_footer', array( __CLASS__, 'relax_bank_account_required_js' ), 99 );
 
 			// Intercept Apaczka plugin AJAX very early (priority 1) to select the right account & enforce CBA01M.
 			add_action( 'wp_ajax_apaczka', array( __CLASS__, 'before_ajax_apaczka' ), 1 );
@@ -827,6 +829,62 @@ if ( ! class_exists( 'IZ_Apaczka_Dual_Accounts' ) ) {
 				if (typeof jQuery !== 'undefined') {
 					jQuery(document).ajaxComplete(function() { setTimeout(applyBanner, 120); });
 				}
+			})();
+			</script>
+			<?php
+		}
+
+		/**
+		 * One-time sync of iZebra Chabówka 85B sender details into Apaczka global options.
+		 */
+		public static function sync_default_sender_chabowka() {
+			if ( '1' === get_option( 'iz_apaczka_sender_chabowka_v1', '' ) ) {
+				return;
+			}
+			$sender_opts = array(
+				'sender_is_residential'   => '0',
+				'sender_company_name'     => 'iZebra',
+				'sender_first_name'       => 'Marcin',
+				'sender_last_name'        => 'Król',
+				'sender_street'           => 'Chabówka',
+				'sender_building_number'  => '85B',
+				'sender_apartment_number' => '',
+				'sender_postal_code'      => '34-700',
+				'sender_city'             => 'Chabówka',
+				'sender_contact_person'   => 'Marcin Król',
+				'sender_phone'            => '504444498',
+				'sender_email'            => 'projekty@i-zebra.pl',
+				'shipping_method'         => 'POINT',
+				'dispath_point_inpost'    => 'CBA01M',
+				'parcel_type'             => 'box',
+				'is_nstd'                 => 'no',
+				'package_width'           => '20',
+				'package_depth'           => '10',
+				'package_height'          => '8',
+				'package_weight'          => '1',
+				'package_contents'        => 'Materiały poligraficzne',
+				'set_order_status_completed' => 'no',
+			);
+			foreach ( $sender_opts as $k => $v ) {
+				update_option( self::APACZKA_PREFIX . '_settings_general_' . $k, $v );
+			}
+			update_option( 'iz_apaczka_sender_chabowka_v1', '1', false );
+		}
+
+		/**
+		 * Remove HTML5 required="true" from sender_bank_account_number on Apaczka settings tab
+		 * so sender settings can be saved without COD bank account number.
+		 */
+		public static function relax_bank_account_required_js() {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( ! is_admin() || empty( $_GET['page'] ) || 'wc-settings' !== $_GET['page'] || empty( $_GET['tab'] ) || 'apaczka_woocommerce_settings_general' !== $_GET['tab'] ) {
+				return;
+			}
+			?>
+			<script>
+			(function() {
+				var el = document.getElementById('apaczka_woocommerce_settings_general_sender_bank_account_number');
+				if (el) { el.removeAttribute('required'); }
 			})();
 			</script>
 			<?php
