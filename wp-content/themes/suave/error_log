@@ -1,5 +1,0 @@
-[19-Sep-2015 09:05:08 Europe/Berlin] PHP Fatal error:  Call to undefined function post_password_required() in /home/izebrapl/public_html/izebra.pl/wp-content/themes/suave/comments.php on line 17
-[08-Dec-2015 18:30:27 Europe/Berlin] PHP Fatal error:  Call to undefined function get_header() in /home/izebrapl/public_html/izebra.pl/wp-content/themes/suave/index.php on line 16
-[09-Jan-2016 14:54:29 Europe/Berlin] PHP Fatal error:  Call to undefined function get_header() in /home/izebrapl/public_html/izebra.pl/wp-content/themes/suave/archive.php on line 15
-[14-Jan-2016 21:55:12 Europe/Berlin] PHP Fatal error:  Call to undefined function get_header() in /home/izebrapl/public_html/izebra.pl/wp-content/themes/suave/single-showcases.php on line 8
-[14-Jan-2016 21:55:13 Europe/Berlin] PHP Fatal error:  Call to undefined function get_header() in /home/izebrapl/public_html/izebra.pl/wp-content/themes/suave/single-showcases.php on line 8

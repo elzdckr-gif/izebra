@@ -448,22 +448,23 @@ function iz_email_addresses_buffer_end( $template_name, $template_path, $located
     $html  = ob_get_clean();
     $order = ( is_array( $args ) && isset( $args['order'] ) && is_object( $args['order'] ) ) ? $args['order'] : null;
     if ( $order && $html !== '' ) {
-        $billing_phone = method_exists( $order, 'get_billing_phone' ) ? trim( (string) $order->get_billing_phone() ) : '';
-        if ( $billing_phone !== '' ) {
-            $quoted = preg_quote( $billing_phone, '/' );
+        $phones = array_filter( array_unique( array(
+            method_exists( $order, 'get_billing_phone' ) ? trim( (string) $order->get_billing_phone() ) : '',
+            method_exists( $order, 'get_shipping_phone' ) ? trim( (string) $order->get_shipping_phone() ) : '',
+        ) ) );
+        foreach ( $phones as $phone_val ) {
+            $quoted = preg_quote( $phone_val, '/' );
             if ( $template_name === 'emails/email-addresses.php' ) {
                 $html = preg_replace(
                     '/(<br\s*\/?>\s*)(?!tel\.:)((?:<a\b[^>]*>\s*)?' . $quoted . '(?:\s*<\/a>)?)/i',
                     '$1tel.: $2',
-                    $html,
-                    1
+                    $html
                 );
             } else {
                 $html = preg_replace(
                     '/(^|\n)(?!tel\.:)(' . $quoted . ')(\r?\n)/m',
                     '$1tel.: $2$3',
-                    $html,
-                    1
+                    $html
                 );
             }
         }

@@ -1,9 +1,9 @@
 <?php
 /**
  * Punkt wejścia CLI dla zadań Cron na serwerze MyDevil:
- *   php ~/domains/izebra.pl/public_html/wp-content/themes/suave/seo-cron/cron-runner.php guide
- *   php ~/domains/izebra.pl/public_html/wp-content/themes/suave/seo-cron/cron-runner.php local
- *   php ~/domains/izebra.pl/public_html/wp-content/themes/suave/seo-cron/cron-runner.php specialist
+ *   php ~/domains/izebra.pl/public_html/wp-content/themes/izebra-aqua/seo-cron/cron-runner.php guide
+ *   php ~/domains/izebra.pl/public_html/wp-content/themes/izebra-aqua/seo-cron/cron-runner.php local
+ *   php ~/domains/izebra.pl/public_html/wp-content/themes/izebra-aqua/seo-cron/cron-runner.php specialist
  * Opcjonalnie z flagą --dry-run do testu bez publikacji.
  */
 

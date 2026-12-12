@@ -1,10 +1,7 @@
 <?php
 /**
- * iZebra.pl — WooCommerce checkout field cleanup, labels, and placeholders.
- *
- * Removes redundant address fields (address_2, state) and applies clear Polish
- * labels and format placeholders across billing, shipping, and order fields
- * without breaking invoicing/NIP, InPost, courier, or payment integrations.
+ * iZebra.pl — WooCommerce checkout field cleanup, labels, placeholders,
+ * hidden country/state compatibility, and required shipping_phone handling.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -15,8 +12,8 @@ if ( ! function_exists( 'iz_checkout_default_address_fields' ) ) {
 	/**
 	 * Customize default WooCommerce address fields (shared by billing & shipping).
 	 *
-	 * High priority (999) ensures WooCommerce core / PL localization defaults
-	 * do not overwrite our labels, placeholders, or removed fields.
+	 * Never unset `state` or `country` here because woocommerce-checkout-field-editor
+	 * expects them to exist in $old_fields (prevents "Undefined array key billing_state").
 	 *
 	 * @param array $fields Default address fields.
 	 * @return array
@@ -26,8 +23,21 @@ if ( ! function_exists( 'iz_checkout_default_address_fields' ) ) {
 			return $fields;
 		}
 
-		// Remove redundant fields not needed for Polish print orders & shipping.
-		unset( $fields['address_2'], $fields['state'] );
+		// Remove redundant second address line.
+		unset( $fields['address_2'] );
+
+		if ( isset( $fields['state'] ) && is_array( $fields['state'] ) ) {
+			$fields['state']['type']     = 'hidden';
+			$fields['state']['required'] = false;
+			$fields['state']['label']    = '';
+			$fields['state']['default']  = '';
+			$fields['state']['class']    = array( 'form-row-wide', 'iz-hidden-field' );
+		}
+
+		if ( isset( $fields['country'] ) && is_array( $fields['country'] ) ) {
+			$fields['country']['required'] = false;
+			$fields['country']['default']  = 'PL';
+		}
 
 		$updates = array(
 			'first_name' => array(
@@ -40,7 +50,8 @@ if ( ! function_exists( 'iz_checkout_default_address_fields' ) ) {
 			),
 			'company'    => array(
 				'label'       => 'Nazwa firmy',
-				'placeholder' => 'np. Drukarnia Pixel Sp. z o.o. (opcjonalnie)',
+				'placeholder' => 'np. Studio Kreatywne Sp. z o.o. (opcjonalnie)',
+				'required'    => false,
 			),
 			'address_1'  => array(
 				'label'       => 'Ulica i numer domu / lokalu',
@@ -140,16 +151,49 @@ if ( ! function_exists( 'iz_checkout_customize_fields' ) ) {
 			return $fields;
 		}
 
-		// 1. Remove redundant second address line and state/province fields.
+		// 1. Remove redundant second address line only; keep state/country keys hidden safely.
 		unset(
 			$fields['billing']['billing_address_2'],
-			$fields['shipping']['shipping_address_2'],
-			$fields['billing']['billing_state'],
-			$fields['shipping']['shipping_state']
+			$fields['shipping']['shipping_address_2']
 		);
 
-		// Ensure shipping postcode & city exist when shipping section is active
-		// (guards against legacy DB config where shipping_address_2 held postcode/city).
+		foreach ( array( 'billing', 'shipping' ) as $group ) {
+			if ( empty( $fields[ $group ] ) || ! is_array( $fields[ $group ] ) ) {
+				continue;
+			}
+
+			$state_key = $group . '_state';
+			if ( isset( $fields[ $group ][ $state_key ] ) && is_array( $fields[ $group ][ $state_key ] ) ) {
+				$fields[ $group ][ $state_key ]['type']     = 'hidden';
+				$fields[ $group ][ $state_key ]['required'] = false;
+				$fields[ $group ][ $state_key ]['label']    = '';
+				$fields[ $group ][ $state_key ]['default']  = '';
+				$fields[ $group ][ $state_key ]['class']    = array( 'form-row-wide', 'iz-hidden-field' );
+			}
+
+			$country_key = $group . '_country';
+			if ( isset( $fields[ $group ][ $country_key ] ) && is_array( $fields[ $group ][ $country_key ] ) ) {
+				$fields[ $group ][ $country_key ]['type']     = 'hidden';
+				$fields[ $group ][ $country_key ]['required'] = false;
+				$fields[ $group ][ $country_key ]['label']    = '';
+				$fields[ $group ][ $country_key ]['default']  = 'PL';
+				$fields[ $group ][ $country_key ]['class']    = array( 'form-row-wide', 'iz-hidden-field' );
+			}
+
+			$company_key = $group . '_company';
+			if ( isset( $fields[ $group ][ $company_key ] ) && is_array( $fields[ $group ][ $company_key ] ) ) {
+				$fields[ $group ][ $company_key ]['label']       = 'Nazwa firmy';
+				$fields[ $group ][ $company_key ]['placeholder'] = 'np. Studio Kreatywne Sp. z o.o. (opcjonalnie)';
+				$fields[ $group ][ $company_key ]['required']    = false;
+				if ( isset( $fields[ $group ][ $company_key ]['class'] ) && is_array( $fields[ $group ][ $company_key ]['class'] ) ) {
+					$fields[ $group ][ $company_key ]['class'] = array_values(
+						array_diff( $fields[ $group ][ $company_key ]['class'], array( 'validate-required' ) )
+					);
+				}
+			}
+		}
+
+		// Ensure shipping postcode, city, and required shipping_phone exist when shipping section is active.
 		if ( isset( $fields['shipping'] ) && is_array( $fields['shipping'] ) && ! empty( $fields['shipping'] ) ) {
 			if ( ! isset( $fields['shipping']['shipping_postcode'] ) ) {
 				$fields['shipping']['shipping_postcode'] = array(
@@ -174,6 +218,20 @@ if ( ! function_exists( 'iz_checkout_customize_fields' ) ) {
 					'priority'     => 70,
 				);
 			}
+
+			$fields['shipping']['shipping_phone'] = array_merge(
+				isset( $fields['shipping']['shipping_phone'] ) && is_array( $fields['shipping']['shipping_phone'] ) ? $fields['shipping']['shipping_phone'] : array(),
+				array(
+					'type'         => 'tel',
+					'label'        => 'Numer kontaktowy dla kuriera',
+					'placeholder'  => 'np. 500 600 700 (numer kontaktowy dla kuriera)',
+					'required'     => true,
+					'class'        => array( 'form-row-wide' ),
+					'validate'     => array( 'phone' ),
+					'autocomplete' => 'tel',
+					'priority'     => 100,
+				)
+			);
 		}
 
 		// 2. Apply clear Polish labels & placeholders to billing and shipping fields.
@@ -188,7 +246,7 @@ if ( ! function_exists( 'iz_checkout_customize_fields' ) ) {
 			),
 			'company'    => array(
 				'label'       => 'Nazwa firmy',
-				'placeholder' => 'np. Drukarnia Pixel Sp. z o.o. (opcjonalnie)',
+				'placeholder' => 'np. Studio Kreatywne Sp. z o.o. (opcjonalnie)',
 			),
 			'address_1'  => array(
 				'label'       => 'Ulica i numer domu / lokalu',
@@ -201,10 +259,6 @@ if ( ! function_exists( 'iz_checkout_customize_fields' ) ) {
 			'city'       => array(
 				'label'       => 'Miejscowość',
 				'placeholder' => 'np. Kraków',
-			),
-			'phone'      => array(
-				'label'       => 'Telefon',
-				'placeholder' => 'np. 500 600 700 (dla kuriera / Paczkomatu)',
 			),
 			'email'      => array(
 				'label'       => 'Adres e-mail',
@@ -240,6 +294,11 @@ if ( ! function_exists( 'iz_checkout_customize_fields' ) ) {
 			unset( $field );
 		}
 
+		if ( isset( $fields['billing']['billing_phone'] ) && is_array( $fields['billing']['billing_phone'] ) ) {
+			$fields['billing']['billing_phone']['label']       = 'Telefon';
+			$fields['billing']['billing_phone']['placeholder'] = 'np. 500 600 700 (numer kontaktowy)';
+		}
+
 		// 3. Order notes & any additional NIP field in the order section.
 		if ( ! empty( $fields['order'] ) && is_array( $fields['order'] ) ) {
 			if ( isset( $fields['order']['order_comments'] ) && is_array( $fields['order']['order_comments'] ) ) {
@@ -264,4 +323,170 @@ if ( ! function_exists( 'iz_checkout_customize_fields' ) ) {
 		return $fields;
 	}
 	add_filter( 'woocommerce_checkout_fields', 'iz_checkout_customize_fields', 1050 );
+}
+
+if ( ! function_exists( 'iz_checkout_force_pl_country_value' ) ) {
+	/**
+	 * Always default hidden billing_country and shipping_country to PL.
+	 *
+	 * @param mixed $value Current value.
+	 * @return string
+	 */
+	function iz_checkout_force_pl_country_value( $value ) {
+		return empty( $value ) ? 'PL' : $value;
+	}
+	add_filter( 'default_checkout_billing_country', 'iz_checkout_force_pl_country_value', 999 );
+	add_filter( 'default_checkout_shipping_country', 'iz_checkout_force_pl_country_value', 999 );
+}
+
+if ( ! function_exists( 'iz_checkout_get_value_country_pl' ) ) {
+	/**
+	 * Ensure checkout field value lookup returns PL when user meta has no country.
+	 *
+	 * @param mixed  $value Current field value.
+	 * @param string $input Field key.
+	 * @return mixed
+	 */
+	function iz_checkout_get_value_country_pl( $value, $input ) {
+		if ( ( 'billing_country' === $input || 'shipping_country' === $input ) && empty( $value ) ) {
+			return 'PL';
+		}
+		return $value;
+	}
+	add_filter( 'woocommerce_checkout_get_value', 'iz_checkout_get_value_country_pl', 999, 2 );
+}
+
+if ( ! function_exists( 'iz_checkout_posted_data_defaults' ) ) {
+	/**
+	 * Guarantee PL country values in posted checkout data even if hidden inputs are empty.
+	 *
+	 * @param array $data Posted checkout data.
+	 * @return array
+	 */
+	function iz_checkout_posted_data_defaults( $data ) {
+		if ( is_array( $data ) ) {
+			if ( empty( $data['billing_country'] ) ) {
+				$data['billing_country'] = 'PL';
+			}
+			if ( empty( $data['shipping_country'] ) ) {
+				$data['shipping_country'] = 'PL';
+			}
+		}
+		return $data;
+	}
+	add_filter( 'woocommerce_checkout_posted_data', 'iz_checkout_posted_data_defaults', 10 );
+}
+
+if ( ! function_exists( 'iz_checkout_hidden_fields_css' ) ) {
+	/**
+	 * Hide country and state containers cleanly on the checkout page.
+	 */
+	function iz_checkout_hidden_fields_css() {
+		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() ) {
+			return;
+		}
+		?>
+		<style id="iz-checkout-hidden-fields">
+			#billing_state_field,
+			#shipping_state_field,
+			#billing_country_field,
+			#shipping_country_field,
+			.woocommerce-checkout .form-row.iz-hidden-field {
+				display: none !important;
+			}
+		</style>
+		<?php
+	}
+	add_action( 'wp_head', 'iz_checkout_hidden_fields_css', 99 );
+}
+
+if ( ! function_exists( 'iz_checkout_validate_shipping_phone' ) ) {
+	/**
+	 * Validate required shipping_phone only when "Wysłać na inny adres?" is checked.
+	 *
+	 * @param array    $data   Posted checkout data.
+	 * @param WP_Error $errors Validation errors object.
+	 */
+	function iz_checkout_validate_shipping_phone( $data, $errors ) {
+		if ( empty( $data['ship_to_different_address'] ) ) {
+			return;
+		}
+
+		$ship_phone = isset( $data['shipping_phone'] )
+			? trim( (string) $data['shipping_phone'] )
+			: ( isset( $_POST['shipping_phone'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['shipping_phone'] ) ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+
+		if ( '' === $ship_phone ) {
+			if ( $errors && is_wp_error( $errors ) && empty( $errors->get_error_message( 'shipping_phone_required' ) ) ) {
+				$errors->add(
+					'shipping_phone_required',
+					'<strong>Numer kontaktowy dla kuriera</strong> jest wymaganym polem przy wysyłce na inny adres.'
+				);
+			}
+			return;
+		}
+
+		if ( class_exists( 'WC_Validation' ) && ! WC_Validation::is_phone( $ship_phone ) ) {
+			if ( $errors && is_wp_error( $errors ) ) {
+				$errors->add(
+					'shipping_phone_validation',
+					'<strong>Numer kontaktowy dla kuriera</strong> nie jest prawidłowym numerem telefonu.'
+				);
+			}
+		}
+	}
+	add_action( 'woocommerce_after_checkout_validation', 'iz_checkout_validate_shipping_phone', 20, 2 );
+}
+
+if ( ! function_exists( 'iz_checkout_save_shipping_phone' ) ) {
+	/**
+	 * Persist shipping_phone on the order when shipping to a different address.
+	 *
+	 * @param WC_Order $order Order instance.
+	 * @param array    $data  Posted checkout data.
+	 */
+	function iz_checkout_save_shipping_phone( $order, $data ) {
+		if ( ! $order || ! is_object( $order ) || empty( $data['ship_to_different_address'] ) ) {
+			return;
+		}
+
+		$ship_phone = isset( $data['shipping_phone'] )
+			? trim( sanitize_text_field( (string) $data['shipping_phone'] ) )
+			: ( isset( $_POST['shipping_phone'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['shipping_phone'] ) ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+
+		if ( '' === $ship_phone ) {
+			return;
+		}
+
+		if ( method_exists( $order, 'set_shipping_phone' ) ) {
+			$order->set_shipping_phone( $ship_phone );
+		}
+		if ( method_exists( $order, 'update_meta_data' ) ) {
+			$order->update_meta_data( '_shipping_phone', $ship_phone );
+		}
+	}
+	add_action( 'woocommerce_checkout_create_order', 'iz_checkout_save_shipping_phone', 20, 2 );
+}
+
+if ( ! function_exists( 'iz_checkout_admin_display_shipping_phone' ) ) {
+	/**
+	 * Display shipping phone clearly in WooCommerce admin order details.
+	 *
+	 * @param WC_Order $order Order instance.
+	 */
+	function iz_checkout_admin_display_shipping_phone( $order ) {
+		if ( ! $order || ! is_object( $order ) ) {
+			return;
+		}
+
+		$ship_phone = method_exists( $order, 'get_shipping_phone' ) ? trim( (string) $order->get_shipping_phone() ) : '';
+		if ( '' === $ship_phone && method_exists( $order, 'get_meta' ) ) {
+			$ship_phone = trim( (string) $order->get_meta( '_shipping_phone' ) );
+		}
+
+		if ( '' !== $ship_phone ) {
+			echo '<p class="iz-admin-shipping-phone"><strong>Numer kontaktowy dla kuriera:</strong> <a href="tel:' . esc_attr( preg_replace( '/[^0-9+]/', '', $ship_phone ) ) . '">' . esc_html( $ship_phone ) . '</a></p>';
+		}
+	}
+	add_action( 'woocommerce_admin_order_data_after_shipping_address', 'iz_checkout_admin_display_shipping_phone', 10, 1 );
 }

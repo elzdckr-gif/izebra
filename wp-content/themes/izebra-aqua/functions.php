@@ -1325,7 +1325,7 @@ add_filter( 'woocommerce_email_footer_text', function( $text ) {
  * Register Aqua Splash 512x512 zebra-stripes favicon in Media Library and activate as WordPress site_icon.
  */
 add_action( 'init', function() {
-	if ( get_option( 'iz_child_site_icon_v2', '' ) === '1' ) {
+	if ( get_option( 'iz_child_site_icon_v3', '' ) === '1' ) {
 		return;
 	}
 	$src = get_stylesheet_directory() . '/assets/images/favicon-izebra-aqua-512.png';
@@ -1336,7 +1336,7 @@ add_action( 'init', function() {
 	if ( ! empty( $upload_dir['error'] ) ) {
 		return;
 	}
-	$filename = 'favicon-izebra-aqua-512-stripes.png';
+	$filename = 'favicon-izebra-aqua-512-v3.png';
 	$dest     = trailingslashit( $upload_dir['path'] ) . $filename;
 	if ( ! @copy( $src, $dest ) ) {
 		return;
@@ -1346,7 +1346,7 @@ add_action( 'init', function() {
 	$attachment = array(
 		'guid'           => trailingslashit( $upload_dir['url'] ) . $filename,
 		'post_mime_type' => 'image/png',
-		'post_title'     => 'iZebra.pl – Ikona witryny Aqua Splash Paski (512x512)',
+		'post_title'     => 'iZebra.pl – Ikona witryny Aqua Splash Paski v3 (512x512)',
 		'post_content'   => '',
 		'post_status'    => 'inherit',
 	);
@@ -1358,9 +1358,9 @@ add_action( 'init', function() {
 	if ( is_array( $attach_data ) ) {
 		wp_update_attachment_metadata( $attach_id, $attach_data );
 	}
-	update_option( 'iz_backup_site_icon_v2', get_option( 'site_icon', 0 ), false );
+	update_option( 'iz_backup_site_icon_v3', get_option( 'site_icon', 0 ), false );
 	update_option( 'site_icon', (int) $attach_id );
-	update_option( 'iz_child_site_icon_v2', '1', false );
+	update_option( 'iz_child_site_icon_v3', '1', false );
 
 	if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
 		autoptimizeCache::clearall();
@@ -1381,6 +1381,19 @@ add_filter( 'get_site_icon_url', function( $url, $size, $blog_id ) {
 	}
 	return $url;
 }, 10, 3 );
+
+/**
+ * Avoid duplicate WordPress core <link rel="icon"> / <link rel="apple-touch-icon"> tags
+ * because header.php outputs the exact Aqua Splash favicon set (32, 48, 180, 192, 512, .ico).
+ */
+add_filter( 'site_icon_meta_tags', function( $meta_tags ) {
+	if ( ! is_array( $meta_tags ) ) {
+		return $meta_tags;
+	}
+	return array_values( array_filter( $meta_tags, function( $tag ) {
+		return is_string( $tag ) && false !== strpos( $tag, 'msapplication-TileImage' );
+	} ) );
+}, 99 );
 
 /**
  * Global front-end Polish translations for WooCommerce, TM Extra Product Options, and parent Suave theme.

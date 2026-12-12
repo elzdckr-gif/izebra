@@ -13,6 +13,7 @@ $cart_url         = function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : h
 $cart_count       = ( function_exists( 'WC' ) && WC()->cart ) ? WC()->cart->get_cart_contents_count() : 0;
 $cart_subtotal    = ( function_exists( 'WC' ) && WC()->cart ) ? WC()->cart->get_cart_subtotal() : '0,00 zł';
 $logo_aqua_url    = get_stylesheet_directory_uri() . '/assets/images/logo-izebra-aqua.png';
+$icon_base        = get_stylesheet_directory_uri() . '/assets/images';
 $all_products     = function_exists( 'iz_child_get_header_products_list' ) ? iz_child_get_header_products_list() : array();
 ?>
 <!doctype html>
@@ -24,6 +25,12 @@ $all_products     = function_exists( 'iz_child_get_header_products_list' ) ? iz_
 	<title><?php wp_title( '|', true, 'right' ); ?></title>
 	<link rel="profile" href="http://gmpg.org/xfn/11">
 	<link rel="pingback" href="<?php bloginfo( 'pingback_url' ); ?>">
+	<link rel="icon" href="<?php echo esc_url( home_url( '/favicon.ico?v=3' ) ); ?>" sizes="any">
+	<link rel="icon" type="image/png" sizes="32x32" href="<?php echo esc_url( $icon_base . '/favicon-izebra-aqua-32.png?v=3' ); ?>">
+	<link rel="icon" type="image/png" sizes="48x48" href="<?php echo esc_url( $icon_base . '/favicon-izebra-aqua-48.png?v=3' ); ?>">
+	<link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url( $icon_base . '/favicon-izebra-aqua-192.png?v=3' ); ?>">
+	<link rel="icon" type="image/png" sizes="512x512" href="<?php echo esc_url( $icon_base . '/favicon-izebra-aqua-512.png?v=3' ); ?>">
+	<link rel="apple-touch-icon" sizes="180x180" href="<?php echo esc_url( $icon_base . '/favicon-izebra-aqua-180.png?v=3' ); ?>">
 	<?php if ( ! empty( $cg_favicon ) ) : ?>
 		<link rel="shortcut icon" href="<?php echo esc_url( $cg_favicon ); ?>">
 	<?php endif; ?>
