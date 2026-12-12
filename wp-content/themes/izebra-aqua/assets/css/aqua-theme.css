@@ -229,7 +229,8 @@ body.logged-in .iz-header .gt_switcher_wrapper {
 /* Produkty Aqua Mega-Dropdown */
 .iz-products-dd {
   position: absolute;
-  top: calc(100% + 6px);
+  top: 100%;
+  margin-top: 6px;
   left: 0;
   width: 680px;
   max-width: 90vw;
@@ -240,13 +241,25 @@ body.logged-in .iz-header .gt_switcher_wrapper {
   padding: 14px;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(6px);
-  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
+  transform: translateY(0);
   z-index: 999;
 }
 
+/* Continuous invisible hover bridge filling the vertical & diagonal gap between Produkty tab and dropdown */
+.iz-products-dd::before {
+  content: "";
+  position: absolute;
+  top: -16px;
+  left: 0;
+  right: 0;
+  height: 18px;
+  background: transparent;
+}
+
 .iz-nav-item--products:hover > .iz-products-dd,
-.iz-nav-item--products:focus-within > .iz-products-dd {
+.iz-nav-item--products:focus-within > .iz-products-dd,
+.iz-nav-item--products.is-mega-open > .iz-products-dd {
+  display: block !important;
   opacity: 1;
   visibility: visible;
   transform: translateY(0);

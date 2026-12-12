@@ -40,7 +40,7 @@ $all_products     = function_exists( 'iz_child_get_header_products_list' ) ? iz_
 	<style id="iz-anti-fouc-css">
 		[hidden],.iz-mobile-drawer[hidden],.iz-live-search__results[hidden],.iz-break-popup[hidden]{display:none!important}
 		.iz-products-dd,.iz-nav-list .sub-menu{display:none!important;position:absolute;opacity:0;visibility:hidden}
-		.iz-nav-item--products:hover>.iz-products-dd,.iz-nav-item--products:focus-within>.iz-products-dd,.iz-nav-list>li:hover>.sub-menu,.iz-nav-list>li:focus-within>.sub-menu{display:block!important;opacity:1;visibility:visible}
+		.iz-nav-item--products:hover>.iz-products-dd,.iz-nav-item--products:focus-within>.iz-products-dd,.iz-nav-item--products.is-mega-open>.iz-products-dd,.iz-nav-list>li:hover>.sub-menu,.iz-nav-list>li:focus-within>.sub-menu{display:block!important;opacity:1;visibility:visible}
 	</style>
 	<?php wp_head(); ?>
 </head>

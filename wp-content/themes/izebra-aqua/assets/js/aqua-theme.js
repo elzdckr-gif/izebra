@@ -2469,9 +2469,57 @@
     return escapeHtml(s);
   }
 
+  function initProductsMegaMenu() {
+    var items = document.querySelectorAll('.iz-nav-item--products');
+    if (!items.length) return;
+
+    Array.prototype.slice.call(items).forEach(function(item) {
+      var dd = item.querySelector('.iz-products-dd');
+      if (!dd) return;
+      var closeTimer = null;
+
+      function openMenu() {
+        clearTimeout(closeTimer);
+        item.classList.add('is-mega-open');
+      }
+
+      function scheduleClose() {
+        clearTimeout(closeTimer);
+        closeTimer = setTimeout(function() {
+          item.classList.remove('is-mega-open');
+        }, 180);
+      }
+
+      function closeNow() {
+        clearTimeout(closeTimer);
+        item.classList.remove('is-mega-open');
+      }
+
+      item.addEventListener('mouseenter', openMenu);
+      item.addEventListener('mouseleave', scheduleClose);
+      dd.addEventListener('mouseenter', openMenu);
+      dd.addEventListener('mouseleave', scheduleClose);
+
+      item.addEventListener('focusin', openMenu);
+      item.addEventListener('focusout', function(e) {
+        if (!item.contains(e.relatedTarget)) {
+          scheduleClose();
+        }
+      });
+
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeNow();
+      });
+      document.addEventListener('click', function(e) {
+        if (!item.contains(e.target)) closeNow();
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
     initLiveSearch();
     initMobileDrawer();
+    initProductsMegaMenu();
     initInfoTips();
     initProductMatrix();
     initUploadZones();
