@@ -1198,11 +1198,15 @@ function iz_enqueue_frontend_ui_scripts() {
       }
 
       function updateCheckoutLabels() {
+        var billingHeading = document.querySelector('.woocommerce-billing-fields > h3');
+        if (billingHeading) {
+          billingHeading.textContent = 'Twoje dane';
+        }
         var headings = document.querySelectorAll('.woocommerce-checkout h3');
         for (var h = 0; h < headings.length; h++) {
           var hText = headings[h].textContent.trim();
-          if (hText === 'Dane płatności' || hText === 'Dane płatnika') {
-            headings[h].textContent = 'Dane zamawiającego / adres dostawy';
+          if (hText === 'Dane płatności' || hText === 'Dane płatnika' || hText === 'Dane rozliczeniowe' || hText === 'Dane zamawiającego / adres dostawy') {
+            headings[h].textContent = 'Twoje dane';
           }
         }
 
