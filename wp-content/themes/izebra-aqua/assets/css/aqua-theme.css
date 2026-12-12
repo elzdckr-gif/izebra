@@ -5701,6 +5701,7 @@ html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-option
 }
 
 html body.iz-aqua-site.single-product .iz-vp-config-box table.variations {
+  display: table !important;
   margin: 0 !important;
 }
 

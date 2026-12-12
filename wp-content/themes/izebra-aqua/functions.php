@@ -189,9 +189,9 @@ function iz_child_normalize_attr_value( $key, $val ) {
 }
 
 /**
- * Mirror TM Extra Product Options forms from each Standard product to its paired EXPRESS product.
- * Ensures identical fields (including project notes + file uploads) and identical field indices
- * during cross-mode (Standard <-> Express 24h) add-to-cart validation.
+ * Mirror TM Extra Product Options global forms (e.g. project notes & file uploads) from each
+ * Standard product to its paired EXPRESS product while keeping the EXPRESS product's own builder
+ * post keyed under $post_id so TM EPO evaluates variations_disabled properly.
  */
 add_filter( 'wc_epo_global_forms', function( $tmglobalprices, $post_id, $epo_instance = null, $variations_for_conditional_logic = array(), $no_cache = false, $no_disabled = false ) {
 	static $in_mirror = false;
@@ -217,7 +217,33 @@ add_filter( 'wc_epo_global_forms', function( $tmglobalprices, $post_id, $epo_ins
 	$in_mirror = false;
 
 	if ( is_array( $std_epos ) && ! empty( $std_epos['global_ids'] ) && is_array( $std_epos['global_ids'] ) ) {
-		return $std_epos['global_ids'];
+		$own_tm      = get_post_meta( $post_id, 'tm_meta', true );
+		$has_own_epo = is_array( $own_tm )
+			&& ! empty( $own_tm['tmfbuilder']['element_type'] )
+			&& is_array( $own_tm['tmfbuilder']['element_type'] );
+
+		if ( ! $has_own_epo ) {
+			return $std_epos['global_ids'];
+		}
+
+		$merged = array();
+		$seen   = array();
+		foreach ( $std_epos['global_ids'] as $form_post ) {
+			if ( ! $form_post instanceof WP_Post ) {
+				continue;
+			}
+			// Replace the paired standard product post with the current EXPRESS product post
+			// so $global_epos[1000][$post_id] matches $post_id (fixes variations_disabled lookup).
+			$target_post = ( (int) $form_post->ID === (int) $std_post->ID ) ? $post_obj : $form_post;
+			if ( ! isset( $seen[ $target_post->ID ] ) ) {
+				$seen[ $target_post->ID ] = true;
+				$merged[]                 = $target_post;
+			}
+		}
+		if ( ! isset( $seen[ $post_obj->ID ] ) ) {
+			$merged[] = $post_obj;
+		}
+		return $merged;
 	}
 	return $tmglobalprices;
 }, 20, 6 );
@@ -1068,40 +1094,57 @@ add_filter( 'woocommerce_add_to_cart_quantity', function( $quantity, $product_id
 }, 20, 2 );
 
 /**
- * Plakaty shipping rule: Paczkomat InPost only up to A3; formats > A3 are courier-only.
+ * Plakaty shipping rule: Paczkomat InPost allowed up to A3 (A4, A3); formats >= A2 (A2, A1, A0, B2, B1, B0)
+ * are courier-only.
  */
 function iz_child_poster_format_is_large( $val ) {
 	$v = mb_strtolower( trim( (string) $val ), 'UTF-8' );
 	if ( '' === $v ) {
 		return false;
 	}
-	if ( preg_match( '/\b(?:a4|a3)\b/iu', $v ) && ! preg_match( '/\b(?:a2|a1|a0|b2|b1|b0)\b|50\s*[x×]\s*70|70\s*[x×]\s*100|100\s*[x×]\s*70/iu', $v ) ) {
-		return false;
-	}
-	if ( preg_match( '/\b(?:a2|a1|a0|b2|b1|b0)\b|50\s*[x×]\s*70|70\s*[x×]\s*100|100\s*[x×]\s*70/iu', $v ) ) {
+	if ( preg_match( '/\b(?:a2|a1|a0|b2|b1|b0)\b|420\s*[x×]\s*594|594\s*[x×]\s*841|840\s*[x×]\s*1180|480\s*[x×]\s*680|680\s*[x×]\s*980|1000\s*[x×]\s*1400|50\s*[x×]\s*70|70\s*[x×]\s*100|100\s*[x×]\s*70/iu', $v ) ) {
 		return true;
+	}
+	if ( preg_match( '/\b(?:a4|a3)\b/iu', $v ) ) {
+		return false;
 	}
 	return false;
 }
 
-function iz_child_cart_has_large_poster() {
-	if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+function iz_child_cart_has_large_poster( $package = null ) {
+	$items = array();
+	if ( is_array( $package ) && ! empty( $package['contents'] ) && is_array( $package['contents'] ) ) {
+		$items = $package['contents'];
+	} elseif ( function_exists( 'WC' ) && WC()->cart ) {
+		$items = WC()->cart->get_cart();
+	}
+	if ( empty( $items ) ) {
 		return false;
 	}
-	foreach ( WC()->cart->get_cart() as $item ) {
+	foreach ( $items as $item ) {
 		$prod = isset( $item['data'] ) ? $item['data'] : null;
 		if ( ! $prod || ! is_a( $prod, 'WC_Product' ) ) {
 			continue;
 		}
-		$parent_id = $prod->is_type( 'variation' ) ? $prod->get_parent_id() : $prod->get_id();
+		$parent_id = $prod->is_type( 'variation' ) ? (int) $prod->get_parent_id() : (int) $prod->get_id();
 		$parent    = $parent_id ? wc_get_product( $parent_id ) : $prod;
-		$slug      = $parent ? $parent->get_slug() : '';
-		if ( false === stripos( $slug, 'plakat' ) ) {
+		$slug      = $parent ? (string) $parent->get_slug() : '';
+		if ( false === stripos( $slug, 'plakat' ) && ! in_array( $parent_id, array( 70821, 86430 ), true ) ) {
 			continue;
 		}
 		$parts = array( $prod->get_name() );
 		if ( method_exists( $prod, 'get_attribute_summary' ) ) {
 			$parts[] = (string) $prod->get_attribute_summary();
+		}
+		if ( method_exists( $prod, 'get_attributes' ) && is_array( $prod->get_attributes() ) ) {
+			foreach ( $prod->get_attributes() as $pak => $pav ) {
+				if ( is_scalar( $pav ) ) {
+					$parts[] = (string) $pav;
+					if ( ( stripos( (string) $pak, 'format' ) !== false || stripos( (string) $pak, 'rozmiar' ) !== false ) && iz_child_poster_format_is_large( $pav ) ) {
+						return true;
+					}
+				}
+			}
 		}
 		$attrs = isset( $item['variation'] ) && is_array( $item['variation'] ) ? $item['variation'] : array();
 		foreach ( $attrs as $ak => $av ) {
@@ -1118,7 +1161,7 @@ function iz_child_cart_has_large_poster() {
 }
 
 add_filter( 'woocommerce_package_rates', function( $rates, $package ) {
-	if ( ! iz_child_cart_has_large_poster() ) {
+	if ( ! iz_child_cart_has_large_poster( $package ) ) {
 		return $rates;
 	}
 	foreach ( $rates as $rate_id => $rate ) {
@@ -1129,14 +1172,26 @@ add_filter( 'woocommerce_package_rates', function( $rates, $package ) {
 		}
 	}
 	return $rates;
-}, 99, 2 );
+}, PHP_INT_MAX, 2 );
 
 /**
- * Ensure Plakaty / Plakaty EXPRESS do not block InPost Paczkomat when only A4/A3 posters are in cart.
+ * Ensure Plakaty / Plakaty EXPRESS allow InPost Paczkomat at the product-meta level
+ * so woocommerce_package_rates controls per-format blocking (A4/A3 allowed, A2+ courier-only).
  */
 add_action( 'init', function() {
-	if ( get_option( 'iz_plakaty_inpost_fix_v3', '' ) === '1' ) {
+	if ( get_option( 'iz_plakaty_inpost_fix_v4', '' ) === '1' ) {
 		return;
+	}
+	$allowed_inpost = array();
+	if ( function_exists( 'EasyPack_Helper' ) ) {
+		foreach ( (array) EasyPack_Helper()->get_inpost_methods() as $m ) {
+			if ( ! empty( $m['method_title_with_id'] ) && 0 === strpos( (string) $m['method_title_with_id'], 'easypack_parcel_machines' ) ) {
+				$allowed_inpost[] = (string) $m['method_title_with_id'];
+			}
+		}
+	}
+	if ( empty( $allowed_inpost ) ) {
+		$allowed_inpost = array( 'easypack_parcel_machines:13' );
 	}
 	foreach ( array( 'plakaty', 'plakaty-express' ) as $pslug ) {
 		$p = get_page_by_path( $pslug, OBJECT, 'product' );
@@ -1145,6 +1200,10 @@ add_action( 'init', function() {
 		}
 		foreach ( array( '_easypack_parcel_machines_disabled', 'easypack_parcel_machines_disabled', 'easypack_shipping_methods_allowed', '_easypack_shipping_methods_allowed' ) as $mkey ) {
 			delete_post_meta( $p->ID, $mkey );
+		}
+		$cur_allowed = get_post_meta( $p->ID, 'woo_inpost_shipping_methods_allowed', true );
+		if ( ! is_array( $cur_allowed ) || empty( $cur_allowed ) ) {
+			update_post_meta( $p->ID, 'woo_inpost_shipping_methods_allowed', $allowed_inpost );
 		}
 		$prod_obj = function_exists( 'wc_get_product' ) ? wc_get_product( $p->ID ) : null;
 		if ( $prod_obj ) {
@@ -1174,69 +1233,10 @@ add_action( 'init', function() {
 		}
 	}
 
-	if ( class_exists( 'WC_Shipping_Zones' ) && function_exists( 'WC' ) ) {
-		global $wpdb;
-		$zones       = WC_Shipping_Zones::get_zones();
-		$zone_ids    = array();
-		foreach ( (array) $zones as $z ) {
-			if ( isset( $z['zone_id'] ) ) {
-				$zone_ids[] = (int) $z['zone_id'];
-			}
-		}
-		$zone_ids[] = 0;
-
-		$has_enabled_paczkomat = false;
-		$target_zone_id        = ! empty( $zone_ids ) ? $zone_ids[0] : 0;
-
-		foreach ( $zone_ids as $zid ) {
-			$zone_obj = new WC_Shipping_Zone( $zid );
-			$methods  = $zone_obj->get_shipping_methods( false );
-			foreach ( $methods as $inst_id => $m_obj ) {
-				$mid   = isset( $m_obj->id ) ? strtolower( (string) $m_obj->id ) : '';
-				$title = isset( $m_obj->title ) ? mb_strtolower( (string) $m_obj->title, 'UTF-8' ) : '';
-				if ( false !== strpos( $mid, 'easypack_parcel_machines' ) || false !== strpos( $title, 'paczkomat' ) ) {
-					if ( 'yes' !== $m_obj->enabled ) {
-						$wpdb->update(
-							"{$wpdb->prefix}woocommerce_shipping_zone_methods",
-							array( 'is_enabled' => 1 ),
-							array( 'instance_id' => (int) $inst_id ),
-							array( '%d' ),
-							array( '%d' )
-						); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					}
-					$has_enabled_paczkomat = true;
-				}
-			}
-		}
-
-		if ( ! $has_enabled_paczkomat ) {
-			$zone_obj      = new WC_Shipping_Zone( $target_zone_id );
-			$avail_methods = WC()->shipping()->get_shipping_methods();
-			$method_id     = isset( $avail_methods['easypack_parcel_machines'] ) ? 'easypack_parcel_machines' : 'flat_rate';
-			$new_inst_id   = $zone_obj->add_shipping_method( $method_id );
-			if ( $new_inst_id ) {
-				$opt_key  = 'woocommerce_' . $method_id . '_' . $new_inst_id . '_settings';
-				$settings = ( 'easypack_parcel_machines' === $method_id )
-					? array(
-						'title'          => 'Paczkomat InPost (1-2 dni)',
-						'flat_rate'      => 'yes',
-						'cost_per_order' => '13.99',
-						'tax_status'     => 'taxable',
-					)
-					: array(
-						'title'      => 'Paczkomat InPost (1-2 dni)',
-						'cost'       => '13.99',
-						'tax_status' => 'taxable',
-					);
-				update_option( $opt_key, $settings );
-			}
-		}
-	}
-
 	if ( class_exists( 'WC_Cache_Helper' ) ) {
 		WC_Cache_Helper::get_transient_version( 'shipping', true );
 	}
-	update_option( 'iz_plakaty_inpost_fix_v3', '1', false );
+	update_option( 'iz_plakaty_inpost_fix_v4', '1', false );
 }, 29 );
 
 /**
