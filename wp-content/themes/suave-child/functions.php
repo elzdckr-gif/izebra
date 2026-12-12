@@ -1870,3 +1870,10 @@ add_action( 'init', function() {
 if ( file_exists( get_stylesheet_directory() . '/inc/iz-break-popup.php' ) ) {
 	require_once get_stylesheet_directory() . '/inc/iz-break-popup.php';
 }
+
+/**
+ * Clean WooCommerce checkout fields, Polish labels, and input format placeholders.
+ */
+if ( file_exists( get_stylesheet_directory() . '/inc/iz-checkout-fields.php' ) ) {
+	require_once get_stylesheet_directory() . '/inc/iz-checkout-fields.php';
+}

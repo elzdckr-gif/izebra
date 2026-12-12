@@ -931,24 +931,7 @@ if ( ! function_exists( 'iz_fix_tm_epo_variation_price' ) ) {
     }
 }
 
-if ( ! function_exists( 'iz_customize_shipping_address_fields' ) ) {
-    add_filter( 'woocommerce_checkout_fields', 'iz_customize_shipping_address_fields', 9999 );
-    function iz_customize_shipping_address_fields( $fields ) {
-        if ( isset( $fields['shipping']['shipping_address_1'] ) && is_array( $fields['shipping']['shipping_address_1'] ) ) {
-            $fields['shipping']['shipping_address_1']['label']       = 'Adres dostawy';
-            $fields['shipping']['shipping_address_1']['placeholder'] = 'Ulica, numer domu / lokalu';
-            $fields['shipping']['shipping_address_1']['required']    = true;
-        }
-        if ( isset( $fields['shipping']['shipping_address_2'] ) && is_array( $fields['shipping']['shipping_address_2'] ) ) {
-            $fields['shipping']['shipping_address_2']['placeholder'] = 'Kod pocztowy i miejscowość (np. 00-001 Warszawa)';
-            $fields['shipping']['shipping_address_2']['required']    = true;
-            if ( isset( $fields['shipping']['shipping_address_2']['class'] ) && is_array( $fields['shipping']['shipping_address_2']['class'] ) ) {
-                $fields['shipping']['shipping_address_2']['class'][] = 'validate-required';
-            }
-        }
-        return $fields;
-    }
-}
+// Legacy shipping_address_1/2 overrides moved to child/aqua inc/iz-checkout-fields.php.
 
 /**
  * Format PL addresses in orders and emails:
@@ -1789,49 +1772,12 @@ function iz_enqueue_frontend_ui_scripts() {
           }
         }
 
-        var billingCompany = document.querySelector('#billing_company_field > label');
-        if (billingCompany && billingCompany.textContent.indexOf('Nazwa firmy / NIP') === -1) {
-          billingCompany.textContent = 'Nazwa firmy / NIP / dane do faktury';
-        }
-
-        var shippingLabels = document.querySelectorAll('.woocommerce-shipping-fields .form-row > label');
-        for (var i = 0; i < shippingLabels.length; i++) {
-          var lbl = shippingLabels[i];
-          var text = lbl.textContent.replace('*', '').trim();
-          var hasRequired = lbl.querySelector('.required') !== null;
-
-          if (text === 'Nazwa firmy' || text === 'Nazwa firmy (opcjonalnie)') {
-            lbl.innerHTML = 'Imię i nazwisko / Firma' + (hasRequired ? ' <span class="required">*</span>' : '');
-          } else if (text === 'NIP' || text === 'NIP (opcjonalnie)') {
-            lbl.innerHTML = 'Numer kontaktowy dla kuriera' + (hasRequired ? ' <span class="required">*</span>' : '');
-          }
-        }
-
         var commentsField = document.querySelector('#order_comments, textarea[name="order_comments"]');
         if (commentsField) {
           var row = commentsField.closest('.form-row, p, .woocommerce-additional-fields');
           if (row) {
             row.style.setProperty('display', 'none', 'important');
           }
-        }
-
-        var shipAddr1Label = document.querySelector('#shipping_address_1_field > label');
-        if (shipAddr1Label) {
-          shipAddr1Label.innerHTML = 'Adres dostawy&nbsp;<abbr class="required" title="wymagane">*</abbr>';
-        }
-        var shipAddr1 = document.querySelector('#shipping_address_1');
-        if (shipAddr1) {
-          shipAddr1.setAttribute('placeholder', 'Ulica, numer domu / lokalu');
-        }
-        var shipAddr2Field = document.querySelector('#shipping_address_2_field');
-        if (shipAddr2Field) {
-          shipAddr2Field.classList.add('validate-required');
-        }
-        var shipAddr2 = document.querySelector('#shipping_address_2');
-        if (shipAddr2) {
-          shipAddr2.setAttribute('placeholder', 'Kod pocztowy i miejscowość (np. 00-001 Warszawa)');
-          shipAddr2.setAttribute('required', 'required');
-          shipAddr2.setAttribute('aria-required', 'true');
         }
       }
 
