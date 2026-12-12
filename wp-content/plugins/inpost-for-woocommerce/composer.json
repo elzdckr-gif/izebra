@@ -1,9 +1,0 @@
-{
-  "autoload": {
-    "psr-4": {
-      "InspireLabs\\WoocommerceInpost\\": "src/InspireLabs/WoocommerceInpost"
-    }
-  },
-  "require": {
-  }
-}

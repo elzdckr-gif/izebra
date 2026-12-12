@@ -19,6 +19,9 @@ jobs:
             set -e
             cd ~/domains/izebra.pl/public_html
             git fetch origin main
+            if [ -n "$(git ls-files wp-content/plugins)" ]; then
+              git reset --mixed origin/main
+            fi
             git reset --hard origin/main
             if command -v wp >/dev/null 2>&1; then
               wp autoptimize clear || true

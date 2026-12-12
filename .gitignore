@@ -17,3 +17,5 @@ seo-automation/outbox-queue/*.log
 wp-content/themes/suave/seo-cron/.env
 wp-content/themes/suave/seo-cron/*.log
 wp-content/themes/suave/seo-cron/tmp-*
+build/
+wp-content/plugins/
