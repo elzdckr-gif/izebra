@@ -169,6 +169,36 @@
 	color: #64748b;
 }
 
+.iz-cg-checkbox-row {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
+	font-size: 13px;
+	font-weight: 600;
+	color: #1e293b;
+	cursor: pointer;
+	user-select: none;
+}
+
+.iz-cg-checkbox-row input[type="checkbox"] {
+	width: 16px;
+	height: 16px;
+	accent-color: #00a8b5;
+	cursor: pointer;
+	flex-shrink: 0;
+}
+
+.iz-cg-checkbox-row--icons {
+	margin-top: 12px;
+	margin-bottom: 4px;
+	padding: 8px 12px;
+	border-radius: 8px;
+	background: #f0fafb;
+	border: 1px solid #b2ebf2;
+	width: 100%;
+}
+
 /* AI Bar & Propozycje */
 .iz-cg-ai-bar {
 	display: flex;

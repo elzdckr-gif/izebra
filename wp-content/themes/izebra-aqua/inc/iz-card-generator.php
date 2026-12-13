@@ -481,8 +481,8 @@ add_shortcode( 'iz_card_generator', function() {
 							<input type="text" id="iz-cg-company" class="iz-cg-input" maxlength="60" value="Studio Urody Lumina" placeholder="np. Studio Urody Lumina">
 						</div>
 						<div class="iz-cg-field">
-							<label class="iz-cg-label" for="iz-cg-fullname">Imię i nazwisko *</label>
-							<input type="text" id="iz-cg-fullname" class="iz-cg-input" maxlength="60" value="Anna Kowalska" placeholder="np. Anna Kowalska">
+							<label class="iz-cg-label" for="iz-cg-fullname">Imię i nazwisko (opcjonalne)</label>
+							<input type="text" id="iz-cg-fullname" class="iz-cg-input" maxlength="60" value="Anna Kowalska" placeholder="np. Anna Kowalska (możesz zostawić puste)">
 						</div>
 					</div>
 
@@ -513,6 +513,11 @@ add_shortcode( 'iz_card_generator', function() {
 						<input type="text" id="iz-cg-address" class="iz-cg-input" maxlength="90" value="ul. Mokotowska 42, 00-543 Warszawa" placeholder="ul. Przykładowa 10, Warszawa">
 					</div>
 
+					<label class="iz-cg-checkbox-row iz-cg-checkbox-row--icons">
+						<input type="checkbox" id="iz-cg-show-icons" checked>
+						<span>Pokaż ikonki przy danych kontaktowych (telefon, e-mail, WWW, adres)</span>
+					</label>
+
 					<div class="iz-cg-grid-2 iz-cg-grid-2--align">
 						<div class="iz-cg-field">
 							<label class="iz-cg-label" for="iz-cg-logo">Własne logo (PNG / JPG / SVG, opcjonalne)</label>
@@ -520,7 +525,11 @@ add_shortcode( 'iz_card_generator', function() {
 								<input type="file" id="iz-cg-logo" class="iz-cg-file-input" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml">
 								<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-logo-clear" hidden>Usuń logo</button>
 							</div>
-							<span class="iz-cg-hint" id="iz-cg-logo-hint">Maks. 2 MB. Najlepiej PNG z przezroczystym tłem.</span>
+							<label class="iz-cg-checkbox-row">
+								<input type="checkbox" id="iz-cg-logo-remove-bg" checked>
+								<span>Automatycznie usuń białe tło z logo</span>
+							</label>
+							<span class="iz-cg-hint" id="iz-cg-logo-hint">Maks. 2 MB. Białe tło z JPG/PNG usuwane automatycznie.</span>
 						</div>
 
 						<div class="iz-cg-field">
@@ -1237,6 +1246,121 @@ function iz_card_gd_draw_text_centered( $img, $size_pt, $center_x, $y, $color, $
 }
 
 /**
+ * Rysuje wycentrowany lub wyrównany do lewej tekst TTF w PHP GD z automatycznym skalowaniem w dół,
+ * jeśli długi tekst przekroczyłby maksymalną szerokość bezpieczną ($max_w).
+ */
+function iz_card_gd_draw_text_fit( $img, $size_pt, $x, $y, $max_w, $color, $font_path, $text, $centered = false ) {
+	$text = trim( (string) $text );
+	if ( $text === '' ) {
+		return;
+	}
+	$pt = (float) $size_pt;
+	if ( $font_path !== '' && function_exists( 'imagettfbbox' ) && function_exists( 'imagettftext' ) ) {
+		$box = @imagettfbbox( $pt, 0, $font_path, $text );
+		if ( is_array( $box ) && $max_w > 40 ) {
+			$text_w = abs( $box[4] - $box[0] );
+			if ( $text_w > $max_w ) {
+				$pt  = max( 12.0, $pt * ( $max_w / $text_w ) );
+				$box = @imagettfbbox( $pt, 0, $font_path, $text );
+			}
+			$draw_x = $centered && is_array( $box ) ? ( $x - ( abs( $box[4] - $box[0] ) / 2 ) ) : $x;
+			@imagettftext( $img, $pt, 0, (int) round( $draw_x ), (int) round( $y ), $color, $font_path, $text );
+			return;
+		}
+	}
+	if ( $centered ) {
+		iz_card_gd_draw_text_centered( $img, $pt, $x, $y, $color, $font_path, $text );
+	} else {
+		iz_card_gd_draw_text( $img, $pt, $x, $y, $color, $font_path, $text );
+	}
+}
+
+/**
+ * Usuwa białe/jasne tło (R,G,B > 240) z obrazu GD logo, zachowując gładką przezroczystość krawędzi.
+ */
+function iz_card_strip_white_bg_gd( $src_gd ) {
+	if ( ! $src_gd ) {
+		return $src_gd;
+	}
+	$w   = imagesx( $src_gd );
+	$h   = imagesy( $src_gd );
+	$dst = imagecreatetruecolor( $w, $h );
+	if ( ! $dst ) {
+		return $src_gd;
+	}
+	imagealphablending( $dst, false );
+	imagesavealpha( $dst, true );
+	$transparent = imagecolorallocatealpha( $dst, 0, 0, 0, 127 );
+	imagefilledrectangle( $dst, 0, 0, $w, $h, $transparent );
+
+	for ( $y = 0; $y < $h; $y++ ) {
+		for ( $x = 0; $x < $w; $x++ ) {
+			$rgba = imagecolorat( $src_gd, $x, $y );
+			$a    = ( $rgba >> 24 ) & 0x7F;
+			$r    = ( $rgba >> 16 ) & 0xFF;
+			$g    = ( $rgba >> 8 ) & 0xFF;
+			$b    = $rgba & 0xFF;
+
+			if ( $a >= 120 ) {
+				continue;
+			}
+			if ( $r > 240 && $g > 240 && $b > 240 ) {
+				continue;
+			}
+			$new_a = $a;
+			if ( $r > 226 && $g > 226 && $b > 226 ) {
+				$min_c = min( $r, $g, $b );
+				$fade  = ( $min_c - 226 ) / 15.0; // 0..1
+				$new_a = min( 127, max( $a, (int) round( $a + ( 127 - $a ) * $fade ) ) );
+			}
+			$col = imagecolorallocatealpha( $dst, $r, $g, $b, $new_a );
+			imagesetpixel( $dst, $x, $y, $col );
+		}
+	}
+	imagedestroy( $src_gd );
+	return $dst;
+}
+
+/**
+ * Rysuje ostre, wektorowe ikonki kontaktowe (telefon, e-mail, WWW, adres) w PHP GD 300 DPI.
+ */
+function iz_card_gd_draw_contact_icon( $img, $type, $cx, $cy, $color, $bg_color ) {
+	$cx = (int) round( $cx );
+	$cy = (int) round( $cy );
+	imagesetthickness( $img, 3 );
+
+	if ( $type === 'phone' ) {
+		// Słuchawka telefonu (minimalistyczny kontur + 2 końcówki)
+		imagearc( $img, $cx + 4, $cy - 4, 24, 24, 95, 175, $color );
+		imagefilledellipse( $img, $cx - 7, $cy - 9, 8, 8, $color );
+		imagefilledellipse( $img, $cx + 8, $cy + 7, 8, 8, $color );
+		imageline( $img, $cx - 6, $cy - 5, $cx + 5, $cy + 6, $color );
+	} elseif ( $type === 'email' ) {
+		// Koperta e-mail
+		imagerectangle( $img, $cx - 12, $cy - 8, $cx + 12, $cy + 8, $color );
+		imageline( $img, $cx - 12, $cy - 8, $cx, $cy + 1, $color );
+		imageline( $img, $cx + 12, $cy - 8, $cx, $cy + 1, $color );
+	} elseif ( $type === 'website' ) {
+		// Globus WWW
+		imageellipse( $img, $cx, $cy, 22, 22, $color );
+		imageellipse( $img, $cx, $cy, 10, 22, $color );
+		imageline( $img, $cx - 11, $cy, $cx + 11, $cy, $color );
+	} elseif ( $type === 'address' ) {
+		// Pinezka lokalizacji
+		imagefilledellipse( $img, $cx, $cy - 4, 16, 16, $color );
+		$tri = array( $cx - 7, $cy - 1, $cx + 7, $cy - 1, $cx, $cy + 12 );
+		if ( PHP_VERSION_ID >= 80100 ) {
+			imagefilledpolygon( $img, $tri, $color );
+		} else {
+			imagefilledpolygon( $img, $tri, 3, $color );
+		}
+		imagefilledellipse( $img, $cx, $cy - 4, 6, 6, $bg_color );
+	}
+
+	imagesetthickness( $img, 1 );
+}
+
+/**
  * Generuje obraz PHP GD 1134x661 px (96x56 mm przy 300 DPI) dla przodu lub tyłu wizytówki (BEZ ZNAKU WODNEGO).
  */
 function iz_card_render_production_side_jpeg( $data, $side = 'front', $logo_gd = null ) {
@@ -1318,61 +1442,86 @@ function iz_card_render_production_side_jpeg( $data, $side = 'front', $logo_gd =
 		}
 
 		// Pozycja treści w zależności od układu
-		$text_x = ( $layout === 'minimal-split' || $layout === 'modern-diagonal' ) ? 385 : $safe + 10;
-		$logo_x = ( $layout === 'minimal-split' || $layout === 'modern-diagonal' ) ? 65 : ( $w - $safe - 210 );
-		$logo_y = ( $layout === 'minimal-split' || $layout === 'modern-diagonal' ) ? 210 : ( $safe + 10 );
+		$is_split   = ( $layout === 'minimal-split' || $layout === 'modern-diagonal' );
+		$text_x     = $is_split ? 385 : ( $safe + 10 );
+		$right_lim  = ( $layout === 'luxury-edge' ) ? ( $w - $safe - 34 ) : ( $w - $safe - 8 );
+		$header_max = $right_lim - $text_x;
+		$body_max   = $right_lim - $text_x;
 
-		// Wklejenie logo (jeśli wgrane)
+		// Wklejenie logo (jeśli wgrane) — powiększone o ~40%, bez białego kafelka
 		if ( $logo_gd ) {
 			$lw    = imagesx( $logo_gd );
 			$lh    = imagesy( $logo_gd );
-			$max_w = ( $layout === 'minimal-split' || $layout === 'modern-diagonal' ) ? 190 : 200;
-			$max_h = 160;
+			$max_w = $is_split ? 265 : 280;
+			$max_h = $is_split ? 230 : 220;
 			if ( $lw > 0 && $lh > 0 ) {
 				$scale = min( $max_w / $lw, $max_h / $lh );
 				$dw    = max( 1, (int) round( $lw * $scale ) );
 				$dh    = max( 1, (int) round( $lh * $scale ) );
-				$dx    = ( $layout === 'minimal-split' || $layout === 'modern-diagonal' )
+				$dx    = $is_split
 					? (int) round( 155 - $dw / 2 )
-					: (int) round( $w - $safe - $dw - 10 );
-				$dy    = ( $layout === 'minimal-split' || $layout === 'modern-diagonal' )
+					: (int) round( $right_lim - $dw );
+				$dy    = $is_split
 					? (int) round( ( $h - $dh ) / 2 )
-					: (int) round( $safe + 18 );
+					: (int) round( $safe + 10 );
 				imagecopyresampled( $img, $logo_gd, $dx, $dy, 0, 0, $dw, $dh, $lw, $lh );
+				if ( ! $is_split ) {
+					$header_max = max( 320, ( $dx - 24 ) - $text_x );
+				}
 			}
-		} elseif ( $layout === 'minimal-split' || $layout === 'modern-diagonal' ) {
+		} elseif ( $is_split ) {
 			// Monogram firmowy po lewej na pasie akcentu
-			$mono = mb_strtoupper( mb_substr( $data['company'] !== '' ? $data['company'] : 'IZ', 0, 2, 'UTF-8' ), 'UTF-8' );
+			$mono      = mb_strtoupper( mb_substr( $data['company'] !== '' ? $data['company'] : 'IZ', 0, 2, 'UTF-8' ), 'UTF-8' );
 			$col_white = imagecolorallocate( $img, 255, 255, 255 );
-			iz_card_gd_draw_text_centered( $img, 62, 155, 355, $col_white, $fonts['bold'], $mono );
+			iz_card_gd_draw_text_centered( $img, 74, 155, 360, $col_white, $fonts['bold'], $mono );
 		}
 
-		// Typografia przodu
-		$y_company = 148;
-		iz_card_gd_draw_text( $img, 28, $text_x, $y_company, $col_accent, $fonts['bold'], mb_strtoupper( $data['company'], 'UTF-8' ) );
-		iz_card_gd_draw_text( $img, 36, $text_x, $y_company + 74, $col_tp, $fonts['bold'], $data['fullname'] );
+		// Typografia przodu (+25% większe fonty, dynamiczne domykanie odstępów przy pustym imieniu/stanowisku)
+		$y_cur = ( $layout === 'editorial-clean' ) ? 156 : 146;
+		if ( $data['company'] !== '' ) {
+			iz_card_gd_draw_text_fit( $img, 35, $text_x, $y_cur, $header_max, $col_accent, $fonts['bold'], mb_strtoupper( $data['company'], 'UTF-8' ), false );
+			$y_cur += ( $data['fullname'] !== '' ) ? 68 : 44;
+		}
+		if ( $data['fullname'] !== '' ) {
+			iz_card_gd_draw_text_fit( $img, 44, $text_x, $y_cur, $header_max, $col_tp, $fonts['bold'], $data['fullname'], false );
+			$y_cur += ( $data['role'] !== '' ) ? 46 : 42;
+		}
 		if ( $data['role'] !== '' ) {
-			iz_card_gd_draw_text( $img, 20, $text_x, $y_company + 116, $col_ts, $fonts['regular'], $data['role'] );
+			iz_card_gd_draw_text_fit( $img, 25, $text_x, $y_cur, $header_max, $col_ts, $fonts['regular'], $data['role'], false );
+			$y_cur += 36;
 		}
 
-		// Dane kontaktowe
-		$y_contact = 375;
-		$line_h    = 46;
-		$lines     = array();
+		// Dane kontaktowe (opcjonalne wektorowe ikonki w kolorze akcentu)
+		$contacts = array();
 		if ( $data['phone'] !== '' ) {
-			$lines[] = 'Tel.: ' . $data['phone'];
+			$contacts[] = array( 'type' => 'phone', 'text' => $data['phone'] );
 		}
 		if ( $data['email'] !== '' ) {
-			$lines[] = 'E-mail: ' . $data['email'];
+			$contacts[] = array( 'type' => 'email', 'text' => $data['email'] );
 		}
 		if ( $data['website'] !== '' ) {
-			$lines[] = 'WWW: ' . $data['website'];
+			$contacts[] = array( 'type' => 'website', 'text' => $data['website'] );
 		}
 		if ( $data['address'] !== '' ) {
-			$lines[] = $data['address'];
+			$contacts[] = array( 'type' => 'address', 'text' => $data['address'] );
 		}
-		foreach ( $lines as $idx => $line ) {
-			iz_card_gd_draw_text( $img, 18, $text_x, $y_contact + ( $idx * $line_h ), $col_tp, $fonts['regular'], $line );
+
+		$show_icons = ! empty( $data['showIcons'] );
+		$line_h     = ( count( $contacts ) >= 4 && $y_cur > 295 ) ? 48 : 54;
+		$y_contact  = max( 245, min( 352, $y_cur + 38 ) );
+		$max_bottom = ( $layout === 'geo-accent' ) ? ( $h - 76 ) : ( $h - $safe + 4 );
+		if ( count( $contacts ) > 0 && ( $y_contact + ( count( $contacts ) - 1 ) * $line_h ) > $max_bottom ) {
+			$y_contact = max( 230, $max_bottom - ( count( $contacts ) - 1 ) * $line_h );
+		}
+
+		foreach ( $contacts as $idx => $c_item ) {
+			$ly = $y_contact + ( $idx * $line_h );
+			if ( $show_icons ) {
+				iz_card_gd_draw_contact_icon( $img, $c_item['type'], $text_x + 12, $ly - 9, $col_accent, $col_bg );
+				iz_card_gd_draw_text_fit( $img, 23, $text_x + 40, $ly, $body_max - 40, $col_tp, $fonts['regular'], $c_item['text'], false );
+			} else {
+				iz_card_gd_draw_text_fit( $img, 23, $text_x, $ly, $body_max, $col_tp, $fonts['regular'], $c_item['text'], false );
+			}
 		}
 	} else {
 		// TYŁ WIZYTÓWKI (REWERS) — wyłącznie akcent przy JEDNEJ krawędzi ze spadem 3 mm lub czysty układ typograficzny (zero ramek!)
@@ -1393,23 +1542,24 @@ function iz_card_render_production_side_jpeg( $data, $side = 'front', $logo_gd =
 			imagefilledellipse( $img, (int) ( $w / 2 ), (int) ( $h / 2 ), 420, 420, $col_soft );
 		}
 
-		$cy = 310;
+		$back_max = $w - ( $safe * 2 ) - 20;
+		$cy       = 320;
 		if ( $logo_gd ) {
 			$lw    = imagesx( $logo_gd );
 			$lh    = imagesy( $logo_gd );
-			$scale = min( 260 / max( 1, $lw ), 160 / max( 1, $lh ) );
+			$scale = min( 370 / max( 1, $lw ), 225 / max( 1, $lh ) );
 			$dw    = max( 1, (int) round( $lw * $scale ) );
 			$dh    = max( 1, (int) round( $lh * $scale ) );
-			imagecopyresampled( $img, $logo_gd, (int) round( ( $w - $dw ) / 2 ), 165, 0, 0, $dw, $dh, $lw, $lh );
-			$cy = 390;
+			imagecopyresampled( $img, $logo_gd, (int) round( ( $w - $dw ) / 2 ), 118, 0, 0, $dw, $dh, $lw, $lh );
+			$cy = 415;
 		}
 
-		iz_card_gd_draw_text_centered( $img, 38, $w / 2, $cy, $col_tp, $fonts['bold'], mb_strtoupper( $data['company'], 'UTF-8' ) );
+		iz_card_gd_draw_text_fit( $img, 46, $w / 2, $cy, $back_max, $col_tp, $fonts['bold'], mb_strtoupper( $data['company'], 'UTF-8' ), true );
 		if ( ! empty( $data['tagline'] ) ) {
-			iz_card_gd_draw_text_centered( $img, 20, $w / 2, $cy + 56, $col_accent, $fonts['regular'], $data['tagline'] );
+			iz_card_gd_draw_text_fit( $img, 25, $w / 2, $cy + 58, $back_max, $col_accent, $fonts['regular'], $data['tagline'], true );
 		}
 		if ( $data['website'] !== '' ) {
-			iz_card_gd_draw_text_centered( $img, 20, $w / 2, $h - 95, $col_tp, $fonts['regular'], $data['website'] );
+			iz_card_gd_draw_text_fit( $img, 25, $w / 2, $h - 92, $back_max, $col_tp, $fonts['regular'], $data['website'], true );
 		}
 	}
 
@@ -1595,13 +1745,15 @@ function iz_card_ajax_order_attach() {
 		'textPrimary'   => iz_card_sanitize_hex( $decoded['textPrimary'] ?? '#111827', '#111827' ),
 		'textSecondary' => iz_card_sanitize_hex( $decoded['textSecondary'] ?? '#4B5563', '#4B5563' ),
 		'textBack'      => iz_card_sanitize_hex( $decoded['textBack'] ?? '#FFFFFF', '#FFFFFF' ),
+		'showIcons'     => ! isset( $decoded['showIcons'] ) || ! empty( $decoded['showIcons'] ),
+		'removeLogoBg'  => ! isset( $decoded['removeLogoBg'] ) || ! empty( $decoded['removeLogoBg'] ),
 	);
 
 	if ( $data['company'] === '' && $data['fullname'] === '' ) {
-		wp_send_json_error( array( 'message' => 'Podaj przynajmniej nazwę firmy lub imię i nazwisko na wizytówce.' ), 400 );
+		wp_send_json_error( array( 'message' => 'Podaj przynajmniej nazwę firmy na wizytówce.' ), 400 );
 	}
 
-	// Bezpieczne dekodowanie opcjonalnego logo (wyłącznie zrasteryzowany PNG/JPG zweryfikowany przez GD)
+	// Bezpieczne dekodowanie opcjonalnego logo (wyłącznie zrasteryzowany PNG/JPG zweryfikowany przez GD + opcjonalne usunięcie białego tła)
 	$logo_gd = null;
 	if ( ! empty( $_POST['logo_png'] ) ) {
 		$raw_logo = (string) wp_unslash( $_POST['logo_png'] );
@@ -1611,6 +1763,9 @@ function iz_card_ajax_order_attach() {
 				$info = @getimagesizefromstring( $bin );
 				if ( is_array( $info ) && in_array( $info[2], array( IMAGETYPE_PNG, IMAGETYPE_JPEG ), true ) ) {
 					$logo_gd = @imagecreatefromstring( $bin );
+					if ( $logo_gd && $data['removeLogoBg'] ) {
+						$logo_gd = iz_card_strip_white_bg_gd( $logo_gd );
+					}
 				}
 			}
 		}
