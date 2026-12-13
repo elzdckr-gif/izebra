@@ -579,7 +579,49 @@ if ( ! function_exists( 'iz_get_official_social_profiles' ) ) {
         return array(
             'instagram' => 'https://www.instagram.com/poligrafia_izebra/',
             'facebook'  => 'https://www.facebook.com/izebrapl',
+            'youtube'   => 'https://www.youtube.com/channel/UC186qaNLMf_ZTy4YYvwsBNw',
         );
+    }
+}
+
+/**
+ * Pełna, spójna lista adresów sameAs dla Organization / LocalBusiness (profile społecznościowe,
+ * Orły Poligrafii oraz wizytówki Google Maps w Warszawie, Raszynie, Krakowie i Poznaniu).
+ */
+if ( ! function_exists( 'iz_get_official_organization_sameas' ) ) {
+    function iz_get_official_organization_sameas() {
+        $urls = array_merge(
+            array_values( iz_get_official_social_profiles() ),
+            array( 'https://www.orlypoligrafii.pl/profile-698519-poligrafia-internetowa-i-zebra-pl' )
+        );
+
+        if ( function_exists( 'iz_get_google_branches_sameas_urls' ) ) {
+            $urls = array_merge( $urls, iz_get_google_branches_sameas_urls() );
+        }
+
+        $clean = array();
+        $seen  = array();
+        foreach ( $urls as $u ) {
+            $u = trim( (string) $u );
+            if ( $u === '' ) {
+                continue;
+            }
+            $norm = untrailingslashit( strtolower( $u ) );
+            if ( ! isset( $seen[ $norm ] ) ) {
+                $seen[ $norm ] = true;
+                $clean[]       = $u;
+            }
+        }
+        return $clean;
+    }
+}
+
+/**
+ * Spójny opis oferty Drukarni Internetowej iZebra dla Rank Math Knowledge Graph / Schema.org Organization.
+ */
+if ( ! function_exists( 'iz_get_official_organization_description' ) ) {
+    function iz_get_official_organization_description() {
+        return 'Drukarnia Internetowa iZebra (izebra.pl) – zamówienia druku online 24/7 z dostawą kurierem DPD i do Paczkomatów InPost w całej Polsce (w tym Warszawa, Raszyn, Kraków, Poznań). Wizytówki 200 szt. za 55 zł, Wizytówki Express 24h, ulotki, plakaty, banery reklamowe, naklejki i teczki ofertowe. Ponad 17 lat doświadczenia, wielokrotny Laureat Orły Poligrafii.';
     }
 }
 
@@ -624,22 +666,113 @@ function iz_sync_rank_math_social_profiles() {
     update_option( 'iz_rm_social_synced_v1', '1', false );
 }
 
+/**
+ * Jednorazowa, zabezpieczona kopią zapasową aktualizacja danych organizacji w rank-math-options-titles
+ * (bez zmiany jakichkolwiek tytułów SEO, opisów meta, URL-i czy wyników Rank Math wpisów/stron/produktów).
+ */
+add_action( 'init', 'iz_sync_rank_math_geo_organization_v2', 15 );
+function iz_sync_rank_math_geo_organization_v2() {
+    if ( get_option( 'iz_rm_geo_org_synced_v2', '' ) === '1' ) {
+        return;
+    }
+
+    // Twarde zabezpieczenie domeny: wyłącznie izebra.pl (nigdy pixelkrakow.pl).
+    $siteurl  = strtolower( (string) get_option( 'siteurl', '' ) );
+    $home     = strtolower( (string) get_option( 'home', '' ) );
+    $combined = $siteurl . ' ' . $home;
+    if ( strpos( $combined, 'pixelkrakow' ) !== false || strpos( $siteurl, 'izebra.pl' ) === false ) {
+        return;
+    }
+
+    $titles_opt = get_option( 'rank-math-options-titles', array() );
+    if ( ! is_array( $titles_opt ) ) {
+        $titles_opt = array();
+    }
+
+    // Zachowaj kopię zapasową wyłącznie modyfikowanych kluczy organizacji.
+    $keys_to_backup = array(
+        'knowledgegraph_type',
+        'knowledgegraph_name',
+        'organization_description',
+        'social_url_facebook',
+        'social_additional_profiles',
+    );
+    $backup = array();
+    foreach ( $keys_to_backup as $bk ) {
+        if ( array_key_exists( $bk, $titles_opt ) ) {
+            $backup[ $bk ] = $titles_opt[ $bk ];
+        }
+    }
+    update_option( 'iz_backup_rm_geo_org_v2', $backup, false );
+
+    $socials = iz_get_official_social_profiles();
+    $fb_url  = $socials['facebook'];
+    $fb_norm = untrailingslashit( strtolower( $fb_url ) );
+
+    $existing_raw = isset( $titles_opt['social_additional_profiles'] ) ? (string) $titles_opt['social_additional_profiles'] : '';
+    $existing_arr = preg_split( '/\r\n|\r|\n/', $existing_raw );
+    $all_candidates = array_merge( iz_get_official_organization_sameas(), (array) $existing_arr );
+
+    $additional = array();
+    $seen       = array( $fb_norm => true );
+    foreach ( $all_candidates as $cand ) {
+        $u = trim( (string) $cand );
+        if ( $u === '' ) {
+            continue;
+        }
+        $norm = untrailingslashit( strtolower( $u ) );
+        if ( ! isset( $seen[ $norm ] ) ) {
+            $seen[ $norm ] = true;
+            $additional[]  = $u;
+        }
+    }
+
+    $titles_opt['knowledgegraph_type']        = 'company';
+    $titles_opt['knowledgegraph_name']        = 'Drukarnia Internetowa iZebra';
+    $titles_opt['organization_description']   = iz_get_official_organization_description();
+    $titles_opt['social_url_facebook']        = $fb_url;
+    $titles_opt['social_additional_profiles'] = implode( "\n", $additional );
+
+    update_option( 'rank-math-options-titles', $titles_opt );
+    update_option( 'iz_rm_geo_org_synced_v2', '1', false );
+
+    if ( function_exists( 'iz_auto_seo_flush_all_caches' ) ) {
+        iz_auto_seo_flush_all_caches();
+    }
+}
+
 add_filter( 'rank_math/json_ld', 'iz_ensure_brand_social_sameas_json_ld', 998, 2 );
 function iz_ensure_brand_social_sameas_json_ld( $data, $jsonld ) {
     if ( ! is_array( $data ) ) {
         return $data;
     }
 
-    $official = array_merge(
-        array_values( iz_get_official_social_profiles() ),
-        array( 'https://www.orlypoligrafii.pl/profile-698519-poligrafia-internetowa-i-zebra-pl' )
-    );
+    $official = iz_get_official_organization_sameas();
+    $desc     = iz_get_official_organization_description();
     $awards   = array(
         'Laureat Orły Poligrafii 2018',
         'Laureat Orły Poligrafii 2019',
         'Laureat Orły Poligrafii 2021',
         'Laureat Orły Poligrafii 2022',
         'Laureat Orły Poligrafii 2023',
+    );
+    $area_served = array(
+        array( '@type' => 'Country', 'name' => 'Polska' ),
+        array( '@type' => 'City', 'name' => 'Warszawa' ),
+        array( '@type' => 'City', 'name' => 'Raszyn' ),
+        array( '@type' => 'City', 'name' => 'Kraków' ),
+        array( '@type' => 'City', 'name' => 'Poznań' ),
+    );
+    $knows_about = array(
+        'Druk cyfrowy online',
+        'Wizytówki 350g',
+        'Wizytówki Express 24h',
+        'Ulotki reklamowe',
+        'Plakaty wielkoformatowe',
+        'Banery reklamowe 510g',
+        'Teczki ofertowe A4',
+        'Naklejki i etykiety samoprzylepne',
+        'Przygotowanie plików DTP (PDF, CMYK, 300 DPI)',
     );
 
     foreach ( $data as $key => $schema ) {
@@ -656,11 +789,19 @@ function iz_ensure_brand_social_sameas_json_ld( $data, $jsonld ) {
             continue;
         }
 
+        if ( empty( $schema['name'] ) || trim( (string) $schema['name'] ) === 'Drukarnia iZebra' ) {
+            $data[ $key ]['name'] = 'Drukarnia Internetowa iZebra';
+        }
+        if ( empty( $schema['alternateName'] ) ) {
+            $data[ $key ]['alternateName'] = 'iZebra.pl';
+        }
+        $data[ $key ]['description'] = $desc;
+
         $same_as = isset( $schema['sameAs'] ) && is_array( $schema['sameAs'] ) ? $schema['sameAs'] : array();
         $merged  = array();
         $seen    = array();
         foreach ( array_merge( $official, $same_as ) as $url ) {
-            $u = trim( (string) $url );
+            $u = trim( html_entity_decode( (string) $url, ENT_QUOTES, 'UTF-8' ) );
             if ( $u === '' ) {
                 continue;
             }
@@ -675,6 +816,13 @@ function iz_ensure_brand_social_sameas_json_ld( $data, $jsonld ) {
         $existing_awards = isset( $schema['award'] ) ? (array) $schema['award'] : array();
         $merged_awards   = array_values( array_unique( array_filter( array_merge( $awards, $existing_awards ) ) ) );
         $data[ $key ]['award'] = $merged_awards;
+
+        if ( empty( $schema['areaServed'] ) ) {
+            $data[ $key ]['areaServed'] = $area_served;
+        }
+        if ( empty( $schema['knowsAbout'] ) ) {
+            $data[ $key ]['knowsAbout'] = $knows_about;
+        }
     }
 
     return $data;

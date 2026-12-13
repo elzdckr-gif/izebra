@@ -212,6 +212,35 @@ if ( ! function_exists( 'iz_render_product_google_rating_bar' ) ) {
 }
 add_action( 'woocommerce_after_add_to_cart_button', 'iz_render_product_google_rating_bar', 25 );
 
+if ( ! function_exists( 'iz_get_google_branches_sameas_urls' ) ) {
+    /**
+     * Kanoniczne, czyste adresy URL wizytówek i oddziałów Drukarni Internetowej iZebra w Google Maps
+     * (Warszawa, Raszyn, Kraków, Poznań) bez parametru `&` (odporne na wp_kses_post_deep w JSON-LD).
+     *
+     * @return array
+     */
+    function iz_get_google_branches_sameas_urls() {
+        $data        = iz_get_google_reviews_data();
+        $profile_url = ! empty( $data['profile_url'] )
+            ? (string) $data['profile_url']
+            : 'https://www.google.com/maps/place/Drukarnia+internetowa+izebra.pl/@52.2340151,20.9674188,17z/data=!4m8!3m7!1s0x471ecae3eb4a6165:0xdfbbf2c696919463!8m2!3d52.2340151!4d20.9674188!9m1!1b1!16s%2Fg%2F11c6v50x0q';
+
+        return array(
+            $profile_url,
+            'https://www.google.com/maps/search/iZebra+al.+Jana+Paw%C5%82a+II+59,+01-031+Warszawa',
+            'https://www.google.com/maps/search/iZebra+Al.+Jana+Paw%C5%82a+II+61,+01-031+Warszawa',
+            'https://www.google.com/maps/search/iZebra+ul.+Grzybowska+3,+01-184+Warszawa',
+            'https://www.google.com/maps/search/iZebra+Al.+Jerozolimskie+132,+02-305+Warszawa',
+            'https://www.google.com/maps/search/iZebra+ul.+Chmielna+89,+00-801+Warszawa',
+            'https://www.google.com/maps/search/iZebra+ul.+Pozna%C5%84ska+17,+00-680+Warszawa',
+            'https://www.google.com/maps/search/iZebra+ul.+Wolska+66,+01-134+Warszawa',
+            'https://www.google.com/maps/search/iZebra+ul.+Szkolna+1,+05-090+Raszyn',
+            'https://www.google.com/maps/search/iZebra+Bonarka,+30-962+Krak%C3%B3w',
+            'https://www.google.com/maps/search/iZebra+ul.+Szwedzka+10A,+61-001+Pozna%C5%84',
+        );
+    }
+}
+
 if ( ! function_exists( 'iz_render_google_branches_section' ) ) {
     /**
      * Sekcja lokalnych oddziałów i wizytówek Drukarni internetowej iZebra w Google

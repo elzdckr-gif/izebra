@@ -1070,14 +1070,82 @@ add_action( 'init', function() {
             echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
             exit;
         }
-        if ( ! function_exists( 'iz_clear_all_caches' ) ) {
-            status_header( 500 );
-            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_clear_all_caches not loaded' ), JSON_UNESCAPED_UNICODE );
-            exit;
+        if ( function_exists( 'iz_clear_all_caches' ) ) {
+            $res = iz_clear_all_caches();
+        } elseif ( function_exists( 'iz_posts_ops_clear_sitemap_and_caches' ) ) {
+            $res = array(
+                'ok'           => true,
+                'cache_report' => iz_posts_ops_clear_sitemap_and_caches(),
+            );
+        } else {
+            iz_auto_seo_flush_all_caches();
+            $res = array( 'ok' => true, 'flushed' => true );
         }
-        $res = iz_clear_all_caches();
         status_header( ! empty( $res['ok'] ) ? 200 : 500 );
         echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'geo_schema_audit' ) {
+        if ( function_exists( 'iz_posts_ops_assert_izebra_domain' ) ) {
+            $domain = iz_posts_ops_assert_izebra_domain();
+            if ( is_wp_error( $domain ) ) {
+                status_header( 403 );
+                echo wp_json_encode( array( 'ok' => false, 'error' => $domain->get_error_message() ), JSON_UNESCAPED_UNICODE );
+                exit;
+            }
+        } else {
+            $domain = array(
+                'siteurl' => (string) get_option( 'siteurl', '' ),
+                'home'    => (string) get_option( 'home', '' ),
+            );
+        }
+
+        $rm_titles  = get_option( 'rank-math-options-titles', array() );
+        $rm_general = get_option( 'rank-math-options-general', array() );
+        $rm_titles  = is_array( $rm_titles ) ? $rm_titles : array();
+        $rm_general = is_array( $rm_general ) ? $rm_general : array();
+
+        $llms_path = ABSPATH . 'llms.txt';
+        $llms_info = array(
+            'exists' => file_exists( $llms_path ),
+            'bytes'  => file_exists( $llms_path ) ? (int) filesize( $llms_path ) : 0,
+        );
+
+        global $wpdb;
+        $below_80_count = (int) $wpdb->get_var(
+            "SELECT COUNT(p.ID)
+             FROM {$wpdb->posts} p
+             LEFT JOIN {$wpdb->postmeta} pm ON (p.ID = pm.post_id AND pm.meta_key = 'rank_math_seo_score')
+             WHERE p.post_type = 'post'
+               AND p.post_status = 'publish'
+               AND (pm.meta_value IS NULL OR CAST(pm.meta_value AS UNSIGNED) < 80)"
+        );
+
+        status_header( 200 );
+        echo wp_json_encode(
+            array(
+                'ok'                      => true,
+                'domain'                  => $domain,
+                'geo_org_synced_v2'       => get_option( 'iz_rm_geo_org_synced_v2', '' ),
+                'llms_txt'                => $llms_info,
+                'posts_below_80_score'    => $below_80_count,
+                'rank_math_titles_org'    => array(
+                    'knowledgegraph_type'        => isset( $rm_titles['knowledgegraph_type'] ) ? $rm_titles['knowledgegraph_type'] : null,
+                    'knowledgegraph_name'        => isset( $rm_titles['knowledgegraph_name'] ) ? $rm_titles['knowledgegraph_name'] : null,
+                    'local_business_type'        => isset( $rm_titles['local_business_type'] ) ? $rm_titles['local_business_type'] : null,
+                    'organization_description'   => isset( $rm_titles['organization_description'] ) ? $rm_titles['organization_description'] : null,
+                    'social_url_facebook'        => isset( $rm_titles['social_url_facebook'] ) ? $rm_titles['social_url_facebook'] : null,
+                    'social_additional_profiles' => isset( $rm_titles['social_additional_profiles'] ) ? preg_split( '/\r\n|\r|\n/', trim( (string) $rm_titles['social_additional_profiles'] ) ) : array(),
+                ),
+                'rank_math_general_check' => array(
+                    'robots_txt_content' => isset( $rm_general['robots_txt_content'] ) ? $rm_general['robots_txt_content'] : null,
+                    'add_img_alt'        => isset( $rm_general['add_img_alt'] ) ? $rm_general['add_img_alt'] : null,
+                    'llms_post_types'    => isset( $rm_general['llms_post_types'] ) ? $rm_general['llms_post_types'] : null,
+                ),
+            ),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+        );
         exit;
     }
 
