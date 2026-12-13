@@ -124,6 +124,9 @@ add_action( 'init', function() {
 		$dir . '/functions.php',
 		$dir . '/assets/css/aqua-theme.css',
 		$dir . '/assets/js/aqua-theme.js',
+		$dir . '/inc/iz-card-generator.php',
+		$dir . '/assets/css/iz-card-generator.css',
+		$dir . '/assets/js/iz-card-generator.js',
 	);
 	$mtimes   = array();
 	foreach ( $files as $f ) {
@@ -1911,4 +1914,11 @@ if ( file_exists( get_stylesheet_directory() . '/inc/iz-checkout-fields.php' ) )
  */
 if ( file_exists( get_stylesheet_directory() . '/inc/iz-apaczka-accounts.php' ) ) {
 	require_once get_stylesheet_directory() . '/inc/iz-apaczka-accounts.php';
+}
+
+/**
+ * Online Business Card Generator (AI + vector templates + 300 DPI PDF + WooCommerce cart attach).
+ */
+if ( file_exists( get_stylesheet_directory() . '/inc/iz-card-generator.php' ) ) {
+	require_once get_stylesheet_directory() . '/inc/iz-card-generator.php';
 }

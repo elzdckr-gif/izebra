@@ -145,6 +145,7 @@ $all_products     = function_exists( 'iz_child_get_header_products_list' ) ? iz_
 				</form>
 				<div class="iz-mobile-links">
 					<a href="<?php echo esc_url( home_url( '/drukujemy/' ) ); ?>" class="is-strong">Wszystkie produkty</a>
+					<a href="<?php echo esc_url( home_url( '/wygeneruj-projekt/' ) ); ?>" class="is-strong">Wygeneruj projekt</a>
 					<a href="<?php echo esc_url( home_url( '/zebra/' ) ); ?>">O nas</a>
 					<a href="<?php echo esc_url( home_url( '/centrum-pomocy/' ) ); ?>">Centrum pomocy</a>
 					<a href="<?php echo esc_url( home_url( '/projekty/' ) ); ?>">Projekty</a>
