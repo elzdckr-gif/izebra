@@ -7122,3 +7122,428 @@ html body.iz-aqua-site ul.products > li.product .iz-pw-badge--express {
     max-height: 132px !important;
   }
 }
+
+/* ============================================================================
+   KONTAKT (/kontakt/): 2-COLUMN SYMMETRIC GRID + AQUA CONTACT FORM 7 CARD
+   ============================================================================ */
+html body.iz-aqua-site .iz-contact-wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+html body.iz-aqua-site .iz-contact-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+  margin-bottom: 32px;
+}
+
+@media (min-width: 769px) {
+  html body.iz-aqua-site .iz-contact-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+}
+
+html body.iz-aqua-site .iz-contact-col--info {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+html body.iz-aqua-site .iz-contact-col--form {
+  min-width: 0;
+}
+
+html body.iz-aqua-site .iz-contact-card {
+  background: var(--iz-white, #FFFFFF);
+  border: 1px solid var(--iz-border, #E2E8F0);
+  border-radius: 14px;
+  padding: 24px 26px;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+  box-sizing: border-box;
+}
+
+html body.iz-aqua-site .iz-contact-card h2 {
+  margin: 0 0 14px !important;
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  color: var(--iz-dark, #0F172A) !important;
+  line-height: 1.3 !important;
+  border-bottom: 1px solid var(--iz-border, #E2E8F0);
+  padding-bottom: 10px;
+}
+
+html body.iz-aqua-site .iz-contact-card p {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: #334155;
+  line-height: 1.6;
+}
+
+html body.iz-aqua-site .iz-contact-card p:last-child {
+  margin-bottom: 0;
+}
+
+html body.iz-aqua-site .iz-contact-card a {
+  color: var(--iz-aqua-hover, #008B99) !important;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+html body.iz-aqua-site .iz-contact-card a:hover {
+  text-decoration: underline;
+}
+
+html body.iz-aqua-site .iz-contact-meta-muted {
+  font-size: 13.5px !important;
+  color: #64748B !important;
+}
+
+html body.iz-aqua-site .iz-contact-notice {
+  background: var(--iz-aqua-bg, #F0FAFB) !important;
+  border: 1px solid var(--iz-aqua-border, #BCE6EA) !important;
+  border-left: 4px solid var(--iz-aqua, #00A8B5) !important;
+  border-radius: 12px;
+  padding: 18px 22px;
+  box-sizing: border-box;
+}
+
+html body.iz-aqua-site .iz-contact-notice p {
+  margin: 0;
+  font-size: 14px;
+  color: #1E293B;
+  line-height: 1.65;
+}
+
+html body.iz-aqua-site .iz-contact-notice__title {
+  color: var(--iz-aqua-hover, #008B99) !important;
+  font-weight: 800;
+}
+
+html body.iz-aqua-site .iz-contact-form-card {
+  background: var(--iz-white, #FFFFFF);
+  border: 1px solid var(--iz-border, #E2E8F0);
+  border-top: 3px solid var(--iz-aqua, #00A8B5);
+  border-radius: 14px;
+  padding: 26px 28px;
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06);
+  box-sizing: border-box;
+}
+
+html body.iz-aqua-site .iz-contact-form-card__title {
+  margin: 0 0 8px !important;
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  color: var(--iz-dark, #0F172A) !important;
+  line-height: 1.3 !important;
+}
+
+html body.iz-aqua-site .iz-contact-form-card__lead {
+  margin: 0 0 20px !important;
+  font-size: 14.5px !important;
+  color: #475569 !important;
+  line-height: 1.55 !important;
+}
+
+html body.iz-aqua-site .iz-contact-form-card__lead a {
+  color: var(--iz-aqua-hover, #008B99) !important;
+  font-weight: 700;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form {
+  margin: 0;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form p {
+  margin: 0;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .iz-cf7-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 575px) {
+  html body.iz-aqua-site .iz-contact-form-card {
+    padding: 20px 18px;
+  }
+
+  html body.iz-aqua-site .iz-contact-form-card .iz-cf7-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+html body.iz-aqua-site .iz-contact-form-card .iz-cf7-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  margin-bottom: 14px;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .iz-cf7-field > p {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0 !important;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .iz-cf7-row .iz-cf7-field {
+  margin-bottom: 0;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .iz-cf7-field > br,
+html body.iz-aqua-site .iz-contact-form-card .iz-cf7-row > br,
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form > br {
+  display: none !important;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .iz-cf7-field label {
+  display: block;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--iz-dark, #0F172A);
+  line-height: 1.35;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form-control-wrap {
+  display: block;
+  width: 100%;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form input[type="text"],
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form input[type="email"],
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form input[type="tel"],
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form textarea {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  min-height: 42px;
+  padding: 10px 12px !important;
+  font-size: 14px !important;
+  line-height: 1.45 !important;
+  border: 1.5px solid var(--iz-border, #CBD5E1) !important;
+  border-radius: 9px !important;
+  background: #FFFFFF !important;
+  color: var(--iz-dark, #0F172A) !important;
+  margin: 0 !important;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form textarea {
+  min-height: 118px;
+  resize: vertical;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .iz-cf7-quiz {
+  background: var(--iz-row-bg, #F8FAFC);
+  border: 1px solid var(--iz-border, #E2E8F0);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .iz-cf7-quiz label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .iz-cf7-quiz .wpcf7-quiz-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1E293B;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .iz-cf7-actions {
+  margin-top: 4px;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form input[type="submit"],
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form button[type="submit"] {
+  display: block !important;
+  width: 100% !important;
+  min-height: 46px !important;
+  padding: 12px 20px !important;
+  background-color: var(--iz-aqua, #00A8B5) !important;
+  border: 1px solid var(--iz-aqua, #00A8B5) !important;
+  border-radius: 10px !important;
+  color: #FFFFFF !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  cursor: pointer !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form input[type="submit"]:hover,
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-form button[type="submit"]:hover {
+  background-color: var(--iz-aqua-hover, #008B99) !important;
+  border-color: var(--iz-aqua-hover, #008B99) !important;
+  box-shadow: 0 6px 16px rgba(0, 168, 181, 0.25) !important;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-not-valid-tip {
+  font-size: 12.5px;
+  color: #DC2626;
+  margin-top: 4px;
+}
+
+html body.iz-aqua-site .iz-contact-form-card .wpcf7-response-output {
+  margin: 14px 0 0 !important;
+  padding: 10px 14px !important;
+  font-size: 13.5px !important;
+  line-height: 1.5 !important;
+}
+
+/* ============================================================================
+   CART & CHECKOUT COUPON ROW (tr.cart-discount) — DESKTOP & MOBILE FIX
+   ============================================================================ */
+/* Never duplicate label via WooCommerce shop_table_responsive td::before */
+html body.iz-aqua-site.woocommerce-cart .cart_totals table.shop_table tr.cart-discount td::before,
+html body.iz-aqua-site.woocommerce-cart .cart_totals table.shop_table tr.cart-discount td::after,
+html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot tr.cart-discount td::before,
+html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot tr.cart-discount td::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* Remove-coupon link styling in both Cart & Checkout */
+html body.iz-aqua-site.woocommerce-cart .cart_totals table.shop_table tr.cart-discount td a.woocommerce-remove-coupon,
+html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot tr.cart-discount td a.woocommerce-remove-coupon {
+  display: inline-block !important;
+  margin-left: 6px !important;
+  white-space: nowrap !important;
+  color: var(--iz-aqua-hover, #008B99) !important;
+  font-weight: 700 !important;
+  text-decoration: underline !important;
+}
+
+/* Desktop (>= 768px): clean left th + right-aligned wrapping td with gap/padding */
+@media (min-width: 768px) {
+  html body.iz-aqua-site.woocommerce-cart .cart_totals table.shop_table tr.cart-discount {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    gap: 16px !important;
+  }
+
+  html body.iz-aqua-site.woocommerce-cart .cart_totals table.shop_table tr.cart-discount th {
+    flex: 0 1 auto !important;
+    min-width: 145px !important;
+    max-width: 48% !important;
+    padding: 10px 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    line-height: 1.45 !important;
+  }
+
+  html body.iz-aqua-site.woocommerce-cart .cart_totals table.shop_table tr.cart-discount td {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    margin-left: auto !important;
+    padding: 10px 0 10px 16px !important;
+    text-align: right !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    line-height: 1.45 !important;
+  }
+
+  html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot tr.cart-discount th {
+    flex: 0 1 auto !important;
+    min-width: 145px !important;
+    vertical-align: top !important;
+    text-align: left !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    line-height: 1.45 !important;
+  }
+
+  html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot tr.cart-discount td {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    vertical-align: top !important;
+    text-align: right !important;
+    padding-left: 18px !important;
+    padding-right: 16px !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    line-height: 1.45 !important;
+  }
+}
+
+/* Mobile (< 768px): full separation of th and td — stacked layout with clean spacing & zero overlap */
+@media (max-width: 767px) {
+  html body.iz-aqua-site.woocommerce-cart .cart_totals table.shop_table tr.cart-discount,
+  html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot tr.cart-discount {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    width: 100% !important;
+    padding: 12px 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.iz-aqua-site.woocommerce-cart .cart_totals table.shop_table tr.cart-discount th,
+  html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot tr.cart-discount th {
+    display: block !important;
+    flex: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+    font-weight: 700 !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    line-height: 1.4 !important;
+  }
+
+  html body.iz-aqua-site.woocommerce-cart .cart_totals table.shop_table tr.cart-discount td,
+  html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot tr.cart-discount td {
+    display: flex !important;
+    flex: none !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    align-items: baseline !important;
+    gap: 4px 10px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    line-height: 1.45 !important;
+  }
+
+  html body.iz-aqua-site.woocommerce-cart .cart_totals table.shop_table tr.cart-discount td a.woocommerce-remove-coupon,
+  html body.iz-aqua-site.woocommerce-checkout table.woocommerce-checkout-review-order-table tfoot tr.cart-discount td a.woocommerce-remove-coupon {
+    margin-left: auto !important;
+  }
+}
