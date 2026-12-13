@@ -492,47 +492,55 @@ function iz_posts_ops_submit_indexing( $urls, $sitemap_url = '' ) {
 		$report['indexnow']['rank_math_api_error'] = $e->getMessage();
 	}
 
-	// 3. Bezpośrednie zgłoszenie mapy witryny do Google Search Console API (jeśli Rank Math OAuth ma aktywny token)
+	// 3. Bezpośrednie zgłoszenie mapy witryny do Google Search Console API przez Rank Math Google Api (z automatycznym odświeżaniem tokena OAuth)
 	try {
-		$rm_ga_opts = get_option( 'rank_math_google_analytic_options', array() );
-		$rm_oauth   = get_option( 'rank_math_google_oauth_tokens', array() );
-		$gsc_prop   = ( is_array( $rm_ga_opts ) && ! empty( $rm_ga_opts['console_profile'] ) ) ? (string) $rm_ga_opts['console_profile'] : '';
+		$gsk_settings = get_option( 'googlesitekit_search-console_settings', array() );
+		$gsk_owner_id = ( is_array( $gsk_settings ) && ! empty( $gsk_settings['ownerID'] ) ) ? (int) $gsk_settings['ownerID'] : 0;
+		$gsk_scopes   = array();
+		if ( $gsk_owner_id > 0 ) {
+			global $wpdb;
+			$raw_scopes = get_user_meta( $gsk_owner_id, $wpdb->prefix . 'googlesitekit_auth_scopes', true );
+			if ( is_array( $raw_scopes ) ) {
+				$gsk_scopes = array_values( $raw_scopes );
+			}
+		}
+		$report['gsc_api_sitemap']['site_kit_owner_id'] = $gsk_owner_id;
+		$report['gsc_api_sitemap']['site_kit_scopes']   = $gsk_scopes;
 
-		if ( $gsc_prop !== '' && is_array( $rm_oauth ) && ! empty( $rm_oauth['access_token'] ) ) {
-			$access_token = (string) $rm_oauth['access_token'];
-			// Spróbuj odświeżyć token przez Rank Math API jeśli dostępna klasa
-			if ( class_exists( '\\RankMath\\Google\\Authentication' ) && method_exists( '\\RankMath\\Google\\Authentication', 'tokens' ) ) {
-				$tokens = \RankMath\Google\Authentication::tokens();
-				if ( is_array( $tokens ) && ! empty( $tokens['access_token'] ) ) {
-					$access_token = (string) $tokens['access_token'];
+		if ( class_exists( '\\RankMath\\Google\\Api' ) && class_exists( '\\RankMath\\Google\\Authentication' ) && \RankMath\Google\Authentication::is_authorized() ) {
+			$g_api   = \RankMath\Google\Api::get();
+			$sites   = method_exists( $g_api, 'get_sites' ) ? (array) $g_api->get_sites() : array();
+			$matched = '';
+			foreach ( $sites as $s_url ) {
+				if ( stripos( (string) $s_url, 'izebra.pl' ) !== false ) {
+					$matched = (string) $s_url;
+					break;
 				}
 			}
-			$api_endpoint = 'https://www.googleapis.com/webmasters/v3/sites/'
-				. rawurlencode( $gsc_prop )
-				. '/sitemaps/'
-				. rawurlencode( $sitemap_url );
-			$gsc_resp = wp_remote_request(
-				$api_endpoint,
-				array(
-					'method'  => 'PUT',
-					'timeout' => 15,
-					'headers' => array(
-						'Authorization' => 'Bearer ' . $access_token,
-						'Content-Type'  => 'application/json',
-					),
-				)
-			);
-			$report['gsc_api_sitemap']['attempted'] = true;
-			$report['gsc_api_sitemap']['source']    = 'rank_math_oauth';
-			$report['gsc_api_sitemap']['property']  = $gsc_prop;
-			if ( is_wp_error( $gsc_resp ) ) {
-				$report['gsc_api_sitemap']['note'] = $gsc_resp->get_error_message();
-			} else {
-				$report['gsc_api_sitemap']['http_code'] = (int) wp_remote_retrieve_response_code( $gsc_resp );
-				$report['gsc_api_sitemap']['note']      = substr( (string) wp_remote_retrieve_body( $gsc_resp ), 0, 400 );
+			if ( $matched === '' ) {
+				$matched = 'https://izebra.pl/';
+			}
+			$report['gsc_api_sitemap']['available_sites'] = array_values( $sites );
+			$report['gsc_api_sitemap']['attempted']       = true;
+			$report['gsc_api_sitemap']['source']          = 'rank_math_google_api';
+			$report['gsc_api_sitemap']['property']        = $matched;
+
+			if ( method_exists( $g_api, 'add_sitemap' ) ) {
+				$add_res = $g_api->add_sitemap( $matched, $sitemap_url );
+				$ok_add  = method_exists( $g_api, 'is_success' ) ? (bool) $g_api->is_success() : false;
+				$report['gsc_api_sitemap']['success']   = $ok_add;
+				$report['gsc_api_sitemap']['http_code'] = $ok_add ? 204 : 0;
+				$report['gsc_api_sitemap']['error']     = method_exists( $g_api, 'get_error' ) ? (string) $g_api->get_error() : '';
+				if ( ! $ok_add && is_array( $add_res ) ) {
+					$report['gsc_api_sitemap']['raw_response'] = $add_res;
+				}
+				if ( $ok_add && method_exists( $g_api, 'get_sitemaps' ) ) {
+					$sitemaps_list = $g_api->get_sitemaps( $matched );
+					$report['gsc_api_sitemap']['registered_sitemaps'] = is_array( $sitemaps_list ) ? $sitemaps_list : array();
+				}
 			}
 		} else {
-			$report['gsc_api_sitemap']['note'] = 'Brak połączonego tokena OAuth Google Search Console w Rank Math (wymagane ręczne kliknięcie w GSC lub autoryzacja).';
+			$report['gsc_api_sitemap']['note'] = 'Rank Math Google OAuth nieautoryzowany — wymagane ręczne zgłoszenie w GSC.';
 		}
 	} catch ( \Throwable $e ) {
 		$report['gsc_api_sitemap']['note'] = 'Exception: ' . $e->getMessage();
