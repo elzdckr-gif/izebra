@@ -1,5 +1,5 @@
 /**
- * iZebra.pl — Generator wizytówek online (Frontend Canvas 72 DPI + Ochrona przed zrzutem ekranu + AI)
+ * iZebra.pl — Generator wizytówek online (6 studyjnych układów DTP, czysty podgląd 72 DPI 1:1 z PDF 300 DPI)
  */
 (function () {
 	'use strict';
@@ -11,12 +11,12 @@
 
 	const CFG = window.IZ_CARD_GEN;
 
-	// Wymiary 96x56 mm przy 72 DPI = 272 x 159 px (celowo niska rozdzielczość podglądu!)
+	// Wymiary 96x56 mm przy 72 DPI = 272 x 159 px (niska rozdzielczość ekranowa, 1:1 z siatką 1134x661 @ 300 DPI)
 	const W = 272;
 	const H = 159;
 	const BLEED = 8.5; // 3 mm przy 72 DPI
-	const SAFE = 19.8; // 7 mm od krawędzi brutto (3 mm spad + 4 mm strefa bezpieczna)
-	const SCALE_FROM_300 = W / 1134; // Przelicznik 1:1 ze współrzędnych produkcyjnych 300 DPI
+	const SAFE = 19.67; // 82 px * (272 / 1134) = 7 mm od krawędzi brutto
+	const SCALE_FROM_300 = W / 1134;
 
 	const state = {
 		company: 'Studio Urody Lumina',
@@ -28,23 +28,23 @@
 		address: 'ul. Mokotowska 42, 00-543 Warszawa',
 		tagline: '',
 		sides: 'single',
-		layout: 'minimal-split',
+		layout: 'studio-editorial',
 		fontPair: 'sans-modern',
-		backPattern: 'top-bar',
-		bgFront: '#FFFFFF',
-		bgBack: '#0F172A',
-		accent: '#00A8B5',
-		textPrimary: '#111827',
-		textSecondary: '#4B5563',
-		textBack: '#FFFFFF',
+		bgFront: '#FAF9F6',
+		bgBack: '#14171F',
+		accent: '#0F766E',
+		textPrimary: '#14171F',
+		textSecondary: '#5C6675',
+		textBack: '#F8FAFC',
 		showIcons: true,
 		removeLogoBg: true,
 		logoOrigImg: null,
 		logoImg: null,
+		logoLightImg: null,
+		logoIsDark: false,
 		logoPngData: ''
 	};
 
-	// Elementy DOM
 	const el = {
 		aiPrompt: document.getElementById('iz-cg-ai-prompt'),
 		aiBtn: document.getElementById('iz-cg-ai-btn'),
@@ -82,15 +82,36 @@
 	const ctxFront = el.canvasFront ? el.canvasFront.getContext('2d') : null;
 	const ctxBack = el.canvasBack ? el.canvasBack.getContext('2d') : null;
 
-	function hexToRgba(hex, alpha) {
-		const clean = (hex || '#00A8B5').replace('#', '');
+	function hexToRgb(hex) {
+		const clean = (hex || '#14171F').replace('#', '');
 		if (clean.length !== 6) {
-			return 'rgba(0,168,181,' + alpha + ')';
+			return [20, 23, 31];
 		}
-		const r = parseInt(clean.slice(0, 2), 16);
-		const g = parseInt(clean.slice(2, 4), 16);
-		const b = parseInt(clean.slice(4, 6), 16);
-		return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+		return [
+			parseInt(clean.slice(0, 2), 16),
+			parseInt(clean.slice(2, 4), 16),
+			parseInt(clean.slice(4, 6), 16)
+		];
+	}
+
+	function hexToRgba(hex, alpha) {
+		const rgb = hexToRgb(hex);
+		return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + alpha + ')';
+	}
+
+	function hexLuminance(hex) {
+		const rgb = hexToRgb(hex);
+		return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+	}
+
+	function mixHex(hex1, hex2, ratio) {
+		const c1 = hexToRgb(hex1);
+		const c2 = hexToRgb(hex2);
+		const t = Math.max(0, Math.min(1, ratio));
+		const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
+		const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
+		const b = Math.round(c1[2] + (c2[2] - c1[2]) * t);
+		return 'rgb(' + r + ',' + g + ',' + b + ')';
 	}
 
 	function getFontFamily(pair) {
@@ -103,22 +124,30 @@
 		return '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
 	}
 
-	/**
-	 * Rysuje tekst z automatycznym skalowaniem rozmiaru czcionki w dół, jeśli tekst przekroczyłby maxW.
-	 */
 	function drawTextFit(ctx, text, x, y, maxW, sizePx, weight, ff, align) {
 		const str = (text || '').trim();
 		if (!str) return;
 		let px = sizePx;
 		ctx.textAlign = align || 'left';
 		ctx.textBaseline = 'alphabetic';
-		ctx.font = weight + ' ' + px.toFixed(1) + 'px ' + ff;
+		ctx.font = weight + ' ' + px.toFixed(2) + 'px ' + ff;
 		const measured = ctx.measureText(str).width;
-		if (maxW > 20 && measured > maxW) {
-			px = Math.max(4.5, px * (maxW / measured));
-			ctx.font = weight + ' ' + px.toFixed(1) + 'px ' + ff;
+		if (maxW > 18 && measured > maxW) {
+			px = Math.max(4.4, px * (maxW / measured));
+			ctx.font = weight + ' ' + px.toFixed(2) + 'px ' + ff;
 		}
 		ctx.fillText(str, x, y);
+	}
+
+	/**
+	 * Studyjne wersaliki z powiększonym trackingiem (rozstrzelone litery dla stanowiska/nagłówków).
+	 */
+	function drawTrackedFit(ctx, text, x, y, maxW, sizePx, weight, ff, align) {
+		const str = (text || '').trim();
+		if (!str) return;
+		const upper = Array.from(str.toUpperCase());
+		const tracked = upper.length <= 38 ? upper.join('\u2009') : str.toUpperCase();
+		drawTextFit(ctx, tracked, x, y, maxW, sizePx, weight, ff, align);
 	}
 
 	/**
@@ -128,53 +157,53 @@
 		ctx.save();
 		ctx.strokeStyle = color;
 		ctx.fillStyle = color;
-		ctx.lineWidth = 0.9;
+		ctx.lineWidth = 0.85;
 		ctx.lineCap = 'round';
 		ctx.lineJoin = 'round';
 
 		if (type === 'phone') {
 			ctx.beginPath();
-			ctx.arc(cx + 0.8, cy - 0.8, 2.8, Math.PI * 0.55, Math.PI * 0.98);
+			ctx.arc(cx + 0.8, cy - 0.8, 2.6, Math.PI * 0.55, Math.PI * 0.98);
 			ctx.stroke();
 			ctx.beginPath();
-			ctx.arc(cx - 1.6, cy - 2.0, 1.0, 0, Math.PI * 2);
-			ctx.arc(cx + 1.8, cy + 1.6, 1.0, 0, Math.PI * 2);
+			ctx.arc(cx - 1.5, cy - 1.9, 0.9, 0, Math.PI * 2);
+			ctx.arc(cx + 1.7, cy + 1.5, 0.9, 0, Math.PI * 2);
 			ctx.fill();
 			ctx.beginPath();
-			ctx.moveTo(cx - 1.4, cy - 1.2);
-			ctx.lineTo(cx + 1.2, cy + 1.4);
+			ctx.moveTo(cx - 1.3, cy - 1.1);
+			ctx.lineTo(cx + 1.1, cy + 1.3);
 			ctx.stroke();
 		} else if (type === 'email') {
-			ctx.strokeRect(cx - 2.8, cy - 1.9, 5.6, 3.8);
+			ctx.strokeRect(cx - 2.6, cy - 1.7, 5.2, 3.4);
 			ctx.beginPath();
-			ctx.moveTo(cx - 2.8, cy - 1.9);
-			ctx.lineTo(cx, cy + 0.3);
-			ctx.lineTo(cx + 2.8, cy - 1.9);
+			ctx.moveTo(cx - 2.6, cy - 1.7);
+			ctx.lineTo(cx, cy + 0.25);
+			ctx.lineTo(cx + 2.6, cy - 1.7);
 			ctx.stroke();
 		} else if (type === 'website') {
 			ctx.beginPath();
-			ctx.arc(cx, cy, 2.6, 0, Math.PI * 2);
+			ctx.arc(cx, cy, 2.4, 0, Math.PI * 2);
 			ctx.stroke();
 			ctx.beginPath();
-			ctx.ellipse(cx, cy, 1.2, 2.6, 0, 0, Math.PI * 2);
+			ctx.ellipse(cx, cy, 1.1, 2.4, 0, 0, Math.PI * 2);
 			ctx.stroke();
 			ctx.beginPath();
-			ctx.moveTo(cx - 2.6, cy);
-			ctx.lineTo(cx + 2.6, cy);
+			ctx.moveTo(cx - 2.4, cy);
+			ctx.lineTo(cx + 2.4, cy);
 			ctx.stroke();
 		} else if (type === 'address') {
 			ctx.beginPath();
-			ctx.arc(cx, cy - 1.0, 1.9, 0, Math.PI * 2);
+			ctx.arc(cx, cy - 0.9, 1.8, 0, Math.PI * 2);
 			ctx.fill();
 			ctx.beginPath();
-			ctx.moveTo(cx - 1.7, cy - 0.2);
-			ctx.lineTo(cx + 1.7, cy - 0.2);
-			ctx.lineTo(cx, cy + 2.9);
+			ctx.moveTo(cx - 1.5, cy - 0.2);
+			ctx.lineTo(cx + 1.5, cy - 0.2);
+			ctx.lineTo(cx, cy + 2.7);
 			ctx.closePath();
 			ctx.fill();
 			ctx.fillStyle = bgColor;
 			ctx.beginPath();
-			ctx.arc(cx, cy - 1.0, 0.75, 0, Math.PI * 2);
+			ctx.arc(cx, cy - 0.9, 0.65, 0, Math.PI * 2);
 			ctx.fill();
 		}
 
@@ -182,11 +211,67 @@
 	}
 
 	/**
-	 * Przetwarza wgrane logo na offscreen canvas (opcjonalne usuwanie jasnego/białego tła R,G,B > 240).
+	 * Rysuje 1- lub 2-kolumnową sekcję kontaktową z opcjonalnymi ikonkami (zgodnie 1:1 z iz_card_gd_draw_contacts).
+	 */
+	function drawContactsBlock(ctx, contacts, x, yStart, maxW, lineH, fontPt300, ff, textColor, iconColor, bgColor, twoCols) {
+		if (!contacts.length) return;
+		const s = SCALE_FROM_300;
+		const pxSize = fontPt300 * s * 1.18;
+
+		if (twoCols && contacts.length >= 2) {
+			const colGap = 34 * s;
+			const colW = (maxW - colGap) / 2;
+			const left = contacts.slice(0, 2);
+			const right = contacts.slice(2);
+
+			left.forEach(function (item, idx) {
+				const ly = yStart + idx * lineH;
+				if (state.showIcons) {
+					drawContactIcon(ctx, item.type, x + 11 * s, ly - 8 * s, iconColor, bgColor);
+					ctx.fillStyle = textColor;
+					drawTextFit(ctx, item.text, x + 36 * s, ly, colW - 36 * s, pxSize, '400', ff, 'left');
+				} else {
+					ctx.fillStyle = textColor;
+					drawTextFit(ctx, item.text, x, ly, colW, pxSize, '400', ff, 'left');
+				}
+			});
+
+			const rx = x + colW + colGap;
+			right.forEach(function (item, idx) {
+				const ly = yStart + idx * lineH;
+				if (state.showIcons) {
+					drawContactIcon(ctx, item.type, rx + 11 * s, ly - 8 * s, iconColor, bgColor);
+					ctx.fillStyle = textColor;
+					drawTextFit(ctx, item.text, rx + 36 * s, ly, colW - 36 * s, pxSize, '400', ff, 'left');
+				} else {
+					ctx.fillStyle = textColor;
+					drawTextFit(ctx, item.text, rx, ly, colW, pxSize, '400', ff, 'left');
+				}
+			});
+			return;
+		}
+
+		contacts.forEach(function (item, idx) {
+			const ly = yStart + idx * lineH;
+			if (state.showIcons) {
+				drawContactIcon(ctx, item.type, x + 11 * s, ly - 8 * s, iconColor, bgColor);
+				ctx.fillStyle = textColor;
+				drawTextFit(ctx, item.text, x + 38 * s, ly, maxW - 38 * s, pxSize, '400', ff, 'left');
+			} else {
+				ctx.fillStyle = textColor;
+				drawTextFit(ctx, item.text, x, ly, maxW, pxSize, '400', ff, 'left');
+			}
+		});
+	}
+
+	/**
+	 * Przetwarza wgrane logo (usuwa białe tło R,G,B > 240 + przygotowuje rozjaśniony wariant na ciemne panele).
 	 */
 	function rebuildProcessedLogo() {
 		if (!state.logoOrigImg) {
 			state.logoImg = null;
+			state.logoLightImg = null;
+			state.logoIsDark = false;
 			state.logoPngData = '';
 			return;
 		}
@@ -200,28 +285,73 @@
 		octx.clearRect(0, 0, off.width, off.height);
 		octx.drawImage(img, 0, 0, off.width, off.height);
 
-		if (state.removeLogoBg) {
-			try {
-				const imgData = octx.getImageData(0, 0, off.width, off.height);
-				const d = imgData.data;
-				for (let i = 0; i < d.length; i += 4) {
-					const r = d[i];
-					const g = d[i + 1];
-					const b = d[i + 2];
-					const a = d[i + 3];
-					if (a === 0) continue;
+		let lumSum = 0;
+		let lumCount = 0;
+
+		try {
+			const imgData = octx.getImageData(0, 0, off.width, off.height);
+			const d = imgData.data;
+			for (let i = 0; i < d.length; i += 4) {
+				const r = d[i];
+				const g = d[i + 1];
+				const b = d[i + 2];
+				let a = d[i + 3];
+				if (a === 0) continue;
+
+				if (state.removeLogoBg) {
 					if (r > 240 && g > 240 && b > 240) {
+						a = 0;
 						d[i + 3] = 0;
 					} else if (r > 226 && g > 226 && b > 226) {
 						const minC = Math.min(r, g, b);
 						const fade = (minC - 226) / 15;
-						d[i + 3] = Math.round(a * (1 - fade));
+						a = Math.round(a * (1 - fade));
+						d[i + 3] = a;
 					}
 				}
-				octx.putImageData(imgData, 0, 0);
-			} catch (err) {
-				// Ignore tainted canvas errors if any
+
+				if (a > 64) {
+					lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
+					lumCount++;
+				}
 			}
+			octx.putImageData(imgData, 0, 0);
+
+			state.logoIsDark = lumCount > 0 && (lumSum / lumCount) < 130;
+
+			if (state.logoIsDark) {
+				const lightOff = document.createElement('canvas');
+				lightOff.width = off.width;
+				lightOff.height = off.height;
+				const lctx = lightOff.getContext('2d');
+				const lightData = lctx.createImageData(off.width, off.height);
+				const ld = lightData.data;
+				for (let i = 0; i < d.length; i += 4) {
+					const a = d[i + 3];
+					if (a === 0) continue;
+					const r = d[i];
+					const g = d[i + 1];
+					const b = d[i + 2];
+					const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+					if (lum < 140) {
+						ld[i] = 248;
+						ld[i + 1] = 250;
+						ld[i + 2] = 252;
+					} else {
+						ld[i] = Math.min(255, Math.round(r + (255 - r) * 0.45));
+						ld[i + 1] = Math.min(255, Math.round(g + (255 - g) * 0.45));
+						ld[i + 2] = Math.min(255, Math.round(b + (255 - b) * 0.45));
+					}
+					ld[i + 3] = a;
+				}
+				lctx.putImageData(lightData, 0, 0);
+				state.logoLightImg = lightOff;
+			} else {
+				state.logoLightImg = off;
+			}
+		} catch (err) {
+			state.logoLightImg = off;
+			state.logoIsDark = false;
 		}
 
 		state.logoImg = off;
@@ -232,37 +362,64 @@
 		}
 	}
 
+	/**
+	 * Rysuje logo w zadanym boksie z automatycznym rozjaśnieniem na ciemnym panelu (1:1 z iz_card_gd_place_logo).
+	 */
+	function placeLogo(ctx, surfaceHex, boxX, boxY, maxW, maxH, align) {
+		if (!state.logoImg) {
+			return { w: 0, h: 0, x: boxX, y: boxY };
+		}
+		const useLight = hexLuminance(surfaceHex) < 135 && state.logoIsDark && state.logoLightImg;
+		const src = useLight ? state.logoLightImg : state.logoImg;
+		const scale = Math.min(maxW / src.width, maxH / src.height);
+		const dw = src.width * scale;
+		const dh = src.height * scale;
+		let dx = boxX + (maxW - dw) / 2;
+		if (align === 'right') {
+			dx = boxX + maxW - dw;
+		} else if (align === 'left') {
+			dx = boxX;
+		}
+		const dy = boxY + (maxH - dh) / 2;
+		ctx.drawImage(src, dx, dy, dw, dh);
+		return { w: dw, h: dh, x: dx, y: dy };
+	}
+
+	/**
+	 * Dyskretna linia cięcia 90x50 mm (bez żadnego znaku wodnego zasłaniającego projekt!).
+	 */
 	function drawTrimGuide(ctx) {
 		ctx.save();
-		ctx.strokeStyle = 'rgba(0, 168, 181, 0.55)';
-		ctx.lineWidth = 0.75;
+		ctx.strokeStyle = 'rgba(15, 118, 110, 0.36)';
+		ctx.lineWidth = 0.7;
 		ctx.setLineDash([3, 3]);
 		ctx.strokeRect(BLEED, BLEED, W - BLEED * 2, H - BLEED * 2);
 		ctx.restore();
 	}
 
-	/**
-	 * Gęsta, półprzezroczysta siatka znaku wodnego iZebra.pl – PODGLĄD przechodząca przez tekst i grafikę.
-	 */
-	function drawWatermarkGrid(ctx) {
-		const text = CFG.watermarkTxt || 'iZebra.pl – PODGLĄD';
-		ctx.save();
-		ctx.translate(W / 2, H / 2);
-		ctx.rotate((-26 * Math.PI) / 180);
-		ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif';
-		ctx.textAlign = 'center';
-		ctx.textBaseline = 'middle';
-
-		for (let y = -H; y <= H; y += 26) {
-			for (let x = -W; x <= W; x += 108) {
-				const offsetX = ((Math.round(y / 26) % 2) === 0) ? 0 : 54;
-				ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
-				ctx.fillText(text, x + offsetX + 0.6, y + 0.6);
-				ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
-				ctx.fillText(text, x + offsetX, y);
-			}
+	function fillCardBackground(ctx, baseHex) {
+		if (state.layout === 'dark-executive') {
+			const rgb = hexToRgb(baseHex);
+			const topCol = 'rgb(' + Math.max(0, rgb[0] - 8) + ',' + Math.max(0, rgb[1] - 8) + ',' + Math.max(0, rgb[2] - 6) + ')';
+			const botCol = 'rgb(' + Math.min(255, rgb[0] + 14) + ',' + Math.min(255, rgb[1] + 14) + ',' + Math.min(255, rgb[2] + 18) + ')';
+			const grad = ctx.createLinearGradient(0, 0, 0, H);
+			grad.addColorStop(0, topCol);
+			grad.addColorStop(1, botCol);
+			ctx.fillStyle = grad;
+			ctx.fillRect(0, 0, W, H);
+		} else {
+			ctx.fillStyle = baseHex;
+			ctx.fillRect(0, 0, W, H);
 		}
-		ctx.restore();
+	}
+
+	function getContactsList() {
+		const list = [];
+		if ((state.phone || '').trim()) list.push({ type: 'phone', text: state.phone.trim() });
+		if ((state.email || '').trim()) list.push({ type: 'email', text: state.email.trim() });
+		if ((state.website || '').trim()) list.push({ type: 'website', text: state.website.trim() });
+		if ((state.address || '').trim()) list.push({ type: 'address', text: state.address.trim() });
+		return list;
 	}
 
 	function renderFront() {
@@ -272,136 +429,299 @@
 		const ff = getFontFamily(state.fontPair);
 
 		ctx.clearRect(0, 0, W, H);
-		ctx.fillStyle = state.bgFront;
-		ctx.fillRect(0, 0, W, H);
+		fillCardBackground(ctx, state.bgFront);
 
-		const softAccent = hexToRgba(state.accent, 0.16);
+		const company = (state.company || '').trim();
+		const fullname = (state.fullname || '').trim();
+		const role = (state.role || '').trim();
+		const tagline = (state.tagline || '').trim();
+		const contacts = getContactsList();
+		const hairCol = hexToRgba(state.textPrimary, 0.18);
+		const softAccent = hexToRgba(state.accent, 0.15);
+		const onAccentCol = hexLuminance(state.accent) < 145 ? '#F8FAFC' : '#14171F';
 
-		// Wektorowe tło wg wybranego układu — BEZ ramek obwodowych (wyłącznie pasek przy 1 krawędzi ze spadem 3 mm)
-		if (state.layout === 'minimal-split') {
-			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, 0, 310 * s, H);
-			ctx.fillStyle = softAccent;
-			ctx.fillRect(310 * s, 0, 10 * s, H);
-		} else if (state.layout === 'luxury-edge') {
-			// Pasek przy prawej krawędzi wyciągnięty aż do zewnętrznej krawędzi spadu 96x56 mm
-			ctx.fillStyle = state.accent;
-			ctx.fillRect(W - 58 * s, 0, 58 * s, H);
-			ctx.fillRect(SAFE + 2.4, 290 * s, 160 * s, 5 * s);
-		} else if (state.layout === 'modern-diagonal') {
-			// Wyłącznie lewy skos z pełnym spadem (bez paska po prawej)
-			ctx.fillStyle = state.accent;
-			ctx.beginPath();
-			ctx.moveTo(0, 0);
-			ctx.lineTo(420 * s, 0);
-			ctx.lineTo(290 * s, H);
-			ctx.lineTo(0, H);
-			ctx.closePath();
-			ctx.fill();
-		} else if (state.layout === 'geo-accent') {
-			// Wyłącznie dolny pasek wyciągnięty do spadu
-			ctx.fillStyle = softAccent;
-			ctx.beginPath();
-			ctx.arc(W - 60 * s, 40 * s, 230 * s, 0, Math.PI * 2);
-			ctx.fill();
-			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, H - 54 * s, W, 54 * s);
-			ctx.fillRect(SAFE + 2.4, SAFE, 110 * s, 8 * s);
-		} else if (state.layout === 'editorial-clean') {
-			// Wyłącznie górny pasek wyciągnięty do spadu
-			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, 0, W, 54 * s);
-			ctx.fillStyle = softAccent;
-			ctx.fillRect(SAFE + 2.4, 275 * s, W - SAFE * 2 - 2.4, 3 * s);
-		} else if (state.layout === 'dark-executive') {
-			// Wyłącznie lewy pasek wyciągnięty do spadu
-			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, 0, 54 * s, H);
-			ctx.fillRect(SAFE + 2.4, 255 * s, 140 * s, 6 * s);
-			ctx.fillStyle = softAccent;
-			ctx.beginPath();
-			ctx.arc(W - 110 * s, H - 70 * s, 190 * s, 0, Math.PI * 2);
-			ctx.fill();
-		}
+		if (state.layout === 'studio-editorial') {
+			// 1. STUDIO EDITORIAL (Minimalistyczny B2B)
+			const xLeft = (82 + 12) * s;
+			const rightLim = W - (82 + 12) * s;
+			let headerMax = rightLim - xLeft;
 
-		const isSplit = (state.layout === 'minimal-split' || state.layout === 'modern-diagonal');
-		const textX = isSplit ? (385 * s) : (SAFE + 2.4);
-		const rightLim = (state.layout === 'luxury-edge') ? (W - SAFE - 8.2) : (W - SAFE - 2.0);
-		let headerMax = rightLim - textX;
-		const bodyMax = rightLim - textX;
-
-		// Logo (+40% większe, bez białego kafelka) lub monogram
-		if (state.logoImg) {
-			const maxW = isSplit ? (265 * s) : (280 * s);
-			const maxH = isSplit ? (230 * s) : (220 * s);
-			const ratio = Math.min(maxW / state.logoImg.width, maxH / state.logoImg.height);
-			const dw = state.logoImg.width * ratio;
-			const dh = state.logoImg.height * ratio;
-			const dx = isSplit ? (155 * s - dw / 2) : (rightLim - dw);
-			const dy = isSplit ? ((H - dh) / 2) : (SAFE + 2.4);
-			ctx.drawImage(state.logoImg, dx, dy, dw, dh);
-			if (!isSplit) {
-				headerMax = Math.max(76, (dx - 5.8) - textX);
+			if (state.logoImg) {
+				const placed = placeLogo(ctx, state.bgFront, rightLim - 290 * s, (82 + 4) * s, 290 * s, 210 * s, 'right');
+				headerMax = Math.max(340 * s, (placed.x - 34 * s) - xLeft);
 			}
-		} else if (isSplit) {
-			const mono = (state.company || 'IZ').trim().slice(0, 2).toUpperCase();
-			ctx.fillStyle = '#FFFFFF';
-			ctx.font = '700 ' + (74 * s * 1.15).toFixed(1) + 'px ' + ff;
-			ctx.textAlign = 'center';
-			ctx.textBaseline = 'middle';
-			ctx.fillText(mono, 155 * s, H / 2);
-		}
 
-		// Teksty przodu (+25% większe, dynamiczne domykanie odstępu przy pustym imieniu/stanowisku)
-		let yCur = (state.layout === 'editorial-clean' ? 156 : 146) * s;
-		const companyTxt = (state.company || '').trim();
-		const fullnameTxt = (state.fullname || '').trim();
-		const roleTxt = (state.role || '').trim();
-
-		if (companyTxt) {
 			ctx.fillStyle = state.accent;
-			drawTextFit(ctx, companyTxt.toUpperCase(), textX, yCur, headerMax, 35 * s * 1.18, '700', ff, 'left');
-			yCur += (fullnameTxt ? 68 : 44) * s;
-		}
-		if (fullnameTxt) {
-			ctx.fillStyle = state.textPrimary;
-			drawTextFit(ctx, fullnameTxt, textX, yCur, headerMax, 44 * s * 1.18, '700', ff, 'left');
-			yCur += (roleTxt ? 46 : 42) * s;
-		}
-		if (roleTxt) {
-			ctx.fillStyle = state.textSecondary;
-			drawTextFit(ctx, roleTxt, textX, yCur, headerMax, 25 * s * 1.18, '400', ff, 'left');
-			yCur += 36 * s;
-		}
+			ctx.fillRect(xLeft, (82 + 16) * s, 72 * s, 6 * s);
 
-		// Dane kontaktowe z opcjonalnymi wektorowymi ikonkami
-		const contacts = [];
-		if ((state.phone || '').trim()) contacts.push({ type: 'phone', text: state.phone.trim() });
-		if ((state.email || '').trim()) contacts.push({ type: 'email', text: state.email.trim() });
-		if ((state.website || '').trim()) contacts.push({ type: 'website', text: state.website.trim() });
-		if ((state.address || '').trim()) contacts.push({ type: 'address', text: state.address.trim() });
-
-		const lineH = ((contacts.length >= 4 && yCur > 295 * s) ? 48 : 54) * s;
-		let yContact = Math.max(245 * s, Math.min(352 * s, yCur + 38 * s));
-		const maxBottom = (state.layout === 'geo-accent') ? (H - 76 * s) : (H - SAFE + 1.0);
-		if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > maxBottom) {
-			yContact = Math.max(230 * s, maxBottom - (contacts.length - 1) * lineH);
-		}
-
-		contacts.forEach(function (item, idx) {
-			const ly = yContact + idx * lineH;
-			if (state.showIcons) {
-				drawContactIcon(ctx, item.type, textX + 12 * s, ly - 9 * s, state.accent, state.bgFront);
+			let yCur = 158 * s;
+			if (company) {
+				ctx.fillStyle = state.accent;
+				drawTextFit(ctx, company.toUpperCase(), xLeft, yCur, headerMax, 36 * s * 1.18, '700', ff, 'left');
+				yCur += (fullname ? 66 : 44) * s;
+			}
+			if (fullname) {
 				ctx.fillStyle = state.textPrimary;
-				drawTextFit(ctx, item.text, textX + 40 * s, ly, bodyMax - 40 * s, 23 * s * 1.18, '400', ff, 'left');
+				drawTextFit(ctx, fullname, xLeft, yCur, headerMax, 44 * s * 1.18, '700', ff, 'left');
+				yCur += (role ? 46 : 36) * s;
+			}
+			if (role) {
+				ctx.fillStyle = state.textSecondary;
+				drawTrackedFit(ctx, role, xLeft, yCur, headerMax, 19 * s * 1.18, '400', ff, 'left');
+				yCur += 34 * s;
+			}
+
+			const divY = Math.max(320 * s, Math.min(420 * s, yCur + 56 * s));
+			ctx.fillStyle = hairCol;
+			ctx.fillRect(xLeft, divY, rightLim - xLeft, 2 * s);
+
+			drawContactsBlock(ctx, contacts, xLeft, divY + 54 * s, rightLim - xLeft, 56 * s, 22, ff, state.textPrimary, state.accent, state.bgFront, true);
+		} else if (state.layout === 'split-left') {
+			// 2. SPLIT LEFT (Nowoczesny Panel Boczny 34% ze spadem 3 mm)
+			const panelW = 386 * s;
+			ctx.fillStyle = state.accent;
+			ctx.fillRect(0, 0, panelW, H);
+
+			if (state.logoImg) {
+				placeLogo(ctx, state.accent, 54 * s, 150 * s, panelW - 108 * s, 360 * s, 'center');
 			} else {
-				ctx.fillStyle = state.textPrimary;
-				drawTextFit(ctx, item.text, textX, ly, bodyMax, 23 * s * 1.18, '400', ff, 'left');
+				const mono = (company || 'IZ').slice(0, 2).toUpperCase();
+				ctx.fillStyle = onAccentCol;
+				drawTextFit(ctx, mono, panelW / 2, 355 * s, 260 * s, 76 * s * 1.15, '700', ff, 'center');
+				if (tagline) {
+					drawTextFit(ctx, tagline, panelW / 2, 412 * s, panelW - 90 * s, 17 * s * 1.18, '400', ff, 'center');
+				}
 			}
-		});
+
+			const textX = panelW + 56 * s;
+			const bodyMax = (W - (82 + 10) * s) - textX;
+			let yCur = 152 * s;
+
+			if (company) {
+				ctx.fillStyle = state.accent;
+				drawTextFit(ctx, company.toUpperCase(), textX, yCur, bodyMax, 34 * s * 1.18, '700', ff, 'left');
+				yCur += (fullname ? 66 : 42) * s;
+			}
+			if (fullname) {
+				ctx.fillStyle = state.textPrimary;
+				drawTextFit(ctx, fullname, textX, yCur, bodyMax, 44 * s * 1.18, '700', ff, 'left');
+				yCur += (role ? 44 : 38) * s;
+			}
+			if (role) {
+				ctx.fillStyle = state.textSecondary;
+				drawTrackedFit(ctx, role, textX, yCur, bodyMax, 18 * s * 1.18, '400', ff, 'left');
+				yCur += 32 * s;
+			}
+
+			const ruleY = Math.max(242 * s, Math.min(322 * s, yCur + 22 * s));
+			ctx.fillStyle = state.accent;
+			ctx.fillRect(textX, ruleY, 92 * s, 4 * s);
+
+			const lineH = ((contacts.length >= 4 && ruleY > 295 * s) ? 48 : 54) * s;
+			let yContact = ruleY + 52 * s;
+			if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > (H - SAFE + 1.0)) {
+				yContact = Math.max(240 * s, (H - SAFE + 1.0) - (contacts.length - 1) * lineH);
+			}
+
+			drawContactsBlock(ctx, contacts, textX, yContact, bodyMax, lineH, 22, ff, state.textPrimary, state.accent, state.bgFront, false);
+		} else if (state.layout === 'dark-executive') {
+			// 3. DARK EXECUTIVE (Ciemny Prestiż + dolny pasek akcentu pełnym spadem 3 mm)
+			ctx.fillStyle = state.accent;
+			ctx.fillRect(0, H - 46 * s, W, 46 * s);
+
+			const xLeft = (82 + 14) * s;
+			const rightLim = W - (82 + 14) * s;
+			let headerMax = rightLim - xLeft;
+
+			if (state.logoImg) {
+				const placed = placeLogo(ctx, state.bgFront, rightLim - 295 * s, (82 + 8) * s, 295 * s, 220 * s, 'right');
+				headerMax = Math.max(340 * s, (placed.x - 34 * s) - xLeft);
+			}
+
+			let yCur = 154 * s;
+			if (company) {
+				ctx.fillStyle = state.accent;
+				drawTrackedFit(ctx, company, xLeft, yCur, headerMax, 24 * s * 1.18, '700', ff, 'left');
+				yCur += (fullname ? 66 : 44) * s;
+			}
+			if (fullname) {
+				ctx.fillStyle = state.textPrimary;
+				drawTextFit(ctx, fullname, xLeft, yCur, headerMax, 46 * s * 1.18, '700', ff, 'left');
+				yCur += (role ? 46 : 38) * s;
+			}
+			if (role) {
+				ctx.fillStyle = state.textSecondary;
+				drawTextFit(ctx, role, xLeft, yCur, headerMax, 24 * s * 1.18, '400', ff, 'left');
+				yCur += 34 * s;
+			}
+
+			const ruleY = Math.max(256 * s, Math.min(336 * s, yCur + 24 * s));
+			ctx.fillStyle = state.accent;
+			ctx.fillRect(xLeft, ruleY, 110 * s, 4 * s);
+
+			const lineH = ((contacts.length >= 4 && ruleY > 305 * s) ? 46 : 52) * s;
+			let yContact = ruleY + 52 * s;
+			if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > (H - 78 * s)) {
+				yContact = Math.max(250 * s, (H - 78 * s) - (contacts.length - 1) * lineH);
+			}
+
+			drawContactsBlock(ctx, contacts, xLeft, yContact, rightLim - xLeft, lineH, 22, ff, state.textPrimary, state.accent, state.bgFront, false);
+		} else if (state.layout === 'soft-organic') {
+			// 4. SOFT ORGANIC / BEAUTY (Pastelowe tło + miękki organiczny łuk przy prawej krawędzi ze spadem 3 mm)
+			ctx.fillStyle = mixHex(state.bgFront, state.accent, 0.16);
+			ctx.beginPath();
+			ctx.ellipse(W + 40 * s, H * 0.46, 380 * s, 430 * s, 0, 0, Math.PI * 2);
+			ctx.fill();
+
+			ctx.fillStyle = mixHex(state.bgFront, state.accent, 0.28);
+			ctx.beginPath();
+			ctx.ellipse(W + 115 * s, H * 0.62, 280 * s, 310 * s, 0, 0, Math.PI * 2);
+			ctx.fill();
+
+			const xLeft = (82 + 14) * s;
+			const rightLim = W - (82 + 10) * s;
+			let headerMax = 640 * s;
+
+			if (state.logoImg) {
+				const placed = placeLogo(ctx, state.bgFront, rightLim - 300 * s, 140 * s, 300 * s, 250 * s, 'center');
+				headerMax = Math.max(360 * s, (placed.x - 32 * s) - xLeft);
+			}
+
+			let yCur = 152 * s;
+			if (company) {
+				ctx.fillStyle = state.accent;
+				drawTextFit(ctx, company, xLeft, yCur, headerMax, 36 * s * 1.18, '700', ff, 'left');
+				yCur += (fullname ? 64 : 42) * s;
+			}
+			if (fullname) {
+				ctx.fillStyle = state.textPrimary;
+				drawTextFit(ctx, fullname, xLeft, yCur, headerMax, 42 * s * 1.18, '700', ff, 'left');
+				yCur += (role ? 44 : 36) * s;
+			}
+			if (role) {
+				ctx.fillStyle = state.textSecondary;
+				drawTrackedFit(ctx, role, xLeft, yCur, headerMax, 18 * s * 1.18, '400', ff, 'left');
+				yCur += 32 * s;
+			}
+
+			const lineH = ((contacts.length >= 4 && yCur > 290 * s) ? 48 : 54) * s;
+			let yContact = Math.max(256 * s, Math.min(360 * s, yCur + 44 * s));
+			if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > (H - SAFE + 1.0)) {
+				yContact = Math.max(245 * s, (H - SAFE + 1.0) - (contacts.length - 1) * lineH);
+			}
+
+			drawContactsBlock(ctx, contacts, xLeft, yContact, headerMax + 40 * s, lineH, 22, ff, state.textPrimary, state.accent, state.bgFront, false);
+		} else if (state.layout === 'bold-brand') {
+			// 5. BOLD BRAND (Górny blok barwny ze spadem góra/lewo/prawo + dwukolumnowy dół)
+			const bandH = 252 * s;
+			ctx.fillStyle = state.accent;
+			ctx.fillRect(0, 0, W, bandH);
+
+			const xLeft = (82 + 12) * s;
+			const rightLim = W - (82 + 12) * s;
+
+			if (state.logoImg) {
+				const placed = placeLogo(ctx, state.accent, xLeft, 56 * s, 270 * s, 160 * s, 'left');
+				const tx = placed.x + placed.w + 34 * s;
+				const tmax = Math.max(300 * s, rightLim - tx);
+				ctx.fillStyle = onAccentCol;
+				if (company) {
+					drawTextFit(ctx, company.toUpperCase(), tx, (tagline ? 146 : 162) * s, tmax, 38 * s * 1.18, '700', ff, 'left');
+				}
+				if (tagline) {
+					drawTextFit(ctx, tagline, tx, 192 * s, tmax, 20 * s * 1.18, '400', ff, 'left');
+				}
+			} else {
+				ctx.fillStyle = onAccentCol;
+				if (company) {
+					drawTextFit(ctx, company.toUpperCase(), xLeft, (tagline ? 148 : 168) * s, rightLim - xLeft, 42 * s * 1.18, '700', ff, 'left');
+				}
+				if (tagline) {
+					drawTextFit(ctx, tagline, xLeft, 196 * s, rightLim - xLeft, 21 * s * 1.18, '400', ff, 'left');
+				}
+			}
+
+			const hasPerson = !!(fullname || role);
+			if (hasPerson) {
+				const col1W = 430 * s;
+				const divX = xLeft + col1W + 26 * s;
+				ctx.fillStyle = hairCol;
+				ctx.fillRect(divX, bandH + 52 * s, 2 * s, (H - SAFE + 1.4) - (bandH + 52 * s));
+
+				let py = bandH + 114 * s;
+				if (fullname) {
+					ctx.fillStyle = state.textPrimary;
+					drawTextFit(ctx, fullname, xLeft, py, col1W, 38 * s * 1.18, '700', ff, 'left');
+					py += 48 * s;
+				}
+				if (role) {
+					ctx.fillStyle = state.textSecondary;
+					drawTrackedFit(ctx, role, xLeft, py, col1W, 18 * s * 1.18, '400', ff, 'left');
+				}
+
+				const col2X = divX + 34 * s;
+				const col2W = rightLim - col2X;
+				const lineH = (contacts.length >= 4 ? 54 : 60) * s;
+				drawContactsBlock(ctx, contacts, col2X, bandH + 102 * s, col2W, lineH, 22, ff, state.textPrimary, state.accent, state.bgFront, false);
+			} else {
+				drawContactsBlock(ctx, contacts, xLeft, bandH + 125 * s, rightLim - xLeft, 66 * s, 24, ff, state.textPrimary, state.accent, state.bgFront, true);
+			}
+		} else {
+			// 6. TECH & CLEAN (Precyzyjna siatka korporacyjna z lewym pionowym paskiem akcentu pełnym spadem 3 mm)
+			ctx.fillStyle = state.accent;
+			ctx.fillRect(0, 0, 52 * s, H);
+
+			ctx.fillStyle = softAccent;
+			for (let dx = 0; dx < 4; dx++) {
+				for (let dy = 0; dy < 3; dy++) {
+					ctx.beginPath();
+					ctx.arc(W - (94 + dx * 28) * s, (92 + dy * 28) * s, 0.9, 0, Math.PI * 2);
+					ctx.fill();
+				}
+			}
+
+			const xLeft = 106 * s;
+			const rightLim = W - (82 + 10) * s;
+			let headerMax = rightLim - xLeft;
+
+			if (state.logoImg) {
+				const placed = placeLogo(ctx, state.bgFront, rightLim - 285 * s, (82 + 8) * s, 285 * s, 205 * s, 'right');
+				headerMax = Math.max(340 * s, (placed.x - 32 * s) - xLeft);
+			}
+
+			let yCur = 152 * s;
+			if (company) {
+				ctx.fillStyle = state.accent;
+				drawTextFit(ctx, company.toUpperCase(), xLeft, yCur, headerMax, 35 * s * 1.18, '700', ff, 'left');
+				yCur += (fullname ? 64 : 42) * s;
+			}
+			if (fullname) {
+				ctx.fillStyle = state.textPrimary;
+				drawTextFit(ctx, fullname, xLeft, yCur, headerMax, 44 * s * 1.18, '700', ff, 'left');
+				yCur += (role ? 44 : 36) * s;
+			}
+			if (role) {
+				ctx.fillStyle = state.textSecondary;
+				drawTrackedFit(ctx, role, xLeft, yCur, headerMax, 18 * s * 1.18, '400', ff, 'left');
+				yCur += 32 * s;
+			}
+
+			const divY = Math.max(264 * s, Math.min(344 * s, yCur + 28 * s));
+			ctx.fillStyle = hairCol;
+			ctx.fillRect(xLeft, divY, rightLim - xLeft, 2 * s);
+			ctx.fillStyle = state.accent;
+			ctx.fillRect(xLeft, divY, 120 * s, 4 * s);
+
+			const lineH = ((contacts.length >= 4 && divY > 315 * s) ? 48 : 54) * s;
+			let yContact = divY + 52 * s;
+			if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > (H - SAFE + 1.0)) {
+				yContact = Math.max(256 * s, (H - SAFE + 1.0) - (contacts.length - 1) * lineH);
+			}
+
+			drawContactsBlock(ctx, contacts, xLeft, yContact, rightLim - xLeft, lineH, 22, ff, state.textPrimary, state.accent, state.bgFront, false);
+		}
 
 		drawTrimGuide(ctx);
-		drawWatermarkGrid(ctx);
 	}
 
 	function renderBack() {
@@ -411,62 +731,52 @@
 		const ff = getFontFamily(state.fontPair);
 
 		ctx.clearRect(0, 0, W, H);
-		ctx.fillStyle = state.bgBack;
-		ctx.fillRect(0, 0, W, H);
+		fillCardBackground(ctx, state.bgBack);
 
-		const softAccent = hexToRgba(state.accent, 0.22);
-
-		// Tył: wyłącznie pasek przy JEDNEJ krawędzi ze spadem 3 mm lub czysty układ typograficzny (bez ramek obwodowych)
-		if (state.backPattern === 'bottom-bar') {
+		if (state.layout === 'dark-executive' || state.layout === 'split-left') {
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, H - 54 * s, W, 54 * s);
-		} else if (state.backPattern === 'top-bar') {
+			ctx.fillRect(0, H - 46 * s, W, 46 * s);
+		} else if (state.layout === 'bold-brand') {
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, 0, W, 54 * s);
-		} else if (state.backPattern === 'left-bar') {
+			ctx.fillRect(0, 0, W, 46 * s);
+		} else if (state.layout === 'tech-clean') {
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, 0, 58 * s, H);
-		} else if (state.backPattern === 'dots') {
-			ctx.fillStyle = softAccent;
-			for (let gx = 100 * s; gx < W - 80 * s; gx += 95 * s) {
-				for (let gy = 100 * s; gy < H - 80 * s; gy += 95 * s) {
-					ctx.beginPath();
-					ctx.arc(gx, gy, 1.5, 0, Math.PI * 2);
-					ctx.fill();
-				}
-			}
-		} else {
-			ctx.fillStyle = softAccent;
+			ctx.fillRect(0, 0, 52 * s, H);
+		} else if (state.layout === 'soft-organic') {
+			ctx.fillStyle = mixHex(state.bgBack, state.accent, 0.22);
 			ctx.beginPath();
-			ctx.arc(W / 2, H / 2, 210 * s, 0, Math.PI * 2);
+			ctx.ellipse(W + 60 * s, H * 0.5, 320 * s, 370 * s, 0, 0, Math.PI * 2);
 			ctx.fill();
-		}
-
-		const backMax = W - SAFE * 2 - 4.8;
-		let cy = 320 * s;
-		if (state.logoImg) {
-			const ratio = Math.min((370 * s) / state.logoImg.width, (225 * s) / state.logoImg.height);
-			const dw = state.logoImg.width * ratio;
-			const dh = state.logoImg.height * ratio;
-			ctx.drawImage(state.logoImg, (W - dw) / 2, 118 * s, dw, dh);
-			cy = 415 * s;
-		}
-
-		ctx.fillStyle = state.textBack;
-		drawTextFit(ctx, (state.company || '').toUpperCase(), W / 2, cy, backMax, 46 * s * 1.18, '700', ff, 'center');
-
-		if (state.tagline) {
+		} else {
 			ctx.fillStyle = state.accent;
-			drawTextFit(ctx, state.tagline, W / 2, cy + 58 * s, backMax, 25 * s * 1.18, '400', ff, 'center');
+			ctx.fillRect(0, H - 38 * s, W, 38 * s);
 		}
 
-		if (state.website) {
+		const backMax = W - SAFE * 2 - 9.6;
+		let cy = 335 * s;
+		if (state.logoImg) {
+			placeLogo(ctx, state.bgBack, (W - 400 * s) / 2, 108 * s, 400 * s, 245 * s, 'center');
+			cy = 420 * s;
+		}
+
+		const company = (state.company || '').trim();
+		const tagline = (state.tagline || '').trim();
+		const website = (state.website || '').trim();
+
+		if (company) {
 			ctx.fillStyle = state.textBack;
-			drawTextFit(ctx, state.website, W / 2, H - 92 * s, backMax, 25 * s * 1.18, '400', ff, 'center');
+			drawTrackedFit(ctx, company, W / 2, cy, backMax, (state.logoImg ? 30 : 42) * s * 1.18, '700', ff, 'center');
+		}
+		if (tagline) {
+			ctx.fillStyle = state.accent;
+			drawTextFit(ctx, tagline, W / 2, cy + 52 * s, backMax, 22 * s * 1.18, '400', ff, 'center');
+		}
+		if (website) {
+			ctx.fillStyle = state.textBack;
+			drawTextFit(ctx, website, W / 2, H - 94 * s, backMax, 24 * s * 1.18, '400', ff, 'center');
 		}
 
 		drawTrimGuide(ctx);
-		drawWatermarkGrid(ctx);
 	}
 
 	function renderAll() {
@@ -487,7 +797,7 @@
 	}
 
 	// =========================================================================
-	// MAKSYMALNA OCHRONA PODGLĄDU PRZED PRINT SCREENEM I ZAPISEM
+	// OCHRONA PODGLĄDU PRZED PRINT SCREENEM I ZAPISEM (BEZ ZNAKU WODNEGO)
 	// =========================================================================
 	function activateProtectionBlur() {
 		if (!el.stageCards || !el.blurOverlay) return;
@@ -558,7 +868,6 @@
 		});
 	});
 
-	// Wybór jednostronne / dwustronne
 	const sideRadios = root.querySelectorAll('input[name="iz_cg_sides"]');
 	sideRadios.forEach(function (radio) {
 		radio.addEventListener('change', function () {
@@ -572,27 +881,41 @@
 		});
 	});
 
-	// Wybór szablonu wektorowego
+	// Wybór studyjnego szablonu z inteligentnym dopasowaniem kontrastu tła/tekstu
 	if (el.templates) {
 		el.templates.addEventListener('click', function (e) {
 			const btn = e.target.closest('.iz-cg-tpl-btn');
 			if (!btn) return;
 			const layout = btn.getAttribute('data-layout');
 			if (!layout) return;
+			const prevDark = hexLuminance(state.bgFront) < 120;
 			state.layout = layout;
-			if (layout === 'dark-executive' && state.bgFront.toUpperCase() === '#FFFFFF') {
-				state.bgFront = '#111827';
-				state.textPrimary = '#F9FAFB';
-				state.textSecondary = '#CBD5E1';
-				if (el.bgFront) el.bgFront.value = state.bgFront;
-				if (el.textPrimary) el.textPrimary.value = state.textPrimary;
-			} else if (layout !== 'dark-executive' && state.bgFront.toUpperCase() === '#111827') {
-				state.bgFront = '#FFFFFF';
-				state.textPrimary = '#111827';
-				state.textSecondary = '#4B5563';
-				if (el.bgFront) el.bgFront.value = state.bgFront;
-				if (el.textPrimary) el.textPrimary.value = state.textPrimary;
+
+			if (layout === 'dark-executive' && !prevDark) {
+				state.bgFront = '#161A22';
+				state.bgBack = '#12151C';
+				state.textPrimary = '#F7F5F0';
+				state.textSecondary = '#B6BECA';
+				if (state.accent.toUpperCase() === '#0F766E') {
+					state.accent = '#C6A364';
+				}
+			} else if (layout !== 'dark-executive' && prevDark) {
+				state.bgFront = layout === 'soft-organic' ? '#FAF5EE' : '#FAF9F6';
+				state.bgBack = '#14171F';
+				state.textPrimary = '#14171F';
+				state.textSecondary = '#5C6675';
+				if (state.accent.toUpperCase() === '#C6A364') {
+					state.accent = layout === 'soft-organic' ? '#B58D54' : '#0F766E';
+				}
+			} else if (layout === 'soft-organic' && state.bgFront.toUpperCase() === '#FAF9F6') {
+				state.bgFront = '#FAF5EE';
 			}
+
+			if (el.bgFront) el.bgFront.value = state.bgFront;
+			if (el.bgBack) el.bgBack.value = state.bgBack;
+			if (el.accent) el.accent.value = state.accent;
+			if (el.textPrimary) el.textPrimary.value = state.textPrimary;
+
 			el.templates.querySelectorAll('.iz-cg-tpl-btn').forEach(function (b) {
 				b.classList.toggle('is-active', b === btn);
 			});
@@ -615,7 +938,7 @@
 		});
 	}
 
-	// Wgranie własnego logo (PNG / JPG / SVG -> bezpieczna rasteryzacja PNG z opcjonalnym usunięciem białego tła)
+	// Wgranie własnego logo (PNG / JPG / SVG -> usuwanie białego tła + wariant jasny dla ciemnych paneli)
 	if (el.logoInput) {
 		el.logoInput.addEventListener('change', function () {
 			const file = el.logoInput.files && el.logoInput.files[0];
@@ -654,6 +977,8 @@
 		el.logoClear.addEventListener('click', function () {
 			state.logoOrigImg = null;
 			state.logoImg = null;
+			state.logoLightImg = null;
+			state.logoIsDark = false;
 			state.logoPngData = '';
 			if (el.logoInput) el.logoInput.value = '';
 			el.logoClear.hidden = true;
@@ -663,18 +988,17 @@
 	}
 
 	// =========================================================================
-	// ASYSTENT AI (GEMINI API + INTELIGENTNY FALLBACK)
+	// ASYSTENT AI (GEMINI API + STUDYJNY FALLBACK BRANŻOWY)
 	// =========================================================================
 	function applyProposal(prop) {
 		state.layout = prop.layout || state.layout;
 		state.fontPair = prop.fontPair || 'sans-modern';
-		state.backPattern = prop.backPattern || 'top-bar';
-		state.bgFront = prop.bgFront || '#FFFFFF';
-		state.bgBack = prop.bgBack || '#0F172A';
-		state.accent = prop.accent || '#00A8B5';
-		state.textPrimary = prop.textPrimary || '#111827';
-		state.textSecondary = prop.textSecondary || '#4B5563';
-		state.textBack = prop.textBack || '#FFFFFF';
+		state.bgFront = prop.bgFront || '#FAF9F6';
+		state.bgBack = prop.bgBack || '#14171F';
+		state.accent = prop.accent || '#0F766E';
+		state.textPrimary = prop.textPrimary || '#14171F';
+		state.textSecondary = prop.textSecondary || '#5C6675';
+		state.textBack = prop.textBack || '#F8FAFC';
 		state.tagline = prop.tagline || '';
 
 		if (el.bgFront) el.bgFront.value = state.bgFront;
@@ -722,14 +1046,14 @@
 		el.aiBtn.addEventListener('click', function () {
 			const promptText = (el.aiPrompt ? el.aiPrompt.value : '').trim();
 			if (!promptText) {
-				el.aiStatus.textContent = 'Wpisz opis branży i stylu, aby AI mogło dobrać kolory i układ.';
+				el.aiStatus.textContent = 'Wpisz opis branży i stylu, aby AI mogło dobrać studyjną paletę i układ.';
 				el.aiStatus.className = 'iz-cg-ai-status is-error';
 				if (el.aiPrompt) el.aiPrompt.focus();
 				return;
 			}
 
 			el.aiBtn.disabled = true;
-			el.aiStatus.textContent = 'Generuję 3 propozycje projektu wizytówki...';
+			el.aiStatus.textContent = 'Projektuję 3 studyjne propozycje wizytówki...';
 			el.aiStatus.className = 'iz-cg-ai-status is-loading';
 
 			const fd = new FormData();
@@ -802,7 +1126,6 @@
 				sides: state.sides,
 				layout: state.layout,
 				fontPair: state.fontPair,
-				backPattern: state.backPattern,
 				bgFront: state.bgFront,
 				bgBack: state.bgBack,
 				accent: state.accent,
@@ -847,6 +1170,5 @@
 		});
 	}
 
-	// Pierwsze renderowanie podglądu
 	renderAll();
 })();

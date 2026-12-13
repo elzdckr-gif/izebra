@@ -350,15 +350,31 @@
 }
 
 .iz-cg-tpl-btn {
-	padding: 9px 10px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	padding: 10px 12px;
 	border: 1.5px solid #e2e8f0;
-	border-radius: 8px;
+	border-radius: 10px;
 	background: #f8fafc;
 	color: #1e293b;
-	font-size: 12px;
-	font-weight: 600;
+	text-align: left;
 	cursor: pointer;
 	transition: all 0.15s ease;
+}
+
+.iz-cg-tpl-btn__name {
+	font-size: 12.5px;
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.iz-cg-tpl-btn__sub {
+	font-size: 11px;
+	font-weight: 500;
+	color: #64748b;
+	line-height: 1.2;
 }
 
 .iz-cg-tpl-btn:hover {
@@ -370,6 +386,11 @@
 	border-color: #00a8b5;
 	background: #00a8b5;
 	color: #ffffff;
+	box-shadow: 0 4px 12px rgba(0, 168, 181, 0.22);
+}
+
+.iz-cg-tpl-btn.is-active .iz-cg-tpl-btn__sub {
+	color: rgba(255, 255, 255, 0.88);
 }
 
 .iz-cg-colors-row {

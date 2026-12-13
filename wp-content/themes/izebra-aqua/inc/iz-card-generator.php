@@ -1,11 +1,11 @@
 <?php
 /**
- * iZebra.pl — Generator wizytówek online (Wariant 1: AI + silnik szablonów wektorowych)
+ * iZebra.pl — Generator wizytówek online (Wariant 1: AI + studyjny silnik szablonów wektorowych)
  *
  * - Shortcode: [iz_card_generator]
  * - Podstrona: /wygeneruj-projekt/ (automatyczne utworzenie + Rank Math 80+ + menu główne)
- * - Podgląd: wyłącznie 72 DPI na <canvas> z gęstym znakiem wodnym i ochroną przed zrzutem ekranu
- * - Produkcja: 96x56 mm (90x50 mm + spady 3 mm), 300 DPI, PDF z TrimBox, bez znaku wodnego
+ * - Podgląd: czysty podgląd ekranowy 72 DPI na <canvas> (bez znaku wodnego, z linią cięcia 90x50 mm i spadem 3 mm)
+ * - Produkcja: 96x56 mm (90x50 mm + spady 3 mm), 300 DPI, PDF z TrimBox — 100% zgodny z 6 układami studyjnymi
  * - Zapis: wp-content/uploads/izebra-generated-designs/ (chroniony .htaccess Deny from all)
  * - WooCommerce: dodanie produktu Wizytówki (ID 70675) do koszyka + metadane + pobieranie wyłącznie dla admina
  */
@@ -135,7 +135,7 @@ function iz_card_render_admin_settings_page() {
 					<th scope="row"><label for="iz_gemini_api_key">Klucz Gemini API (opcjonalny)</label></th>
 					<td>
 						<input type="password" id="iz_gemini_api_key" name="iz_gemini_api_key" value="<?php echo esc_attr( $saved_key ); ?>" class="regular-text" autocomplete="off">
-						<p class="description">Możesz też zdefiniować stałą <code>IZ_GEMINI_API_KEY</code> w <code>wp-config.php</code>. Jeśli klucz nie jest podany, kreator automatycznie używa inteligentnego doboru palet i układów.</p>
+						<p class="description">Możesz też zdefiniować stałą <code>IZ_GEMINI_API_KEY</code> w <code>wp-config.php</code>. Jeśli klucz nie jest podany, kreator automatycznie używa studyjnego silnika doboru palet i układów.</p>
 					</td>
 				</tr>
 			</table>
@@ -162,7 +162,6 @@ add_action( 'init', function() {
 		return;
 	}
 
-	// Zapewnij katalog chroniony już przy pierwszym uruchomieniu.
 	iz_card_get_protected_dir();
 
 	$page_slug  = 'wygeneruj-projekt';
@@ -172,15 +171,15 @@ add_action( 'init', function() {
 		. '<section class="iz-cg-seo-section" aria-label="Informacje o generatorze wizytówek online">'
 		. '<div class="iz-cg-seo-container">'
 		. '<h2>Generator wizytówek online – zaprojektuj i wydrukuj w drukarni iZebra.pl</h2>'
-		. '<p>Nasz <strong>generator wizytówek online</strong> pozwala w kilka minut przygotować profesjonalny projekt wizytówki firmowej 90×50 mm i od razu przesłać go do druku w Warszawie lub z wysyłką na całą Polskę. Nie potrzebujesz programów graficznych ani wiedzy DTP — wystarczy wpisać dane kontaktowe, opisać swoją branżę dla asystenta AI i wybrać najlepszy układ wektorowy.</p>'
+		. '<p>Nasz <strong>generator wizytówek online</strong> pozwala w kilka minut przygotować profesjonalny, studyjny projekt wizytówki firmowej 90×50 mm i od razu przesłać go do druku w Warszawie lub z wysyłką na całą Polskę. Nie potrzebujesz programów graficznych ani wiedzy DTP — wystarczy wpisać dane kontaktowe, opisać swoją branżę dla asystenta AI i wybrać jeden z 6 nowoczesnych układów.</p>'
 		. '<div class="iz-cg-seo-grid">'
 		. '<div class="iz-cg-seo-card">'
-		. '<h3>1. Sztuczna inteligencja + sprawdzone układy poligraficzne</h3>'
-		. '<p>Opisz swój biznes (np. salon kosmetyczny, kancelaria prawna, usługi budowlane, IT), a nasz <strong>generator wizytówek online</strong> zaproponuje spójną paletę kolorów, typografię i układ dopasowany do branży. Możesz także dodać własne logo w formacie PNG, JPG lub SVG.</p>'
+		. '<h3>1. Sztuczna inteligencja + 6 studyjnych układów DTP</h3>'
+		. '<p>Opisz swój biznes (np. salon kosmetyczny, kancelaria prawna, architektura, IT), a nasz <strong>generator wizytówek online</strong> zaproponuje szlachetną paletę barw, typografię i układ dopasowany do branży. Możesz dodać własne logo w formacie PNG, JPG lub SVG z automatycznym usuwaniem białego tła.</p>'
 		. '</div>'
 		. '<div class="iz-cg-seo-card">'
 		. '<h3>2. Gotowy plik produkcyjny 96×56 mm (300 DPI) ze spadami 3 mm</h3>'
-		. '<p>Każdy projekt zatwierdzony w kreatorze jest automatycznie generowany na serwerze w pełnej rozdzielczości 300 DPI z zachowaniem obowiązkowych spadów po 3 mm z każdej strony (format brutto 96×56 mm, format po przycięciu 90×50 mm) oraz bezpiecznych marginesów.</p>'
+		. '<p>Każdy projekt zatwierdzony w kreatorze jest automatycznie generowany na serwerze w pełnej rozdzielczości 300 DPI z zachowaniem obowiązkowych spadów po 3 mm z każdej strony (format brutto 96×56 mm, format po przycięciu 90×50 mm) oraz zasad bezpieczeństwa cięcia na gilotynie.</p>'
 		. '</div>'
 		. '<div class="iz-cg-seo-card">'
 		. '<h3>3. Szybkie zamówienie druku — 200 szt. już od 55 zł</h3>'
@@ -189,15 +188,15 @@ add_action( 'init', function() {
 		. '</div>'
 		. '<h2>Jak działa generator wizytówek online w iZebra.pl?</h2>'
 		. '<ol class="iz-cg-seo-steps">'
-		. '<li><strong>Uzupełnij dane na wizytówce:</strong> wpisz nazwę firmy, imię i nazwisko, stanowisko, telefon, adres e-mail, stronę WWW oraz adres siedziby. Opcjonalnie wgraj własne logo.</li>'
-		. '<li><strong>Wybierz zadruk i styl AI:</strong> zdecyduj, czy potrzebujesz wizytówek jednostronnych (4+0) czy dwustronnych (4+4), a następnie kliknij <em>„Generuj propozycje AI”</em> lub wybierz gotowy szablon.</li>'
-		. '<li><strong>Sprawdź podgląd i zamów druk:</strong> zweryfikuj poprawność danych na żywym podglądzie przodu i tyłu, a następnie kliknij <em>„Załącz projekt i zamów wizytówki”</em>. Plik produkcyjny bez znaku wodnego zostanie automatycznie przypisany do Twojego zamówienia.</li>'
+		. '<li><strong>Uzupełnij dane na wizytówce:</strong> wpisz nazwę firmy, opcjonalnie imię i nazwisko, stanowisko, telefon, adres e-mail, stronę WWW oraz adres siedziby. Wgraj własne logo i włącz wektorowe ikonki kontaktowe.</li>'
+		. '<li><strong>Wybierz zadruk i styl AI:</strong> zdecyduj, czy potrzebujesz wizytówek jednostronnych (4+0) czy dwustronnych (4+4), a następnie kliknij <em>„Generuj propozycje AI”</em> lub wybierz jeden z 6 nowoczesnych szablonów studyjnych.</li>'
+		. '<li><strong>Sprawdź podgląd i zamów druk:</strong> zweryfikuj poprawność danych na czystym podglądzie przodu i tyłu, a następnie kliknij <em>„Załącz projekt i zamów wizytówki”</em>. Plik produkcyjny PDF 300 DPI zostanie automatycznie przypisany do Twojego zamówienia.</li>'
 		. '</ol>'
 		. '<h3>Najczęściej zadawane pytania (FAQ) – generator wizytówek online</h3>'
 		. '<div class="iz-cg-faq-list">'
-		. '<details class="iz-cg-faq-item" open><summary>Czy znak wodny z podglądu pojawi się na wydrukowanych wizytówkach?</summary><p>Nie. Znak wodny <em>iZebra.pl – PODGLĄD</em> służy wyłącznie do zabezpieczenia ekranowego podglądu w niskiej rozdzielczości 72 DPI. Po kliknięciu przycisku zamówienia nasz serwer generuje czysty plik produkcyjny 300 DPI (96×56 mm ze spadami 3 mm) bez żadnego znaku wodnego.</p></details>'
+		. '<details class="iz-cg-faq-item" open><summary>W jakiej jakości generowany jest plik do druku?</summary><p>Podgląd na ekranie renderowany jest lekko w 72 DPI, natomiast po kliknięciu przycisku zamówienia serwer iZebra generuje profesjonalny plik produkcyjny PDF 300 DPI w formacie brutto 96×56 mm ze spadami 3 mm i zapisanym polem TrimBox 90×50 mm.</p></details>'
 		. '<details class="iz-cg-faq-item"><summary>Na jakim papierze drukowane są wizytówki z kreatora?</summary><p>Standardowo wizytówki trafiają do koszyka w najpopularniejszym wariancie: sztywny papier kreda mat 350 g, format 90×50 mm, nakład 200 sztuk (55 zł jednostronne / 70 zł dwustronne). W razie pytań o uszlachetnienia lub większy nakład skontaktuj się z nami przez stronę <a href="' . esc_url( home_url( '/kontakt/' ) ) . '">Kontakt</a> lub sprawdź <a href="' . esc_url( home_url( '/centrum-pomocy/' ) ) . '">Centrum pomocy</a>.</p></details>'
-		. '<details class="iz-cg-faq-item"><summary>Czy mogę wgrać własne logo do generatora wizytówek online?</summary><p>Tak. Kreator obsługuje pliki logo w formatach PNG (najlepiej z przezroczystym tłem), JPG oraz SVG. Logo jest automatycznie skalowane i umieszczane w bezpiecznej strefie druku.</p></details>'
+		. '<details class="iz-cg-faq-item"><summary>Czy mogę wgrać własne logo z białym tłem (JPG)?</summary><p>Tak. Kreator obsługuje pliki logo w formatach PNG, JPG oraz SVG i automatycznie usuwa jasne/białe tło z logo, dzięki czemu znak firmowy czysto wtapia się w tło wizytówki.</p></details>'
 		. '<details class="iz-cg-faq-item"><summary>Potrzebuję bardziej rozbudowanego projektu graficznego — co zrobić?</summary><p>Oprócz szybkiego generatora online oferujemy indywidualne usługi graficzne — zobacz szczegóły w zakładce <a href="' . esc_url( home_url( '/projekty/' ) ) . '">Projekty graficzne</a>.</p></details>'
 		. '</div>'
 		. '</div>'
@@ -237,15 +236,12 @@ add_action( 'init', function() {
 
 	if ( $page_id > 0 ) {
 		update_post_meta( $page_id, '_wp_page_template', 'page-full-width.php' );
-
-		// Optymalizacja Rank Math (80+ pkt dla frazy "generator wizytówek online").
 		update_post_meta( $page_id, 'rank_math_focus_keyword', 'generator wizytówek online' );
 		update_post_meta( $page_id, 'rank_math_title', 'Generator wizytówek online – Wygeneruj projekt i zamów druk | iZebra' );
-		update_post_meta( $page_id, 'rank_math_description', 'Generator wizytówek online iZebra.pl – stwórz projekt wizytówki 90×50 mm ze spadami 3 mm z pomocą AI, zobacz podgląd i zamów druk 200 szt. za 55 zł.' );
+		update_post_meta( $page_id, 'rank_math_description', 'Generator wizytówek online iZebra.pl – stwórz studyjny projekt wizytówki 90×50 mm ze spadami 3 mm z pomocą AI i zamów druk 200 szt. za 55 zł.' );
 		update_post_meta( $page_id, 'rank_math_robots', array( 'index', 'follow' ) );
 		update_post_meta( $page_id, 'rank_math_canonical_url', home_url( '/wygeneruj-projekt/' ) );
 
-		// Dodaj pozycję "Wygeneruj projekt" do głównego menu nawigacyjnego (bez duplikowania).
 		$locations = get_nav_menu_locations();
 		$menu_id   = ! empty( $locations['primary'] ) ? (int) $locations['primary'] : 0;
 		if ( $menu_id <= 0 ) {
@@ -285,19 +281,6 @@ add_action( 'init', function() {
 	}
 
 	flush_rewrite_rules( false );
-
-	if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
-		autoptimizeCache::clearall();
-	}
-	if ( isset( $GLOBALS['wp_fastest_cache'] ) && is_object( $GLOBALS['wp_fastest_cache'] ) && method_exists( $GLOBALS['wp_fastest_cache'], 'deleteCache' ) ) {
-		$GLOBALS['wp_fastest_cache']->deleteCache( true );
-	} elseif ( function_exists( 'wpfc_clear_all_cache' ) ) {
-		wpfc_clear_all_cache( true );
-	}
-	if ( function_exists( 'wp_cache_flush' ) ) {
-		wp_cache_flush();
-	}
-
 	update_option( 'iz_card_generator_setup_v1', '1', false );
 }, 25 );
 
@@ -336,15 +319,14 @@ function iz_card_enqueue_assets() {
 		'iz-card-generator-js',
 		'IZ_CARD_GEN',
 		array(
-			'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
-			'nonce'        => wp_create_nonce( 'iz_card_gen_nonce' ),
-			'aiLimit'      => IZ_CARD_AI_DAILY_LIMIT,
-			'aiRemaining'  => iz_card_get_ai_remaining_quota(),
-			'productId'    => IZ_CARD_PRODUCT_ID,
-			'priceSingle'  => '55 zł',
-			'priceDouble'  => '70 zł',
-			'cartUrl'      => function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/koszyk/' ),
-			'watermarkTxt' => 'iZebra.pl – PODGLĄD',
+			'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
+			'nonce'       => wp_create_nonce( 'iz_card_gen_nonce' ),
+			'aiLimit'     => IZ_CARD_AI_DAILY_LIMIT,
+			'aiRemaining' => iz_card_get_ai_remaining_quota(),
+			'productId'   => IZ_CARD_PRODUCT_ID,
+			'priceSingle' => '55 zł',
+			'priceDouble' => '70 zł',
+			'cartUrl'     => function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/koszyk/' ),
 		)
 	);
 }
@@ -379,7 +361,7 @@ function iz_card_get_client_ip() {
 }
 
 /**
- * Zwraca token sesyjny z ciasteczka (lub generuje nowy dla limitu AI).
+ * Zwraca token sesyjny z ciasteczka dla limitu AI.
  */
 function iz_card_get_session_token() {
 	if ( ! empty( $_COOKIE['iz_cg_sid'] ) ) {
@@ -410,7 +392,7 @@ function iz_card_get_ai_remaining_quota() {
 }
 
 /**
- * Inkrementuje licznik użyć AI na dobę (zarówno po IP, jak i po tokenie sesyjnym).
+ * Inkrementuje licznik użyć AI na dobę.
  */
 function iz_card_increment_ai_quota() {
 	$ip_key  = 'iz_cg_ai_ip_' . substr( hash( 'sha256', iz_card_get_client_ip() . '|' . wp_salt( 'auth' ) ), 0, 24 );
@@ -432,7 +414,40 @@ function iz_card_increment_ai_quota() {
 }
 
 /**
- * Shortcode [iz_card_generator] — kompletny interfejs kreatora wizytówek.
+ * Lista 6 studyjnych układów wizytówek.
+ */
+function iz_card_allowed_layouts() {
+	return array(
+		'studio-editorial',
+		'split-left',
+		'dark-executive',
+		'soft-organic',
+		'bold-brand',
+		'tech-clean',
+	);
+}
+
+/**
+ * Mapowanie ewentualnych starszych nazw układów na 6 nowoczesnych szablonów studyjnych.
+ */
+function iz_card_normalize_layout( $layout ) {
+	$map = array(
+		'minimal-split'   => 'split-left',
+		'luxury-edge'     => 'soft-organic',
+		'luxury-frame'    => 'soft-organic',
+		'modern-diagonal' => 'bold-brand',
+		'geo-accent'      => 'tech-clean',
+		'editorial-clean' => 'studio-editorial',
+	);
+	$layout = (string) $layout;
+	if ( isset( $map[ $layout ] ) ) {
+		$layout = $map[ $layout ];
+	}
+	return in_array( $layout, iz_card_allowed_layouts(), true ) ? $layout : 'studio-editorial';
+}
+
+/**
+ * Shortcode [iz_card_generator] — kompletny interfejs studyjnego kreatora wizytówek.
  */
 add_shortcode( 'iz_card_generator', function() {
 	iz_card_enqueue_assets();
@@ -442,9 +457,9 @@ add_shortcode( 'iz_card_generator', function() {
 	?>
 	<div class="iz-cg-app" id="iz-cg-app">
 		<div class="iz-cg-hero">
-			<div class="iz-cg-hero__badge">Kreator AI + Silnik Wektorowy 300 DPI</div>
+			<div class="iz-cg-hero__badge">Kreator AI + Studyjne Szablony DTP 300 DPI</div>
 			<h1 class="iz-cg-hero__title">Generator wizytówek online</h1>
-			<p class="iz-cg-hero__subtitle">Wpisz dane firmowe, opisz swoją branżę dla AI, sprawdź podgląd przodu i tyłu (90×50 mm + spady 3 mm) i jednym kliknięciem zamów wydruk w drukarni iZebra.pl.</p>
+			<p class="iz-cg-hero__subtitle">Wpisz dane firmowe, wybierz jeden z 6 nowoczesnych układów studyjnych lub skorzystaj z podpowiedzi AI, zobacz czysty podgląd (90×50 mm + spady 3 mm) i jednym kliknięciem zamów druk w iZebra.pl.</p>
 		</div>
 
 		<div class="iz-cg-workspace">
@@ -453,11 +468,11 @@ add_shortcode( 'iz_card_generator', function() {
 				<div class="iz-cg-section">
 					<div class="iz-cg-section__head">
 						<span class="iz-cg-step-num">1</span>
-						<h2>Asystent AI – dobierz styl i kolory</h2>
+						<h2>Asystent AI – dobierz studyjny styl i paletę</h2>
 					</div>
 					<label class="iz-cg-label" for="iz-cg-ai-prompt">Opisz swoją branżę i styl (np. salon kosmetyczny, złoto i beż, styl minimalistyczny)</label>
 					<textarea id="iz-cg-ai-prompt" class="iz-cg-textarea" rows="2" maxlength="320" placeholder="Opisz swoją branżę i styl (np. salon kosmetyczny, złoto i beż, styl minimalistyczny)"></textarea>
-					<span class="iz-cg-hint">Bezpieczeństwo cięcia na gilotynie: bez ramek wokół 4 krawędzi — stosujemy wyłącznie akcent przy jednej krawędzi (ze spadem 3 mm) lub czysty układ typograficzny.</span>
+					<span class="iz-cg-hint">Bezpieczeństwo cięcia na gilotynie: bez ramek wokół 4 krawędzi — wyłącznie nowoczesne panele/paski przy jednej krawędzi (ze spadem 3 mm) lub czyste układy typograficzne.</span>
 					<div class="iz-cg-ai-bar">
 						<button type="button" class="iz-cg-btn iz-cg-btn--ai" id="iz-cg-ai-btn">
 							<span class="iz-cg-btn__icon" aria-hidden="true">&#10024;</span>
@@ -551,47 +566,65 @@ add_shortcode( 'iz_card_generator', function() {
 				<div class="iz-cg-section">
 					<div class="iz-cg-section__head">
 						<span class="iz-cg-step-num">3</span>
-						<h2>Szablon wektorowy i kolorystyka</h2>
+						<h2>Studyjny szablon i kolorystyka</h2>
 					</div>
 
-					<div class="iz-cg-templates" id="iz-cg-templates" role="group" aria-label="Wybierz układ szablonu">
-						<button type="button" class="iz-cg-tpl-btn is-active" data-layout="minimal-split">Lewy pas koloru</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="luxury-edge">Prawy akcent</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="modern-diagonal">Nowoczesny skos</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="geo-accent">Dolny pasek</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="editorial-clean">Górny pasek</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="dark-executive">Ciemny prestiż</button>
+					<div class="iz-cg-templates" id="iz-cg-templates" role="group" aria-label="Wybierz studyjny układ szablonu">
+						<button type="button" class="iz-cg-tpl-btn is-active" data-layout="studio-editorial">
+							<span class="iz-cg-tpl-btn__name">Studio Editorial</span>
+							<span class="iz-cg-tpl-btn__sub">Minimalistyczny B2B</span>
+						</button>
+						<button type="button" class="iz-cg-tpl-btn" data-layout="split-left">
+							<span class="iz-cg-tpl-btn__name">Split Left</span>
+							<span class="iz-cg-tpl-btn__sub">Panel boczny 34%</span>
+						</button>
+						<button type="button" class="iz-cg-tpl-btn" data-layout="dark-executive">
+							<span class="iz-cg-tpl-btn__name">Dark Executive</span>
+							<span class="iz-cg-tpl-btn__sub">Ciemny prestiż</span>
+						</button>
+						<button type="button" class="iz-cg-tpl-btn" data-layout="soft-organic">
+							<span class="iz-cg-tpl-btn__name">Soft Organic</span>
+							<span class="iz-cg-tpl-btn__sub">Beauty &amp; Pastel</span>
+						</button>
+						<button type="button" class="iz-cg-tpl-btn" data-layout="bold-brand">
+							<span class="iz-cg-tpl-btn__name">Bold Brand</span>
+							<span class="iz-cg-tpl-btn__sub">Górny blok marki</span>
+						</button>
+						<button type="button" class="iz-cg-tpl-btn" data-layout="tech-clean">
+							<span class="iz-cg-tpl-btn__name">Tech &amp; Clean</span>
+							<span class="iz-cg-tpl-btn__sub">Korporacyjna siatka</span>
+						</button>
 					</div>
 
 					<div class="iz-cg-colors-row">
 						<label class="iz-cg-color-pick">
 							<span>Tło przodu</span>
-							<input type="color" id="iz-cg-bg-front" value="#FFFFFF">
+							<input type="color" id="iz-cg-bg-front" value="#FAF9F6">
 						</label>
 						<label class="iz-cg-color-pick">
 							<span>Kolor akcentu</span>
-							<input type="color" id="iz-cg-accent" value="#00A8B5">
+							<input type="color" id="iz-cg-accent" value="#0F766E">
 						</label>
 						<label class="iz-cg-color-pick">
 							<span>Tekst główny</span>
-							<input type="color" id="iz-cg-text-primary" value="#111827">
+							<input type="color" id="iz-cg-text-primary" value="#14171F">
 						</label>
 						<label class="iz-cg-color-pick">
 							<span>Tło tyłu</span>
-							<input type="color" id="iz-cg-bg-back" value="#0F172A">
+							<input type="color" id="iz-cg-bg-back" value="#14171F">
 						</label>
 					</div>
 				</div>
 			</div>
 
-			<!-- PRAWA KOLUMNA: CHRONIONY PODGLĄD 72 DPI -->
+			<!-- Prawa kolumna: czysty podgląd 72 DPI -->
 			<div class="iz-cg-panel iz-cg-panel--preview">
 				<div class="iz-cg-preview-header">
 					<div>
 						<h2>Podgląd wizytówki (90×50 mm + spady 3 mm)</h2>
-						<p class="iz-cg-preview-meta">Podgląd ekranowy 72 DPI ze znakiem wodnym. Plik do druku generujemy w <strong>300 DPI bez znaku wodnego</strong>.</p>
+						<p class="iz-cg-preview-meta">Czysty podgląd ekranowy 72 DPI. Do druku generujemy plik <strong>PDF 300 DPI (96×56 mm)</strong>.</p>
 					</div>
-					<span class="iz-cg-shield-badge" title="Podgląd chroniony przed zapisem">Podgląd chroniony</span>
+					<span class="iz-cg-shield-badge" title="Podgląd chroniony przed zapisem">Podgląd 72 DPI</span>
 				</div>
 
 				<div class="iz-cg-protected-stage" id="iz-cg-protected-stage" oncontextmenu="return false;">
@@ -638,7 +671,7 @@ add_shortcode( 'iz_card_generator', function() {
 					<div class="iz-cg-order-specs">
 						<span><strong>Papier:</strong> Kreda mat 350 g</span>
 						<span><strong>Format:</strong> 90×50 mm (spady 3 mm)</span>
-						<span><strong>Plik:</strong> PDF 300 DPI bez znaku wodnego</span>
+						<span><strong>Plik:</strong> PDF 300 DPI z TrimBox</span>
 					</div>
 					<button type="button" class="iz-cg-btn iz-cg-btn--order" id="iz-cg-order-btn">
 						Załącz projekt i zamów wizytówki (200 szt. / 55 zł) &rarr;
@@ -659,7 +692,7 @@ add_shortcode( 'iz_card_generator', function() {
 /**
  * Walidacja koloru HEX.
  */
-function iz_card_sanitize_hex( $color, $fallback = '#00A8B5' ) {
+function iz_card_sanitize_hex( $color, $fallback = '#0F766E' ) {
 	$color = trim( (string) $color );
 	if ( preg_match( '/^#[0-9a-fA-F]{6}$/', $color ) ) {
 		return strtoupper( $color );
@@ -668,323 +701,298 @@ function iz_card_sanitize_hex( $color, $fallback = '#00A8B5' ) {
 }
 
 /**
- * Inteligentny silnik słów kluczowych (fallback 0 zł / brak klucza Gemini API).
+ * Studyjny silnik słów kluczowych (fallback 0 zł — szlachetne palety agencyjne i 6 nowych układów).
  */
 function iz_card_intelligent_fallback_proposals( $prompt ) {
 	$p = mb_strtolower( trim( (string) $prompt ), 'UTF-8' );
 
-	// Domyślny zestaw (iZebra Aqua / Biznes / Prestiż)
+	// Domyślny zestaw agencyjny B2B / Studio
 	$proposals = array(
 		array(
-			'title'         => 'Nowoczesny Aqua',
-			'layout'        => 'minimal-split',
+			'title'         => 'Studio Editorial Petrol',
+			'layout'        => 'studio-editorial',
 			'fontPair'      => 'sans-modern',
-			'backPattern'   => 'top-bar',
-			'bgFront'       => '#FFFFFF',
-			'bgBack'        => '#0F172A',
-			'accent'        => '#00A8B5',
-			'textPrimary'   => '#111827',
-			'textSecondary' => '#4B5563',
-			'textBack'      => '#FFFFFF',
-			'tagline'       => 'Jakość i profesjonalizm',
+			'bgFront'       => '#FAF9F6',
+			'bgBack'        => '#141A24',
+			'accent'        => '#0F766E',
+			'textPrimary'   => '#14171F',
+			'textSecondary' => '#5C6675',
+			'textBack'      => '#F8FAFC',
+			'tagline'       => 'Precyzja i nowoczesny standard',
 		),
 		array(
-			'title'         => 'Klasyczny Biznes',
-			'layout'        => 'editorial-clean',
-			'fontPair'      => 'serif-luxury',
-			'backPattern'   => 'bottom-bar',
-			'bgFront'       => '#F8FAFC',
-			'bgBack'        => '#1E293B',
-			'accent'        => '#0E7490',
-			'textPrimary'   => '#0F172A',
-			'textSecondary' => '#475569',
+			'title'         => 'Split Left Grafit & Aqua',
+			'layout'        => 'split-left',
+			'fontPair'      => 'sans-modern',
+			'bgFront'       => '#FFFFFF',
+			'bgBack'        => '#18222F',
+			'accent'        => '#164E63',
+			'textPrimary'   => '#141A24',
+			'textSecondary' => '#5A6577',
 			'textBack'      => '#F8FAFC',
 			'tagline'       => 'Zaufany partner w biznesie',
 		),
 		array(
-			'title'         => 'Ciemny Prestiż',
+			'title'         => 'Dark Executive Obsidian',
 			'layout'        => 'dark-executive',
-			'fontPair'      => 'geometric-tech',
-			'backPattern'   => 'monogram',
-			'bgFront'       => '#111827',
-			'bgBack'        => '#00A8B5',
-			'accent'        => '#00A8B5',
-			'textPrimary'   => '#F9FAFB',
-			'textSecondary' => '#CBD5E1',
-			'textBack'      => '#FFFFFF',
-			'tagline'       => 'Nowoczesne rozwiązania',
+			'fontPair'      => 'serif-luxury',
+			'bgFront'       => '#161A22',
+			'bgBack'        => '#12151C',
+			'accent'        => '#C6A364',
+			'textPrimary'   => '#F7F5F0',
+			'textSecondary' => '#B6BECA',
+			'textBack'      => '#F7F5F0',
+			'tagline'       => 'Klasa i bezkompromisowa jakość',
 		),
 	);
 
-	// Dopasowanie branżowe i kolorystyczne
-	if ( preg_match( '/kosmety|beauty|urod|spa|paznok|fryzj|makija|estet|złot|zlot|beż|bez/u', $p ) ) {
+	if ( preg_match( '/kosmety|beauty|urod|spa|paznok|fryzj|makija|estet|złot|zlot|beż|bez|pastel|róż|rozow/u', $p ) ) {
 		$proposals = array(
 			array(
-				'title'         => 'Złoto i Beż Minimal',
-				'layout'        => 'luxury-edge',
+				'title'         => 'Soft Organic Kaszmir & Złoto',
+				'layout'        => 'soft-organic',
 				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'bottom-bar',
-				'bgFront'       => '#FAF6F0',
-				'bgBack'        => '#2A231D',
-				'accent'        => '#C6A15B',
-				'textPrimary'   => '#2B231E',
-				'textSecondary' => '#73655A',
-				'textBack'      => '#F6EBD8',
-				'tagline'       => 'Naturalne piękno i elegancja',
+				'bgFront'       => '#FAF5EE',
+				'bgBack'        => '#2A231E',
+				'accent'        => '#B58D54',
+				'textPrimary'   => '#29211C',
+				'textSecondary' => '#786A60',
+				'textBack'      => '#F6EFE6',
+				'tagline'       => 'Naturalne piękno i harmonia',
 			),
 			array(
-				'title'         => 'Pudrowy Glamour',
-				'layout'        => 'minimal-split',
+				'title'         => 'Studio Editorial Pudrowy Beż',
+				'layout'        => 'studio-editorial',
 				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'monogram',
-				'bgFront'       => '#FFF9F7',
-				'bgBack'        => '#C6A15B',
-				'accent'        => '#B8894A',
-				'textPrimary'   => '#2F2421',
-				'textSecondary' => '#7A645E',
-				'textBack'      => '#FFFFFF',
-				'tagline'       => 'Chwila relaksu dla Ciebie',
+				'bgFront'       => '#FDF9F6',
+				'bgBack'        => '#3B2D2A',
+				'accent'        => '#A66F63',
+				'textPrimary'   => '#2B201D',
+				'textSecondary' => '#7C6762',
+				'textBack'      => '#FDF9F6',
+				'tagline'       => 'Sztuka świadomej pielęgnacji',
 			),
 			array(
-				'title'         => 'Czarny & Złoty Luksus',
+				'title'         => 'Dark Executive Szampan',
 				'layout'        => 'dark-executive',
 				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'top-bar',
-				'bgFront'       => '#1A1715',
-				'bgBack'        => '#F5EFE6',
-				'accent'        => '#D4AF37',
-				'textPrimary'   => '#F8F4EC',
-				'textSecondary' => '#C9BFA9',
-				'textBack'      => '#221C18',
-				'tagline'       => 'Ekskluzywna pielęgnacja',
+				'bgFront'       => '#1E1A18',
+				'bgBack'        => '#181412',
+				'accent'        => '#C9A769',
+				'textPrimary'   => '#F8F4EE',
+				'textSecondary' => '#C6BBAE',
+				'textBack'      => '#F8F4EE',
+				'tagline'       => 'Butikowy standard urody',
 			),
 		);
-	} elseif ( preg_match( '/praw|kancelar|adwokat|radca|notar|finans|księg|ksieg|podatk|doradz|granat/u', $p ) ) {
+	} elseif ( preg_match( '/praw|kancelar|adwokat|radca|notar|finans|księg|ksieg|podatk|doradz|granat|konsult/u', $p ) ) {
 		$proposals = array(
 			array(
-				'title'         => 'Kancelaria Granat & Złoto',
-				'layout'        => 'luxury-edge',
+				'title'         => 'Dark Executive Granat & Mosiądz',
+				'layout'        => 'dark-executive',
 				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'bottom-bar',
-				'bgFront'       => '#FFFFFF',
-				'bgBack'        => '#10213A',
-				'accent'        => '#B5945B',
-				'textPrimary'   => '#10213A',
-				'textSecondary' => '#475569',
+				'bgFront'       => '#101D30',
+				'bgBack'        => '#0D1726',
+				'accent'        => '#B9985A',
+				'textPrimary'   => '#F8FAFC',
+				'textSecondary' => '#B7C4D6',
 				'textBack'      => '#F8FAFC',
 				'tagline'       => 'Rzetelność i poufność',
 			),
 			array(
-				'title'         => 'Prestiżowy Granat',
-				'layout'        => 'dark-executive',
+				'title'         => 'Studio Editorial Kancelaria',
+				'layout'        => 'studio-editorial',
 				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'monogram',
-				'bgFront'       => '#0F1E36',
-				'bgBack'        => '#F8F6F2',
-				'accent'        => '#C7A462',
-				'textPrimary'   => '#FFFFFF',
-				'textSecondary' => '#CBD5E1',
-				'textBack'      => '#0F1E36',
-				'tagline'       => 'Skuteczne doradztwo',
+				'bgFront'       => '#F9F8F4',
+				'bgBack'        => '#132238',
+				'accent'        => '#1D3557',
+				'textPrimary'   => '#101B2D',
+				'textSecondary' => '#546175',
+				'textBack'      => '#F8FAFC',
+				'tagline'       => 'Bezpieczeństwo prawne biznesu',
 			),
 			array(
-				'title'         => 'Klasyczny Edytorial',
-				'layout'        => 'editorial-clean',
+				'title'         => 'Split Left Głęboki Granat',
+				'layout'        => 'split-left',
 				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'top-bar',
-				'bgFront'       => '#F9F8F5',
-				'bgBack'        => '#1E293B',
-				'accent'        => '#1D4ED8',
-				'textPrimary'   => '#0F172A',
-				'textSecondary' => '#475569',
-				'textBack'      => '#FFFFFF',
-				'tagline'       => 'Doświadczenie i zaufanie',
+				'bgFront'       => '#FFFFFF',
+				'bgBack'        => '#122238',
+				'accent'        => '#162B47',
+				'textPrimary'   => '#121B28',
+				'textSecondary' => '#5A6577',
+				'textBack'      => '#F8FAFC',
+				'tagline'       => 'Doświadczenie i strategia',
 			),
 		);
 	} elseif ( preg_match( '/budow|remont|architekt|wnętrz|wnetrz|nieruchom|dewelop|stolar|hydraul|elektr|mechan|auto|warsztat/u', $p ) ) {
 		$proposals = array(
 			array(
-				'title'         => 'Industrialny Skos',
-				'layout'        => 'modern-diagonal',
+				'title'         => 'Bold Brand Grafit & Terakota',
+				'layout'        => 'bold-brand',
 				'fontPair'      => 'geometric-tech',
-				'backPattern'   => 'left-bar',
-				'bgFront'       => '#FFFFFF',
-				'bgBack'        => '#1F2937',
-				'accent'        => '#EAB308',
-				'textPrimary'   => '#111827',
-				'textSecondary' => '#4B5563',
-				'textBack'      => '#FFFFFF',
-				'tagline'       => 'Solidne wykonanie na lata',
+				'bgFront'       => '#FAF9F7',
+				'bgBack'        => '#1E2024',
+				'accent'        => '#242933',
+				'textPrimary'   => '#191C21',
+				'textSecondary' => '#5D6470',
+				'textBack'      => '#F8F7F4',
+				'tagline'       => 'Solidna realizacja w detalach',
 			),
 			array(
-				'title'         => 'Grafit & Pomarańcz',
+				'title'         => 'Tech & Clean Architektura',
+				'layout'        => 'tech-clean',
+				'fontPair'      => 'sans-modern',
+				'bgFront'       => '#F7F6F3',
+				'bgBack'        => '#1F2429',
+				'accent'        => '#B5623D',
+				'textPrimary'   => '#1B1F24',
+				'textSecondary' => '#5B626B',
+				'textBack'      => '#F7F6F3',
+				'tagline'       => 'Przestrzeń zaprojektowana z sensem',
+			),
+			array(
+				'title'         => 'Dark Executive Stal & Bursztyn',
 				'layout'        => 'dark-executive',
 				'fontPair'      => 'geometric-tech',
-				'backPattern'   => 'top-bar',
-				'bgFront'       => '#1C1917',
-				'bgBack'        => '#EA580C',
-				'accent'        => '#F97316',
-				'textPrimary'   => '#FAFAF9',
-				'textSecondary' => '#D6D3D1',
-				'textBack'      => '#FFFFFF',
-				'tagline'       => 'Precyzja i terminowość',
-			),
-			array(
-				'title'         => 'Architektura Minimal',
-				'layout'        => 'geo-accent',
-				'fontPair'      => 'sans-modern',
-				'backPattern'   => 'bottom-bar',
-				'bgFront'       => '#F5F5F4',
-				'bgBack'        => '#292524',
-				'accent'        => '#0F766E',
-				'textPrimary'   => '#1C1917',
-				'textSecondary' => '#57534E',
-				'textBack'      => '#F5F5F4',
-				'tagline'       => 'Przestrzeń zaprojektowana dla Ciebie',
+				'bgFront'       => '#191B1F',
+				'bgBack'        => '#14161A',
+				'accent'        => '#C98A3E',
+				'textPrimary'   => '#F6F7F9',
+				'textSecondary' => '#AEB5C0',
+				'textBack'      => '#F6F7F9',
+				'tagline'       => 'Precyzja wykonania na lata',
 			),
 		);
-	} elseif ( preg_match( '/it\b|tech|software|program|web|digital|marketing|agencj|startup|cyber/u', $p ) ) {
+	} elseif ( preg_match( '/it\b|tech|software|program|web|digital|marketing|agencj|startup|cyber|kreatyw/u', $p ) ) {
 		$proposals = array(
 			array(
-				'title'         => 'Cyber Dark Tech',
+				'title'         => 'Tech & Clean Indigo Slate',
+				'layout'        => 'tech-clean',
+				'fontPair'      => 'geometric-tech',
+				'bgFront'       => '#F8FAFC',
+				'bgBack'        => '#111827',
+				'accent'        => '#3730A3',
+				'textPrimary'   => '#0F172A',
+				'textSecondary' => '#546175',
+				'textBack'      => '#F8FAFC',
+				'tagline'       => 'Nowoczesne produkty cyfrowe',
+			),
+			array(
+				'title'         => 'Dark Executive Cyber Petrol',
 				'layout'        => 'dark-executive',
 				'fontPair'      => 'geometric-tech',
-				'backPattern'   => 'dots',
-				'bgFront'       => '#0B1120',
-				'bgBack'        => '#00A8B5',
-				'accent'        => '#06B6D4',
+				'bgFront'       => '#0F1623',
+				'bgBack'        => '#0C121D',
+				'accent'        => '#0EA5A4',
 				'textPrimary'   => '#F8FAFC',
-				'textSecondary' => '#94A3B8',
-				'textBack'      => '#FFFFFF',
-				'tagline'       => 'Innowacje napędzane technologią',
-			),
-			array(
-				'title'         => 'Geo Indigo',
-				'layout'        => 'geo-accent',
-				'fontPair'      => 'geometric-tech',
-				'backPattern'   => 'top-bar',
-				'bgFront'       => '#FFFFFF',
-				'bgBack'        => '#1E1B4B',
-				'accent'        => '#4F46E5',
-				'textPrimary'   => '#0F172A',
-				'textSecondary' => '#475569',
-				'textBack'      => '#FFFFFF',
-				'tagline'       => 'Nowoczesne rozwiązania cyfrowe',
-			),
-			array(
-				'title'         => 'Minimal Split',
-				'layout'        => 'minimal-split',
-				'fontPair'      => 'sans-modern',
-				'backPattern'   => 'monogram',
-				'bgFront'       => '#F8FAFC',
-				'bgBack'        => '#0F172A',
-				'accent'        => '#00A8B5',
-				'textPrimary'   => '#0F172A',
-				'textSecondary' => '#64748B',
+				'textSecondary' => '#9FB0C7',
 				'textBack'      => '#F8FAFC',
-				'tagline'       => 'Technologia w służbie biznesu',
+				'tagline'       => 'Technologia napędzająca wzrost',
+			),
+			array(
+				'title'         => 'Bold Brand Studio Digital',
+				'layout'        => 'bold-brand',
+				'fontPair'      => 'sans-modern',
+				'bgFront'       => '#FFFFFF',
+				'bgBack'        => '#161B2E',
+				'accent'        => '#1E293B',
+				'textPrimary'   => '#0F172A',
+				'textSecondary' => '#5A677A',
+				'textBack'      => '#F8FAFC',
+				'tagline'       => 'Design, kod i strategia',
 			),
 		);
 	} elseif ( preg_match( '/medy|lekarz|stomat|dentyst|fizjo|rehabilit|psycholog|zdrow|klinik|optyk/u', $p ) ) {
 		$proposals = array(
 			array(
-				'title'         => 'Kliniczna Świeżość',
-				'layout'        => 'minimal-split',
+				'title'         => 'Studio Editorial Klinika',
+				'layout'        => 'studio-editorial',
 				'fontPair'      => 'sans-modern',
-				'backPattern'   => 'dots',
-				'bgFront'       => '#FFFFFF',
-				'bgBack'        => '#0E7490',
-				'accent'        => '#00A8B5',
-				'textPrimary'   => '#0F172A',
-				'textSecondary' => '#475569',
-				'textBack'      => '#FFFFFF',
-				'tagline'       => 'Troska o Twoje zdrowie',
-			),
-			array(
-				'title'         => 'Spokojna Mięta',
-				'layout'        => 'editorial-clean',
-				'fontPair'      => 'sans-modern',
-				'backPattern'   => 'top-bar',
-				'bgFront'       => '#F0FDFA',
-				'bgBack'        => '#134E4A',
-				'accent'        => '#0D9488',
-				'textPrimary'   => '#134E4A',
-				'textSecondary' => '#475569',
-				'textBack'      => '#F0FDFA',
+				'bgFront'       => '#FAFCFC',
+				'bgBack'        => '#123C47',
+				'accent'        => '#0E7490',
+				'textPrimary'   => '#102A33',
+				'textSecondary' => '#56707A',
+				'textBack'      => '#F7FCFD',
 				'tagline'       => 'Nowoczesna opieka medyczna',
 			),
 			array(
-				'title'         => 'Czysty Błękit',
-				'layout'        => 'geo-accent',
+				'title'         => 'Soft Organic Szałwia Med',
+				'layout'        => 'soft-organic',
 				'fontPair'      => 'sans-modern',
-				'backPattern'   => 'bottom-bar',
+				'bgFront'       => '#F5FAF8',
+				'bgBack'        => '#1C423A',
+				'accent'        => '#2F7D6D',
+				'textPrimary'   => '#14332C',
+				'textSecondary' => '#54736B',
+				'textBack'      => '#F5FAF8',
+				'tagline'       => 'Spokój, empatia i skuteczność',
+			),
+			array(
+				'title'         => 'Split Left Czysty Petrol',
+				'layout'        => 'split-left',
+				'fontPair'      => 'sans-modern',
 				'bgFront'       => '#FFFFFF',
-				'bgBack'        => '#0369A1',
-				'accent'        => '#0284C7',
-				'textPrimary'   => '#0C4A6E',
-				'textSecondary' => '#475569',
+				'bgBack'        => '#134E5E',
+				'accent'        => '#135D6E',
+				'textPrimary'   => '#0F252C',
+				'textSecondary' => '#546E77',
 				'textBack'      => '#FFFFFF',
-				'tagline'       => 'Profesjonalizm i empatia',
+				'tagline'       => 'Troska o Twoje zdrowie',
 			),
 		);
 	} elseif ( preg_match( '/eko|eco|ogród|ogrod|floryst|kwiat|natura|zieleń|zielen|zielon|bio|vegan|kawiarn|gastron|restaur/u', $p ) ) {
 		$proposals = array(
 			array(
-				'title'         => 'Botaniczna Zieleń',
-				'layout'        => 'luxury-edge',
+				'title'         => 'Soft Organic Botanika',
+				'layout'        => 'soft-organic',
 				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'bottom-bar',
-				'bgFront'       => '#F7FAF5',
-				'bgBack'        => '#1B4332',
-				'accent'        => '#2D6A4F',
-				'textPrimary'   => '#1B4332',
-				'textSecondary' => '#52796F',
-				'textBack'      => '#F7FAF5',
-				'tagline'       => 'Blisko natury',
+				'bgFront'       => '#F6F7F2',
+				'bgBack'        => '#1F3A2E',
+				'accent'        => '#3F6A52',
+				'textPrimary'   => '#1E3228',
+				'textSecondary' => '#5B7064',
+				'textBack'      => '#F6F7F2',
+				'tagline'       => 'Naturalna estetyka i smak',
 			),
 			array(
-				'title'         => 'Naturalny Kraft & Oliwa',
-				'layout'        => 'minimal-split',
+				'title'         => 'Split Left Głęboki Las',
+				'layout'        => 'split-left',
+				'fontPair'      => 'serif-luxury',
+				'bgFront'       => '#FAF8F3',
+				'bgBack'        => '#213B2E',
+				'accent'        => '#274938',
+				'textPrimary'   => '#222A25',
+				'textSecondary' => '#5D6B63',
+				'textBack'      => '#F7F5EE',
+				'tagline'       => 'Blisko natury każdego dnia',
+			),
+			array(
+				'title'         => 'Bold Brand Espresso & Oliwa',
+				'layout'        => 'bold-brand',
 				'fontPair'      => 'sans-modern',
-				'backPattern'   => 'top-bar',
-				'bgFront'       => '#FAF7F0',
-				'bgBack'        => '#3F6212',
-				'accent'        => '#65A30D',
-				'textPrimary'   => '#292524',
-				'textSecondary' => '#57534E',
-				'textBack'      => '#FAF7F0',
-				'tagline'       => 'Świeżość i pasja',
-			),
-			array(
-				'title'         => 'Ciemny Szmaragd',
-				'layout'        => 'dark-executive',
-				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'monogram',
-				'bgFront'       => '#132A1E',
-				'bgBack'        => '#D8F3DC',
-				'accent'        => '#74C69D',
-				'textPrimary'   => '#F1FAEE',
-				'textSecondary' => '#B7E4C7',
-				'textBack'      => '#132A1E',
-				'tagline'       => 'Harmonia i styl',
+				'bgFront'       => '#FAF7F2',
+				'bgBack'        => '#2D241E',
+				'accent'        => '#3B2F27',
+				'textPrimary'   => '#231C17',
+				'textSecondary' => '#6E6158',
+				'textBack'      => '#FAF7F2',
+				'tagline'       => 'Rzemieślnicza jakość',
 			),
 		);
 	}
 
-	// Nadpisanie akcentu jeśli użytkownik wskazał konkretny kolor w opisie
 	if ( preg_match( '/czerwon|karmin|bordo/u', $p ) ) {
-		$proposals[0]['accent'] = '#DC2626';
-	} elseif ( preg_match( '/róż|rozow|fuksj|magenta/u', $p ) ) {
-		$proposals[0]['accent'] = '#DB2777';
-	} elseif ( preg_match( '/fiolet|lawend/u', $p ) ) {
-		$proposals[0]['accent'] = '#7C3AED';
+		$proposals[0]['accent'] = '#8F2D36';
+	} elseif ( preg_match( '/fiolet|lawend|śliw|sliw/u', $p ) ) {
+		$proposals[0]['accent'] = '#5B3E7A';
 	}
 
 	return $proposals;
 }
 
 /**
- * AJAX: Generowanie 3 propozycji wizytówki przez Gemini API (z bezpiecznym fallbackiem i limitem 5/dobę).
+ * AJAX: Generowanie 3 studyjnych propozycji wizytówki przez Gemini API (z fallbackiem i limitem 5/dobę).
  */
 add_action( 'wp_ajax_iz_card_ai_propose', 'iz_card_ajax_ai_propose' );
 add_action( 'wp_ajax_nopriv_iz_card_ai_propose', 'iz_card_ajax_ai_propose' );
@@ -1017,16 +1025,21 @@ function iz_card_ajax_ai_propose() {
 		);
 	}
 
-	$allowed_layouts  = array( 'minimal-split', 'luxury-edge', 'modern-diagonal', 'geo-accent', 'editorial-clean', 'dark-executive' );
-	$allowed_fonts    = array( 'sans-modern', 'serif-luxury', 'geometric-tech' );
-	$allowed_patterns = array( 'monogram', 'top-bar', 'bottom-bar', 'left-bar', 'dots' );
+	$allowed_layouts = iz_card_allowed_layouts();
+	$allowed_fonts   = array( 'sans-modern', 'serif-luxury', 'geometric-tech' );
 
 	$proposals = array();
 	$source    = 'smart_engine';
 	$api_key   = iz_card_get_gemini_api_key();
 
 	if ( $api_key !== '' ) {
-		$sys_instruction = 'Jesteś dyrektorem artystycznym drukarni iZebra.pl. Na podstawie opisu branży i stylu klienta zaproponuj dokładnie 3 zróżnicowane, estetyczne i wysokokontrastowe projekty wizytówki 90x50 mm (format brutto ze spadami 96x56 mm). KRYTYCZNA ZASADA POLIGRAFICZNA (CIĘCIE NA GILOTYNIE): projekt NIE MOŻE zawierać ramek obwodowych ani obramowań wokół 4 krawędzi wizytówki. Dozwolony jest wyłącznie jednolity pasek/akcent kolorystyczny przy jednej krawędzi (lewej, prawej, górnej lub dolnej, wyprowadzony pełnym spadem 3 mm poza linię cięcia) albo czysty układ typograficzny bez obramowania. Zwróć WYŁĄCZNIE poprawny obiekt JSON w formacie: {"proposals":[{"title":"...","layout":"minimal-split|luxury-edge|modern-diagonal|geo-accent|editorial-clean|dark-executive","fontPair":"sans-modern|serif-luxury|geometric-tech","backPattern":"monogram|top-bar|bottom-bar|left-bar|dots","bgFront":"#FFFFFF","bgBack":"#111827","accent":"#00A8B5","textPrimary":"#111827","textSecondary":"#4B5563","textBack":"#FFFFFF","tagline":"krótkie hasło po polsku max 38 znaków"}]}. Zadbaj o wysoki kontrast tekstu względem tła!';
+		$sys_instruction = 'Jesteś senior art directorem studia brandingu i drukarni iZebra.pl (standard Behance / MOO). Na podstawie opisu branży i stylu klienta zaproponuj dokładnie 3 zróżnicowane, studyjne projekty wizytówki 90x50 mm (format brutto ze spadami 96x56 mm). '
+			. 'ZASADY ESTETYKI I DTP: '
+			. '1) Używaj wyłącznie szlachetnych, stonowanych palet studyjnych o wysokim kontraście tekstu względem tła (np. kość słoniowa #FAF8F4, głęboki grafit #161A22, granat #112036, szampańskie złoto #B9975B, szałwia #3B6350, petrol #0F766E, terakota #A8573B) — unikaj jaskrawych, krzykliwych kolorów podstawowych RGB. '
+			. '2) KRYTYCZNA ZASADA CIĘCIA NA GILOTYNIE: projekt NIE MOŻE zawierać ramek obwodowych wokół 4 krawędzi — korzystaj wyłącznie z 6 dostępnych układów: '
+			. 'studio-editorial (jasny minimalizm B2B), split-left (lewy panel 34% w kolorze akcentu + jasna prawa strona), dark-executive (głębokie ciemne matowe tło + cienki dolny pasek akcentu), soft-organic (pastelowe tło + organiczny łuk przy prawej krawędzi), bold-brand (górny blok marki w kolorze akcentu + jasny dół), tech-clean (czysty układ z lewym paskiem akcentu). '
+			. '3) Dla układu dark-executive ustaw ciemne bgFront (#111622-#1F1C1A) i jasny textPrimary (#F6F7F9). Dla jasnych układów ustaw jasne bgFront (#FFFFFF-#FAF7F2) i ciemny textPrimary (#111827-#2A221D). '
+			. 'Zwróć WYŁĄCZNIE poprawny JSON: {"proposals":[{"title":"...","layout":"studio-editorial|split-left|dark-executive|soft-organic|bold-brand|tech-clean","fontPair":"sans-modern|serif-luxury|geometric-tech","bgFront":"#FAF9F6","bgBack":"#141A24","accent":"#0F766E","textPrimary":"#14171F","textSecondary":"#5C6675","textBack":"#F8FAFC","tagline":"krótkie hasło po polsku max 38 znaków"}]}.';
 
 		$user_msg = 'Branża i styl klienta: ' . $prompt . ( $company !== '' ? ' | Nazwa firmy: ' . $company : '' );
 
@@ -1040,7 +1053,7 @@ function iz_card_ajax_ai_propose() {
 				),
 			),
 			'generationConfig' => array(
-				'temperature'      => 0.75,
+				'temperature'      => 0.72,
 				'maxOutputTokens'  => 900,
 				'responseMimeType' => 'application/json',
 			),
@@ -1074,7 +1087,6 @@ function iz_card_ajax_ai_propose() {
 			if ( $text === '' ) {
 				continue;
 			}
-			// Usuń ewentualne ogrodzenia markdown ```json ... ```
 			$clean_json = preg_replace( '/^```(?:json)?\s*|\s*```$/m', '', trim( $text ) );
 			$parsed     = json_decode( $clean_json, true );
 			if ( is_array( $parsed ) && ! empty( $parsed['proposals'] ) && is_array( $parsed['proposals'] ) ) {
@@ -1083,20 +1095,18 @@ function iz_card_ajax_ai_propose() {
 					if ( ! is_array( $item ) ) {
 						continue;
 					}
-					$layout  = isset( $item['layout'] ) && in_array( $item['layout'], $allowed_layouts, true ) ? $item['layout'] : $allowed_layouts[ $idx % count( $allowed_layouts ) ];
+					$layout  = isset( $item['layout'] ) ? iz_card_normalize_layout( $item['layout'] ) : $allowed_layouts[ $idx % count( $allowed_layouts ) ];
 					$font    = isset( $item['fontPair'] ) && in_array( $item['fontPair'], $allowed_fonts, true ) ? $item['fontPair'] : 'sans-modern';
-					$pattern = isset( $item['backPattern'] ) && in_array( $item['backPattern'], $allowed_patterns, true ) ? $item['backPattern'] : 'top-bar';
 					$valid[] = array(
-						'title'         => sanitize_text_field( ! empty( $item['title'] ) ? mb_substr( (string) $item['title'], 0, 36, 'UTF-8' ) : 'Propozycja AI #' . ( $idx + 1 ) ),
+						'title'         => sanitize_text_field( ! empty( $item['title'] ) ? mb_substr( (string) $item['title'], 0, 38, 'UTF-8' ) : 'Propozycja AI #' . ( $idx + 1 ) ),
 						'layout'        => $layout,
 						'fontPair'      => $font,
-						'backPattern'   => $pattern,
-						'bgFront'       => iz_card_sanitize_hex( isset( $item['bgFront'] ) ? $item['bgFront'] : '', '#FFFFFF' ),
-						'bgBack'        => iz_card_sanitize_hex( isset( $item['bgBack'] ) ? $item['bgBack'] : '', '#111827' ),
-						'accent'        => iz_card_sanitize_hex( isset( $item['accent'] ) ? $item['accent'] : '', '#00A8B5' ),
-						'textPrimary'   => iz_card_sanitize_hex( isset( $item['textPrimary'] ) ? $item['textPrimary'] : '', '#111827' ),
-						'textSecondary' => iz_card_sanitize_hex( isset( $item['textSecondary'] ) ? $item['textSecondary'] : '', '#4B5563' ),
-						'textBack'      => iz_card_sanitize_hex( isset( $item['textBack'] ) ? $item['textBack'] : '', '#FFFFFF' ),
+						'bgFront'       => iz_card_sanitize_hex( isset( $item['bgFront'] ) ? $item['bgFront'] : '', '#FAF9F6' ),
+						'bgBack'        => iz_card_sanitize_hex( isset( $item['bgBack'] ) ? $item['bgBack'] : '', '#141A24' ),
+						'accent'        => iz_card_sanitize_hex( isset( $item['accent'] ) ? $item['accent'] : '', '#0F766E' ),
+						'textPrimary'   => iz_card_sanitize_hex( isset( $item['textPrimary'] ) ? $item['textPrimary'] : '', '#14171F' ),
+						'textSecondary' => iz_card_sanitize_hex( isset( $item['textSecondary'] ) ? $item['textSecondary'] : '', '#5C6675' ),
+						'textBack'      => iz_card_sanitize_hex( isset( $item['textBack'] ) ? $item['textBack'] : '', '#F8FAFC' ),
 						'tagline'       => sanitize_text_field( ! empty( $item['tagline'] ) ? mb_substr( (string) $item['tagline'], 0, 42, 'UTF-8' ) : '' ),
 					);
 				}
@@ -1129,11 +1139,33 @@ function iz_card_ajax_ai_propose() {
  * Pomocnicza konwersja koloru HEX na tablicę [R, G, B].
  */
 function iz_card_hex_to_rgb( $hex ) {
-	$hex = ltrim( iz_card_sanitize_hex( $hex, '#111827' ), '#' );
+	$hex = ltrim( iz_card_sanitize_hex( $hex, '#14171F' ), '#' );
 	return array(
 		hexdec( substr( $hex, 0, 2 ) ),
 		hexdec( substr( $hex, 2, 2 ) ),
 		hexdec( substr( $hex, 4, 2 ) ),
+	);
+}
+
+/**
+ * Zwraca jasność (0..255) koloru HEX.
+ */
+function iz_card_hex_luminance( $hex ) {
+	list( $r, $g, $b ) = iz_card_hex_to_rgb( $hex );
+	return ( 0.299 * $r ) + ( 0.587 * $g ) + ( 0.114 * $b );
+}
+
+/**
+ * Miesza dwa kolory HEX w proporcji $ratio (0 = hex1, 1 = hex2).
+ */
+function iz_card_mix_rgb( $hex1, $hex2, $ratio ) {
+	list( $r1, $g1, $b1 ) = iz_card_hex_to_rgb( $hex1 );
+	list( $r2, $g2, $b2 ) = iz_card_hex_to_rgb( $hex2 );
+	$t = max( 0.0, min( 1.0, (float) $ratio ) );
+	return array(
+		(int) round( $r1 + ( $r2 - $r1 ) * $t ),
+		(int) round( $g1 + ( $g2 - $g1 ) * $t ),
+		(int) round( $b1 + ( $b2 - $b1 ) * $t ),
 	);
 }
 
@@ -1210,44 +1242,7 @@ function iz_card_find_fonts( $font_pair = 'sans-modern' ) {
 }
 
 /**
- * Rysuje tekst TTF lub bezpieczny fallback ASCII w PHP GD.
- */
-function iz_card_gd_draw_text( $img, $size_pt, $x, $y, $color, $font_path, $text ) {
-	$text = trim( (string) $text );
-	if ( $text === '' ) {
-		return;
-	}
-	if ( $font_path !== '' && function_exists( 'imagettftext' ) ) {
-		@imagettftext( $img, (float) $size_pt, 0, (int) round( $x ), (int) round( $y ), $color, $font_path, $text );
-	} else {
-		$ascii = function_exists( 'remove_accents' ) ? remove_accents( $text ) : $text;
-		imagestring( $img, 5, (int) round( $x ), (int) round( $y - 16 ), $ascii, $color );
-	}
-}
-
-/**
- * Rysuje wycentrowany tekst TTF w PHP GD.
- */
-function iz_card_gd_draw_text_centered( $img, $size_pt, $center_x, $y, $color, $font_path, $text ) {
-	$text = trim( (string) $text );
-	if ( $text === '' ) {
-		return;
-	}
-	if ( $font_path !== '' && function_exists( 'imagettfbbox' ) && function_exists( 'imagettftext' ) ) {
-		$box = @imagettfbbox( (float) $size_pt, 0, $font_path, $text );
-		if ( is_array( $box ) ) {
-			$text_w = abs( $box[4] - $box[0] );
-			$x      = $center_x - ( $text_w / 2 );
-			@imagettftext( $img, (float) $size_pt, 0, (int) round( $x ), (int) round( $y ), $color, $font_path, $text );
-			return;
-		}
-	}
-	iz_card_gd_draw_text( $img, $size_pt, $center_x - 120, $y, $color, $font_path, $text );
-}
-
-/**
- * Rysuje wycentrowany lub wyrównany do lewej tekst TTF w PHP GD z automatycznym skalowaniem w dół,
- * jeśli długi tekst przekroczyłby maksymalną szerokość bezpieczną ($max_w).
+ * Rysuje tekst TTF w PHP GD z automatycznym skalowaniem w dół, jeśli przekracza $max_w.
  */
 function iz_card_gd_draw_text_fit( $img, $size_pt, $x, $y, $max_w, $color, $font_path, $text, $centered = false ) {
 	$text = trim( (string) $text );
@@ -1268,11 +1263,27 @@ function iz_card_gd_draw_text_fit( $img, $size_pt, $x, $y, $max_w, $color, $font
 			return;
 		}
 	}
-	if ( $centered ) {
-		iz_card_gd_draw_text_centered( $img, $pt, $x, $y, $color, $font_path, $text );
-	} else {
-		iz_card_gd_draw_text( $img, $pt, $x, $y, $color, $font_path, $text );
+	$ascii = function_exists( 'remove_accents' ) ? remove_accents( $text ) : $text;
+	imagestring( $img, 5, (int) round( $centered ? $x - 100 : $x ), (int) round( $y - 16 ), $ascii, $color );
+}
+
+/**
+ * Rysuje studyjny tekst z powiększonym trackingiem (rozstrzelone wersaliki dla stanowiska/nagłówka).
+ */
+function iz_card_gd_draw_tracked_fit( $img, $size_pt, $x, $y, $max_w, $color, $font_path, $text, $centered = false ) {
+	$text = trim( (string) $text );
+	if ( $text === '' ) {
+		return;
 	}
+	// Rozstrzelone wersaliki (subtelny tracking studyjny z użyciem cienkich spacji)
+	$upper = mb_strtoupper( $text, 'UTF-8' );
+	$chars = preg_split( '//u', $upper, -1, PREG_SPLIT_NO_EMPTY );
+	if ( is_array( $chars ) && count( $chars ) <= 38 ) {
+		$tracked = implode( "\xE2\x80\x89", $chars ); // Thin space U+2009
+	} else {
+		$tracked = $upper;
+	}
+	iz_card_gd_draw_text_fit( $img, $size_pt, $x, $y, $max_w, $color, $font_path, $tracked, $centered );
 }
 
 /**
@@ -1301,16 +1312,13 @@ function iz_card_strip_white_bg_gd( $src_gd ) {
 			$g    = ( $rgba >> 8 ) & 0xFF;
 			$b    = $rgba & 0xFF;
 
-			if ( $a >= 120 ) {
-				continue;
-			}
-			if ( $r > 240 && $g > 240 && $b > 240 ) {
+			if ( $a >= 120 || ( $r > 240 && $g > 240 && $b > 240 ) ) {
 				continue;
 			}
 			$new_a = $a;
 			if ( $r > 226 && $g > 226 && $b > 226 ) {
 				$min_c = min( $r, $g, $b );
-				$fade  = ( $min_c - 226 ) / 15.0; // 0..1
+				$fade  = ( $min_c - 226 ) / 15.0;
 				$new_a = min( 127, max( $a, (int) round( $a + ( 127 - $a ) * $fade ) ) );
 			}
 			$col = imagecolorallocatealpha( $dst, $r, $g, $b, $new_a );
@@ -1322,6 +1330,113 @@ function iz_card_strip_white_bg_gd( $src_gd ) {
 }
 
 /**
+ * Jeśli logo jest umieszczane na ciemnym panelu/tle i jego nieprzezroczyste piksele są ciemne,
+ * automatycznie tworzy rozjaśnioną/białą wersję kontrastową logo (zwraca nowy zasób GD lub oryginał).
+ */
+function iz_card_prepare_logo_for_bg_gd( $logo_gd, $bg_hex ) {
+	if ( ! $logo_gd || iz_card_hex_luminance( $bg_hex ) >= 135 ) {
+		return array( 'img' => $logo_gd, 'owned' => false );
+	}
+	$w     = imagesx( $logo_gd );
+	$h     = imagesy( $logo_gd );
+	$step  = max( 1, (int) floor( min( $w, $h ) / 40 ) );
+	$sum   = 0.0;
+	$count = 0;
+
+	for ( $y = 0; $y < $h; $y += $step ) {
+		for ( $x = 0; $x < $w; $x += $step ) {
+			$rgba = imagecolorat( $logo_gd, $x, $y );
+			$a    = ( $rgba >> 24 ) & 0x7F;
+			if ( $a < 95 ) {
+				$r = ( $rgba >> 16 ) & 0xFF;
+				$g = ( $rgba >> 8 ) & 0xFF;
+				$b = $rgba & 0xFF;
+				$sum += ( 0.299 * $r ) + ( 0.587 * $g ) + ( 0.114 * $b );
+				$count++;
+			}
+		}
+	}
+
+	if ( $count === 0 || ( $sum / $count ) >= 130 ) {
+		return array( 'img' => $logo_gd, 'owned' => false );
+	}
+
+	$light = imagecreatetruecolor( $w, $h );
+	if ( ! $light ) {
+		return array( 'img' => $logo_gd, 'owned' => false );
+	}
+	imagealphablending( $light, false );
+	imagesavealpha( $light, true );
+	$trans = imagecolorallocatealpha( $light, 0, 0, 0, 127 );
+	imagefilledrectangle( $light, 0, 0, $w, $h, $trans );
+
+	for ( $y = 0; $y < $h; $y++ ) {
+		for ( $x = 0; $x < $w; $x++ ) {
+			$rgba = imagecolorat( $logo_gd, $x, $y );
+			$a    = ( $rgba >> 24 ) & 0x7F;
+			if ( $a >= 125 ) {
+				continue;
+			}
+			$r   = ( $rgba >> 16 ) & 0xFF;
+			$g   = ( $rgba >> 8 ) & 0xFF;
+			$b   = $rgba & 0xFF;
+			$lum = ( 0.299 * $r ) + ( 0.587 * $g ) + ( 0.114 * $b );
+			if ( $lum < 140 ) {
+				$nr = 248;
+				$ng = 250;
+				$nb = 252;
+			} else {
+				$nr = min( 255, (int) round( $r + ( 255 - $r ) * 0.45 ) );
+				$ng = min( 255, (int) round( $g + ( 255 - $g ) * 0.45 ) );
+				$nb = min( 255, (int) round( $b + ( 255 - $b ) * 0.45 ) );
+			}
+			$col = imagecolorallocatealpha( $light, $nr, $ng, $nb, $a );
+			imagesetpixel( $light, $x, $y, $col );
+		}
+	}
+
+	return array( 'img' => $light, 'owned' => true );
+}
+
+/**
+ * Rysuje logo GD w zadanym boksie z zachowaniem proporcji i automatycznym kontrastem względem tła.
+ */
+function iz_card_gd_place_logo( $img, $logo_gd, $bg_hex, $box_x, $box_y, $max_w, $max_h, $align = 'center' ) {
+	if ( ! $logo_gd ) {
+		return array( 'w' => 0, 'h' => 0, 'x' => $box_x, 'y' => $box_y );
+	}
+	$prep = iz_card_prepare_logo_for_bg_gd( $logo_gd, $bg_hex );
+	$src  = $prep['img'];
+	$lw   = imagesx( $src );
+	$lh   = imagesy( $src );
+	$dw   = 0;
+	$dh   = 0;
+	$dx   = $box_x;
+	$dy   = $box_y;
+
+	if ( $lw > 0 && $lh > 0 ) {
+		$scale = min( $max_w / $lw, $max_h / $lh );
+		$dw    = max( 1, (int) round( $lw * $scale ) );
+		$dh    = max( 1, (int) round( $lh * $scale ) );
+		if ( $align === 'right' ) {
+			$dx = (int) round( $box_x + $max_w - $dw );
+		} elseif ( $align === 'left' ) {
+			$dx = (int) round( $box_x );
+		} else {
+			$dx = (int) round( $box_x + ( $max_w - $dw ) / 2 );
+		}
+		$dy = (int) round( $box_y + ( $max_h - $dh ) / 2 );
+		imagecopyresampled( $img, $src, $dx, $dy, 0, 0, $dw, $dh, $lw, $lh );
+	}
+
+	if ( ! empty( $prep['owned'] ) && $src ) {
+		imagedestroy( $src );
+	}
+
+	return array( 'w' => $dw, 'h' => $dh, 'x' => $dx, 'y' => $dy );
+}
+
+/**
  * Rysuje ostre, wektorowe ikonki kontaktowe (telefon, e-mail, WWW, adres) w PHP GD 300 DPI.
  */
 function iz_card_gd_draw_contact_icon( $img, $type, $cx, $cy, $color, $bg_color ) {
@@ -1330,49 +1445,89 @@ function iz_card_gd_draw_contact_icon( $img, $type, $cx, $cy, $color, $bg_color 
 	imagesetthickness( $img, 3 );
 
 	if ( $type === 'phone' ) {
-		// Słuchawka telefonu (minimalistyczny kontur + 2 końcówki)
-		imagearc( $img, $cx + 4, $cy - 4, 24, 24, 95, 175, $color );
-		imagefilledellipse( $img, $cx - 7, $cy - 9, 8, 8, $color );
-		imagefilledellipse( $img, $cx + 8, $cy + 7, 8, 8, $color );
-		imageline( $img, $cx - 6, $cy - 5, $cx + 5, $cy + 6, $color );
+		imagearc( $img, $cx + 4, $cy - 4, 22, 22, 95, 175, $color );
+		imagefilledellipse( $img, $cx - 6, $cy - 8, 7, 7, $color );
+		imagefilledellipse( $img, $cx + 7, $cy + 6, 7, 7, $color );
+		imageline( $img, $cx - 5, $cy - 4, $cx + 4, $cy + 5, $color );
 	} elseif ( $type === 'email' ) {
-		// Koperta e-mail
-		imagerectangle( $img, $cx - 12, $cy - 8, $cx + 12, $cy + 8, $color );
-		imageline( $img, $cx - 12, $cy - 8, $cx, $cy + 1, $color );
-		imageline( $img, $cx + 12, $cy - 8, $cx, $cy + 1, $color );
+		imagerectangle( $img, $cx - 11, $cy - 7, $cx + 11, $cy + 7, $color );
+		imageline( $img, $cx - 11, $cy - 7, $cx, $cy + 1, $color );
+		imageline( $img, $cx + 11, $cy - 7, $cx, $cy + 1, $color );
 	} elseif ( $type === 'website' ) {
-		// Globus WWW
-		imageellipse( $img, $cx, $cy, 22, 22, $color );
-		imageellipse( $img, $cx, $cy, 10, 22, $color );
-		imageline( $img, $cx - 11, $cy, $cx + 11, $cy, $color );
+		imageellipse( $img, $cx, $cy, 20, 20, $color );
+		imageellipse( $img, $cx, $cy, 9, 20, $color );
+		imageline( $img, $cx - 10, $cy, $cx + 10, $cy, $color );
 	} elseif ( $type === 'address' ) {
-		// Pinezka lokalizacji
-		imagefilledellipse( $img, $cx, $cy - 4, 16, 16, $color );
-		$tri = array( $cx - 7, $cy - 1, $cx + 7, $cy - 1, $cx, $cy + 12 );
+		imagefilledellipse( $img, $cx, $cy - 4, 15, 15, $color );
+		$tri = array( $cx - 6, $cy - 1, $cx + 6, $cy - 1, $cx, $cy + 11 );
 		if ( PHP_VERSION_ID >= 80100 ) {
 			imagefilledpolygon( $img, $tri, $color );
 		} else {
 			imagefilledpolygon( $img, $tri, 3, $color );
 		}
-		imagefilledellipse( $img, $cx, $cy - 4, 6, 6, $bg_color );
+		imagefilledellipse( $img, $cx, $cy - 4, 5, 5, $bg_color );
 	}
 
 	imagesetthickness( $img, 1 );
 }
 
 /**
- * Generuje obraz PHP GD 1134x661 px (96x56 mm przy 300 DPI) dla przodu lub tyłu wizytówki (BEZ ZNAKU WODNEGO).
+ * Rysuje blok danych kontaktowych w PHP GD (1 lub 2 kolumny, z opcjonalnymi ikonkami).
+ */
+function iz_card_gd_draw_contacts( $img, $contacts, $x, $y_start, $max_w, $line_h, $font_pt, $show_icons, $col_text, $col_icon, $col_bg, $font_reg, $two_cols = false ) {
+	if ( empty( $contacts ) ) {
+		return;
+	}
+	if ( $two_cols && count( $contacts ) >= 2 ) {
+		$col_gap = 34;
+		$col_w   = ( $max_w - $col_gap ) / 2;
+		$left    = array_slice( $contacts, 0, 2 );
+		$right   = array_slice( $contacts, 2 );
+		foreach ( $left as $idx => $c_item ) {
+			$ly = $y_start + ( $idx * $line_h );
+			if ( $show_icons ) {
+				iz_card_gd_draw_contact_icon( $img, $c_item['type'], $x + 11, $ly - 8, $col_icon, $col_bg );
+				iz_card_gd_draw_text_fit( $img, $font_pt, $x + 36, $ly, $col_w - 36, $col_text, $font_reg, $c_item['text'], false );
+			} else {
+				iz_card_gd_draw_text_fit( $img, $font_pt, $x, $ly, $col_w, $col_text, $font_reg, $c_item['text'], false );
+			}
+		}
+		$rx = $x + $col_w + $col_gap;
+		foreach ( $right as $idx => $c_item ) {
+			$ly = $y_start + ( $idx * $line_h );
+			if ( $show_icons ) {
+				iz_card_gd_draw_contact_icon( $img, $c_item['type'], $rx + 11, $ly - 8, $col_icon, $col_bg );
+				iz_card_gd_draw_text_fit( $img, $font_pt, $rx + 36, $ly, $col_w - 36, $col_text, $font_reg, $c_item['text'], false );
+			} else {
+				iz_card_gd_draw_text_fit( $img, $font_pt, $rx, $ly, $col_w, $col_text, $font_reg, $c_item['text'], false );
+			}
+		}
+		return;
+	}
+
+	foreach ( $contacts as $idx => $c_item ) {
+		$ly = $y_start + ( $idx * $line_h );
+		if ( $show_icons ) {
+			iz_card_gd_draw_contact_icon( $img, $c_item['type'], $x + 11, $ly - 8, $col_icon, $col_bg );
+			iz_card_gd_draw_text_fit( $img, $font_pt, $x + 38, $ly, $max_w - 38, $col_text, $font_reg, $c_item['text'], false );
+		} else {
+			iz_card_gd_draw_text_fit( $img, $font_pt, $x, $ly, $max_w, $col_text, $font_reg, $c_item['text'], false );
+		}
+	}
+}
+
+/**
+ * Generuje obraz PHP GD 1134x661 px (96x56 mm przy 300 DPI) dla przodu lub tyłu wizytówki (6 układów studyjnych, 1:1 z canvas).
  */
 function iz_card_render_production_side_jpeg( $data, $side = 'front', $logo_gd = null ) {
 	if ( ! function_exists( 'imagecreatetruecolor' ) ) {
 		return '';
 	}
 
-	// 96x56 mm @ 300 DPI = 1134 x 661 px (spad 3 mm = 35 px z każdej strony).
-	$w     = 1134;
-	$h     = 661;
-	$bleed = 35;
-	$safe  = 82; // 3 mm spad + 4 mm strefa bezpieczna
+	// 96x56 mm @ 300 DPI = 1134 x 661 px (spad 3 mm = 35 px z każdej strony, strefa bezpieczna 7 mm = 82 px).
+	$w    = 1134;
+	$h    = 661;
+	$safe = 82;
 
 	$img = imagecreatetruecolor( $w, $h );
 	if ( ! $img ) {
@@ -1387,6 +1542,7 @@ function iz_card_render_production_side_jpeg( $data, $side = 'front', $logo_gd =
 		@imageresolution( $img, 300, 300 );
 	}
 
+	$layout     = iz_card_normalize_layout( $data['layout'] );
 	$bg_hex     = ( $side === 'back' ) ? $data['bgBack'] : $data['bgFront'];
 	$accent_hex = $data['accent'];
 	$tp_hex     = ( $side === 'back' ) ? $data['textBack'] : $data['textPrimary'];
@@ -1397,169 +1553,438 @@ function iz_card_render_production_side_jpeg( $data, $side = 'front', $logo_gd =
 	list( $tpr, $tpg, $tpb ) = iz_card_hex_to_rgb( $tp_hex );
 	list( $tsr, $tsg, $tsb ) = iz_card_hex_to_rgb( $ts_hex );
 
-	$col_bg     = imagecolorallocate( $img, $bgr, $bgg, $bgb );
-	$col_accent = imagecolorallocate( $img, $acr, $acg, $acb );
-	$col_tp     = imagecolorallocate( $img, $tpr, $tpg, $tpb );
-	$col_ts     = imagecolorallocate( $img, $tsr, $tsg, $tsb );
-	$col_soft   = imagecolorallocatealpha( $img, $acr, $acg, $acb, 102 );
+	$col_bg      = imagecolorallocate( $img, $bgr, $bgg, $bgb );
+	$col_accent  = imagecolorallocate( $img, $acr, $acg, $acb );
+	$col_tp      = imagecolorallocate( $img, $tpr, $tpg, $tpb );
+	$col_ts      = imagecolorallocate( $img, $tsr, $tsg, $tsb );
+	$col_white   = imagecolorallocate( $img, 248, 250, 252 );
+	$col_dark    = imagecolorallocate( $img, 20, 23, 31 );
+	$col_hair    = imagecolorallocatealpha( $img, $tpr, $tpg, $tpb, 104 );
+	$col_ac_soft = imagecolorallocatealpha( $img, $acr, $acg, $acb, 108 );
 
-	imagefilledrectangle( $img, 0, 0, $w, $h, $col_bg );
-
-	$fonts  = iz_card_find_fonts( $data['fontPair'] );
-	$layout = $data['layout'];
-
-	if ( $side === 'front' ) {
-		// Elementy wektorowe tła identyczne z podglądem <canvas> — BEZ ramek obwodowych (maks. 1 krawędź pełnym spadem 3 mm)
-		if ( $layout === 'minimal-split' ) {
-			imagefilledrectangle( $img, 0, 0, 310, $h, $col_accent );
-			imagefilledrectangle( $img, 310, 0, 320, $h, $col_soft );
-		} elseif ( $layout === 'luxury-edge' ) {
-			// Jednolity pasek przy prawej krawędzi wyciągnięty do spadu 96x56 mm + cienki wewnętrzny separator
-			imagefilledrectangle( $img, $w - 58, 0, $w, $h, $col_accent );
-			imagefilledrectangle( $img, $safe + 10, 290, $safe + 170, 295, $col_accent );
-		} elseif ( $layout === 'modern-diagonal' ) {
-			// Wyłącznie lewy skos z pełnym spadem (bez paska po prawej)
-			$pts = array( 0, 0, 420, 0, 290, $h, 0, $h );
-			if ( PHP_VERSION_ID >= 80100 ) {
-				imagefilledpolygon( $img, $pts, $col_accent );
-			} else {
-				imagefilledpolygon( $img, $pts, 4, $col_accent );
-			}
-		} elseif ( $layout === 'geo-accent' ) {
-			// Wyłącznie dolny pasek z pełnym spadem + delikatny okrąg w tle
-			imagefilledellipse( $img, $w - 60, 40, 460, 460, $col_soft );
-			imagefilledrectangle( $img, 0, $h - 54, $w, $h, $col_accent );
-			imagefilledrectangle( $img, $safe + 10, $safe, $safe + 120, $safe + 8, $col_accent );
-		} elseif ( $layout === 'editorial-clean' ) {
-			// Wyłącznie górny pasek z pełnym spadem + delikatna linia pod nagłówkiem
-			imagefilledrectangle( $img, 0, 0, $w, 54, $col_accent );
-			imagefilledrectangle( $img, $safe + 10, 275, $w - $safe, 278, $col_soft );
-		} elseif ( $layout === 'dark-executive' ) {
-			// Wyłącznie lewy pasek z pełnym spadem
-			imagefilledrectangle( $img, 0, 0, 54, $h, $col_accent );
-			imagefilledrectangle( $img, $safe + 10, 255, $safe + 150, 261, $col_accent );
-			imagefilledellipse( $img, $w - 110, $h - 70, 380, 380, $col_soft );
-		}
-
-		// Pozycja treści w zależności od układu
-		$is_split   = ( $layout === 'minimal-split' || $layout === 'modern-diagonal' );
-		$text_x     = $is_split ? 385 : ( $safe + 10 );
-		$right_lim  = ( $layout === 'luxury-edge' ) ? ( $w - $safe - 34 ) : ( $w - $safe - 8 );
-		$header_max = $right_lim - $text_x;
-		$body_max   = $right_lim - $text_x;
-
-		// Wklejenie logo (jeśli wgrane) — powiększone o ~40%, bez białego kafelka
-		if ( $logo_gd ) {
-			$lw    = imagesx( $logo_gd );
-			$lh    = imagesy( $logo_gd );
-			$max_w = $is_split ? 265 : 280;
-			$max_h = $is_split ? 230 : 220;
-			if ( $lw > 0 && $lh > 0 ) {
-				$scale = min( $max_w / $lw, $max_h / $lh );
-				$dw    = max( 1, (int) round( $lw * $scale ) );
-				$dh    = max( 1, (int) round( $lh * $scale ) );
-				$dx    = $is_split
-					? (int) round( 155 - $dw / 2 )
-					: (int) round( $right_lim - $dw );
-				$dy    = $is_split
-					? (int) round( ( $h - $dh ) / 2 )
-					: (int) round( $safe + 10 );
-				imagecopyresampled( $img, $logo_gd, $dx, $dy, 0, 0, $dw, $dh, $lw, $lh );
-				if ( ! $is_split ) {
-					$header_max = max( 320, ( $dx - 24 ) - $text_x );
-				}
-			}
-		} elseif ( $is_split ) {
-			// Monogram firmowy po lewej na pasie akcentu
-			$mono      = mb_strtoupper( mb_substr( $data['company'] !== '' ? $data['company'] : 'IZ', 0, 2, 'UTF-8' ), 'UTF-8' );
-			$col_white = imagecolorallocate( $img, 255, 255, 255 );
-			iz_card_gd_draw_text_centered( $img, 74, 155, 360, $col_white, $fonts['bold'], $mono );
-		}
-
-		// Typografia przodu (+25% większe fonty, dynamiczne domykanie odstępów przy pustym imieniu/stanowisku)
-		$y_cur = ( $layout === 'editorial-clean' ) ? 156 : 146;
-		if ( $data['company'] !== '' ) {
-			iz_card_gd_draw_text_fit( $img, 35, $text_x, $y_cur, $header_max, $col_accent, $fonts['bold'], mb_strtoupper( $data['company'], 'UTF-8' ), false );
-			$y_cur += ( $data['fullname'] !== '' ) ? 68 : 44;
-		}
-		if ( $data['fullname'] !== '' ) {
-			iz_card_gd_draw_text_fit( $img, 44, $text_x, $y_cur, $header_max, $col_tp, $fonts['bold'], $data['fullname'], false );
-			$y_cur += ( $data['role'] !== '' ) ? 46 : 42;
-		}
-		if ( $data['role'] !== '' ) {
-			iz_card_gd_draw_text_fit( $img, 25, $text_x, $y_cur, $header_max, $col_ts, $fonts['regular'], $data['role'], false );
-			$y_cur += 36;
-		}
-
-		// Dane kontaktowe (opcjonalne wektorowe ikonki w kolorze akcentu)
-		$contacts = array();
-		if ( $data['phone'] !== '' ) {
-			$contacts[] = array( 'type' => 'phone', 'text' => $data['phone'] );
-		}
-		if ( $data['email'] !== '' ) {
-			$contacts[] = array( 'type' => 'email', 'text' => $data['email'] );
-		}
-		if ( $data['website'] !== '' ) {
-			$contacts[] = array( 'type' => 'website', 'text' => $data['website'] );
-		}
-		if ( $data['address'] !== '' ) {
-			$contacts[] = array( 'type' => 'address', 'text' => $data['address'] );
-		}
-
-		$show_icons = ! empty( $data['showIcons'] );
-		$line_h     = ( count( $contacts ) >= 4 && $y_cur > 295 ) ? 48 : 54;
-		$y_contact  = max( 245, min( 352, $y_cur + 38 ) );
-		$max_bottom = ( $layout === 'geo-accent' ) ? ( $h - 76 ) : ( $h - $safe + 4 );
-		if ( count( $contacts ) > 0 && ( $y_contact + ( count( $contacts ) - 1 ) * $line_h ) > $max_bottom ) {
-			$y_contact = max( 230, $max_bottom - ( count( $contacts ) - 1 ) * $line_h );
-		}
-
-		foreach ( $contacts as $idx => $c_item ) {
-			$ly = $y_contact + ( $idx * $line_h );
-			if ( $show_icons ) {
-				iz_card_gd_draw_contact_icon( $img, $c_item['type'], $text_x + 12, $ly - 9, $col_accent, $col_bg );
-				iz_card_gd_draw_text_fit( $img, 23, $text_x + 40, $ly, $body_max - 40, $col_tp, $fonts['regular'], $c_item['text'], false );
-			} else {
-				iz_card_gd_draw_text_fit( $img, 23, $text_x, $ly, $body_max, $col_tp, $fonts['regular'], $c_item['text'], false );
-			}
+	// Tło bazowe (dla Dark Executive: subtelne matowe przejście tonalne)
+	if ( $layout === 'dark-executive' ) {
+		$top_r = max( 0, $bgr - 8 );
+		$top_g = max( 0, $bgg - 8 );
+		$top_b = max( 0, $bgb - 6 );
+		$bot_r = min( 255, $bgr + 14 );
+		$bot_g = min( 255, $bgg + 14 );
+		$bot_b = min( 255, $bgb + 18 );
+		for ( $yy = 0; $yy < $h; $yy++ ) {
+			$t  = $yy / max( 1, $h - 1 );
+			$cr = (int) round( $top_r + ( $bot_r - $top_r ) * $t );
+			$cg = (int) round( $top_g + ( $bot_g - $top_g ) * $t );
+			$cb = (int) round( $top_b + ( $bot_b - $top_b ) * $t );
+			$lc = imagecolorallocate( $img, $cr, $cg, $cb );
+			imageline( $img, 0, $yy, $w, $yy, $lc );
 		}
 	} else {
-		// TYŁ WIZYTÓWKI (REWERS) — wyłącznie akcent przy JEDNEJ krawędzi ze spadem 3 mm lub czysty układ typograficzny (zero ramek!)
-		$pattern = $data['backPattern'];
-		if ( $pattern === 'bottom-bar' ) {
-			imagefilledrectangle( $img, 0, $h - 54, $w, $h, $col_accent );
-		} elseif ( $pattern === 'top-bar' ) {
-			imagefilledrectangle( $img, 0, 0, $w, 54, $col_accent );
-		} elseif ( $pattern === 'left-bar' ) {
-			imagefilledrectangle( $img, 0, 0, 58, $h, $col_accent );
-		} elseif ( $pattern === 'dots' ) {
-			for ( $gx = 100; $gx < $w - 80; $gx += 95 ) {
-				for ( $gy = 100; $gy < $h - 80; $gy += 95 ) {
-					imagefilledellipse( $img, $gx, $gy, 10, 10, $col_soft );
+		imagefilledrectangle( $img, 0, 0, $w, $h, $col_bg );
+	}
+
+	$fonts      = iz_card_find_fonts( $data['fontPair'] );
+	$show_icons = ! empty( $data['showIcons'] );
+	$company    = trim( (string) $data['company'] );
+	$fullname   = trim( (string) $data['fullname'] );
+	$role       = trim( (string) $data['role'] );
+	$tagline    = trim( (string) $data['tagline'] );
+	$website    = trim( (string) $data['website'] );
+
+	$contacts = array();
+	if ( trim( (string) $data['phone'] ) !== '' ) {
+		$contacts[] = array( 'type' => 'phone', 'text' => trim( (string) $data['phone'] ) );
+	}
+	if ( trim( (string) $data['email'] ) !== '' ) {
+		$contacts[] = array( 'type' => 'email', 'text' => trim( (string) $data['email'] ) );
+	}
+	if ( $website !== '' ) {
+		$contacts[] = array( 'type' => 'website', 'text' => $website );
+	}
+	if ( trim( (string) $data['address'] ) !== '' ) {
+		$contacts[] = array( 'type' => 'address', 'text' => trim( (string) $data['address'] ) );
+	}
+
+	$on_accent_col = ( iz_card_hex_luminance( $accent_hex ) < 145 ) ? $col_white : $col_dark;
+
+	if ( $side === 'front' ) {
+		if ( $layout === 'studio-editorial' ) {
+			// 1. STUDIO EDITORIAL (Minimalistyczny B2B — ≥35% oddechu, czysta typografia, linia podziału nad kontaktem)
+			$x_left     = $safe + 12;
+			$right_lim  = $w - $safe - 12;
+			$header_max = $right_lim - $x_left;
+
+			if ( $logo_gd ) {
+				$placed     = iz_card_gd_place_logo( $img, $logo_gd, $bg_hex, $right_lim - 290, $safe + 4, 290, 210, 'right' );
+				$header_max = max( 340, ( $placed['x'] - 34 ) - $x_left );
+			}
+
+			// Subtelny krótki akcent typograficzny nad nagłówkiem
+			imagefilledrectangle( $img, $x_left, $safe + 16, $x_left + 72, $safe + 22, $col_accent );
+
+			$y_cur = 158;
+			if ( $company !== '' ) {
+				iz_card_gd_draw_text_fit( $img, 36, $x_left, $y_cur, $header_max, $col_accent, $fonts['bold'], mb_strtoupper( $company, 'UTF-8' ), false );
+				$y_cur += ( $fullname !== '' ) ? 66 : 44;
+			}
+			if ( $fullname !== '' ) {
+				iz_card_gd_draw_text_fit( $img, 44, $x_left, $y_cur, $header_max, $col_tp, $fonts['bold'], $fullname, false );
+				$y_cur += ( $role !== '' ) ? 46 : 36;
+			}
+			if ( $role !== '' ) {
+				iz_card_gd_draw_tracked_fit( $img, 19, $x_left, $y_cur, $header_max, $col_ts, $fonts['regular'], $role, false );
+				$y_cur += 34;
+			}
+
+			$div_y = max( 320, min( 420, $y_cur + 56 ) );
+			imagefilledrectangle( $img, $x_left, $div_y, $right_lim, $div_y + 2, $col_hair );
+
+			iz_card_gd_draw_contacts(
+				$img,
+				$contacts,
+				$x_left,
+				$div_y + 54,
+				$right_lim - $x_left,
+				56,
+				22,
+				$show_icons,
+				$col_tp,
+				$col_accent,
+				$col_bg,
+				$fonts['regular'],
+				true
+			);
+		} elseif ( $layout === 'split-left' ) {
+			// 2. SPLIT LEFT (Nowoczesny Panel Boczny 34% — pełny spad lewa/góra/dół + auto-kontrast logo)
+			$panel_w = 386;
+			imagefilledrectangle( $img, 0, 0, $panel_w, $h, $col_accent );
+
+			if ( $logo_gd ) {
+				iz_card_gd_place_logo( $img, $logo_gd, $accent_hex, 54, 150, $panel_w - 108, 360, 'center' );
+			} else {
+				$mono = mb_strtoupper( mb_substr( $company !== '' ? $company : 'IZ', 0, 2, 'UTF-8' ), 'UTF-8' );
+				iz_card_gd_draw_text_fit( $img, 76, $panel_w / 2, 355, 260, $on_accent_col, $fonts['bold'], $mono, true );
+				if ( $tagline !== '' ) {
+					iz_card_gd_draw_text_fit( $img, 17, $panel_w / 2, 412, $panel_w - 90, $on_accent_col, $fonts['regular'], $tagline, true );
 				}
 			}
+
+			$text_x   = $panel_w + 56;
+			$body_max = ( $w - $safe - 10 ) - $text_x;
+			$y_cur    = 152;
+
+			if ( $company !== '' ) {
+				iz_card_gd_draw_text_fit( $img, 34, $text_x, $y_cur, $body_max, $col_accent, $fonts['bold'], mb_strtoupper( $company, 'UTF-8' ), false );
+				$y_cur += ( $fullname !== '' ) ? 66 : 42;
+			}
+			if ( $fullname !== '' ) {
+				iz_card_gd_draw_text_fit( $img, 44, $text_x, $y_cur, $body_max, $col_tp, $fonts['bold'], $fullname, false );
+				$y_cur += ( $role !== '' ) ? 44 : 38;
+			}
+			if ( $role !== '' ) {
+				iz_card_gd_draw_tracked_fit( $img, 18, $text_x, $y_cur, $body_max, $col_ts, $fonts['regular'], $role, false );
+				$y_cur += 32;
+			}
+
+			$rule_y = max( 242, min( 322, $y_cur + 22 ) );
+			imagefilledrectangle( $img, $text_x, $rule_y, $text_x + 92, $rule_y + 4, $col_accent );
+
+			$line_h    = ( count( $contacts ) >= 4 && $rule_y > 295 ) ? 48 : 54;
+			$y_contact = $rule_y + 52;
+			if ( count( $contacts ) > 0 && ( $y_contact + ( count( $contacts ) - 1 ) * $line_h ) > ( $h - $safe + 4 ) ) {
+				$y_contact = max( 240, ( $h - $safe + 4 ) - ( count( $contacts ) - 1 ) * $line_h );
+			}
+
+			iz_card_gd_draw_contacts(
+				$img,
+				$contacts,
+				$text_x,
+				$y_contact,
+				$body_max,
+				$line_h,
+				22,
+				$show_icons,
+				$col_tp,
+				$col_accent,
+				$col_bg,
+				$fonts['regular'],
+				false
+			);
+		} elseif ( $layout === 'dark-executive' ) {
+			// 3. DARK EXECUTIVE (Ciemny matowy prestiż + cienki dolny pasek akcentu pełnym spadem 3 mm)
+			imagefilledrectangle( $img, 0, $h - 46, $w, $h, $col_accent );
+
+			$x_left     = $safe + 14;
+			$right_lim  = $w - $safe - 14;
+			$header_max = $right_lim - $x_left;
+
+			if ( $logo_gd ) {
+				$placed     = iz_card_gd_place_logo( $img, $logo_gd, $bg_hex, $right_lim - 295, $safe + 8, 295, 220, 'right' );
+				$header_max = max( 340, ( $placed['x'] - 34 ) - $x_left );
+			}
+
+			$y_cur = 154;
+			if ( $company !== '' ) {
+				iz_card_gd_draw_tracked_fit( $img, 24, $x_left, $y_cur, $header_max, $col_accent, $fonts['bold'], $company, false );
+				$y_cur += ( $fullname !== '' ) ? 66 : 44;
+			}
+			if ( $fullname !== '' ) {
+				iz_card_gd_draw_text_fit( $img, 46, $x_left, $y_cur, $header_max, $col_tp, $fonts['bold'], $fullname, false );
+				$y_cur += ( $role !== '' ) ? 46 : 38;
+			}
+			if ( $role !== '' ) {
+				iz_card_gd_draw_text_fit( $img, 24, $x_left, $y_cur, $header_max, $col_ts, $fonts['regular'], $role, false );
+				$y_cur += 34;
+			}
+
+			$rule_y = max( 256, min( 336, $y_cur + 24 ) );
+			imagefilledrectangle( $img, $x_left, $rule_y, $x_left + 110, $rule_y + 4, $col_accent );
+
+			$line_h    = ( count( $contacts ) >= 4 && $rule_y > 305 ) ? 46 : 52;
+			$y_contact = $rule_y + 52;
+			if ( count( $contacts ) > 0 && ( $y_contact + ( count( $contacts ) - 1 ) * $line_h ) > ( $h - 78 ) ) {
+				$y_contact = max( 250, ( $h - 78 ) - ( count( $contacts ) - 1 ) * $line_h );
+			}
+
+			iz_card_gd_draw_contacts(
+				$img,
+				$contacts,
+				$x_left,
+				$y_contact,
+				$right_lim - $x_left,
+				$line_h,
+				22,
+				$show_icons,
+				$col_tp,
+				$col_accent,
+				$col_bg,
+				$fonts['regular'],
+				false
+			);
+		} elseif ( $layout === 'soft-organic' ) {
+			// 4. SOFT ORGANIC / BEAUTY (Pastelowe tło + miękki organiczny łuk przy prawej krawędzi ze spadem 3 mm)
+			list( $or, $og, $ob )   = iz_card_mix_rgb( $bg_hex, $accent_hex, 0.16 );
+			list( $or2, $og2, $ob2 ) = iz_card_mix_rgb( $bg_hex, $accent_hex, 0.28 );
+			$col_org1 = imagecolorallocate( $img, $or, $og, $ob );
+			$col_org2 = imagecolorallocate( $img, $or2, $og2, $ob2 );
+
+			// Miękki organiczny łuk wychodzący poza prawą krawędź spadu 96x56 mm
+			imagefilledellipse( $img, $w + 40, (int) round( $h * 0.46 ), 760, 860, $col_org1 );
+			imagefilledellipse( $img, $w + 115, (int) round( $h * 0.62 ), 560, 620, $col_org2 );
+
+			$x_left     = $safe + 14;
+			$right_lim  = $w - $safe - 10;
+			$header_max = 640;
+
+			if ( $logo_gd ) {
+				$placed     = iz_card_gd_place_logo( $img, $logo_gd, $bg_hex, $right_lim - 300, 140, 300, 250, 'center' );
+				$header_max = max( 360, ( $placed['x'] - 32 ) - $x_left );
+			}
+
+			$y_cur = 152;
+			if ( $company !== '' ) {
+				iz_card_gd_draw_text_fit( $img, 36, $x_left, $y_cur, $header_max, $col_accent, $fonts['bold'], $company, false );
+				$y_cur += ( $fullname !== '' ) ? 64 : 42;
+			}
+			if ( $fullname !== '' ) {
+				iz_card_gd_draw_text_fit( $img, 42, $x_left, $y_cur, $header_max, $col_tp, $fonts['bold'], $fullname, false );
+				$y_cur += ( $role !== '' ) ? 44 : 36;
+			}
+			if ( $role !== '' ) {
+				iz_card_gd_draw_tracked_fit( $img, 18, $x_left, $y_cur, $header_max, $col_ts, $fonts['regular'], $role, false );
+				$y_cur += 32;
+			}
+
+			$line_h    = ( count( $contacts ) >= 4 && $y_cur > 290 ) ? 48 : 54;
+			$y_contact = max( 256, min( 360, $y_cur + 44 ) );
+			if ( count( $contacts ) > 0 && ( $y_contact + ( count( $contacts ) - 1 ) * $line_h ) > ( $h - $safe + 4 ) ) {
+				$y_contact = max( 245, ( $h - $safe + 4 ) - ( count( $contacts ) - 1 ) * $line_h );
+			}
+
+			iz_card_gd_draw_contacts(
+				$img,
+				$contacts,
+				$x_left,
+				$y_contact,
+				$header_max + 40,
+				$line_h,
+				22,
+				$show_icons,
+				$col_tp,
+				$col_accent,
+				$col_bg,
+				$fonts['regular'],
+				false
+			);
+		} elseif ( $layout === 'bold-brand' ) {
+			// 5. BOLD BRAND (Górny blok barwny pełnym spadem góra/lewo/prawo + dwukolumnowy dół)
+			$band_h = 252;
+			imagefilledrectangle( $img, 0, 0, $w, $band_h, $col_accent );
+
+			$x_left    = $safe + 12;
+			$right_lim = $w - $safe - 12;
+
+			if ( $logo_gd ) {
+				$placed = iz_card_gd_place_logo( $img, $logo_gd, $accent_hex, $x_left, 56, 270, 160, 'left' );
+				$tx     = $placed['x'] + $placed['w'] + 34;
+				$tmax   = max( 300, $right_lim - $tx );
+				if ( $company !== '' ) {
+					iz_card_gd_draw_text_fit( $img, 38, $tx, $tagline !== '' ? 146 : 162, $tmax, $on_accent_col, $fonts['bold'], mb_strtoupper( $company, 'UTF-8' ), false );
+				}
+				if ( $tagline !== '' ) {
+					iz_card_gd_draw_text_fit( $img, 20, $tx, 192, $tmax, $on_accent_col, $fonts['regular'], $tagline, false );
+				}
+			} else {
+				if ( $company !== '' ) {
+					iz_card_gd_draw_text_fit( $img, 42, $x_left, $tagline !== '' ? 148 : 168, $right_lim - $x_left, $on_accent_col, $fonts['bold'], mb_strtoupper( $company, 'UTF-8' ), false );
+				}
+				if ( $tagline !== '' ) {
+					iz_card_gd_draw_text_fit( $img, 21, $x_left, 196, $right_lim - $x_left, $on_accent_col, $fonts['regular'], $tagline, false );
+				}
+			}
+
+			// Dolna część dwukolumnowa (lub pełna 2-kolumnowa sekcja kontaktów jeśli brak imienia i stanowiska)
+			$has_person = ( $fullname !== '' || $role !== '' );
+			if ( $has_person ) {
+				$col1_w = 430;
+				$div_x  = $x_left + $col1_w + 26;
+				imagefilledrectangle( $img, $div_x, $band_h + 52, $div_x + 2, $h - $safe + 6, $col_hair );
+
+				$py = $band_h + 114;
+				if ( $fullname !== '' ) {
+					iz_card_gd_draw_text_fit( $img, 38, $x_left, $py, $col1_w, $col_tp, $fonts['bold'], $fullname, false );
+					$py += 48;
+				}
+				if ( $role !== '' ) {
+					iz_card_gd_draw_tracked_fit( $img, 18, $x_left, $py, $col1_w, $col_ts, $fonts['regular'], $role, false );
+				}
+
+				$col2_x = $div_x + 34;
+				$col2_w = $right_lim - $col2_x;
+				$line_h = ( count( $contacts ) >= 4 ) ? 54 : 60;
+				iz_card_gd_draw_contacts(
+					$img,
+					$contacts,
+					$col2_x,
+					$band_h + 102,
+					$col2_w,
+					$line_h,
+					22,
+					$show_icons,
+					$col_tp,
+					$col_accent,
+					$col_bg,
+					$fonts['regular'],
+					false
+				);
+			} else {
+				iz_card_gd_draw_contacts(
+					$img,
+					$contacts,
+					$x_left,
+					$band_h + 125,
+					$right_lim - $x_left,
+					66,
+					24,
+					$show_icons,
+					$col_tp,
+					$col_accent,
+					$col_bg,
+					$fonts['regular'],
+					true
+				);
+			}
 		} else {
-			imagefilledellipse( $img, (int) ( $w / 2 ), (int) ( $h / 2 ), 420, 420, $col_soft );
+			// 6. TECH & CLEAN (Precyzyjna siatka korporacyjna z lewym pionowym paskiem akcentu pełnym spadem 3 mm)
+			imagefilledrectangle( $img, 0, 0, 52, $h, $col_accent );
+
+			// Subtelna siatka kropek w prawym górnym narożniku wewnątrz strefy bezpiecznej
+			for ( $dx = 0; $dx < 4; $dx++ ) {
+				for ( $dy = 0; $dy < 3; $dy++ ) {
+					imagefilledellipse( $img, $w - 94 - ( $dx * 28 ), 92 + ( $dy * 28 ), 5, 5, $col_ac_soft );
+				}
+			}
+
+			$x_left     = 106;
+			$right_lim  = $w - $safe - 10;
+			$header_max = $right_lim - $x_left;
+
+			if ( $logo_gd ) {
+				$placed     = iz_card_gd_place_logo( $img, $logo_gd, $bg_hex, $right_lim - 285, $safe + 8, 285, 205, 'right' );
+				$header_max = max( 340, ( $placed['x'] - 32 ) - $x_left );
+			}
+
+			$y_cur = 152;
+			if ( $company !== '' ) {
+				iz_card_gd_draw_text_fit( $img, 35, $x_left, $y_cur, $header_max, $col_accent, $fonts['bold'], mb_strtoupper( $company, 'UTF-8' ), false );
+				$y_cur += ( $fullname !== '' ) ? 64 : 42;
+			}
+			if ( $fullname !== '' ) {
+				iz_card_gd_draw_text_fit( $img, 44, $x_left, $y_cur, $header_max, $col_tp, $fonts['bold'], $fullname, false );
+				$y_cur += ( $role !== '' ) ? 44 : 36;
+			}
+			if ( $role !== '' ) {
+				iz_card_gd_draw_tracked_fit( $img, 18, $x_left, $y_cur, $header_max, $col_ts, $fonts['regular'], $role, false );
+				$y_cur += 32;
+			}
+
+			$div_y = max( 264, min( 344, $y_cur + 28 ) );
+			imagefilledrectangle( $img, $x_left, $div_y, $right_lim, $div_y + 2, $col_hair );
+			imagefilledrectangle( $img, $x_left, $div_y, $x_left + 120, $div_y + 4, $col_accent );
+
+			$line_h    = ( count( $contacts ) >= 4 && $div_y > 315 ) ? 48 : 54;
+			$y_contact = $div_y + 52;
+			if ( count( $contacts ) > 0 && ( $y_contact + ( count( $contacts ) - 1 ) * $line_h ) > ( $h - $safe + 4 ) ) {
+				$y_contact = max( 256, ( $h - $safe + 4 ) - ( count( $contacts ) - 1 ) * $line_h );
+			}
+
+			iz_card_gd_draw_contacts(
+				$img,
+				$contacts,
+				$x_left,
+				$y_contact,
+				$right_lim - $x_left,
+				$line_h,
+				22,
+				$show_icons,
+				$col_tp,
+				$col_accent,
+				$col_bg,
+				$fonts['regular'],
+				false
+			);
+		}
+	} else {
+		// NOWOCZESNY REWERS (TYŁ) — stylistycznie dopasowany do przodu, duże logo na środku, maks. 1 krawędź pełnym spadem 3 mm
+		if ( $layout === 'dark-executive' || $layout === 'split-left' ) {
+			imagefilledrectangle( $img, 0, $h - 46, $w, $h, $col_accent );
+		} elseif ( $layout === 'bold-brand' ) {
+			imagefilledrectangle( $img, 0, 0, $w, 46, $col_accent );
+		} elseif ( $layout === 'tech-clean' ) {
+			imagefilledrectangle( $img, 0, 0, 52, $h, $col_accent );
+		} elseif ( $layout === 'soft-organic' ) {
+			list( $or, $og, $ob ) = iz_card_mix_rgb( $bg_hex, $accent_hex, 0.22 );
+			$col_org = imagecolorallocate( $img, $or, $og, $ob );
+			imagefilledellipse( $img, $w + 60, (int) round( $h * 0.5 ), 640, 740, $col_org );
+		} else {
+			// studio-editorial: subtelna linia akcentu u dołu (bez obwodowej ramki)
+			imagefilledrectangle( $img, 0, $h - 38, $w, $h, $col_accent );
 		}
 
-		$back_max = $w - ( $safe * 2 ) - 20;
-		$cy       = 320;
+		$back_max = $w - ( $safe * 2 ) - 40;
+		$cy       = 335;
 		if ( $logo_gd ) {
-			$lw    = imagesx( $logo_gd );
-			$lh    = imagesy( $logo_gd );
-			$scale = min( 370 / max( 1, $lw ), 225 / max( 1, $lh ) );
-			$dw    = max( 1, (int) round( $lw * $scale ) );
-			$dh    = max( 1, (int) round( $lh * $scale ) );
-			imagecopyresampled( $img, $logo_gd, (int) round( ( $w - $dw ) / 2 ), 118, 0, 0, $dw, $dh, $lw, $lh );
-			$cy = 415;
+			iz_card_gd_place_logo( $img, $logo_gd, $bg_hex, (int) round( ( $w - 400 ) / 2 ), 108, 400, 245, 'center' );
+			$cy = 420;
 		}
 
-		iz_card_gd_draw_text_fit( $img, 46, $w / 2, $cy, $back_max, $col_tp, $fonts['bold'], mb_strtoupper( $data['company'], 'UTF-8' ), true );
-		if ( ! empty( $data['tagline'] ) ) {
-			iz_card_gd_draw_text_fit( $img, 25, $w / 2, $cy + 58, $back_max, $col_accent, $fonts['regular'], $data['tagline'], true );
+		if ( $company !== '' ) {
+			iz_card_gd_draw_tracked_fit( $img, $logo_gd ? 30 : 42, $w / 2, $cy, $back_max, $col_tp, $fonts['bold'], $company, true );
 		}
-		if ( $data['website'] !== '' ) {
-			iz_card_gd_draw_text_fit( $img, 25, $w / 2, $h - 92, $back_max, $col_tp, $fonts['regular'], $data['website'], true );
+		if ( $tagline !== '' ) {
+			iz_card_gd_draw_text_fit( $img, 22, $w / 2, $cy + 52, $back_max, $col_accent, $fonts['regular'], $tagline, true );
+		}
+		if ( $website !== '' ) {
+			iz_card_gd_draw_text_fit( $img, 24, $w / 2, $h - 94, $back_max, $col_tp, $fonts['regular'], $website, true );
 		}
 	}
 
@@ -1572,8 +1997,7 @@ function iz_card_render_production_side_jpeg( $data, $side = 'front', $logo_gd =
 }
 
 /**
- * Składa 1- lub 2-stronicowy plik produkcyjny PDF 1.4 (MediaBox 96x56 mm, TrimBox 90x50 mm, 300 DPI)
- * bez jakichkolwiek zewnętrznych bibliotek PHP.
+ * Składa 1- lub 2-stronicowy plik produkcyjny PDF 1.4 (MediaBox 96x56 mm, TrimBox 90x50 mm, 300 DPI).
  */
 function iz_card_build_print_pdf( $jpeg_pages, $px_w = 1134, $px_h = 661 ) {
 	if ( empty( $jpeg_pages ) || ! is_array( $jpeg_pages ) ) {
@@ -1587,9 +2011,9 @@ function iz_card_build_print_pdf( $jpeg_pages, $px_w = 1134, $px_h = 661 ) {
 	$trim_x = sprintf( '%.3F %.3F %.3F %.3F', $bleed, $bleed, $pt_w - $bleed, $pt_h - $bleed );
 	$media  = sprintf( '0 0 %.3F %.3F', $pt_w, $pt_h );
 
-	$objects    = array();
-	$page_ids   = array();
-	$next_id    = 3; // 1 = Catalog, 2 = Pages
+	$objects  = array();
+	$page_ids = array();
+	$next_id  = 3;
 
 	foreach ( $jpeg_pages as $idx => $jpg_bin ) {
 		$img_id     = $next_id++;
@@ -1600,7 +2024,7 @@ function iz_card_build_print_pdf( $jpeg_pages, $px_w = 1134, $px_h = 661 ) {
 		$objects[ $img_id ] = "<< /Type /XObject /Subtype /Image /Width {$px_w} /Height {$px_h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " . strlen( $jpg_bin ) . " >>\nstream\n" . $jpg_bin . "\nendstream";
 
 		$stream                 = sprintf( "q\n%.3F 0 0 %.3F 0 0 cm\n/%s Do\nQ\n", $pt_w, $pt_h, $img_name );
-		$objects[ $content_id ] = "<< /Length " . strlen( $stream ) . " >>\nstream\n" . $stream . "endstream";
+		$objects[ $content_id ] = "<< /Length " . strlen( $stream ) . " >>\nstream\n" . $stream . "\nendstream";
 
 		$objects[ $page_id ] = "<< /Type /Page /Parent 2 0 R /MediaBox [{$media}] /TrimBox [{$trim_x}] /BleedBox [{$media}] /Resources << /XObject << /{$img_name} {$img_id} 0 R >> >> /Contents {$content_id} 0 R >>";
 		$page_ids[]          = $page_id . ' 0 R';
@@ -1659,31 +2083,15 @@ function iz_card_resolve_wc_variation( $product_id, $sides = 'single' ) {
 			$vn = mb_strtolower( trim( (string) $v ), 'UTF-8' );
 
 			if ( $kn === 'naklad' ) {
-				if ( $vn === '200' ) {
-					$score += 10;
-				} else {
-					$score -= 50;
-				}
+				$score += ( $vn === '200' ) ? 10 : -50;
 			} elseif ( $kn === 'zadruk' ) {
-				$is_2 = ( strpos( $vn, 'dwustron' ) !== false || strpos( $vn, '4+4' ) !== false );
-				$is_1 = ( strpos( $vn, 'jednostron' ) !== false || strpos( $vn, '4+0' ) !== false );
-				if ( ( $want_double && $is_2 ) || ( ! $want_double && $is_1 ) ) {
-					$score += 10;
-				} else {
-					$score -= 50;
-				}
+				$is_2   = ( strpos( $vn, 'dwustron' ) !== false || strpos( $vn, '4+4' ) !== false );
+				$is_1   = ( strpos( $vn, 'jednostron' ) !== false || strpos( $vn, '4+0' ) !== false );
+				$score += ( ( $want_double && $is_2 ) || ( ! $want_double && $is_1 ) ) ? 10 : -50;
 			} elseif ( $kn === 'papier' ) {
-				if ( strpos( $vn, 'kreda' ) !== false && strpos( $vn, '350' ) !== false ) {
-					$score += 8;
-				} else {
-					$score -= 20;
-				}
+				$score += ( strpos( $vn, 'kreda' ) !== false && strpos( $vn, '350' ) !== false ) ? 8 : -20;
 			} elseif ( $kn === 'uszlachetnienie' ) {
-				if ( strpos( $vn, 'kreda' ) !== false || strpos( $vn, 'bez laminatu' ) !== false || strpos( $vn, 'brak' ) !== false ) {
-					$score += 8;
-				} else {
-					$score -= 10;
-				}
+				$score += ( strpos( $vn, 'kreda' ) !== false || strpos( $vn, 'bez laminatu' ) !== false || strpos( $vn, 'brak' ) !== false ) ? 8 : -10;
 			}
 		}
 
@@ -1722,9 +2130,7 @@ function iz_card_ajax_order_attach() {
 		wp_send_json_error( array( 'message' => 'Nieprawidłowe dane projektu wizytówki.' ), 400 );
 	}
 
-	$allowed_layouts  = array( 'minimal-split', 'luxury-edge', 'modern-diagonal', 'geo-accent', 'editorial-clean', 'dark-executive' );
-	$allowed_fonts    = array( 'sans-modern', 'serif-luxury', 'geometric-tech' );
-	$allowed_patterns = array( 'monogram', 'top-bar', 'bottom-bar', 'left-bar', 'dots' );
+	$allowed_fonts = array( 'sans-modern', 'serif-luxury', 'geometric-tech' );
 
 	$data = array(
 		'company'       => sanitize_text_field( mb_substr( (string) ( $decoded['company'] ?? '' ), 0, 60, 'UTF-8' ) ),
@@ -1736,15 +2142,14 @@ function iz_card_ajax_order_attach() {
 		'address'       => sanitize_text_field( mb_substr( (string) ( $decoded['address'] ?? '' ), 0, 90, 'UTF-8' ) ),
 		'tagline'       => sanitize_text_field( mb_substr( (string) ( $decoded['tagline'] ?? '' ), 0, 48, 'UTF-8' ) ),
 		'sides'         => ( isset( $decoded['sides'] ) && $decoded['sides'] === 'double' ) ? 'double' : 'single',
-		'layout'        => ( isset( $decoded['layout'] ) && in_array( $decoded['layout'], $allowed_layouts, true ) ) ? $decoded['layout'] : 'minimal-split',
+		'layout'        => iz_card_normalize_layout( $decoded['layout'] ?? 'studio-editorial' ),
 		'fontPair'      => ( isset( $decoded['fontPair'] ) && in_array( $decoded['fontPair'], $allowed_fonts, true ) ) ? $decoded['fontPair'] : 'sans-modern',
-		'backPattern'   => ( isset( $decoded['backPattern'] ) && in_array( $decoded['backPattern'], $allowed_patterns, true ) ) ? $decoded['backPattern'] : 'top-bar',
-		'bgFront'       => iz_card_sanitize_hex( $decoded['bgFront'] ?? '#FFFFFF', '#FFFFFF' ),
-		'bgBack'        => iz_card_sanitize_hex( $decoded['bgBack'] ?? '#0F172A', '#0F172A' ),
-		'accent'        => iz_card_sanitize_hex( $decoded['accent'] ?? '#00A8B5', '#00A8B5' ),
-		'textPrimary'   => iz_card_sanitize_hex( $decoded['textPrimary'] ?? '#111827', '#111827' ),
-		'textSecondary' => iz_card_sanitize_hex( $decoded['textSecondary'] ?? '#4B5563', '#4B5563' ),
-		'textBack'      => iz_card_sanitize_hex( $decoded['textBack'] ?? '#FFFFFF', '#FFFFFF' ),
+		'bgFront'       => iz_card_sanitize_hex( $decoded['bgFront'] ?? '#FAF9F6', '#FAF9F6' ),
+		'bgBack'        => iz_card_sanitize_hex( $decoded['bgBack'] ?? '#14171F', '#14171F' ),
+		'accent'        => iz_card_sanitize_hex( $decoded['accent'] ?? '#0F766E', '#0F766E' ),
+		'textPrimary'   => iz_card_sanitize_hex( $decoded['textPrimary'] ?? '#14171F', '#14171F' ),
+		'textSecondary' => iz_card_sanitize_hex( $decoded['textSecondary'] ?? '#5C6675', '#5C6675' ),
+		'textBack'      => iz_card_sanitize_hex( $decoded['textBack'] ?? '#F8FAFC', '#F8FAFC' ),
 		'showIcons'     => ! isset( $decoded['showIcons'] ) || ! empty( $decoded['showIcons'] ),
 		'removeLogoBg'  => ! isset( $decoded['removeLogoBg'] ) || ! empty( $decoded['removeLogoBg'] ),
 	);
@@ -1771,7 +2176,6 @@ function iz_card_ajax_order_attach() {
 		}
 	}
 
-	// Generowanie stron produkcyjnych 96x56 mm @ 300 DPI (bez znaku wodnego)
 	$pages   = array();
 	$front_j = iz_card_render_production_side_jpeg( $data, 'front', $logo_gd );
 	if ( $front_j === '' ) {
@@ -1812,7 +2216,6 @@ function iz_card_ajax_order_attach() {
 	}
 	@chmod( $filepath, 0640 );
 
-	// Inicjalizacja koszyka WooCommerce w kontekście AJAX
 	if ( is_null( WC()->cart ) && function_exists( 'wc_load_cart' ) ) {
 		wc_load_cart();
 	}
@@ -1831,7 +2234,6 @@ function iz_card_ajax_order_attach() {
 		'iz_unique_item_key'     => md5( $design_id . '_' . microtime( true ) ),
 	);
 
-	// Zapisz chwilowo dane w zmiennej globalnej dla filtra woocommerce_add_cart_item_data
 	$GLOBALS['iz_card_pending_cart_meta'] = $cart_item_data;
 
 	$added = WC()->cart->add_to_cart(
