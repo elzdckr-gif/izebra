@@ -1605,11 +1605,32 @@ add_filter( 'woocommerce_order_item_display_meta_value', function( $display_valu
 	return $display_value;
 }, 99, 2 );
 
-// Never auto-redirect to /koszyk/ after adding a product (AJAX add-to-cart + explicit "Pokaż koszyk" button)
+// Direct redirect to /koszyk/ ONLY for product 71377 ("Dopłata do wydruków i projektów");
+// all other products keep AJAX/no-redirect behavior 100% unchanged.
+if ( ! defined( 'IZ_DOPLATA_PRODUCT_ID' ) ) {
+	define( 'IZ_DOPLATA_PRODUCT_ID', 71377 );
+}
 add_filter( 'pre_option_woocommerce_cart_redirect_after_add', function() {
+	if ( isset( $_REQUEST['add-to-cart'] ) && IZ_DOPLATA_PRODUCT_ID === absint( wp_unslash( $_REQUEST['add-to-cart'] ) ) ) {
+		return 'yes';
+	}
 	return 'no';
 }, 99 );
-add_filter( 'woocommerce_add_to_cart_redirect', '__return_false', 99 );
+add_filter( 'woocommerce_add_to_cart_redirect', function( $url, $adding_to_cart = null ) {
+	$added_id = ( is_a( $adding_to_cart, 'WC_Product' ) ) ? (int) $adding_to_cart->get_id() : 0;
+	$req_id   = isset( $_REQUEST['add-to-cart'] ) ? absint( wp_unslash( $_REQUEST['add-to-cart'] ) ) : 0;
+	if ( IZ_DOPLATA_PRODUCT_ID === $added_id || IZ_DOPLATA_PRODUCT_ID === $req_id ) {
+		return function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/koszyk/' );
+	}
+	return false;
+}, 99, 2 );
+add_filter( 'wc_add_to_cart_message_html', function( $message, $products = array(), $show_qty = false ) {
+	$req_id = isset( $_REQUEST['add-to-cart'] ) ? absint( wp_unslash( $_REQUEST['add-to-cart'] ) ) : 0;
+	if ( IZ_DOPLATA_PRODUCT_ID === $req_id || ( is_array( $products ) && isset( $products[ IZ_DOPLATA_PRODUCT_ID ] ) ) ) {
+		return '';
+	}
+	return $message;
+}, 99, 3 );
 
 // Every add-to-cart creates an independent cart line item (own files, project notes & naklad)
 add_filter( 'woocommerce_add_cart_item_data', function( $cart_item_data, $product_id, $variation_id ) {

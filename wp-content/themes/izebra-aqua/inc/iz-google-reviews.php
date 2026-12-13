@@ -211,3 +211,158 @@ if ( ! function_exists( 'iz_render_product_google_rating_bar' ) ) {
     }
 }
 add_action( 'woocommerce_after_add_to_cart_button', 'iz_render_product_google_rating_bar', 25 );
+
+if ( ! function_exists( 'iz_render_google_branches_section' ) ) {
+    /**
+     * Sekcja lokalnych oddziałów i wizytówek Drukarni internetowej iZebra w Google
+     * (Warszawa, Raszyn, Kraków, Poznań) z naciskiem na zamawianie online 24/7 i dostawę DPD / InPost.
+     */
+    function iz_render_google_branches_section( $atts = array() ) {
+        $data        = iz_get_google_reviews_data();
+        $rating      = ! empty( $data['rating'] ) ? $data['rating'] : '4.9/5';
+        $profile_url = ! empty( $data['profile_url'] ) ? $data['profile_url'] : 'https://www.google.com/maps';
+
+        $warszawa_raszyn = array(
+            array(
+                'label' => 'al. Jana Pawła II 59, 01-031 Warszawa',
+                'url'   => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( 'iZebra al. Jana Pawła II 59, 01-031 Warszawa' ),
+            ),
+            array(
+                'label' => 'Al. Jana Pawła II 61, 01-031 Warszawa',
+                'url'   => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( 'iZebra Al. Jana Pawła II 61, 01-031 Warszawa' ),
+            ),
+            array(
+                'label' => 'ul. Grzybowska 3, 01-184 Warszawa',
+                'url'   => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( 'iZebra ul. Grzybowska 3, 01-184 Warszawa' ),
+            ),
+            array(
+                'label' => 'ul. Działdowska 3, 01-184 Warszawa',
+                'url'   => $profile_url,
+            ),
+            array(
+                'label' => 'Al. Jerozolimskie 132, 02-305 Warszawa',
+                'url'   => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( 'iZebra Al. Jerozolimskie 132, 02-305 Warszawa' ),
+            ),
+            array(
+                'label' => 'ul. Chmielna 89, 00-801 Warszawa',
+                'url'   => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( 'iZebra ul. Chmielna 89, 00-801 Warszawa' ),
+            ),
+            array(
+                'label' => 'ul. Poznańska 17, 00-680 Warszawa',
+                'url'   => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( 'iZebra ul. Poznańska 17, 00-680 Warszawa' ),
+            ),
+            array(
+                'label' => 'ul. Wolska 66, 01-134 Warszawa',
+                'url'   => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( 'iZebra ul. Wolska 66, 01-134 Warszawa' ),
+            ),
+            array(
+                'label' => 'ul. Szkolna 1, 05-090 Raszyn',
+                'url'   => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( 'iZebra ul. Szkolna 1, 05-090 Raszyn' ),
+            ),
+        );
+
+        $krakow = array(
+            array(
+                'label' => 'Bonarka, 30-962 Kraków',
+                'url'   => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( 'iZebra Bonarka, 30-962 Kraków' ),
+            ),
+        );
+
+        $poznan = array(
+            array(
+                'label' => 'ul. Szwedzka 10A, 61-001 Poznań',
+                'url'   => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( 'iZebra ul. Szwedzka 10A, 61-001 Poznań' ),
+            ),
+        );
+
+        $pin_svg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+
+        ob_start();
+        ?>
+        <section class="iz-branches-section" aria-label="Oddziały i wizytówki Drukarni internetowej iZebra w Google">
+            <div class="iz-branches-inner">
+                <div class="iz-branches-head">
+                    <div class="iz-branches-head__text">
+                        <span class="iz-branches-eyebrow">
+                            <?php echo iz_google_g_logo_svg( 16 ); ?>
+                            <span>Wizytówki i opinie Google <?php echo esc_html( $rating ); ?></span>
+                            <?php echo iz_google_stars_svg( 5 ); ?>
+                        </span>
+                        <h2 class="iz-branches-title">Oddziały i wizytówki Drukarni internetowej iZebra w Google</h2>
+                        <p class="iz-branches-lead">
+                            Obsługujemy firmy i klientów indywidualnych w pełni zdalnie — wygodne zamówienia online <strong>24/7</strong> z błyskawiczną dostawą <strong>kurierem DPD</strong> oraz do <strong>Paczkomatów InPost</strong> w Warszawie, Raszynie, Krakowie, Poznaniu i na terenie całej Polski. Sprawdź nasze wizytówki i opinie klientów w Google Maps:
+                        </p>
+                    </div>
+                </div>
+
+                <div class="iz-branches-grid">
+                    <div class="iz-branch-card iz-branch-card--wide">
+                        <div class="iz-branch-card__head">
+                            <h3>Warszawa i Raszyn</h3>
+                            <span class="iz-branch-badge">9 wizytówek Google</span>
+                        </div>
+                        <ul class="iz-branch-list iz-branch-list--two-col">
+                            <?php foreach ( $warszawa_raszyn as $loc ) : ?>
+                                <li>
+                                    <a href="<?php echo esc_url( $loc['url'] ); ?>" target="_blank" rel="noopener noreferrer">
+                                        <span class="iz-branch-pin"><?php echo $pin_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                                        <span class="iz-branch-addr"><?php echo esc_html( $loc['label'] ); ?></span>
+                                        <span class="iz-branch-ext" aria-hidden="true">Maps &rarr;</span>
+                                    </a>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+
+                    <div class="iz-branch-card-stack">
+                        <div class="iz-branch-card">
+                            <div class="iz-branch-card__head">
+                                <h3>Kraków</h3>
+                                <span class="iz-branch-badge">Wizytówka Google</span>
+                            </div>
+                            <ul class="iz-branch-list">
+                                <?php foreach ( $krakow as $loc ) : ?>
+                                    <li>
+                                        <a href="<?php echo esc_url( $loc['url'] ); ?>" target="_blank" rel="noopener noreferrer">
+                                            <span class="iz-branch-pin"><?php echo $pin_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                                            <span class="iz-branch-addr"><?php echo esc_html( $loc['label'] ); ?></span>
+                                            <span class="iz-branch-ext" aria-hidden="true">Maps &rarr;</span>
+                                        </a>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+
+                        <div class="iz-branch-card">
+                            <div class="iz-branch-card__head">
+                                <h3>Poznań</h3>
+                                <span class="iz-branch-badge">Wizytówka Google</span>
+                            </div>
+                            <ul class="iz-branch-list">
+                                <?php foreach ( $poznan as $loc ) : ?>
+                                    <li>
+                                        <a href="<?php echo esc_url( $loc['url'] ); ?>" target="_blank" rel="noopener noreferrer">
+                                            <span class="iz-branch-pin"><?php echo $pin_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                                            <span class="iz-branch-addr"><?php echo esc_html( $loc['label'] ); ?></span>
+                                            <span class="iz-branch-ext" aria-hidden="true">Maps &rarr;</span>
+                                        </a>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="iz-branches-foot">
+                    <p>
+                        Zamówienia przyjmujemy wyłącznie online 24/7 przez kalkulator na <strong>iZebra.pl</strong> — gotowe wydruki wysyłamy bezpiecznie kurierem DPD lub do Paczkomatów InPost (także w trybie <strong>EXPRESS 24h</strong> przy akceptacji pliku PDF do godz. 12:00).
+                    </p>
+                    <a class="iz-branches-cta" href="<?php echo esc_url( home_url( '/produkt/wizytowka/' ) ); ?>">Zamów wizytówki 200 szt. / 55 zł &rarr;</a>
+                </div>
+            </div>
+        </section>
+        <?php
+        return ob_get_clean();
+    }
+}
+add_shortcode( 'iz_google_branches_section', 'iz_render_google_branches_section' );
