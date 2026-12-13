@@ -107,17 +107,6 @@ $all_products     = function_exists( 'iz_child_get_header_products_list' ) ? iz_
 			</nav>
 
 			<div class="iz-header__actions">
-				<div class="iz-live-search" id="iz-live-search">
-					<form class="iz-live-search__form" role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
-						<input type="hidden" name="post_type" value="product">
-						<input type="search" class="iz-live-search__input" id="iz-search-input" name="s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="Szukaj produktu..." autocomplete="off" aria-label="Szukaj produktu">
-						<button type="submit" class="iz-live-search__btn" aria-label="Szukaj">
-							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-						</button>
-					</form>
-					<div class="iz-live-search__results" id="iz-search-results" hidden></div>
-				</div>
-
 				<a class="iz-header-cart-link" href="<?php echo esc_url( $cart_url ); ?>" aria-label="Koszyk">
 					<span class="iz-header-cart-link__icon" aria-hidden="true">
 						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>

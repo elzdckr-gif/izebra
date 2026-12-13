@@ -120,7 +120,7 @@ body.iz-aqua-site {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 28px;
   min-height: 74px;
   padding-top: 8px;
   padding-bottom: 8px;
@@ -128,6 +128,7 @@ body.iz-aqua-site {
 
 .iz-header__logo {
   flex: 0 0 auto;
+  margin-right: 8px;
 }
 
 .iz-logo-link {
@@ -139,21 +140,22 @@ body.iz-aqua-site {
   display: block;
   height: 44px;
   width: auto;
-  max-width: 195px;
+  max-width: 185px;
   object-fit: contain;
 }
 
 .iz-header__nav {
   flex: 1 1 auto;
   min-width: 0;
+  margin-left: 8px;
 }
 
 .iz-nav-list {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   flex-wrap: nowrap;
-  gap: 4px;
+  gap: 6px;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -161,6 +163,7 @@ body.iz-aqua-site {
 
 .iz-nav-list > li {
   position: relative;
+  flex: 0 0 auto;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -197,27 +200,55 @@ body.iz-aqua-site {
   color: var(--iz-aqua);
 }
 
-/* GTranslate inline adjustment inside header menu */
+/* GTranslate inline adjustment inside header menu: flag-only trigger (hide language text label) */
 .iz-nav-list > li.menu-item-gtranslate {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-left: 4px;
+  margin-left: auto;
+  padding-left: 8px;
   white-space: nowrap;
 }
 
-.iz-nav-list > li.menu-item-gtranslate a,
+.iz-nav-list > li.menu-item-gtranslate > a,
+.iz-nav-list > li.menu-item-gtranslate > a.gt_switcher-popup,
 .iz-nav-list > li.menu-item-gtranslate .gt-selected a,
 .iz-nav-list > li.menu-item-gtranslate .gt-current-lang {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  padding: 6px !important;
+  border-radius: 8px;
+  font-size: 0 !important;
+  line-height: 0 !important;
   white-space: nowrap !important;
+  text-decoration: none !important;
+  transition: background-color 0.15s ease;
 }
 
-.iz-nav-list > li.menu-item-gtranslate img {
-  display: inline-block;
+.iz-nav-list > li.menu-item-gtranslate > a:hover,
+.iz-nav-list > li.menu-item-gtranslate > a.gt_switcher-popup:hover {
+  background-color: var(--iz-aqua-bg);
+}
+
+.iz-nav-list > li.menu-item-gtranslate > a > span,
+.iz-nav-list > li.menu-item-gtranslate > a.gt_switcher-popup > span,
+.iz-nav-list > li.menu-item-gtranslate .gt-selected a > span,
+.iz-nav-list > li.menu-item-gtranslate .gt-current-lang > span {
+  display: none !important;
+}
+
+.iz-nav-list > li.menu-item-gtranslate > a img,
+.iz-nav-list > li.menu-item-gtranslate > a.gt_switcher-popup img {
+  display: block !important;
+  width: 24px !important;
+  height: 24px !important;
   flex-shrink: 0;
+  margin: 0 !important;
+}
+
+.iz-header .iz-live-search {
+  display: none !important;
 }
 
 body.logged-in .iz-nav-list > li.menu-item-gtranslate,
@@ -1730,7 +1761,30 @@ html body.iz-aqua-site #iz-fixed-mobile-cart {
 /* ============================================================================
    RESPONSIVE BREAKPOINTS
    ============================================================================ */
-@media (max-width: 1120px) {
+@media (max-width: 1199px) and (min-width: 1024px) {
+  .iz-header__inner {
+    gap: 20px;
+  }
+  .iz-header__logo {
+    margin-right: 8px;
+  }
+  .iz-logo-link img {
+    height: 38px;
+    max-width: 155px;
+  }
+  .iz-header__nav {
+    margin-left: 4px;
+  }
+  .iz-nav-list {
+    gap: 3px;
+  }
+  .iz-nav-link {
+    padding: 8px 8px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 1023px) {
   .iz-header__nav {
     display: none;
   }
