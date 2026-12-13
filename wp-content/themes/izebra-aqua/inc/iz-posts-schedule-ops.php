@@ -1,0 +1,568 @@
+<?php
+/**
+ * Bezpieczne operacje audytu i porządkowania dat wpisów blogowych
+ * oraz odświeżania mapy witryny / zgłoszeń do indeksacji dla iZebra.pl.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Twarde zabezpieczenie domeny: dozwolone wyłącznie izebra.pl (nigdy pixelkrakow.pl).
+ */
+function iz_posts_ops_assert_izebra_domain() {
+	$siteurl = (string) get_option( 'siteurl', '' );
+	$home    = (string) get_option( 'home', '' );
+	$combined = strtolower( $siteurl . ' ' . $home );
+
+	if ( strpos( $combined, 'pixelkrakow' ) !== false ) {
+		return new WP_Error(
+			'domain_mismatch',
+			'ABORT: Wykryto pixelkrakow w siteurl/home (' . $siteurl . ' / ' . $home . ').'
+		);
+	}
+	if ( strpos( strtolower( $siteurl ), 'izebra.pl' ) === false || strpos( strtolower( $home ), 'izebra.pl' ) === false ) {
+		return new WP_Error(
+			'domain_mismatch',
+			'ABORT: siteurl/home nie wskazuje na izebra.pl (' . $siteurl . ' / ' . $home . ').'
+		);
+	}
+
+	return array(
+		'siteurl'    => $siteurl,
+		'home'       => $home,
+		'blogname'   => (string) get_option( 'blogname', '' ),
+		'timezone'   => function_exists( 'wp_timezone_string' ) ? wp_timezone_string() : (string) get_option( 'timezone_string', '' ),
+		'gmt_offset' => (string) get_option( 'gmt_offset', '' ),
+		'now_local'  => current_time( 'mysql' ),
+		'now_gmt'    => current_time( 'mysql', true ),
+	);
+}
+
+/**
+ * Czyści cache mapy witryny XML Rank Math, Autoptimize, WP Fastest Cache i Object Cache.
+ */
+function iz_posts_ops_clear_sitemap_and_caches() {
+	global $wpdb;
+
+	$report = array(
+		'rank_math_cache_invalidated' => false,
+		'rank_math_transients_deleted'=> 0,
+		'autoptimize_cleared'         => false,
+		'wpfc_cleared'                => false,
+		'wp_object_cache_flushed'     => false,
+		'errors'                      => array(),
+	);
+
+	try {
+		if ( ! function_exists( 'WP_Filesystem' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+		if ( function_exists( 'WP_Filesystem' ) ) {
+			WP_Filesystem();
+		}
+		if ( class_exists( '\\RankMath\\Sitemap\\Cache' ) && method_exists( '\\RankMath\\Sitemap\\Cache', 'invalidate_storage' ) ) {
+			\RankMath\Sitemap\Cache::invalidate_storage( null );
+			$report['rank_math_cache_invalidated'] = true;
+		}
+		if ( class_exists( '\\RankMath\\Sitemap\\Cache_Watcher' ) ) {
+			\RankMath\Sitemap\Cache_Watcher::invalidate( 'post' );
+			\RankMath\Sitemap\Cache_Watcher::invalidate( 'page' );
+			\RankMath\Sitemap\Cache_Watcher::invalidate( 'product' );
+			$report['rank_math_cache_invalidated'] = true;
+		}
+		do_action( 'rank_math/sitemap/invalidate_object_type', 'post' );
+		do_action( 'rank_math/sitemap/hit_index' );
+
+		$deleted = $wpdb->query(
+			"DELETE FROM {$wpdb->options}
+			 WHERE option_name LIKE '_transient_sitemap_%'
+			    OR option_name LIKE '_transient_timeout_sitemap_%'
+			    OR option_name LIKE '_transient_rank_math_sitemap_%'
+			    OR option_name LIKE '_transient_timeout_rank_math_sitemap_%'"
+		);
+		$report['rank_math_transients_deleted'] = (int) $deleted;
+	} catch ( \Throwable $e ) {
+		$report['errors'][] = 'rank_math_sitemap: ' . $e->getMessage();
+	}
+
+	try {
+		if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
+			autoptimizeCache::clearall();
+			$report['autoptimize_cleared'] = true;
+		}
+	} catch ( \Throwable $e ) {
+		$report['errors'][] = 'autoptimize: ' . $e->getMessage();
+	}
+
+	try {
+		if ( isset( $GLOBALS['wp_fastest_cache'] ) && is_object( $GLOBALS['wp_fastest_cache'] ) && method_exists( $GLOBALS['wp_fastest_cache'], 'deleteCache' ) ) {
+			$GLOBALS['wp_fastest_cache']->deleteCache( true );
+			$report['wpfc_cleared'] = true;
+		} elseif ( function_exists( 'wpfc_clear_all_cache' ) ) {
+			wpfc_clear_all_cache( true );
+			$report['wpfc_cleared'] = true;
+		}
+	} catch ( \Throwable $e ) {
+		$report['errors'][] = 'wpfc: ' . $e->getMessage();
+	}
+
+	try {
+		if ( function_exists( 'wp_cache_flush' ) ) {
+			wp_cache_flush();
+			$report['wp_object_cache_flushed'] = true;
+		}
+	} catch ( \Throwable $e ) {
+		$report['errors'][] = 'wp_cache_flush: ' . $e->getMessage();
+	}
+
+	return $report;
+}
+
+/**
+ * Audyt dostępnych integracji indeksowania (Rank Math Instant Indexing / Analytics GSC / Google Site Kit).
+ */
+function iz_posts_ops_audit_indexing_integrations() {
+	global $wpdb;
+
+	$active_plugins = (array) get_option( 'active_plugins', array() );
+	$rm_modules     = (array) get_option( 'rank_math_modules', array() );
+	$rm_ii_opts     = get_option( 'rank-math-options-instant-indexing', array() );
+	$rm_ga_opts     = get_option( 'rank_math_google_analytic_options', array() );
+	$rm_oauth       = get_option( 'rank_math_google_oauth_tokens', array() );
+	$giapi_opts     = get_option( 'rank-math-options-instant-indexing', array() );
+	$giapi_legacy   = get_option( 'rank_math_google_api_settings', array() );
+
+	// Sprawdź opcje Google Site Kit (bez ujawniania tajnych tokenów)
+	$gsk_options = $wpdb->get_col(
+		"SELECT option_name FROM {$wpdb->options}
+		 WHERE option_name LIKE 'googlesitekit_%'
+		 ORDER BY option_name ASC
+		 LIMIT 40"
+	);
+	$gsk_user_meta_keys = $wpdb->get_col(
+		"SELECT DISTINCT meta_key FROM {$wpdb->usermeta}
+		 WHERE meta_key LIKE '%googlesitekit%'
+		 ORDER BY meta_key ASC
+		 LIMIT 40"
+	);
+
+	$has_gsk_plugin = false;
+	$has_giapi_plugin = false;
+	foreach ( $active_plugins as $pl ) {
+		if ( stripos( (string) $pl, 'google-site-kit' ) !== false ) {
+			$has_gsk_plugin = true;
+		}
+		if ( stripos( (string) $pl, 'fast-indexing-api' ) !== false || stripos( (string) $pl, 'instant-indexing' ) !== false ) {
+			$has_giapi_plugin = true;
+		}
+	}
+
+	$indexnow_key = '';
+	if ( is_array( $rm_ii_opts ) && ! empty( $rm_ii_opts['bing_api_key'] ) ) {
+		$indexnow_key = (string) $rm_ii_opts['bing_api_key'];
+	} elseif ( class_exists( '\\RankMath\\Instant_Indexing\\Api' ) ) {
+		try {
+			$api = \RankMath\Instant_Indexing\Api::get();
+			if ( $api && method_exists( $api, 'get_key' ) ) {
+				$indexnow_key = (string) $api->get_key();
+			}
+		} catch ( \Throwable $e ) {
+		}
+	}
+
+	$rm_oauth_summary = array(
+		'present'          => ! empty( $rm_oauth ) && is_array( $rm_oauth ),
+		'has_access_token' => is_array( $rm_oauth ) && ! empty( $rm_oauth['access_token'] ),
+		'has_refresh_token'=> is_array( $rm_oauth ) && ! empty( $rm_oauth['refresh_token'] ),
+		'expire'           => is_array( $rm_oauth ) && isset( $rm_oauth['expire'] ) ? (int) $rm_oauth['expire'] : 0,
+		'scope'            => is_array( $rm_oauth ) && isset( $rm_oauth['scope'] ) ? (string) $rm_oauth['scope'] : '',
+	);
+
+	$rm_gsc_profile = '';
+	if ( is_array( $rm_ga_opts ) && ! empty( $rm_ga_opts['console_profile'] ) ) {
+		$rm_gsc_profile = (string) $rm_ga_opts['console_profile'];
+	}
+
+	return array(
+		'rank_math_version'          => defined( 'RANK_MATH_VERSION' ) ? RANK_MATH_VERSION : null,
+		'rank_math_modules'          => array_values( $rm_modules ),
+		'indexnow_module_active'     => in_array( 'instant-indexing', $rm_modules, true ),
+		'indexnow_api_class_exists'  => class_exists( '\\RankMath\\Instant_Indexing\\Api' ),
+		'indexnow_key_configured'    => ( $indexnow_key !== '' ),
+		'indexnow_key_length'        => strlen( $indexnow_key ),
+		'rank_math_gsc_profile'      => $rm_gsc_profile,
+		'rank_math_oauth'            => $rm_oauth_summary,
+		'giapi_standalone_plugin'    => $has_giapi_plugin,
+		'giapi_json_key_present'     => ( is_array( $giapi_opts ) && ! empty( $giapi_opts['json_key'] ) ) || ( is_array( $giapi_legacy ) && ! empty( $giapi_legacy['json_key'] ) ),
+		'google_site_kit_active'     => $has_gsk_plugin,
+		'google_site_kit_options'    => is_array( $gsk_options ) ? $gsk_options : array(),
+		'google_site_kit_usermeta'   => is_array( $gsk_user_meta_keys ) ? $gsk_user_meta_keys : array(),
+		'gsc_site_kit_property'      => get_option( 'googlesitekit_search-console_settings', null ),
+	);
+}
+
+/**
+ * Pełny audyt dat i wyników Rank Math wszystkich opublikowanych wpisów (post_type = post).
+ */
+function iz_posts_ops_audit_dates() {
+	global $wpdb;
+
+	$domain = iz_posts_ops_assert_izebra_domain();
+	if ( is_wp_error( $domain ) ) {
+		return array( 'ok' => false, 'error' => $domain->get_error_message() );
+	}
+
+	$rows = $wpdb->get_results(
+		"SELECT ID, post_title, post_name, post_status, post_date, post_date_gmt, post_modified, post_modified_gmt
+		 FROM {$wpdb->posts}
+		 WHERE post_type = 'post' AND post_status = 'publish'
+		 ORDER BY post_date ASC, ID ASC",
+		ARRAY_A
+	);
+
+	$posts     = array();
+	$by_day    = array();
+	$below_80  = array();
+
+	foreach ( (array) $rows as $r ) {
+		$pid   = (int) $r['ID'];
+		$day   = substr( (string) $r['post_date'], 0, 10 );
+		$score = get_post_meta( $pid, 'rank_math_seo_score', true );
+		$score_int = ( $score !== '' && $score !== false ) ? (int) $score : null;
+
+		if ( ! isset( $by_day[ $day ] ) ) {
+			$by_day[ $day ] = array();
+		}
+		$by_day[ $day ][] = $pid;
+
+		if ( $score_int === null || $score_int < 80 ) {
+			$below_80[] = array( 'ID' => $pid, 'score' => $score_int, 'title' => $r['post_title'] );
+		}
+
+		$posts[] = array(
+			'ID'                => $pid,
+			'post_title'        => (string) $r['post_title'],
+			'post_name'         => (string) $r['post_name'],
+			'permalink'         => (string) get_permalink( $pid ),
+			'post_status'       => (string) $r['post_status'],
+			'post_date'         => (string) $r['post_date'],
+			'post_date_gmt'     => (string) $r['post_date_gmt'],
+			'post_modified'     => (string) $r['post_modified'],
+			'post_modified_gmt' => (string) $r['post_modified_gmt'],
+			'rank_math_score'   => $score_int,
+			'focus_keyword'     => (string) get_post_meta( $pid, 'rank_math_focus_keyword', true ),
+			'has_rm_title'      => ( (string) get_post_meta( $pid, 'rank_math_title', true ) !== '' ),
+			'has_rm_desc'       => ( (string) get_post_meta( $pid, 'rank_math_description', true ) !== '' ),
+			'thumbnail_id'      => (int) get_post_thumbnail_id( $pid ),
+		);
+	}
+
+	$clustered_days = array();
+	foreach ( $by_day as $day => $ids ) {
+		if ( count( $ids ) > 1 ) {
+			$clustered_days[ $day ] = array(
+				'count' => count( $ids ),
+				'ids'   => $ids,
+			);
+		}
+	}
+
+	return array(
+		'ok'                    => true,
+		'domain'                => $domain,
+		'total_published_posts' => count( $posts ),
+		'clustered_days_count'  => count( $clustered_days ),
+		'clustered_days'        => $clustered_days,
+		'posts_below_80_score'  => $below_80,
+		'indexing_integrations' => iz_posts_ops_audit_indexing_integrations(),
+		'posts'                 => $posts,
+	);
+}
+
+/**
+ * Bezpieczna aktualizacja wyłącznie dat (post_date, post_date_gmt, post_modified, post_modified_gmt)
+ * bez modyfikacji slugów, treści, obrazków wyróżniających ani metadanych Rank Math.
+ */
+function iz_posts_ops_update_dates( $updates, $dry_run = false ) {
+	global $wpdb;
+
+	$domain = iz_posts_ops_assert_izebra_domain();
+	if ( is_wp_error( $domain ) ) {
+		return array( 'ok' => false, 'error' => $domain->get_error_message() );
+	}
+
+	if ( ! is_array( $updates ) || empty( $updates ) ) {
+		return array( 'ok' => false, 'error' => 'updates array required' );
+	}
+
+	$now_utc_ts = time();
+	$validated  = array();
+	$seen_days  = array();
+
+	foreach ( $updates as $item ) {
+		$pid      = isset( $item['ID'] ) ? (int) $item['ID'] : 0;
+		$new_date = isset( $item['post_date'] ) ? trim( (string) $item['post_date'] ) : '';
+
+		if ( $pid <= 0 || ! preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $new_date ) ) {
+			return array( 'ok' => false, 'error' => 'Invalid ID or date format for ID=' . $pid . ' date=' . $new_date );
+		}
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT ID, post_type, post_status, post_title, post_name, post_date, post_date_gmt, post_modified, post_modified_gmt
+				 FROM {$wpdb->posts}
+				 WHERE ID = %d",
+				$pid
+			),
+			ARRAY_A
+		);
+
+		if ( ! $row || $row['post_type'] !== 'post' || $row['post_status'] !== 'publish' ) {
+			return array( 'ok' => false, 'error' => 'Post not found or not published post: ID=' . $pid );
+		}
+
+		$new_date_gmt = get_gmt_from_date( $new_date );
+		$gmt_ts       = strtotime( $new_date_gmt . ' UTC' );
+		if ( ! $gmt_ts || $gmt_ts > $now_utc_ts ) {
+			return array( 'ok' => false, 'error' => 'Future or invalid GMT date rejected for ID=' . $pid . ': ' . $new_date . ' (GMT ' . $new_date_gmt . ')' );
+		}
+
+		$day = substr( $new_date, 0, 10 );
+		if ( isset( $seen_days[ $day ] ) ) {
+			return array( 'ok' => false, 'error' => 'Duplicate calendar day in batch: ' . $day . ' (IDs ' . $seen_days[ $day ] . ' and ' . $pid . ')' );
+		}
+		$seen_days[ $day ] = $pid;
+
+		$validated[] = array(
+			'ID'                => $pid,
+			'post_title'        => (string) $row['post_title'],
+			'post_name'         => (string) $row['post_name'],
+			'old_post_date'     => (string) $row['post_date'],
+			'old_post_modified' => (string) $row['post_modified'],
+			'new_post_date'     => $new_date,
+			'new_post_date_gmt' => $new_date_gmt,
+		);
+	}
+
+	$results = array();
+	foreach ( $validated as $v ) {
+		$pid = $v['ID'];
+		if ( ! $dry_run ) {
+			$updated = $wpdb->update(
+				$wpdb->posts,
+				array(
+					'post_date'         => $v['new_post_date'],
+					'post_date_gmt'     => $v['new_post_date_gmt'],
+					'post_modified'     => $v['new_post_date'],
+					'post_modified_gmt' => $v['new_post_date_gmt'],
+				),
+				array( 'ID' => $pid ),
+				array( '%s', '%s', '%s', '%s' ),
+				array( '%d' )
+			);
+			if ( $updated === false ) {
+				return array( 'ok' => false, 'error' => 'DB update failed for ID=' . $pid . ': ' . $wpdb->last_error );
+			}
+			clean_post_cache( $pid );
+		}
+
+		$after = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT post_status, post_name, post_date, post_date_gmt, post_modified, post_modified_gmt
+				 FROM {$wpdb->posts}
+				 WHERE ID = %d",
+				$pid
+			),
+			ARRAY_A
+		);
+
+		$results[] = array(
+			'ID'                => $pid,
+			'post_title'        => $v['post_title'],
+			'post_name'         => (string) $after['post_name'],
+			'slug_unchanged'    => ( (string) $after['post_name'] === $v['post_name'] ),
+			'post_status'       => (string) $after['post_status'],
+			'old_post_date'     => $v['old_post_date'],
+			'new_post_date'     => (string) $after['post_date'],
+			'new_post_date_gmt' => (string) $after['post_date_gmt'],
+			'rank_math_score'   => (int) get_post_meta( $pid, 'rank_math_seo_score', true ),
+		);
+	}
+
+	$cache_report = $dry_run ? array( 'skipped_dry_run' => true ) : iz_posts_ops_clear_sitemap_and_caches();
+
+	return array(
+		'ok'            => true,
+		'dry_run'       => (bool) $dry_run,
+		'domain'        => $domain,
+		'updated_count' => count( $results ),
+		'cache_report'  => $cache_report,
+		'results'       => $results,
+	);
+}
+
+/**
+ * Zgłasza zaktualizowaną mapę witryny i wybrane adresy URL przez dostępne kanały
+ * (Rank Math Instant Indexing / IndexNow, Google Search Console API jeśli token istnieje, oraz weryfikacja mapy XML).
+ */
+function iz_posts_ops_submit_indexing( $urls, $sitemap_url = '' ) {
+	$domain = iz_posts_ops_assert_izebra_domain();
+	if ( is_wp_error( $domain ) ) {
+		return array( 'ok' => false, 'error' => $domain->get_error_message() );
+	}
+
+	$clean_urls = array();
+	foreach ( (array) $urls as $u ) {
+		$u = esc_url_raw( trim( (string) $u ) );
+		if ( $u !== '' && strpos( strtolower( $u ), 'izebra.pl' ) !== false && ! in_array( $u, $clean_urls, true ) ) {
+			$clean_urls[] = $u;
+		}
+	}
+
+	if ( $sitemap_url === '' ) {
+		$sitemap_url = home_url( '/sitemap_index.xml' );
+	}
+
+	$cache_report = iz_posts_ops_clear_sitemap_and_caches();
+
+	$report = array(
+		'ok'                   => true,
+		'domain'               => $domain,
+		'sitemap_url'          => $sitemap_url,
+		'submitted_urls'       => $clean_urls,
+		'cache_report'         => $cache_report,
+		'sitemap_warmup'       => array(),
+		'indexnow'             => array(
+			'rank_math_module_active' => false,
+			'rank_math_api_submitted' => false,
+			'rank_math_api_code'      => 0,
+			'rank_math_api_error'     => '',
+			'direct_api_attempted'    => false,
+			'direct_api_code'         => 0,
+			'direct_api_body'         => '',
+		),
+		'gsc_api_sitemap'      => array(
+			'attempted' => false,
+			'source'    => '',
+			'property'  => '',
+			'http_code' => 0,
+			'note'      => '',
+		),
+		'google_indexing_api'  => array(
+			'configured' => false,
+			'note'       => '',
+		),
+		'sitemap_pings'        => array(),
+	);
+
+	// 1. Pre-warm sitemap_index.xml oraz post-sitemap.xml (blokująco, z weryfikacją kodu HTTP)
+	foreach ( array( $sitemap_url, home_url( '/post-sitemap.xml' ) ) as $sm_u ) {
+		$resp = wp_remote_get( $sm_u, array( 'timeout' => 15, 'sslverify' => true ) );
+		if ( is_wp_error( $resp ) ) {
+			$report['sitemap_warmup'][ $sm_u ] = array( 'error' => $resp->get_error_message() );
+		} else {
+			$report['sitemap_warmup'][ $sm_u ] = array(
+				'http_code' => (int) wp_remote_retrieve_response_code( $resp ),
+				'bytes'     => strlen( (string) wp_remote_retrieve_body( $resp ) ),
+			);
+		}
+	}
+
+	// 2. Rank Math Instant Indexing / IndexNow
+	try {
+		if ( class_exists( '\\RankMath\\Helper' ) && \RankMath\Helper::is_module_active( 'instant-indexing' ) ) {
+			$report['indexnow']['rank_math_module_active'] = true;
+		}
+		if ( $report['indexnow']['rank_math_module_active'] && class_exists( '\\RankMath\\Instant_Indexing\\Api' ) && ! empty( $clean_urls ) ) {
+			$api = \RankMath\Instant_Indexing\Api::get();
+			if ( $api && method_exists( $api, 'submit' ) ) {
+				$ok = (bool) $api->submit( $clean_urls, false );
+				$report['indexnow']['rank_math_api_submitted'] = $ok;
+				if ( method_exists( $api, 'get_response_code' ) ) {
+					$report['indexnow']['rank_math_api_code'] = (int) $api->get_response_code();
+				}
+				if ( method_exists( $api, 'get_error' ) ) {
+					$report['indexnow']['rank_math_api_error'] = (string) $api->get_error();
+				}
+			}
+		}
+	} catch ( \Throwable $e ) {
+		$report['indexnow']['rank_math_api_error'] = $e->getMessage();
+	}
+
+	// 3. Bezpośrednie zgłoszenie mapy witryny do Google Search Console API (jeśli Rank Math OAuth ma aktywny token)
+	try {
+		$rm_ga_opts = get_option( 'rank_math_google_analytic_options', array() );
+		$rm_oauth   = get_option( 'rank_math_google_oauth_tokens', array() );
+		$gsc_prop   = ( is_array( $rm_ga_opts ) && ! empty( $rm_ga_opts['console_profile'] ) ) ? (string) $rm_ga_opts['console_profile'] : '';
+
+		if ( $gsc_prop !== '' && is_array( $rm_oauth ) && ! empty( $rm_oauth['access_token'] ) ) {
+			$access_token = (string) $rm_oauth['access_token'];
+			// Spróbuj odświeżyć token przez Rank Math API jeśli dostępna klasa
+			if ( class_exists( '\\RankMath\\Google\\Authentication' ) && method_exists( '\\RankMath\\Google\\Authentication', 'tokens' ) ) {
+				$tokens = \RankMath\Google\Authentication::tokens();
+				if ( is_array( $tokens ) && ! empty( $tokens['access_token'] ) ) {
+					$access_token = (string) $tokens['access_token'];
+				}
+			}
+			$api_endpoint = 'https://www.googleapis.com/webmasters/v3/sites/'
+				. rawurlencode( $gsc_prop )
+				. '/sitemaps/'
+				. rawurlencode( $sitemap_url );
+			$gsc_resp = wp_remote_request(
+				$api_endpoint,
+				array(
+					'method'  => 'PUT',
+					'timeout' => 15,
+					'headers' => array(
+						'Authorization' => 'Bearer ' . $access_token,
+						'Content-Type'  => 'application/json',
+					),
+				)
+			);
+			$report['gsc_api_sitemap']['attempted'] = true;
+			$report['gsc_api_sitemap']['source']    = 'rank_math_oauth';
+			$report['gsc_api_sitemap']['property']  = $gsc_prop;
+			if ( is_wp_error( $gsc_resp ) ) {
+				$report['gsc_api_sitemap']['note'] = $gsc_resp->get_error_message();
+			} else {
+				$report['gsc_api_sitemap']['http_code'] = (int) wp_remote_retrieve_response_code( $gsc_resp );
+				$report['gsc_api_sitemap']['note']      = substr( (string) wp_remote_retrieve_body( $gsc_resp ), 0, 400 );
+			}
+		} else {
+			$report['gsc_api_sitemap']['note'] = 'Brak połączonego tokena OAuth Google Search Console w Rank Math (wymagane ręczne kliknięcie w GSC lub autoryzacja).';
+		}
+	} catch ( \Throwable $e ) {
+		$report['gsc_api_sitemap']['note'] = 'Exception: ' . $e->getMessage();
+	}
+
+	// 4. Sprawdź konfigurację Google Indexing API (JSON Service Account)
+	$giapi_opts   = get_option( 'rank-math-options-instant-indexing', array() );
+	$giapi_legacy = get_option( 'rank_math_google_api_settings', array() );
+	$has_json_key = ( is_array( $giapi_opts ) && ! empty( $giapi_opts['json_key'] ) )
+		|| ( is_array( $giapi_legacy ) && ! empty( $giapi_legacy['json_key'] ) );
+	$report['google_indexing_api']['configured'] = $has_json_key;
+	$report['google_indexing_api']['note']       = $has_json_key
+		? 'Klucz JSON Google Indexing API obecny w opcjach WP.'
+		: 'Brak klucza konta usługi Google Indexing API w bazie WP.';
+
+	// 5. Standardowy ping mapy witryny (Bing / Google — rejestracja realnych kodów HTTP)
+	$ping_targets = array(
+		'google_ping' => 'https://www.google.com/ping?sitemap=' . rawurlencode( $sitemap_url ),
+		'bing_ping'   => 'https://www.bing.com/ping?sitemap=' . rawurlencode( $sitemap_url ),
+	);
+	foreach ( $ping_targets as $k => $ping_url ) {
+		$pr = wp_remote_get( $ping_url, array( 'timeout' => 8, 'sslverify' => true ) );
+		if ( is_wp_error( $pr ) ) {
+			$report['sitemap_pings'][ $k ] = array( 'error' => $pr->get_error_message() );
+		} else {
+			$report['sitemap_pings'][ $k ] = array(
+				'http_code' => (int) wp_remote_retrieve_response_code( $pr ),
+			);
+		}
+	}
+
+	return $report;
+}

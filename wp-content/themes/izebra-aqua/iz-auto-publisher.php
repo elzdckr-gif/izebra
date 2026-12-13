@@ -431,6 +431,9 @@ if ( file_exists( __DIR__ . '/iz-pages-seo.php' ) ) {
 if ( file_exists( __DIR__ . '/inc/iz-tab-migration-ops.php' ) ) {
     require_once __DIR__ . '/inc/iz-tab-migration-ops.php';
 }
+if ( file_exists( __DIR__ . '/inc/iz-posts-schedule-ops.php' ) ) {
+    require_once __DIR__ . '/inc/iz-posts-schedule-ops.php';
+}
 if ( file_exists( __DIR__ . '/seo-cron/class-iz-seo-gemini.php' ) ) {
     require_once __DIR__ . '/seo-cron/class-iz-seo-gemini.php';
 }
@@ -1434,6 +1437,58 @@ add_action( 'init', function() {
         }
         $res = iz_plugins_safe_backup_and_update_all();
         status_header( ! empty( $res['ok'] ) ? 200 : 500 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'posts_dates_audit' ) {
+        if ( ! function_exists( 'iz_posts_ops_audit_dates' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_posts_ops_audit_dates not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $res = iz_posts_ops_audit_dates();
+        status_header( ! empty( $res['ok'] ) ? 200 : 403 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'posts_dates_update' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        if ( ! function_exists( 'iz_posts_ops_update_dates' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_posts_ops_update_dates not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $payload = json_decode( (string) file_get_contents( 'php://input' ), true );
+        $updates = ( is_array( $payload ) && ! empty( $payload['updates'] ) ) ? $payload['updates'] : array();
+        $dry_run = ( is_array( $payload ) && ! empty( $payload['dry_run'] ) );
+        $res     = iz_posts_ops_update_dates( $updates, $dry_run );
+        status_header( ! empty( $res['ok'] ) ? 200 : 400 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'submit_indexing' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        if ( ! function_exists( 'iz_posts_ops_submit_indexing' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_posts_ops_submit_indexing not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $payload     = json_decode( (string) file_get_contents( 'php://input' ), true );
+        $urls        = ( is_array( $payload ) && ! empty( $payload['urls'] ) ) ? $payload['urls'] : array();
+        $sitemap_url = ( is_array( $payload ) && ! empty( $payload['sitemap_url'] ) ) ? (string) $payload['sitemap_url'] : '';
+        $res         = iz_posts_ops_submit_indexing( $urls, $sitemap_url );
+        status_header( ! empty( $res['ok'] ) ? 200 : 400 );
         echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
         exit;
     }
