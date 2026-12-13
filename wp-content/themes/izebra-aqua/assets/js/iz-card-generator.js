@@ -30,7 +30,7 @@
 		sides: 'single',
 		layout: 'minimal-split',
 		fontPair: 'sans-modern',
-		backPattern: 'lines',
+		backPattern: 'top-bar',
 		bgFront: '#FFFFFF',
 		bgBack: '#0F172A',
 		accent: '#00A8B5',
@@ -143,21 +143,19 @@
 
 		const softAccent = hexToRgba(state.accent, 0.16);
 
-		// Wektorowe tło wg wybranego układu (zgodne 1:1 z generatorem 300 DPI po stronie PHP)
+		// Wektorowe tło wg wybranego układu — BEZ ramek obwodowych (wyłącznie pasek przy 1 krawędzi ze spadem 3 mm)
 		if (state.layout === 'minimal-split') {
 			ctx.fillStyle = state.accent;
 			ctx.fillRect(0, 0, 310 * s, H);
 			ctx.fillStyle = softAccent;
 			ctx.fillRect(310 * s, 0, 10 * s, H);
-		} else if (state.layout === 'luxury-frame') {
-			const inset = (35 + 28) * s;
-			ctx.strokeStyle = state.accent;
-			ctx.lineWidth = 1.2;
-			ctx.strokeRect(inset, inset, W - inset * 2, H - inset * 2);
-			ctx.strokeStyle = softAccent;
-			ctx.lineWidth = 0.7;
-			ctx.strokeRect(inset + 3, inset + 3, W - (inset + 3) * 2, H - (inset + 3) * 2);
+		} else if (state.layout === 'luxury-edge') {
+			// Pasek przy prawej krawędzi wyciągnięty aż do zewnętrznej krawędzi spadu 96x56 mm
+			ctx.fillStyle = state.accent;
+			ctx.fillRect(W - 58 * s, 0, 58 * s, H);
+			ctx.fillRect(SAFE + 2.4, 290 * s, 160 * s, 5 * s);
 		} else if (state.layout === 'modern-diagonal') {
+			// Wyłącznie lewy skos z pełnym spadem (bez paska po prawej)
 			ctx.fillStyle = state.accent;
 			ctx.beginPath();
 			ctx.moveTo(0, 0);
@@ -166,24 +164,26 @@
 			ctx.lineTo(0, H);
 			ctx.closePath();
 			ctx.fill();
-			ctx.fillRect(W - 28 * s, 0, 28 * s, H);
 		} else if (state.layout === 'geo-accent') {
+			// Wyłącznie dolny pasek wyciągnięty do spadu
 			ctx.fillStyle = softAccent;
 			ctx.beginPath();
 			ctx.arc(W - 60 * s, 40 * s, 230 * s, 0, Math.PI * 2);
 			ctx.fill();
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, H - 24 * s, W, 24 * s);
-			ctx.fillRect(SAFE, SAFE, 110 * s, 10 * s);
+			ctx.fillRect(0, H - 54 * s, W, 54 * s);
+			ctx.fillRect(SAFE + 2.4, SAFE, 110 * s, 8 * s);
 		} else if (state.layout === 'editorial-clean') {
+			// Wyłącznie górny pasek wyciągnięty do spadu
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, 0, W, 26 * s);
+			ctx.fillRect(0, 0, W, 54 * s);
 			ctx.fillStyle = softAccent;
-			ctx.fillRect(SAFE, 265 * s, W - SAFE * 2, 3 * s);
+			ctx.fillRect(SAFE + 2.4, 275 * s, W - SAFE * 2 - 2.4, 3 * s);
 		} else if (state.layout === 'dark-executive') {
+			// Wyłącznie lewy pasek wyciągnięty do spadu
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, 0, 26 * s, H);
-			ctx.fillRect(SAFE, 250 * s, 140 * s, 6 * s);
+			ctx.fillRect(0, 0, 54 * s, H);
+			ctx.fillRect(SAFE + 2.4, 255 * s, 140 * s, 6 * s);
 			ctx.fillStyle = softAccent;
 			ctx.beginPath();
 			ctx.arc(W - 110 * s, H - 70 * s, 190 * s, 0, Math.PI * 2);
@@ -218,7 +218,7 @@
 		ctx.textAlign = 'left';
 		ctx.textBaseline = 'alphabetic';
 
-		const yCompany = (state.layout === 'luxury-frame' ? 155 : 145) * s;
+		const yCompany = 148 * s;
 		ctx.fillStyle = state.accent;
 		ctx.font = '700 ' + (28 * s * 1.18).toFixed(1) + 'px ' + ff;
 		ctx.fillText((state.company || '').toUpperCase(), textX, yCompany, W - textX - SAFE);
@@ -261,23 +261,20 @@
 
 		const softAccent = hexToRgba(state.accent, 0.22);
 
-		if (state.backPattern === 'frame') {
-			const inset = (35 + 32) * s;
-			ctx.strokeStyle = state.accent;
-			ctx.lineWidth = 1.2;
-			ctx.strokeRect(inset, inset, W - inset * 2, H - inset * 2);
-		} else if (state.backPattern === 'lines') {
+		// Tył: wyłącznie pasek przy JEDNEJ krawędzi ze spadem 3 mm lub czysty układ typograficzny (bez ramek obwodowych)
+		if (state.backPattern === 'bottom-bar') {
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, 0, W, 28 * s);
-			ctx.fillRect(0, H - 28 * s, W, 28 * s);
-		} else if (state.backPattern === 'stripes') {
+			ctx.fillRect(0, H - 54 * s, W, 54 * s);
+		} else if (state.backPattern === 'top-bar') {
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, 0, 44 * s, H);
-			ctx.fillRect(W - 44 * s, 0, 44 * s, H);
+			ctx.fillRect(0, 0, W, 54 * s);
+		} else if (state.backPattern === 'left-bar') {
+			ctx.fillStyle = state.accent;
+			ctx.fillRect(0, 0, 58 * s, H);
 		} else if (state.backPattern === 'dots') {
 			ctx.fillStyle = softAccent;
-			for (let gx = 80 * s; gx < W; gx += 95 * s) {
-				for (let gy = 80 * s; gy < H; gy += 95 * s) {
+			for (let gx = 100 * s; gx < W - 80 * s; gx += 95 * s) {
+				for (let gy = 100 * s; gy < H - 80 * s; gy += 95 * s) {
 					ctx.beginPath();
 					ctx.arc(gx, gy, 1.5, 0, Math.PI * 2);
 					ctx.fill();
@@ -518,7 +515,7 @@
 	function applyProposal(prop) {
 		state.layout = prop.layout || state.layout;
 		state.fontPair = prop.fontPair || 'sans-modern';
-		state.backPattern = prop.backPattern || 'lines';
+		state.backPattern = prop.backPattern || 'top-bar';
 		state.bgFront = prop.bgFront || '#FFFFFF';
 		state.bgBack = prop.bgBack || '#0F172A';
 		state.accent = prop.accent || '#00A8B5';

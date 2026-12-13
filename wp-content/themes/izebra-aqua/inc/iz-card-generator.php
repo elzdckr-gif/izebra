@@ -457,6 +457,7 @@ add_shortcode( 'iz_card_generator', function() {
 					</div>
 					<label class="iz-cg-label" for="iz-cg-ai-prompt">Opisz swoją branżę i styl (np. salon kosmetyczny, złoto i beż, styl minimalistyczny)</label>
 					<textarea id="iz-cg-ai-prompt" class="iz-cg-textarea" rows="2" maxlength="320" placeholder="Opisz swoją branżę i styl (np. salon kosmetyczny, złoto i beż, styl minimalistyczny)"></textarea>
+					<span class="iz-cg-hint">Bezpieczeństwo cięcia na gilotynie: bez ramek wokół 4 krawędzi — stosujemy wyłącznie akcent przy jednej krawędzi (ze spadem 3 mm) lub czysty układ typograficzny.</span>
 					<div class="iz-cg-ai-bar">
 						<button type="button" class="iz-cg-btn iz-cg-btn--ai" id="iz-cg-ai-btn">
 							<span class="iz-cg-btn__icon" aria-hidden="true">&#10024;</span>
@@ -545,11 +546,11 @@ add_shortcode( 'iz_card_generator', function() {
 					</div>
 
 					<div class="iz-cg-templates" id="iz-cg-templates" role="group" aria-label="Wybierz układ szablonu">
-						<button type="button" class="iz-cg-tpl-btn is-active" data-layout="minimal-split">Minimalistyczny podział</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="luxury-frame">Elegancka ramka</button>
+						<button type="button" class="iz-cg-tpl-btn is-active" data-layout="minimal-split">Lewy pas koloru</button>
+						<button type="button" class="iz-cg-tpl-btn" data-layout="luxury-edge">Prawy akcent</button>
 						<button type="button" class="iz-cg-tpl-btn" data-layout="modern-diagonal">Nowoczesny skos</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="geo-accent">Akcent geometryczny</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="editorial-clean">Klasyczny biznes</button>
+						<button type="button" class="iz-cg-tpl-btn" data-layout="geo-accent">Dolny pasek</button>
+						<button type="button" class="iz-cg-tpl-btn" data-layout="editorial-clean">Górny pasek</button>
 						<button type="button" class="iz-cg-tpl-btn" data-layout="dark-executive">Ciemny prestiż</button>
 					</div>
 
@@ -669,7 +670,7 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 			'title'         => 'Nowoczesny Aqua',
 			'layout'        => 'minimal-split',
 			'fontPair'      => 'sans-modern',
-			'backPattern'   => 'lines',
+			'backPattern'   => 'top-bar',
 			'bgFront'       => '#FFFFFF',
 			'bgBack'        => '#0F172A',
 			'accent'        => '#00A8B5',
@@ -682,7 +683,7 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 			'title'         => 'Klasyczny Biznes',
 			'layout'        => 'editorial-clean',
 			'fontPair'      => 'serif-luxury',
-			'backPattern'   => 'frame',
+			'backPattern'   => 'bottom-bar',
 			'bgFront'       => '#F8FAFC',
 			'bgBack'        => '#1E293B',
 			'accent'        => '#0E7490',
@@ -711,9 +712,9 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 		$proposals = array(
 			array(
 				'title'         => 'Złoto i Beż Minimal',
-				'layout'        => 'luxury-frame',
+				'layout'        => 'luxury-edge',
 				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'frame',
+				'backPattern'   => 'bottom-bar',
 				'bgFront'       => '#FAF6F0',
 				'bgBack'        => '#2A231D',
 				'accent'        => '#C6A15B',
@@ -739,7 +740,7 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 				'title'         => 'Czarny & Złoty Luksus',
 				'layout'        => 'dark-executive',
 				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'lines',
+				'backPattern'   => 'top-bar',
 				'bgFront'       => '#1A1715',
 				'bgBack'        => '#F5EFE6',
 				'accent'        => '#D4AF37',
@@ -753,9 +754,9 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 		$proposals = array(
 			array(
 				'title'         => 'Kancelaria Granat & Złoto',
-				'layout'        => 'luxury-frame',
+				'layout'        => 'luxury-edge',
 				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'frame',
+				'backPattern'   => 'bottom-bar',
 				'bgFront'       => '#FFFFFF',
 				'bgBack'        => '#10213A',
 				'accent'        => '#B5945B',
@@ -781,7 +782,7 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 				'title'         => 'Klasyczny Edytorial',
 				'layout'        => 'editorial-clean',
 				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'lines',
+				'backPattern'   => 'top-bar',
 				'bgFront'       => '#F9F8F5',
 				'bgBack'        => '#1E293B',
 				'accent'        => '#1D4ED8',
@@ -797,7 +798,7 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 				'title'         => 'Industrialny Skos',
 				'layout'        => 'modern-diagonal',
 				'fontPair'      => 'geometric-tech',
-				'backPattern'   => 'stripes',
+				'backPattern'   => 'left-bar',
 				'bgFront'       => '#FFFFFF',
 				'bgBack'        => '#1F2937',
 				'accent'        => '#EAB308',
@@ -810,7 +811,7 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 				'title'         => 'Grafit & Pomarańcz',
 				'layout'        => 'dark-executive',
 				'fontPair'      => 'geometric-tech',
-				'backPattern'   => 'lines',
+				'backPattern'   => 'top-bar',
 				'bgFront'       => '#1C1917',
 				'bgBack'        => '#EA580C',
 				'accent'        => '#F97316',
@@ -823,7 +824,7 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 				'title'         => 'Architektura Minimal',
 				'layout'        => 'geo-accent',
 				'fontPair'      => 'sans-modern',
-				'backPattern'   => 'frame',
+				'backPattern'   => 'bottom-bar',
 				'bgFront'       => '#F5F5F4',
 				'bgBack'        => '#292524',
 				'accent'        => '#0F766E',
@@ -852,7 +853,7 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 				'title'         => 'Geo Indigo',
 				'layout'        => 'geo-accent',
 				'fontPair'      => 'geometric-tech',
-				'backPattern'   => 'lines',
+				'backPattern'   => 'top-bar',
 				'bgFront'       => '#FFFFFF',
 				'bgBack'        => '#1E1B4B',
 				'accent'        => '#4F46E5',
@@ -894,7 +895,7 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 				'title'         => 'Spokojna Mięta',
 				'layout'        => 'editorial-clean',
 				'fontPair'      => 'sans-modern',
-				'backPattern'   => 'lines',
+				'backPattern'   => 'top-bar',
 				'bgFront'       => '#F0FDFA',
 				'bgBack'        => '#134E4A',
 				'accent'        => '#0D9488',
@@ -907,7 +908,7 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 				'title'         => 'Czysty Błękit',
 				'layout'        => 'geo-accent',
 				'fontPair'      => 'sans-modern',
-				'backPattern'   => 'frame',
+				'backPattern'   => 'bottom-bar',
 				'bgFront'       => '#FFFFFF',
 				'bgBack'        => '#0369A1',
 				'accent'        => '#0284C7',
@@ -921,9 +922,9 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 		$proposals = array(
 			array(
 				'title'         => 'Botaniczna Zieleń',
-				'layout'        => 'luxury-frame',
+				'layout'        => 'luxury-edge',
 				'fontPair'      => 'serif-luxury',
-				'backPattern'   => 'frame',
+				'backPattern'   => 'bottom-bar',
 				'bgFront'       => '#F7FAF5',
 				'bgBack'        => '#1B4332',
 				'accent'        => '#2D6A4F',
@@ -936,7 +937,7 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 				'title'         => 'Naturalny Kraft & Oliwa',
 				'layout'        => 'minimal-split',
 				'fontPair'      => 'sans-modern',
-				'backPattern'   => 'lines',
+				'backPattern'   => 'top-bar',
 				'bgFront'       => '#FAF7F0',
 				'bgBack'        => '#3F6212',
 				'accent'        => '#65A30D',
@@ -1007,16 +1008,16 @@ function iz_card_ajax_ai_propose() {
 		);
 	}
 
-	$allowed_layouts  = array( 'minimal-split', 'luxury-frame', 'modern-diagonal', 'geo-accent', 'editorial-clean', 'dark-executive' );
+	$allowed_layouts  = array( 'minimal-split', 'luxury-edge', 'modern-diagonal', 'geo-accent', 'editorial-clean', 'dark-executive' );
 	$allowed_fonts    = array( 'sans-modern', 'serif-luxury', 'geometric-tech' );
-	$allowed_patterns = array( 'monogram', 'lines', 'dots', 'stripes', 'frame' );
+	$allowed_patterns = array( 'monogram', 'top-bar', 'bottom-bar', 'left-bar', 'dots' );
 
 	$proposals = array();
 	$source    = 'smart_engine';
 	$api_key   = iz_card_get_gemini_api_key();
 
 	if ( $api_key !== '' ) {
-		$sys_instruction = 'Jesteś dyrektorem artystycznym drukarni iZebra.pl. Na podstawie opisu branży i stylu klienta zaproponuj dokładnie 3 zróżnicowane, estetyczne i wysokokontrastowe projekty wizytówki 90x50 mm. Zwróć WYŁĄCZNIE poprawny obiekt JSON w formacie: {"proposals":[{"title":"...","layout":"minimal-split|luxury-frame|modern-diagonal|geo-accent|editorial-clean|dark-executive","fontPair":"sans-modern|serif-luxury|geometric-tech","backPattern":"monogram|lines|dots|stripes|frame","bgFront":"#FFFFFF","bgBack":"#111827","accent":"#00A8B5","textPrimary":"#111827","textSecondary":"#4B5563","textBack":"#FFFFFF","tagline":"krótkie hasło po polsku max 38 znaków"}]}. Zadbaj o wysoki kontrast tekstu względem tła!';
+		$sys_instruction = 'Jesteś dyrektorem artystycznym drukarni iZebra.pl. Na podstawie opisu branży i stylu klienta zaproponuj dokładnie 3 zróżnicowane, estetyczne i wysokokontrastowe projekty wizytówki 90x50 mm (format brutto ze spadami 96x56 mm). KRYTYCZNA ZASADA POLIGRAFICZNA (CIĘCIE NA GILOTYNIE): projekt NIE MOŻE zawierać ramek obwodowych ani obramowań wokół 4 krawędzi wizytówki. Dozwolony jest wyłącznie jednolity pasek/akcent kolorystyczny przy jednej krawędzi (lewej, prawej, górnej lub dolnej, wyprowadzony pełnym spadem 3 mm poza linię cięcia) albo czysty układ typograficzny bez obramowania. Zwróć WYŁĄCZNIE poprawny obiekt JSON w formacie: {"proposals":[{"title":"...","layout":"minimal-split|luxury-edge|modern-diagonal|geo-accent|editorial-clean|dark-executive","fontPair":"sans-modern|serif-luxury|geometric-tech","backPattern":"monogram|top-bar|bottom-bar|left-bar|dots","bgFront":"#FFFFFF","bgBack":"#111827","accent":"#00A8B5","textPrimary":"#111827","textSecondary":"#4B5563","textBack":"#FFFFFF","tagline":"krótkie hasło po polsku max 38 znaków"}]}. Zadbaj o wysoki kontrast tekstu względem tła!';
 
 		$user_msg = 'Branża i styl klienta: ' . $prompt . ( $company !== '' ? ' | Nazwa firmy: ' . $company : '' );
 
@@ -1075,7 +1076,7 @@ function iz_card_ajax_ai_propose() {
 					}
 					$layout  = isset( $item['layout'] ) && in_array( $item['layout'], $allowed_layouts, true ) ? $item['layout'] : $allowed_layouts[ $idx % count( $allowed_layouts ) ];
 					$font    = isset( $item['fontPair'] ) && in_array( $item['fontPair'], $allowed_fonts, true ) ? $item['fontPair'] : 'sans-modern';
-					$pattern = isset( $item['backPattern'] ) && in_array( $item['backPattern'], $allowed_patterns, true ) ? $item['backPattern'] : 'lines';
+					$pattern = isset( $item['backPattern'] ) && in_array( $item['backPattern'], $allowed_patterns, true ) ? $item['backPattern'] : 'top-bar';
 					$valid[] = array(
 						'title'         => sanitize_text_field( ! empty( $item['title'] ) ? mb_substr( (string) $item['title'], 0, 36, 'UTF-8' ) : 'Propozycja AI #' . ( $idx + 1 ) ),
 						'layout'        => $layout,
@@ -1284,35 +1285,35 @@ function iz_card_render_production_side_jpeg( $data, $side = 'front', $logo_gd =
 	$layout = $data['layout'];
 
 	if ( $side === 'front' ) {
-		// Elementy wektorowe tła identyczne z podglądem <canvas>
+		// Elementy wektorowe tła identyczne z podglądem <canvas> — BEZ ramek obwodowych (maks. 1 krawędź pełnym spadem 3 mm)
 		if ( $layout === 'minimal-split' ) {
 			imagefilledrectangle( $img, 0, 0, 310, $h, $col_accent );
 			imagefilledrectangle( $img, 310, 0, 320, $h, $col_soft );
-		} elseif ( $layout === 'luxury-frame' ) {
-			$inset = $bleed + 28;
-			imagesetthickness( $img, 4 );
-			imagerectangle( $img, $inset, $inset, $w - $inset, $h - $inset, $col_accent );
-			imagesetthickness( $img, 2 );
-			imagerectangle( $img, $inset + 12, $inset + 12, $w - $inset - 12, $h - $inset - 12, $col_soft );
-			imagesetthickness( $img, 1 );
+		} elseif ( $layout === 'luxury-edge' ) {
+			// Jednolity pasek przy prawej krawędzi wyciągnięty do spadu 96x56 mm + cienki wewnętrzny separator
+			imagefilledrectangle( $img, $w - 58, 0, $w, $h, $col_accent );
+			imagefilledrectangle( $img, $safe + 10, 290, $safe + 170, 295, $col_accent );
 		} elseif ( $layout === 'modern-diagonal' ) {
+			// Wyłącznie lewy skos z pełnym spadem (bez paska po prawej)
 			$pts = array( 0, 0, 420, 0, 290, $h, 0, $h );
 			if ( PHP_VERSION_ID >= 80100 ) {
 				imagefilledpolygon( $img, $pts, $col_accent );
 			} else {
 				imagefilledpolygon( $img, $pts, 4, $col_accent );
 			}
-			imagefilledrectangle( $img, $w - 28, 0, $w, $h, $col_accent );
 		} elseif ( $layout === 'geo-accent' ) {
+			// Wyłącznie dolny pasek z pełnym spadem + delikatny okrąg w tle
 			imagefilledellipse( $img, $w - 60, 40, 460, 460, $col_soft );
-			imagefilledrectangle( $img, 0, $h - 24, $w, $h, $col_accent );
-			imagefilledrectangle( $img, $safe, $safe, $safe + 110, $safe + 10, $col_accent );
+			imagefilledrectangle( $img, 0, $h - 54, $w, $h, $col_accent );
+			imagefilledrectangle( $img, $safe + 10, $safe, $safe + 120, $safe + 8, $col_accent );
 		} elseif ( $layout === 'editorial-clean' ) {
-			imagefilledrectangle( $img, 0, 0, $w, 26, $col_accent );
-			imagefilledrectangle( $img, $safe, 265, $w - $safe, 268, $col_soft );
+			// Wyłącznie górny pasek z pełnym spadem + delikatna linia pod nagłówkiem
+			imagefilledrectangle( $img, 0, 0, $w, 54, $col_accent );
+			imagefilledrectangle( $img, $safe + 10, 275, $w - $safe, 278, $col_soft );
 		} elseif ( $layout === 'dark-executive' ) {
-			imagefilledrectangle( $img, 0, 0, 26, $h, $col_accent );
-			imagefilledrectangle( $img, $safe, 250, $safe + 140, 256, $col_accent );
+			// Wyłącznie lewy pasek z pełnym spadem
+			imagefilledrectangle( $img, 0, 0, 54, $h, $col_accent );
+			imagefilledrectangle( $img, $safe + 10, 255, $safe + 150, 261, $col_accent );
 			imagefilledellipse( $img, $w - 110, $h - 70, 380, 380, $col_soft );
 		}
 
@@ -1347,7 +1348,7 @@ function iz_card_render_production_side_jpeg( $data, $side = 'front', $logo_gd =
 		}
 
 		// Typografia przodu
-		$y_company = ( $layout === 'luxury-frame' ) ? 155 : 145;
+		$y_company = 148;
 		iz_card_gd_draw_text( $img, 28, $text_x, $y_company, $col_accent, $fonts['bold'], mb_strtoupper( $data['company'], 'UTF-8' ) );
 		iz_card_gd_draw_text( $img, 36, $text_x, $y_company + 74, $col_tp, $fonts['bold'], $data['fullname'] );
 		if ( $data['role'] !== '' ) {
@@ -1374,22 +1375,17 @@ function iz_card_render_production_side_jpeg( $data, $side = 'front', $logo_gd =
 			iz_card_gd_draw_text( $img, 18, $text_x, $y_contact + ( $idx * $line_h ), $col_tp, $fonts['regular'], $line );
 		}
 	} else {
-		// TYŁ WIZYTÓWKI (REWERS)
+		// TYŁ WIZYTÓWKI (REWERS) — wyłącznie akcent przy JEDNEJ krawędzi ze spadem 3 mm lub czysty układ typograficzny (zero ramek!)
 		$pattern = $data['backPattern'];
-		if ( $pattern === 'frame' ) {
-			$inset = $bleed + 32;
-			imagesetthickness( $img, 4 );
-			imagerectangle( $img, $inset, $inset, $w - $inset, $h - $inset, $col_accent );
-			imagesetthickness( $img, 1 );
-		} elseif ( $pattern === 'lines' ) {
-			imagefilledrectangle( $img, 0, $h - 28, $w, $h, $col_accent );
-			imagefilledrectangle( $img, 0, 0, $w, 28, $col_accent );
-		} elseif ( $pattern === 'stripes' ) {
-			imagefilledrectangle( $img, 0, 0, 44, $h, $col_accent );
-			imagefilledrectangle( $img, $w - 44, 0, $w, $h, $col_accent );
+		if ( $pattern === 'bottom-bar' ) {
+			imagefilledrectangle( $img, 0, $h - 54, $w, $h, $col_accent );
+		} elseif ( $pattern === 'top-bar' ) {
+			imagefilledrectangle( $img, 0, 0, $w, 54, $col_accent );
+		} elseif ( $pattern === 'left-bar' ) {
+			imagefilledrectangle( $img, 0, 0, 58, $h, $col_accent );
 		} elseif ( $pattern === 'dots' ) {
-			for ( $gx = 80; $gx < $w; $gx += 95 ) {
-				for ( $gy = 80; $gy < $h; $gy += 95 ) {
+			for ( $gx = 100; $gx < $w - 80; $gx += 95 ) {
+				for ( $gy = 100; $gy < $h - 80; $gy += 95 ) {
 					imagefilledellipse( $img, $gx, $gy, 10, 10, $col_soft );
 				}
 			}
@@ -1576,9 +1572,9 @@ function iz_card_ajax_order_attach() {
 		wp_send_json_error( array( 'message' => 'Nieprawidłowe dane projektu wizytówki.' ), 400 );
 	}
 
-	$allowed_layouts  = array( 'minimal-split', 'luxury-frame', 'modern-diagonal', 'geo-accent', 'editorial-clean', 'dark-executive' );
+	$allowed_layouts  = array( 'minimal-split', 'luxury-edge', 'modern-diagonal', 'geo-accent', 'editorial-clean', 'dark-executive' );
 	$allowed_fonts    = array( 'sans-modern', 'serif-luxury', 'geometric-tech' );
-	$allowed_patterns = array( 'monogram', 'lines', 'dots', 'stripes', 'frame' );
+	$allowed_patterns = array( 'monogram', 'top-bar', 'bottom-bar', 'left-bar', 'dots' );
 
 	$data = array(
 		'company'       => sanitize_text_field( mb_substr( (string) ( $decoded['company'] ?? '' ), 0, 60, 'UTF-8' ) ),
@@ -1592,7 +1588,7 @@ function iz_card_ajax_order_attach() {
 		'sides'         => ( isset( $decoded['sides'] ) && $decoded['sides'] === 'double' ) ? 'double' : 'single',
 		'layout'        => ( isset( $decoded['layout'] ) && in_array( $decoded['layout'], $allowed_layouts, true ) ) ? $decoded['layout'] : 'minimal-split',
 		'fontPair'      => ( isset( $decoded['fontPair'] ) && in_array( $decoded['fontPair'], $allowed_fonts, true ) ) ? $decoded['fontPair'] : 'sans-modern',
-		'backPattern'   => ( isset( $decoded['backPattern'] ) && in_array( $decoded['backPattern'], $allowed_patterns, true ) ) ? $decoded['backPattern'] : 'lines',
+		'backPattern'   => ( isset( $decoded['backPattern'] ) && in_array( $decoded['backPattern'], $allowed_patterns, true ) ) ? $decoded['backPattern'] : 'top-bar',
 		'bgFront'       => iz_card_sanitize_hex( $decoded['bgFront'] ?? '#FFFFFF', '#FFFFFF' ),
 		'bgBack'        => iz_card_sanitize_hex( $decoded['bgBack'] ?? '#0F172A', '#0F172A' ),
 		'accent'        => iz_card_sanitize_hex( $decoded['accent'] ?? '#00A8B5', '#00A8B5' ),
