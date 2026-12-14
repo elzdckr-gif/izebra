@@ -455,13 +455,19 @@
 	border-radius: 6px;
 }
 
+.iz-cg-cta-stack {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
 .iz-cg-btn--order {
 	width: 100%;
-	padding: 15px 20px;
+	padding: 14px 20px;
 	background: #00a8b5;
 	color: #ffffff;
-	font-size: 16px;
-	box-shadow: 0 6px 18px rgba(0, 168, 181, 0.28);
+	font-size: 15.5px;
+	box-shadow: 0 6px 18px rgba(0, 168, 181, 0.26);
 }
 
 .iz-cg-btn--order:hover:not(:disabled) {
@@ -469,16 +475,38 @@
 	transform: translateY(-1px);
 }
 
-.iz-cg-btn--restore {
-	margin-top: 12px;
-	padding: 9px 16px;
-	background: #00a8b5;
+.iz-cg-btn--express {
+	width: 100%;
+	padding: 13px 20px;
+	background: #0f172a;
 	color: #ffffff;
-	font-size: 13px;
+	font-size: 14.5px;
+	border: 1.5px solid #0f172a;
+}
+
+.iz-cg-btn--express:hover:not(:disabled) {
+	background: #1e293b;
+	transform: translateY(-1px);
+}
+
+.iz-cg-btn--reset {
+	padding: 7px 12px;
+	border-radius: 8px;
+	background: #f1f5f9;
+	border: 1px solid #cbd5e1;
+	color: #334155;
+	font-size: 12px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.iz-cg-btn--reset:hover {
+	background: #e2e8f0;
+	color: #0f172a;
 }
 
 /* ==========================================================================
-   CHRONIONY PODGLĄD 72 DPI (ANTI-SCREENSHOT / ANTI-SAVE)
+   INTERAKTYWNY PODGLĄD WIZYTÓWKI (DRAG & DROP + LINIA CIĘCIA 90x50 + MARGINES 8 MM)
    ========================================================================== */
 .iz-cg-preview-header {
 	display: flex;
@@ -530,14 +558,6 @@
 	display: flex;
 	flex-direction: column;
 	gap: 18px;
-	transition: filter 0.12s ease;
-}
-
-/* Natychmiastowe rozmycie po PrintScreen / Ctrl+P / Ctrl+S / utracie fokusu */
-.iz-cg-stage-cards.is-blurred {
-	filter: blur(18px) !important;
-	-webkit-filter: blur(18px) !important;
-	pointer-events: none;
 }
 
 .iz-cg-card-wrap {
@@ -575,56 +595,14 @@
 	display: block;
 	width: 100%;
 	height: 100%;
-	pointer-events: none;
+	cursor: grab;
+	touch-action: none;
 	user-select: none;
 	-webkit-user-drag: none;
 }
 
-/* Przezroczysta warstwa ochronna nad canvasem */
-.iz-cg-canvas-guard {
-	position: absolute;
-	inset: 0;
-	z-index: 3;
-	background: transparent;
-}
-
-/* Nakładka ochronna */
-.iz-cg-blur-overlay {
-	position: absolute;
-	inset: 0;
-	z-index: 10;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	padding: 20px;
-	background: rgba(15, 23, 42, 0.62);
-	backdrop-filter: blur(4px);
-}
-
-.iz-cg-blur-overlay[hidden] {
-	display: none !important;
-}
-
-.iz-cg-blur-overlay__box {
-	max-width: 360px;
-	padding: 22px;
-	border-radius: 12px;
-	background: #ffffff;
-	text-align: center;
-	box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
-}
-
-.iz-cg-blur-overlay__icon {
-	font-size: 28px;
-	margin-bottom: 8px;
-}
-
-.iz-cg-blur-overlay__text {
-	margin: 0;
-	font-size: 14px;
-	font-weight: 700;
-	line-height: 1.45;
-	color: #0f172a;
+.iz-cg-canvas-frame canvas.is-dragging {
+	cursor: grabbing !important;
 }
 
 .iz-cg-legend {
@@ -652,8 +630,9 @@
 	border-top: 2px dashed #00a8b5;
 }
 
-.iz-cg-legend__line--bleed {
-	border-top: 4px solid #cbd5e1;
+.iz-cg-legend__line--bleed,
+.iz-cg-legend__line--safe {
+	border-top: 2px dotted #d97706;
 }
 
 .iz-cg-order-box {

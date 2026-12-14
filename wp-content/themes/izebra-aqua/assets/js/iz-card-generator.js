@@ -1,5 +1,9 @@
 /**
- * iZebra.pl — Generator wizytówek online (6 studyjnych układów DTP, czysty podgląd 72 DPI 1:1 z PDF 300 DPI)
+ * iZebra.pl — Generator wizytówek online
+ * - 6 studyjnych układów DTP 1:1 z wektorowym PDF w krzywych (bezpieczny margines min. 8 mm od linii cięcia)
+ * - Interaktywne przesuwanie (Drag & Drop myszką i dotykiem) logo oraz bloku tekstów + "Resetuj ułożenie"
+ * - Czysty podgląd 72 DPI cały czas widoczny (bez znaku wodnego i bez rozmywania przy utracie fokusu)
+ * - Przekierowanie na Wizytówki Standard lub Wizytówki Express 24h z automatycznym podpięciem Pliku nr 1 i Pliku nr 2
  */
 (function () {
 	'use strict';
@@ -11,12 +15,16 @@
 
 	const CFG = window.IZ_CARD_GEN;
 
-	// Wymiary 96x56 mm przy 72 DPI = 272 x 159 px (niska rozdzielczość ekranowa, 1:1 z siatką 1134x661 @ 300 DPI)
+	// Wymiary 96x56 mm przy 72 DPI = 272 x 159 px (skala 1:1 z siatką 1134 x 661)
+	const W300 = 1134;
+	const H300 = 661;
+	const SAFE300 = 130; // 3 mm spad + 8 mm bezpiecznego marginesu = 11 mm = 130 jednostek @ 300 DPI
+
 	const W = 272;
 	const H = 159;
-	const BLEED = 8.5; // 3 mm przy 72 DPI
-	const SAFE = 19.67; // 82 px * (272 / 1134) = 7 mm od krawędzi brutto
-	const SCALE_FROM_300 = W / 1134;
+	const SCALE_FROM_300 = W / W300;
+	const BLEED = 8.5; // 3 mm
+	const SAFE = SAFE300 * SCALE_FROM_300; // 11 mm od krawędzi brutto (8 mm od linii cięcia 90x50 mm)
 
 	const state = {
 		company: 'Studio Urody Lumina',
@@ -42,8 +50,25 @@
 		logoImg: null,
 		logoLightImg: null,
 		logoIsDark: false,
-		logoPngData: ''
+		logoPngData: '',
+		// Przesunięcia Drag & Drop w jednostkach siatki 1134x661 (1:1 z generatorem wektorowym PDF)
+		logoOffsetX: 0,
+		logoOffsetY: 0,
+		textOffsetX: 0,
+		textOffsetY: 0,
+		backLogoOffsetX: 0,
+		backLogoOffsetY: 0,
+		backTextOffsetX: 0,
+		backTextOffsetY: 0
 	};
+
+	// Aktualne prostokąty trafień (hitboxes) w jednostkach 1134x661 dla Drag & Drop
+	const hitboxes = {
+		front: { logo: null, text: null },
+		back: { logo: null, text: null }
+	};
+
+	let activeDrag = null; // { side: 'front'|'back', target: 'logo'|'text', startX300, startY300, origOX, origOY }
 
 	const el = {
 		aiPrompt: document.getElementById('iz-cg-ai-prompt'),
@@ -72,10 +97,9 @@
 		canvasBack: document.getElementById('iz-cg-canvas-back'),
 		backWrap: document.getElementById('iz-cg-back-wrap'),
 		protectedStage: document.getElementById('iz-cg-protected-stage'),
-		stageCards: document.getElementById('iz-cg-stage-cards'),
-		blurOverlay: document.getElementById('iz-cg-blur-overlay'),
-		restoreBtn: document.getElementById('iz-cg-restore-btn'),
-		orderBtn: document.getElementById('iz-cg-order-btn'),
+		resetPosBtn: document.getElementById('iz-cg-reset-pos'),
+		goStandardBtn: document.getElementById('iz-cg-go-standard'),
+		goExpressBtn: document.getElementById('iz-cg-go-express'),
 		orderStatus: document.getElementById('iz-cg-order-status')
 	};
 
@@ -124,36 +148,35 @@
 		return '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
 	}
 
-	function drawTextFit(ctx, text, x, y, maxW, sizePx, weight, ff, align) {
+	function drawTextFit(ctx, text, x300, y300, maxW300, size300, weight, ff, align) {
 		const str = (text || '').trim();
 		if (!str) return;
-		let px = sizePx;
+		const s = SCALE_FROM_300;
+		let px = size300 * s * 1.18;
+		const maxW = maxW300 * s;
 		ctx.textAlign = align || 'left';
 		ctx.textBaseline = 'alphabetic';
 		ctx.font = weight + ' ' + px.toFixed(2) + 'px ' + ff;
 		const measured = ctx.measureText(str).width;
-		if (maxW > 18 && measured > maxW) {
-			px = Math.max(4.4, px * (maxW / measured));
+		if (maxW > 12 && measured > maxW) {
+			px = Math.max(4.2, px * (maxW / measured));
 			ctx.font = weight + ' ' + px.toFixed(2) + 'px ' + ff;
 		}
-		ctx.fillText(str, x, y);
+		ctx.fillText(str, x300 * s, y300 * s);
 	}
 
-	/**
-	 * Studyjne wersaliki z powiększonym trackingiem (rozstrzelone litery dla stanowiska/nagłówków).
-	 */
-	function drawTrackedFit(ctx, text, x, y, maxW, sizePx, weight, ff, align) {
+	function drawTrackedFit(ctx, text, x300, y300, maxW300, size300, weight, ff, align) {
 		const str = (text || '').trim();
 		if (!str) return;
 		const upper = Array.from(str.toUpperCase());
 		const tracked = upper.length <= 38 ? upper.join('\u2009') : str.toUpperCase();
-		drawTextFit(ctx, tracked, x, y, maxW, sizePx, weight, ff, align);
+		drawTextFit(ctx, tracked, x300, y300, maxW300, size300, weight, ff, align);
 	}
 
-	/**
-	 * Wektorowe ikonki kontaktowe w kolorze akcentu (słuchawka, koperta, globus, pinezka).
-	 */
-	function drawContactIcon(ctx, type, cx, cy, color, bgColor) {
+	function drawContactIcon(ctx, type, cx300, cy300, color, bgColor) {
+		const s = SCALE_FROM_300;
+		const cx = cx300 * s;
+		const cy = cy300 * s;
 		ctx.save();
 		ctx.strokeStyle = color;
 		ctx.fillStyle = color;
@@ -166,7 +189,7 @@
 			ctx.arc(cx + 0.8, cy - 0.8, 2.6, Math.PI * 0.55, Math.PI * 0.98);
 			ctx.stroke();
 			ctx.beginPath();
-			ctx.arc(cx - 1.5, cy - 1.9, 0.9, 0, Math.PI * 2);
+			ctx.arc(cx - 1.5, cy - 1.8, 0.9, 0, Math.PI * 2);
 			ctx.arc(cx + 1.7, cy + 1.5, 0.9, 0, Math.PI * 2);
 			ctx.fill();
 			ctx.beginPath();
@@ -193,80 +216,72 @@
 			ctx.stroke();
 		} else if (type === 'address') {
 			ctx.beginPath();
-			ctx.arc(cx, cy - 0.9, 1.8, 0, Math.PI * 2);
+			ctx.arc(cx, cy - 0.9, 1.85, 0, Math.PI * 2);
 			ctx.fill();
 			ctx.beginPath();
-			ctx.moveTo(cx - 1.5, cy - 0.2);
-			ctx.lineTo(cx + 1.5, cy - 0.2);
+			ctx.moveTo(cx - 1.6, cy - 0.2);
+			ctx.lineTo(cx + 1.6, cy - 0.2);
 			ctx.lineTo(cx, cy + 2.7);
 			ctx.closePath();
 			ctx.fill();
 			ctx.fillStyle = bgColor;
 			ctx.beginPath();
-			ctx.arc(cx, cy - 0.9, 0.65, 0, Math.PI * 2);
+			ctx.arc(cx, cy - 0.9, 0.7, 0, Math.PI * 2);
 			ctx.fill();
 		}
 
 		ctx.restore();
 	}
 
-	/**
-	 * Rysuje 1- lub 2-kolumnową sekcję kontaktową z opcjonalnymi ikonkami (zgodnie 1:1 z iz_card_gd_draw_contacts).
-	 */
-	function drawContactsBlock(ctx, contacts, x, yStart, maxW, lineH, fontPt300, ff, textColor, iconColor, bgColor, twoCols) {
+	function drawContactsBlock(ctx, contacts, x300, yStart300, maxW300, lineH300, pt300, ff, textColor, iconColor, bgColor, twoCols) {
 		if (!contacts.length) return;
-		const s = SCALE_FROM_300;
-		const pxSize = fontPt300 * s * 1.18;
 
 		if (twoCols && contacts.length >= 2) {
-			const colGap = 34 * s;
-			const colW = (maxW - colGap) / 2;
+			const colGap = 30;
+			const colW = (maxW300 - colGap) / 2;
 			const left = contacts.slice(0, 2);
 			const right = contacts.slice(2);
 
 			left.forEach(function (item, idx) {
-				const ly = yStart + idx * lineH;
+				const ly = yStart300 + idx * lineH300;
 				if (state.showIcons) {
-					drawContactIcon(ctx, item.type, x + 11 * s, ly - 8 * s, iconColor, bgColor);
+					drawContactIcon(ctx, item.type, x300 + 11, ly - 8, iconColor, bgColor);
 					ctx.fillStyle = textColor;
-					drawTextFit(ctx, item.text, x + 36 * s, ly, colW - 36 * s, pxSize, '400', ff, 'left');
+					drawTextFit(ctx, item.text, x300 + 36, ly, colW - 36, pt300, '400', ff, 'left');
 				} else {
 					ctx.fillStyle = textColor;
-					drawTextFit(ctx, item.text, x, ly, colW, pxSize, '400', ff, 'left');
+					drawTextFit(ctx, item.text, x300, ly, colW, pt300, '400', ff, 'left');
 				}
 			});
 
-			const rx = x + colW + colGap;
+			const rx = x300 + colW + colGap;
 			right.forEach(function (item, idx) {
-				const ly = yStart + idx * lineH;
+				const ly = yStart300 + idx * lineH300;
 				if (state.showIcons) {
-					drawContactIcon(ctx, item.type, rx + 11 * s, ly - 8 * s, iconColor, bgColor);
+					drawContactIcon(ctx, item.type, rx + 11, ly - 8, iconColor, bgColor);
 					ctx.fillStyle = textColor;
-					drawTextFit(ctx, item.text, rx + 36 * s, ly, colW - 36 * s, pxSize, '400', ff, 'left');
+					drawTextFit(ctx, item.text, rx + 36, ly, colW - 36, pt300, '400', ff, 'left');
 				} else {
 					ctx.fillStyle = textColor;
-					drawTextFit(ctx, item.text, rx, ly, colW, pxSize, '400', ff, 'left');
+					drawTextFit(ctx, item.text, rx, ly, colW, pt300, '400', ff, 'left');
 				}
 			});
 			return;
 		}
 
 		contacts.forEach(function (item, idx) {
-			const ly = yStart + idx * lineH;
+			const ly = yStart300 + idx * lineH300;
 			if (state.showIcons) {
-				drawContactIcon(ctx, item.type, x + 11 * s, ly - 8 * s, iconColor, bgColor);
+				drawContactIcon(ctx, item.type, x300 + 11, ly - 8, iconColor, bgColor);
 				ctx.fillStyle = textColor;
-				drawTextFit(ctx, item.text, x + 38 * s, ly, maxW - 38 * s, pxSize, '400', ff, 'left');
+				drawTextFit(ctx, item.text, x300 + 38, ly, maxW300 - 38, pt300, '400', ff, 'left');
 			} else {
 				ctx.fillStyle = textColor;
-				drawTextFit(ctx, item.text, x, ly, maxW, pxSize, '400', ff, 'left');
+				drawTextFit(ctx, item.text, x300, ly, maxW300, pt300, '400', ff, 'left');
 			}
 		});
 	}
 
-	/**
-	 * Przetwarza wgrane logo (usuwa białe tło R,G,B > 240 + przygotowuje rozjaśniony wariant na ciemne panele).
-	 */
 	function rebuildProcessedLogo() {
 		if (!state.logoOrigImg) {
 			state.logoImg = null;
@@ -276,7 +291,7 @@
 			return;
 		}
 		const img = state.logoOrigImg;
-		const maxDim = 700;
+		const maxDim = 750;
 		const ratio = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
 		const off = document.createElement('canvas');
 		off.width = Math.max(1, Math.round((img.width || 300) * ratio));
@@ -363,12 +378,14 @@
 	}
 
 	/**
-	 * Rysuje logo w zadanym boksie z automatycznym rozjaśnieniem na ciemnym panelu (1:1 z iz_card_gd_place_logo).
+	 * Wstawia logo z uwzględnieniem przesunięcia Drag & Drop przyciętego do bezpiecznego obszaru 8 mm od linii cięcia (SAFE300 = 130).
 	 */
-	function placeLogo(ctx, surfaceHex, boxX, boxY, maxW, maxH, align) {
+	function placeLogo300(ctx, side, surfaceHex, boxX, boxY, maxW, maxH, align) {
 		if (!state.logoImg) {
+			hitboxes[side].logo = null;
 			return { w: 0, h: 0, x: boxX, y: boxY };
 		}
+		const s = SCALE_FROM_300;
 		const useLight = hexLuminance(surfaceHex) < 135 && state.logoIsDark && state.logoLightImg;
 		const src = useLight ? state.logoLightImg : state.logoImg;
 		const scale = Math.min(maxW / src.width, maxH / src.height);
@@ -380,20 +397,57 @@
 		} else if (align === 'left') {
 			dx = boxX;
 		}
-		const dy = boxY + (maxH - dh) / 2;
-		ctx.drawImage(src, dx, dy, dw, dh);
+		let dy = boxY + (maxH - dh) / 2;
+
+		const ox = side === 'back' ? state.backLogoOffsetX : state.logoOffsetX;
+		const oy = side === 'back' ? state.backLogoOffsetY : state.logoOffsetY;
+
+		dx = Math.max(SAFE300, Math.min(W300 - SAFE300 - dw, dx + ox));
+		dy = Math.max(SAFE300, Math.min(H300 - SAFE300 - dh, dy + oy));
+
+		ctx.drawImage(src, dx * s, dy * s, dw * s, dh * s);
+		hitboxes[side].logo = { x: dx, y: dy, w: dw, h: dh };
 		return { w: dw, h: dh, x: dx, y: dy };
 	}
 
+	function clampTextX(side, baseX, blockW, minX, maxRight) {
+		const ox = side === 'back' ? state.backTextOffsetX : state.textOffsetX;
+		const availW = Math.max(80, maxRight - minX);
+		const bw = Math.min(blockW, availW);
+		return Math.max(minX, Math.min(maxRight - bw, baseX + ox));
+	}
+
+	function clampTextY(side, baseTop, blockH, minTop, maxBot) {
+		const oy = side === 'back' ? state.backTextOffsetY : state.textOffsetY;
+		const bh = Math.min(blockH, maxBot - minTop);
+		return Math.max(minTop, Math.min(maxBot - bh, baseTop + oy));
+	}
+
 	/**
-	 * Dyskretna linia cięcia 90x50 mm (bez żadnego znaku wodnego zasłaniającego projekt!).
+	 * Dyskretna linia cięcia 90x50 mm + podczas przeciągania widoczna pomocnicza ramka bezpiecznego marginesu 8 mm.
 	 */
-	function drawTrimGuide(ctx) {
+	function drawGuides(ctx, side) {
 		ctx.save();
 		ctx.strokeStyle = 'rgba(15, 118, 110, 0.36)';
 		ctx.lineWidth = 0.7;
 		ctx.setLineDash([3, 3]);
 		ctx.strokeRect(BLEED, BLEED, W - BLEED * 2, H - BLEED * 2);
+
+		if (activeDrag && activeDrag.side === side) {
+			ctx.strokeStyle = 'rgba(217, 119, 6, 0.55)';
+			ctx.lineWidth = 0.7;
+			ctx.setLineDash([2, 2]);
+			ctx.strokeRect(SAFE, SAFE, W - SAFE * 2, H - SAFE * 2);
+
+			const hb = hitboxes[side][activeDrag.target];
+			if (hb) {
+				const s = SCALE_FROM_300;
+				ctx.strokeStyle = 'rgba(0, 168, 181, 0.85)';
+				ctx.lineWidth = 0.9;
+				ctx.setLineDash([2, 2]);
+				ctx.strokeRect(hb.x * s - 2, hb.y * s - 2, hb.w * s + 4, hb.h * s + 4);
+			}
+		}
 		ctx.restore();
 	}
 
@@ -437,291 +491,341 @@
 		const tagline = (state.tagline || '').trim();
 		const contacts = getContactsList();
 		const hairCol = hexToRgba(state.textPrimary, 0.18);
-		const softAccent = hexToRgba(state.accent, 0.15);
 		const onAccentCol = hexLuminance(state.accent) < 145 ? '#F8FAFC' : '#14171F';
 
+		hitboxes.front.logo = null;
+
 		if (state.layout === 'studio-editorial') {
-			// 1. STUDIO EDITORIAL (Minimalistyczny B2B)
-			const xLeft = (82 + 12) * s;
-			const rightLim = W - (82 + 12) * s;
-			let headerMax = rightLim - xLeft;
+			// 1. STUDIO EDITORIAL (margines bezpieczny SAFE300 = 130)
+			const xBase = SAFE300;
+			const rightLim = W300 - SAFE300;
+			let headerMax = rightLim - xBase;
 
 			if (state.logoImg) {
-				const placed = placeLogo(ctx, state.bgFront, rightLim - 290 * s, (82 + 4) * s, 290 * s, 210 * s, 'right');
-				headerMax = Math.max(340 * s, (placed.x - 34 * s) - xLeft);
-			}
-
-			ctx.fillStyle = state.accent;
-			ctx.fillRect(xLeft, (82 + 16) * s, 72 * s, 6 * s);
-
-			let yCur = 158 * s;
-			if (company) {
-				ctx.fillStyle = state.accent;
-				drawTextFit(ctx, company.toUpperCase(), xLeft, yCur, headerMax, 36 * s * 1.18, '700', ff, 'left');
-				yCur += (fullname ? 66 : 44) * s;
-			}
-			if (fullname) {
-				ctx.fillStyle = state.textPrimary;
-				drawTextFit(ctx, fullname, xLeft, yCur, headerMax, 44 * s * 1.18, '700', ff, 'left');
-				yCur += (role ? 46 : 36) * s;
-			}
-			if (role) {
-				ctx.fillStyle = state.textSecondary;
-				drawTrackedFit(ctx, role, xLeft, yCur, headerMax, 19 * s * 1.18, '400', ff, 'left');
-				yCur += 34 * s;
-			}
-
-			const divY = Math.max(320 * s, Math.min(420 * s, yCur + 56 * s));
-			ctx.fillStyle = hairCol;
-			ctx.fillRect(xLeft, divY, rightLim - xLeft, 2 * s);
-
-			drawContactsBlock(ctx, contacts, xLeft, divY + 54 * s, rightLim - xLeft, 56 * s, 22, ff, state.textPrimary, state.accent, state.bgFront, true);
-		} else if (state.layout === 'split-left') {
-			// 2. SPLIT LEFT (Nowoczesny Panel Boczny 34% ze spadem 3 mm)
-			const panelW = 386 * s;
-			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, 0, panelW, H);
-
-			if (state.logoImg) {
-				placeLogo(ctx, state.accent, 54 * s, 150 * s, panelW - 108 * s, 360 * s, 'center');
-			} else {
-				const mono = (company || 'IZ').slice(0, 2).toUpperCase();
-				ctx.fillStyle = onAccentCol;
-				drawTextFit(ctx, mono, panelW / 2, 355 * s, 260 * s, 76 * s * 1.15, '700', ff, 'center');
-				if (tagline) {
-					drawTextFit(ctx, tagline, panelW / 2, 412 * s, panelW - 90 * s, 17 * s * 1.18, '400', ff, 'center');
+				const placed = placeLogo300(ctx, 'front', state.bgFront, rightLim - 265, SAFE300, 265, 190, 'right');
+				if (placed.y < 310) {
+					headerMax = Math.max(320, (placed.x - 28) - xBase);
 				}
 			}
 
-			const textX = panelW + 56 * s;
-			const bodyMax = (W - (82 + 10) * s) - textX;
-			let yCur = 152 * s;
+			const bTop = clampTextY('front', SAFE300, 392, SAFE300, H300 - SAFE300);
+			const dShift = bTop - SAFE300;
+			const tx = clampTextX('front', xBase, headerMax, SAFE300, rightLim);
 
+			ctx.fillStyle = state.accent;
+			ctx.fillRect(tx * s, (SAFE300 + 4 + dShift) * s, 68 * s, 5 * s);
+
+			let yCur = 172 + dShift;
 			if (company) {
 				ctx.fillStyle = state.accent;
-				drawTextFit(ctx, company.toUpperCase(), textX, yCur, bodyMax, 34 * s * 1.18, '700', ff, 'left');
-				yCur += (fullname ? 66 : 42) * s;
+				drawTextFit(ctx, company.toUpperCase(), tx, yCur, headerMax, 33, '700', ff, 'left');
+				yCur += fullname ? 56 : 38;
 			}
 			if (fullname) {
 				ctx.fillStyle = state.textPrimary;
-				drawTextFit(ctx, fullname, textX, yCur, bodyMax, 44 * s * 1.18, '700', ff, 'left');
-				yCur += (role ? 44 : 38) * s;
+				drawTextFit(ctx, fullname, tx, yCur, headerMax, 40, '700', ff, 'left');
+				yCur += role ? 40 : 32;
 			}
 			if (role) {
 				ctx.fillStyle = state.textSecondary;
-				drawTrackedFit(ctx, role, textX, yCur, bodyMax, 18 * s * 1.18, '400', ff, 'left');
-				yCur += 32 * s;
+				drawTrackedFit(ctx, role, tx, yCur, headerMax, 18, '400', ff, 'left');
+				yCur += 28;
 			}
 
-			const ruleY = Math.max(242 * s, Math.min(322 * s, yCur + 22 * s));
+			const rows = Math.max(1, Math.ceil(contacts.length / 2));
+			const divY = Math.min((H300 - SAFE300) - (rows * 48) - 10, Math.max(yCur + 36, 368 + dShift));
+			ctx.fillStyle = hairCol;
+			ctx.fillRect(tx * s, divY * s, (rightLim - tx) * s, 2 * s);
+
+			drawContactsBlock(ctx, contacts, tx, divY + 44, rightLim - tx, 48, 22, ff, state.textPrimary, state.accent, state.bgFront, true);
+			hitboxes.front.text = { x: tx, y: bTop, w: rightLim - tx, h: 392 };
+		} else if (state.layout === 'split-left') {
+			// 2. SPLIT LEFT (panel 370, teksty i logo >= 130 od krawędzi)
+			const panelW = 370;
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(textX, ruleY, 92 * s, 4 * s);
-
-			const lineH = ((contacts.length >= 4 && ruleY > 295 * s) ? 48 : 54) * s;
-			let yContact = ruleY + 52 * s;
-			if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > (H - SAFE + 1.0)) {
-				yContact = Math.max(240 * s, (H - SAFE + 1.0) - (contacts.length - 1) * lineH);
-			}
-
-			drawContactsBlock(ctx, contacts, textX, yContact, bodyMax, lineH, 22, ff, state.textPrimary, state.accent, state.bgFront, false);
-		} else if (state.layout === 'dark-executive') {
-			// 3. DARK EXECUTIVE (Ciemny Prestiż + dolny pasek akcentu pełnym spadem 3 mm)
-			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, H - 46 * s, W, 46 * s);
-
-			const xLeft = (82 + 14) * s;
-			const rightLim = W - (82 + 14) * s;
-			let headerMax = rightLim - xLeft;
+			ctx.fillRect(0, 0, panelW * s, H);
 
 			if (state.logoImg) {
-				const placed = placeLogo(ctx, state.bgFront, rightLim - 295 * s, (82 + 8) * s, 295 * s, 220 * s, 'right');
-				headerMax = Math.max(340 * s, (placed.x - 34 * s) - xLeft);
+				placeLogo300(ctx, 'front', state.accent, SAFE300, 180, panelW - SAFE300 - 28, 300, 'center');
+			} else {
+				const monoCx = (SAFE300 + panelW - 20) / 2;
+				const mono = (company || 'IZ').slice(0, 2).toUpperCase();
+				ctx.fillStyle = onAccentCol;
+				drawTextFit(ctx, mono, monoCx, 350, panelW - SAFE300 - 24, 68, '700', ff, 'center');
 			}
 
-			let yCur = 154 * s;
+			const baseX = panelW + 46;
+			const rightLim = W300 - SAFE300;
+			const bodyMax = rightLim - baseX;
+
+			const tx = clampTextX('front', baseX, bodyMax, panelW + 24, rightLim);
+			const bTop = clampTextY('front', SAFE300, 392, SAFE300, H300 - SAFE300);
+			const dShift = bTop - SAFE300;
+			const bMax = rightLim - tx;
+
+			let yCur = 166 + dShift;
 			if (company) {
 				ctx.fillStyle = state.accent;
-				drawTrackedFit(ctx, company, xLeft, yCur, headerMax, 24 * s * 1.18, '700', ff, 'left');
-				yCur += (fullname ? 66 : 44) * s;
+				drawTextFit(ctx, company.toUpperCase(), tx, yCur, bMax, 31, '700', ff, 'left');
+				yCur += fullname ? 54 : 36;
 			}
 			if (fullname) {
 				ctx.fillStyle = state.textPrimary;
-				drawTextFit(ctx, fullname, xLeft, yCur, headerMax, 46 * s * 1.18, '700', ff, 'left');
-				yCur += (role ? 46 : 38) * s;
+				drawTextFit(ctx, fullname, tx, yCur, bMax, 39, '700', ff, 'left');
+				yCur += role ? 38 : 32;
 			}
 			if (role) {
 				ctx.fillStyle = state.textSecondary;
-				drawTextFit(ctx, role, xLeft, yCur, headerMax, 24 * s * 1.18, '400', ff, 'left');
-				yCur += 34 * s;
+				drawTrackedFit(ctx, role, tx, yCur, bMax, 17, '400', ff, 'left');
+				yCur += 26;
 			}
 
-			const ruleY = Math.max(256 * s, Math.min(336 * s, yCur + 24 * s));
+			const ruleY = Math.max(236 + dShift, Math.min(305 + dShift, yCur + 16));
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(xLeft, ruleY, 110 * s, 4 * s);
+			ctx.fillRect(tx * s, ruleY * s, 84 * s, 4 * s);
 
-			const lineH = ((contacts.length >= 4 && ruleY > 305 * s) ? 46 : 52) * s;
-			let yContact = ruleY + 52 * s;
-			if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > (H - 78 * s)) {
-				yContact = Math.max(250 * s, (H - 78 * s) - (contacts.length - 1) * lineH);
+			const lineH = contacts.length >= 4 ? 43 : 48;
+			let yContact = ruleY + 44;
+			const maxBot = H300 - SAFE300 - 4;
+			if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > maxBot) {
+				yContact = Math.max(ruleY + 32, maxBot - (contacts.length - 1) * lineH);
 			}
 
-			drawContactsBlock(ctx, contacts, xLeft, yContact, rightLim - xLeft, lineH, 22, ff, state.textPrimary, state.accent, state.bgFront, false);
+			drawContactsBlock(ctx, contacts, tx, yContact, bMax, lineH, 21, ff, state.textPrimary, state.accent, state.bgFront, false);
+			hitboxes.front.text = { x: tx, y: bTop, w: bMax, h: 392 };
+		} else if (state.layout === 'dark-executive') {
+			// 3. DARK EXECUTIVE
+			ctx.fillStyle = state.accent;
+			ctx.fillRect(0, (H300 - 44) * s, W, 44 * s);
+
+			const xBase = SAFE300;
+			const rightLim = W300 - SAFE300;
+			let headerMax = rightLim - xBase;
+
+			if (state.logoImg) {
+				const placed = placeLogo300(ctx, 'front', state.bgFront, rightLim - 265, SAFE300, 265, 195, 'right');
+				if (placed.y < 310) {
+					headerMax = Math.max(320, (placed.x - 28) - xBase);
+				}
+			}
+
+			const tx = clampTextX('front', xBase, headerMax, SAFE300, rightLim);
+			const bTop = clampTextY('front', SAFE300, 392, SAFE300, H300 - SAFE300);
+			const dShift = bTop - SAFE300;
+
+			let yCur = 166 + dShift;
+			if (company) {
+				ctx.fillStyle = state.accent;
+				drawTrackedFit(ctx, company, tx, yCur, headerMax, 22, '700', ff, 'left');
+				yCur += fullname ? 56 : 38;
+			}
+			if (fullname) {
+				ctx.fillStyle = state.textPrimary;
+				drawTextFit(ctx, fullname, tx, yCur, headerMax, 41, '700', ff, 'left');
+				yCur += role ? 40 : 32;
+			}
+			if (role) {
+				ctx.fillStyle = state.textSecondary;
+				drawTextFit(ctx, role, tx, yCur, headerMax, 22, '400', ff, 'left');
+				yCur += 28;
+			}
+
+			const ruleY = Math.max(240 + dShift, Math.min(308 + dShift, yCur + 16));
+			ctx.fillStyle = state.accent;
+			ctx.fillRect(tx * s, ruleY * s, 96 * s, 4 * s);
+
+			const lineH = contacts.length >= 4 ? 43 : 48;
+			let yContact = ruleY + 44;
+			const maxBot = H300 - SAFE300 - 4;
+			if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > maxBot) {
+				yContact = Math.max(ruleY + 32, maxBot - (contacts.length - 1) * lineH);
+			}
+
+			drawContactsBlock(ctx, contacts, tx, yContact, rightLim - tx, lineH, 21, ff, state.textPrimary, state.accent, state.bgFront, false);
+			hitboxes.front.text = { x: tx, y: bTop, w: rightLim - tx, h: 392 };
 		} else if (state.layout === 'soft-organic') {
-			// 4. SOFT ORGANIC / BEAUTY (Pastelowe tło + miękki organiczny łuk przy prawej krawędzi ze spadem 3 mm)
+			// 4. SOFT ORGANIC / BEAUTY
 			ctx.fillStyle = mixHex(state.bgFront, state.accent, 0.16);
 			ctx.beginPath();
-			ctx.ellipse(W + 40 * s, H * 0.46, 380 * s, 430 * s, 0, 0, Math.PI * 2);
+			ctx.ellipse((W300 + 40) * s, H * 0.46, 380 * s, 430 * s, 0, 0, Math.PI * 2);
 			ctx.fill();
 
 			ctx.fillStyle = mixHex(state.bgFront, state.accent, 0.28);
 			ctx.beginPath();
-			ctx.ellipse(W + 115 * s, H * 0.62, 280 * s, 310 * s, 0, 0, Math.PI * 2);
+			ctx.ellipse((W300 + 115) * s, H * 0.62, 280 * s, 310 * s, 0, 0, Math.PI * 2);
 			ctx.fill();
 
-			const xLeft = (82 + 14) * s;
-			const rightLim = W - (82 + 10) * s;
-			let headerMax = 640 * s;
+			const xBase = SAFE300;
+			const rightLim = W300 - SAFE300;
+			let headerMax = 580;
 
 			if (state.logoImg) {
-				const placed = placeLogo(ctx, state.bgFront, rightLim - 300 * s, 140 * s, 300 * s, 250 * s, 'center');
-				headerMax = Math.max(360 * s, (placed.x - 32 * s) - xLeft);
+				const placed = placeLogo300(ctx, 'front', state.bgFront, rightLim - 265, 155, 265, 220, 'center');
+				headerMax = Math.max(320, (placed.x - 28) - xBase);
 			}
 
-			let yCur = 152 * s;
+			const tx = clampTextX('front', xBase, headerMax, SAFE300, rightLim);
+			const bTop = clampTextY('front', SAFE300, 392, SAFE300, H300 - SAFE300);
+			const dShift = bTop - SAFE300;
+
+			let yCur = 168 + dShift;
 			if (company) {
 				ctx.fillStyle = state.accent;
-				drawTextFit(ctx, company, xLeft, yCur, headerMax, 36 * s * 1.18, '700', ff, 'left');
-				yCur += (fullname ? 64 : 42) * s;
+				drawTextFit(ctx, company, tx, yCur, headerMax, 34, '700', ff, 'left');
+				yCur += fullname ? 54 : 36;
 			}
 			if (fullname) {
 				ctx.fillStyle = state.textPrimary;
-				drawTextFit(ctx, fullname, xLeft, yCur, headerMax, 42 * s * 1.18, '700', ff, 'left');
-				yCur += (role ? 44 : 36) * s;
+				drawTextFit(ctx, fullname, tx, yCur, headerMax, 39, '700', ff, 'left');
+				yCur += role ? 38 : 32;
 			}
 			if (role) {
 				ctx.fillStyle = state.textSecondary;
-				drawTrackedFit(ctx, role, xLeft, yCur, headerMax, 18 * s * 1.18, '400', ff, 'left');
-				yCur += 32 * s;
+				drawTrackedFit(ctx, role, tx, yCur, headerMax, 17, '400', ff, 'left');
+				yCur += 26;
 			}
 
-			const lineH = ((contacts.length >= 4 && yCur > 290 * s) ? 48 : 54) * s;
-			let yContact = Math.max(256 * s, Math.min(360 * s, yCur + 44 * s));
-			if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > (H - SAFE + 1.0)) {
-				yContact = Math.max(245 * s, (H - SAFE + 1.0) - (contacts.length - 1) * lineH);
+			const lineH = contacts.length >= 4 ? 43 : 48;
+			let yContact = Math.max(250 + dShift, Math.min(336 + dShift, yCur + 32));
+			const maxBot = H300 - SAFE300 - 4;
+			if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > maxBot) {
+				yContact = Math.max(yCur + 24, maxBot - (contacts.length - 1) * lineH);
 			}
 
-			drawContactsBlock(ctx, contacts, xLeft, yContact, headerMax + 40 * s, lineH, 22, ff, state.textPrimary, state.accent, state.bgFront, false);
+			const contactsMaxW = Math.min(headerMax + 30, rightLim - tx);
+			drawContactsBlock(ctx, contacts, tx, yContact, contactsMaxW, lineH, 21, ff, state.textPrimary, state.accent, state.bgFront, false);
+			hitboxes.front.text = { x: tx, y: bTop, w: headerMax, h: 392 };
 		} else if (state.layout === 'bold-brand') {
-			// 5. BOLD BRAND (Górny blok barwny ze spadem góra/lewo/prawo + dwukolumnowy dół)
-			const bandH = 252 * s;
+			// 5. BOLD BRAND
+			const bandH = 256;
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, 0, W, bandH);
+			ctx.fillRect(0, 0, W, bandH * s);
 
-			const xLeft = (82 + 12) * s;
-			const rightLim = W - (82 + 12) * s;
+			const xBase = SAFE300;
+			const rightLim = W300 - SAFE300;
 
 			if (state.logoImg) {
-				const placed = placeLogo(ctx, state.accent, xLeft, 56 * s, 270 * s, 160 * s, 'left');
-				const tx = placed.x + placed.w + 34 * s;
-				const tmax = Math.max(300 * s, rightLim - tx);
-				ctx.fillStyle = onAccentCol;
-				if (company) {
-					drawTextFit(ctx, company.toUpperCase(), tx, (tagline ? 146 : 162) * s, tmax, 38 * s * 1.18, '700', ff, 'left');
-				}
-				if (tagline) {
-					drawTextFit(ctx, tagline, tx, 192 * s, tmax, 20 * s * 1.18, '400', ff, 'left');
+				const placed = placeLogo300(ctx, 'front', state.accent, xBase, SAFE300, 235, 112, 'left');
+				const rightSpace = rightLim - (placed.x + placed.w + 30);
+				const leftSpace = (placed.x - 30) - xBase;
+				const useRight = rightSpace >= leftSpace;
+				const hx = useRight ? (placed.x + placed.w + 30) : xBase;
+				const hmax = Math.max(0, useRight ? rightSpace : leftSpace);
+				if (hmax >= 80) {
+					ctx.fillStyle = onAccentCol;
+					if (company) {
+						drawTextFit(ctx, company.toUpperCase(), hx, tagline ? 174 : 192, hmax, 34, '700', ff, 'left');
+					}
+					if (tagline) {
+						drawTextFit(ctx, tagline, hx, 216, hmax, 19, '400', ff, 'left');
+					}
 				}
 			} else {
 				ctx.fillStyle = onAccentCol;
 				if (company) {
-					drawTextFit(ctx, company.toUpperCase(), xLeft, (tagline ? 148 : 168) * s, rightLim - xLeft, 42 * s * 1.18, '700', ff, 'left');
+					drawTextFit(ctx, company.toUpperCase(), xBase, tagline ? 174 : 196, rightLim - xBase, 38, '700', ff, 'left');
 				}
 				if (tagline) {
-					drawTextFit(ctx, tagline, xLeft, 196 * s, rightLim - xLeft, 21 * s * 1.18, '400', ff, 'left');
+					drawTextFit(ctx, tagline, xBase, 218, rightLim - xBase, 19, '400', ff, 'left');
 				}
 			}
 
 			const hasPerson = !!(fullname || role);
-			if (hasPerson) {
-				const col1W = 430 * s;
-				const divX = xLeft + col1W + 26 * s;
-				ctx.fillStyle = hairCol;
-				ctx.fillRect(divX, bandH + 52 * s, 2 * s, (H - SAFE + 1.4) - (bandH + 52 * s));
+			const bTop = clampTextY('front', bandH + 36, 235, bandH + 20, H300 - SAFE300);
+			const dShift = bTop - (bandH + 36);
+			const blockSpanW = hasPerson ? Math.min(rightLim - xBase, 740) : (rightLim - xBase);
+			const tx = clampTextX('front', xBase, blockSpanW, SAFE300, rightLim);
 
-				let py = bandH + 114 * s;
+			if (hasPerson) {
+				const col1W = 340;
+				const divX = tx + col1W + 22;
+				ctx.fillStyle = hairCol;
+				ctx.fillRect(divX * s, (bandH + 36 + dShift) * s, 2 * s, ((H300 - SAFE300) - (bandH + 36 + dShift)) * s);
+
+				let py = bandH + 90 + dShift;
 				if (fullname) {
 					ctx.fillStyle = state.textPrimary;
-					drawTextFit(ctx, fullname, xLeft, py, col1W, 38 * s * 1.18, '700', ff, 'left');
-					py += 48 * s;
+					drawTextFit(ctx, fullname, tx, py, col1W, 35, '700', ff, 'left');
+					py += 44;
 				}
 				if (role) {
 					ctx.fillStyle = state.textSecondary;
-					drawTrackedFit(ctx, role, xLeft, py, col1W, 18 * s * 1.18, '400', ff, 'left');
+					drawTrackedFit(ctx, role, tx, py, col1W, 17, '400', ff, 'left');
 				}
 
-				const col2X = divX + 34 * s;
-				const col2W = rightLim - col2X;
-				const lineH = (contacts.length >= 4 ? 54 : 60) * s;
-				drawContactsBlock(ctx, contacts, col2X, bandH + 102 * s, col2W, lineH, 22, ff, state.textPrimary, state.accent, state.bgFront, false);
+				const col2X = divX + 28;
+				const col2W = Math.max(180, rightLim - col2X);
+				const lineH = contacts.length >= 4 ? 45 : 52;
+				drawContactsBlock(ctx, contacts, col2X, bandH + 78 + dShift, col2W, lineH, 21, ff, state.textPrimary, state.accent, state.bgFront, false);
 			} else {
-				drawContactsBlock(ctx, contacts, xLeft, bandH + 125 * s, rightLim - xLeft, 66 * s, 24, ff, state.textPrimary, state.accent, state.bgFront, true);
+				drawContactsBlock(ctx, contacts, tx, bandH + 96 + dShift, rightLim - tx, 56, 22, ff, state.textPrimary, state.accent, state.bgFront, true);
 			}
+
+			hitboxes.front.text = { x: tx, y: bTop, w: rightLim - tx, h: 235 };
 		} else {
-			// 6. TECH & CLEAN (Precyzyjna siatka korporacyjna z lewym pionowym paskiem akcentu pełnym spadem 3 mm)
+			// 6. TECH & CLEAN
 			ctx.fillStyle = state.accent;
 			ctx.fillRect(0, 0, 52 * s, H);
 
-			ctx.fillStyle = softAccent;
+			ctx.fillStyle = mixHex(state.bgFront, state.accent, 0.22);
 			for (let dx = 0; dx < 4; dx++) {
 				for (let dy = 0; dy < 3; dy++) {
 					ctx.beginPath();
-					ctx.arc(W - (94 + dx * 28) * s, (92 + dy * 28) * s, 0.9, 0, Math.PI * 2);
+					ctx.arc((W300 - SAFE300 - dx * 26) * s, (SAFE300 + dy * 26) * s, 0.85, 0, Math.PI * 2);
 					ctx.fill();
 				}
 			}
 
-			const xLeft = 106 * s;
-			const rightLim = W - (82 + 10) * s;
-			let headerMax = rightLim - xLeft;
+			const xBase = SAFE300;
+			const rightLim = W300 - SAFE300;
+			let headerMax = rightLim - xBase;
 
 			if (state.logoImg) {
-				const placed = placeLogo(ctx, state.bgFront, rightLim - 285 * s, (82 + 8) * s, 285 * s, 205 * s, 'right');
-				headerMax = Math.max(340 * s, (placed.x - 32 * s) - xLeft);
+				const placed = placeLogo300(ctx, 'front', state.bgFront, rightLim - 260, SAFE300, 260, 190, 'right');
+				if (placed.y < 310) {
+					headerMax = Math.max(320, (placed.x - 28) - xBase);
+				}
 			}
 
-			let yCur = 152 * s;
+			const tx = clampTextX('front', xBase, headerMax, SAFE300, rightLim);
+			const bTop = clampTextY('front', SAFE300, 392, SAFE300, H300 - SAFE300);
+			const dShift = bTop - SAFE300;
+
+			let yCur = 166 + dShift;
 			if (company) {
 				ctx.fillStyle = state.accent;
-				drawTextFit(ctx, company.toUpperCase(), xLeft, yCur, headerMax, 35 * s * 1.18, '700', ff, 'left');
-				yCur += (fullname ? 64 : 42) * s;
+				drawTextFit(ctx, company.toUpperCase(), tx, yCur, headerMax, 32, '700', ff, 'left');
+				yCur += fullname ? 54 : 36;
 			}
 			if (fullname) {
 				ctx.fillStyle = state.textPrimary;
-				drawTextFit(ctx, fullname, xLeft, yCur, headerMax, 44 * s * 1.18, '700', ff, 'left');
-				yCur += (role ? 44 : 36) * s;
+				drawTextFit(ctx, fullname, tx, yCur, headerMax, 40, '700', ff, 'left');
+				yCur += role ? 38 : 32;
 			}
 			if (role) {
 				ctx.fillStyle = state.textSecondary;
-				drawTrackedFit(ctx, role, xLeft, yCur, headerMax, 18 * s * 1.18, '400', ff, 'left');
-				yCur += 32 * s;
+				drawTrackedFit(ctx, role, tx, yCur, headerMax, 17, '400', ff, 'left');
+				yCur += 26;
 			}
 
-			const divY = Math.max(264 * s, Math.min(344 * s, yCur + 28 * s));
+			const divY = Math.max(244 + dShift, Math.min(310 + dShift, yCur + 18));
 			ctx.fillStyle = hairCol;
-			ctx.fillRect(xLeft, divY, rightLim - xLeft, 2 * s);
+			ctx.fillRect(tx * s, divY * s, (rightLim - tx) * s, 2 * s);
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(xLeft, divY, 120 * s, 4 * s);
+			ctx.fillRect(tx * s, divY * s, 108 * s, 4 * s);
 
-			const lineH = ((contacts.length >= 4 && divY > 315 * s) ? 48 : 54) * s;
-			let yContact = divY + 52 * s;
-			if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > (H - SAFE + 1.0)) {
-				yContact = Math.max(256 * s, (H - SAFE + 1.0) - (contacts.length - 1) * lineH);
+			const lineH = contacts.length >= 4 ? 43 : 48;
+			let yContact = divY + 44;
+			const maxBot = H300 - SAFE300 - 4;
+			if (contacts.length > 0 && (yContact + (contacts.length - 1) * lineH) > maxBot) {
+				yContact = Math.max(divY + 32, maxBot - (contacts.length - 1) * lineH);
 			}
 
-			drawContactsBlock(ctx, contacts, xLeft, yContact, rightLim - xLeft, lineH, 22, ff, state.textPrimary, state.accent, state.bgFront, false);
+			drawContactsBlock(ctx, contacts, tx, yContact, rightLim - tx, lineH, 21, ff, state.textPrimary, state.accent, state.bgFront, false);
+			hitboxes.front.text = { x: tx, y: bTop, w: rightLim - tx, h: 392 };
 		}
 
-		drawTrimGuide(ctx);
+		drawGuides(ctx, 'front');
 	}
 
 	function renderBack() {
@@ -733,50 +837,57 @@
 		ctx.clearRect(0, 0, W, H);
 		fillCardBackground(ctx, state.bgBack);
 
+		hitboxes.back.logo = null;
+
 		if (state.layout === 'dark-executive' || state.layout === 'split-left') {
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, H - 46 * s, W, 46 * s);
+			ctx.fillRect(0, (H300 - 44) * s, W, 44 * s);
 		} else if (state.layout === 'bold-brand') {
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, 0, W, 46 * s);
+			ctx.fillRect(0, 0, W, 44 * s);
 		} else if (state.layout === 'tech-clean') {
 			ctx.fillStyle = state.accent;
 			ctx.fillRect(0, 0, 52 * s, H);
 		} else if (state.layout === 'soft-organic') {
 			ctx.fillStyle = mixHex(state.bgBack, state.accent, 0.22);
 			ctx.beginPath();
-			ctx.ellipse(W + 60 * s, H * 0.5, 320 * s, 370 * s, 0, 0, Math.PI * 2);
+			ctx.ellipse((W300 + 60) * s, H * 0.5, 320 * s, 370 * s, 0, 0, Math.PI * 2);
 			ctx.fill();
 		} else {
 			ctx.fillStyle = state.accent;
-			ctx.fillRect(0, H - 38 * s, W, 38 * s);
+			ctx.fillRect(0, (H300 - 38) * s, W, 38 * s);
 		}
 
-		const backMax = W - SAFE * 2 - 9.6;
-		let cy = 335 * s;
+		const backMax = W300 - SAFE300 * 2;
+		let cyBase = 330;
 		if (state.logoImg) {
-			placeLogo(ctx, state.bgBack, (W - 400 * s) / 2, 108 * s, 400 * s, 245 * s, 'center');
-			cy = 420 * s;
+			placeLogo300(ctx, 'back', state.bgBack, (W300 - 360) / 2, SAFE300, 360, 210, 'center');
+			cyBase = 405;
 		}
 
 		const company = (state.company || '').trim();
 		const tagline = (state.tagline || '').trim();
 		const website = (state.website || '').trim();
 
+		const cx = Math.max(SAFE300 + 160, Math.min(W300 - SAFE300 - 160, W300 / 2 + state.backTextOffsetX));
+		const cy = Math.max(SAFE300 + 40, Math.min(H300 - SAFE300 - (website ? 64 : 10), cyBase + state.backTextOffsetY));
+		const availBackMax = Math.min(backMax, Math.max(200, 2 * Math.min(cx - SAFE300, (W300 - SAFE300) - cx)));
+
 		if (company) {
 			ctx.fillStyle = state.textBack;
-			drawTrackedFit(ctx, company, W / 2, cy, backMax, (state.logoImg ? 30 : 42) * s * 1.18, '700', ff, 'center');
+			drawTrackedFit(ctx, company, cx, cy, availBackMax, state.logoImg ? 28 : 38, '700', ff, 'center');
 		}
 		if (tagline) {
 			ctx.fillStyle = state.accent;
-			drawTextFit(ctx, tagline, W / 2, cy + 52 * s, backMax, 22 * s * 1.18, '400', ff, 'center');
+			drawTextFit(ctx, tagline, cx, Math.min(H300 - SAFE300 - 36, cy + 44), availBackMax, 20, '400', ff, 'center');
 		}
 		if (website) {
 			ctx.fillStyle = state.textBack;
-			drawTextFit(ctx, website, W / 2, H - 94 * s, backMax, 24 * s * 1.18, '400', ff, 'center');
+			drawTextFit(ctx, website, cx, H300 - SAFE300 - 6, availBackMax, 22, '400', ff, 'center');
 		}
 
-		drawTrimGuide(ctx);
+		hitboxes.back.text = { x: cx - 220, y: cy - 38, w: 440, h: 120 };
+		drawGuides(ctx, 'back');
 	}
 
 	function renderAll() {
@@ -787,66 +898,144 @@
 		} else {
 			el.backWrap.hidden = true;
 		}
-		updateOrderButtonLabel();
-	}
-
-	function updateOrderButtonLabel() {
-		if (!el.orderBtn) return;
-		const price = state.sides === 'double' ? (CFG.priceDouble || '70 zł') : (CFG.priceSingle || '55 zł');
-		el.orderBtn.innerHTML = 'Załącz projekt i zamów wizytówki (200 szt. / ' + price + ') &rarr;';
 	}
 
 	// =========================================================================
-	// OCHRONA PODGLĄDU PRZED PRINT SCREENEM I ZAPISEM (BEZ ZNAKU WODNEGO)
+	// INTERAKTYWNE PRZESUWANIE MYSZKĄ I DOTYKIEM (DRAG & DROP) + BLOKADA PRAWOKLIKU
 	// =========================================================================
-	function activateProtectionBlur() {
-		if (!el.stageCards || !el.blurOverlay) return;
-		el.stageCards.classList.add('is-blurred');
-		el.blurOverlay.hidden = false;
+	function getCanvasPoint300(canvas, clientX, clientY) {
+		const rect = canvas.getBoundingClientRect();
+		if (!rect.width || !rect.height) return { x: 0, y: 0 };
+		return {
+			x: ((clientX - rect.left) / rect.width) * W300,
+			y: ((clientY - rect.top) / rect.height) * H300
+		};
 	}
 
-	function deactivateProtectionBlur() {
-		if (!el.stageCards || !el.blurOverlay) return;
-		el.stageCards.classList.remove('is-blurred');
-		el.blurOverlay.hidden = true;
+	function hitTestSide(side, pt300) {
+		const hbLogo = hitboxes[side].logo;
+		if (hbLogo && pt300.x >= hbLogo.x - 16 && pt300.x <= hbLogo.x + hbLogo.w + 16 && pt300.y >= hbLogo.y - 16 && pt300.y <= hbLogo.y + hbLogo.h + 16) {
+			return 'logo';
+		}
+		const hbText = hitboxes[side].text;
+		if (hbText && pt300.x >= hbText.x - 16 && pt300.x <= hbText.x + hbText.w + 16 && pt300.y >= hbText.y - 16 && pt300.y <= hbText.y + hbText.h + 16) {
+			return 'text';
+		}
+		return 'text';
 	}
+
+	function bindCanvasDrag(canvas, side) {
+		if (!canvas) return;
+
+		canvas.addEventListener('contextmenu', function (e) {
+			e.preventDefault();
+			return false;
+		});
+
+		canvas.addEventListener('pointerdown', function (e) {
+			if (e.button && e.button !== 0) return;
+			const pt = getCanvasPoint300(canvas, e.clientX, e.clientY);
+			const target = hitTestSide(side, pt);
+			if (!target) return;
+
+			e.preventDefault();
+			if (canvas.setPointerCapture) {
+				try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+			}
+
+			let origOX = 0;
+			let origOY = 0;
+			if (side === 'back') {
+				origOX = target === 'logo' ? state.backLogoOffsetX : state.backTextOffsetX;
+				origOY = target === 'logo' ? state.backLogoOffsetY : state.backTextOffsetY;
+			} else {
+				origOX = target === 'logo' ? state.logoOffsetX : state.textOffsetX;
+				origOY = target === 'logo' ? state.logoOffsetY : state.textOffsetY;
+			}
+
+			activeDrag = {
+				side: side,
+				target: target,
+				pointerId: e.pointerId,
+				startX300: pt.x,
+				startY300: pt.y,
+				origOX: origOX,
+				origOY: origOY
+			};
+			canvas.classList.add('is-dragging');
+			renderAll();
+		});
+
+		canvas.addEventListener('pointermove', function (e) {
+			const pt = getCanvasPoint300(canvas, e.clientX, e.clientY);
+			if (!activeDrag || activeDrag.side !== side) {
+				const hoverTarget = hitTestSide(side, pt);
+				canvas.style.cursor = hoverTarget ? 'grab' : 'default';
+				return;
+			}
+			e.preventDefault();
+			const dx = pt.x - activeDrag.startX300;
+			const dy = pt.y - activeDrag.startY300;
+
+			if (side === 'back') {
+				if (activeDrag.target === 'logo') {
+					state.backLogoOffsetX = activeDrag.origOX + dx;
+					state.backLogoOffsetY = activeDrag.origOY + dy;
+				} else {
+					state.backTextOffsetX = activeDrag.origOX + dx;
+					state.backTextOffsetY = activeDrag.origOY + dy;
+				}
+			} else {
+				if (activeDrag.target === 'logo') {
+					state.logoOffsetX = activeDrag.origOX + dx;
+					state.logoOffsetY = activeDrag.origOY + dy;
+				} else {
+					state.textOffsetX = activeDrag.origOX + dx;
+					state.textOffsetY = activeDrag.origOY + dy;
+				}
+			}
+			renderAll();
+		});
+
+		function endDrag(e) {
+			if (!activeDrag || activeDrag.side !== side) return;
+			if (canvas.releasePointerCapture && e && typeof e.pointerId === 'number') {
+				try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+			}
+			// Zapisz realnie przycięty offset, aby kolejne przesunięcie startowało bez "martwego luzu"
+			activeDrag = null;
+			canvas.classList.remove('is-dragging');
+			renderAll();
+		}
+
+		canvas.addEventListener('pointerup', endDrag);
+		canvas.addEventListener('pointercancel', endDrag);
+	}
+
+	bindCanvasDrag(el.canvasFront, 'front');
+	bindCanvasDrag(el.canvasBack, 'back');
 
 	if (el.protectedStage) {
-		['contextmenu', 'dragstart', 'selectstart', 'copy'].forEach(function (evtName) {
-			el.protectedStage.addEventListener(evtName, function (e) {
-				e.preventDefault();
-				return false;
-			});
+		el.protectedStage.addEventListener('contextmenu', function (e) {
+			e.preventDefault();
+			return false;
 		});
 	}
 
-	function handleCaptureShortcut(e) {
-		const key = (e.key || '').toLowerCase();
-		const code = (e.code || '').toLowerCase();
-		const isPrintScreen = key === 'printscreen' || code === 'printscreen' || e.keyCode === 44;
-		const isPrintOrSave = (e.ctrlKey || e.metaKey) && (key === 'p' || key === 's');
-		const isMacShot = e.metaKey && e.shiftKey && (key === '3' || key === '4' || key === '5' || key === 's');
-
-		if (isPrintScreen || isPrintOrSave || isMacShot) {
-			if (isPrintOrSave) {
-				e.preventDefault();
-			}
-			activateProtectionBlur();
-		}
+	function resetOffsets() {
+		state.logoOffsetX = 0;
+		state.logoOffsetY = 0;
+		state.textOffsetX = 0;
+		state.textOffsetY = 0;
+		state.backLogoOffsetX = 0;
+		state.backLogoOffsetY = 0;
+		state.backTextOffsetX = 0;
+		state.backTextOffsetY = 0;
+		renderAll();
 	}
 
-	window.addEventListener('keydown', handleCaptureShortcut, true);
-	window.addEventListener('keyup', handleCaptureShortcut, true);
-	window.addEventListener('blur', activateProtectionBlur);
-	document.addEventListener('visibilitychange', function () {
-		if (document.hidden) {
-			activateProtectionBlur();
-		}
-	});
-	window.addEventListener('beforeprint', activateProtectionBlur);
-
-	if (el.restoreBtn) {
-		el.restoreBtn.addEventListener('click', deactivateProtectionBlur);
+	if (el.resetPosBtn) {
+		el.resetPosBtn.addEventListener('click', resetOffsets);
 	}
 
 	// =========================================================================
@@ -881,7 +1070,6 @@
 		});
 	});
 
-	// Wybór studyjnego szablonu z inteligentnym dopasowaniem kontrastu tła/tekstu
 	if (el.templates) {
 		el.templates.addEventListener('click', function (e) {
 			const btn = e.target.closest('.iz-cg-tpl-btn');
@@ -890,6 +1078,7 @@
 			if (!layout) return;
 			const prevDark = hexLuminance(state.bgFront) < 120;
 			state.layout = layout;
+			resetOffsets();
 
 			if (layout === 'dark-executive' && !prevDark) {
 				state.bgFront = '#161A22';
@@ -938,7 +1127,6 @@
 		});
 	}
 
-	// Wgranie własnego logo (PNG / JPG / SVG -> usuwanie białego tła + wariant jasny dla ciemnych paneli)
 	if (el.logoInput) {
 		el.logoInput.addEventListener('change', function () {
 			const file = el.logoInput.files && el.logoInput.files[0];
@@ -959,6 +1147,10 @@
 				const img = new Image();
 				img.onload = function () {
 					state.logoOrigImg = img;
+					state.logoOffsetX = 0;
+					state.logoOffsetY = 0;
+					state.backLogoOffsetX = 0;
+					state.backLogoOffsetY = 0;
 					rebuildProcessedLogo();
 					el.logoHint.textContent = 'Wgrano logo: ' + file.name;
 					if (el.logoClear) el.logoClear.hidden = false;
@@ -980,6 +1172,10 @@
 			state.logoLightImg = null;
 			state.logoIsDark = false;
 			state.logoPngData = '';
+			state.logoOffsetX = 0;
+			state.logoOffsetY = 0;
+			state.backLogoOffsetX = 0;
+			state.backLogoOffsetY = 0;
 			if (el.logoInput) el.logoInput.value = '';
 			el.logoClear.hidden = true;
 			el.logoHint.textContent = 'Maks. 2 MB. Białe tło z JPG/PNG usuwane automatycznie.';
@@ -988,7 +1184,7 @@
 	}
 
 	// =========================================================================
-	// ASYSTENT AI (GEMINI API + STUDYJNY FALLBACK BRANŻOWY)
+	// ASYSTENT AI
 	// =========================================================================
 	function applyProposal(prop) {
 		state.layout = prop.layout || state.layout;
@@ -1000,6 +1196,7 @@
 		state.textSecondary = prop.textSecondary || '#5C6675';
 		state.textBack = prop.textBack || '#F8FAFC';
 		state.tagline = prop.tagline || '';
+		resetOffsets();
 
 		if (el.bgFront) el.bgFront.value = state.bgFront;
 		if (el.accent) el.accent.value = state.accent;
@@ -1078,7 +1275,7 @@
 						if (res.data.proposals[0]) {
 							applyProposal(res.data.proposals[0]);
 						}
-						el.aiStatus.textContent = 'Gotowe! Wybierz jedną z 3 propozycji poniżej lub dopracuj szczegóły.';
+						el.aiStatus.textContent = 'Gotowe! Wybierz jedną z 3 propozycji poniżej lub przesuń elementy myszką.';
 						el.aiStatus.className = 'iz-cg-ai-status is-success';
 					} else {
 						const msg = (res && res.data && res.data.message) ? res.data.message : 'Nie udało się wygenerować propozycji.';
@@ -1100,73 +1297,97 @@
 	}
 
 	// =========================================================================
-	// GENEROWANIE PLIKU PRODUKCYJNEGO 300 DPI + DODANIE DO KOSZYKA WOOCOMMERCE
+	// GENEROWANIE WEKTOROWEGO PDF W KRZYWYCH + PRZEKIEROWANIE NA KARTĘ PRODUKTU
 	// =========================================================================
-	if (el.orderBtn) {
-		el.orderBtn.addEventListener('click', function () {
-			if (!state.company.trim() && !state.fullname.trim()) {
-				el.orderStatus.textContent = 'Wpisz przynajmniej nazwę firmy przed zamówieniem.';
-				el.orderStatus.className = 'iz-cg-order-status is-error';
-				return;
-			}
+	function prepareAndGoToProduct(targetMode) {
+		if (!state.company.trim() && !state.fullname.trim()) {
+			el.orderStatus.textContent = 'Wpisz przynajmniej nazwę firmy przed przejściem dalej.';
+			el.orderStatus.className = 'iz-cg-order-status is-error';
+			return;
+		}
 
-			el.orderBtn.disabled = true;
-			el.orderStatus.textContent = 'Generuję plik produkcyjny PDF 300 DPI (96×56 mm ze spadami 3 mm) i dodaję wizytówki do koszyka...';
-			el.orderStatus.className = 'iz-cg-order-status is-loading';
+		if (el.goStandardBtn) el.goStandardBtn.disabled = true;
+		if (el.goExpressBtn) el.goExpressBtn.disabled = true;
 
-			const designPayload = {
-				company: state.company,
-				fullname: state.fullname,
-				role: state.role,
-				phone: state.phone,
-				email: state.email,
-				website: state.website,
-				address: state.address,
-				tagline: state.tagline,
-				sides: state.sides,
-				layout: state.layout,
-				fontPair: state.fontPair,
-				bgFront: state.bgFront,
-				bgBack: state.bgBack,
-				accent: state.accent,
-				textPrimary: state.textPrimary,
-				textSecondary: state.textSecondary,
-				textBack: state.textBack,
-				showIcons: state.showIcons,
-				removeLogoBg: state.removeLogoBg
-			};
+		const label = targetMode === 'express' ? 'Wizytówki Express 24h' : 'Wizytówki Standard';
+		el.orderStatus.textContent = 'Generuję wektorowy plik PDF w krzywych (96×56 mm) i przenoszę na kartę ' + label + '...';
+		el.orderStatus.className = 'iz-cg-order-status is-loading';
 
-			const fd = new FormData();
-			fd.append('action', 'iz_card_order_attach');
-			fd.append('nonce', CFG.nonce);
-			fd.append('design', JSON.stringify(designPayload));
-			if (state.logoPngData) {
-				fd.append('logo_png', state.logoPngData);
-			}
+		const designPayload = {
+			company: state.company,
+			fullname: state.fullname,
+			role: state.role,
+			phone: state.phone,
+			email: state.email,
+			website: state.website,
+			address: state.address,
+			tagline: state.tagline,
+			sides: state.sides,
+			layout: state.layout,
+			fontPair: state.fontPair,
+			bgFront: state.bgFront,
+			bgBack: state.bgBack,
+			accent: state.accent,
+			textPrimary: state.textPrimary,
+			textSecondary: state.textSecondary,
+			textBack: state.textBack,
+			showIcons: state.showIcons,
+			removeLogoBg: state.removeLogoBg,
+			logoOffsetX: Math.round(state.logoOffsetX),
+			logoOffsetY: Math.round(state.logoOffsetY),
+			textOffsetX: Math.round(state.textOffsetX),
+			textOffsetY: Math.round(state.textOffsetY),
+			backLogoOffsetX: Math.round(state.backLogoOffsetX),
+			backLogoOffsetY: Math.round(state.backLogoOffsetY),
+			backTextOffsetX: Math.round(state.backTextOffsetX),
+			backTextOffsetY: Math.round(state.backTextOffsetY)
+		};
 
-			fetch(CFG.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				body: fd
-			})
-				.then(function (r) { return r.json(); })
-				.then(function (res) {
-					if (res && res.success && res.data && res.data.redirect_url) {
-						el.orderStatus.textContent = 'Projekt został bezpiecznie dołączony! Przekierowuję do koszyka...';
-						el.orderStatus.className = 'iz-cg-order-status is-success';
-						window.location.href = res.data.redirect_url;
-					} else {
-						const msg = (res && res.data && res.data.message) ? res.data.message : 'Nie udało się dołączyć projektu do koszyka.';
-						el.orderStatus.textContent = msg;
-						el.orderStatus.className = 'iz-cg-order-status is-error';
-						el.orderBtn.disabled = false;
-					}
-				})
-				.catch(function () {
-					el.orderStatus.textContent = 'Błąd połączenia podczas generowania pliku produkcyjnego.';
+		const fd = new FormData();
+		fd.append('action', 'iz_card_prepare_files');
+		fd.append('nonce', CFG.nonce);
+		fd.append('target_mode', targetMode);
+		fd.append('design', JSON.stringify(designPayload));
+		if (state.logoPngData) {
+			fd.append('logo_png', state.logoPngData);
+		}
+
+		fetch(CFG.ajaxUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			body: fd
+		})
+			.then(function (r) { return r.json(); })
+			.then(function (res) {
+				if (res && res.success && res.data && res.data.redirect_url) {
+					el.orderStatus.textContent = 'Gotowe! Załączam pliki produkcyjne na karcie produktu...';
+					el.orderStatus.className = 'iz-cg-order-status is-success';
+					window.location.href = res.data.redirect_url;
+				} else {
+					const msg = (res && res.data && res.data.message) ? res.data.message : 'Nie udało się przygotować plików produkcyjnych.';
+					el.orderStatus.textContent = msg;
 					el.orderStatus.className = 'iz-cg-order-status is-error';
-					el.orderBtn.disabled = false;
-				});
+					if (el.goStandardBtn) el.goStandardBtn.disabled = false;
+					if (el.goExpressBtn) el.goExpressBtn.disabled = false;
+				}
+			})
+			.catch(function () {
+				el.orderStatus.textContent = 'Błąd połączenia podczas generowania pliku produkcyjnego.';
+				el.orderStatus.className = 'iz-cg-order-status is-error';
+				if (el.goStandardBtn) el.goStandardBtn.disabled = false;
+				if (el.goExpressBtn) el.goExpressBtn.disabled = false;
+			});
+	}
+
+	if (el.goStandardBtn) {
+		el.goStandardBtn.addEventListener('click', function () {
+			prepareAndGoToProduct('standard');
+		});
+	}
+
+	if (el.goExpressBtn) {
+		el.goExpressBtn.addEventListener('click', function () {
+			prepareAndGoToProduct('express');
 		});
 	}
 
