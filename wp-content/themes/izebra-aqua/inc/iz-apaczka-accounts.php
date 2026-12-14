@@ -73,6 +73,10 @@ if ( ! class_exists( 'IZ_Apaczka_Dual_Accounts' ) ) {
 			// Inject clear admin account banner & default CBA01M hidden input in the Apaczka metabox.
 			add_action( 'admin_footer', array( __CLASS__, 'render_order_metabox_banner_js' ), 99 );
 
+			// WooCommerce REST API: separate order sources per Apaczka account (API key description) + receiver data.
+			add_filter( 'woocommerce_rest_orders_prepare_object_query', array( __CLASS__, 'rest_filter_orders_query' ), 20, 2 );
+			add_filter( 'woocommerce_rest_prepare_shop_order_object', array( __CLASS__, 'rest_prepare_order_response' ), 20, 3 );
+
 			// Register dynamic pre_option_* filters for Apaczka settings and isolated per-account caches.
 			self::register_option_filters();
 		}
@@ -97,7 +101,7 @@ if ( ! class_exists( 'IZ_Apaczka_Dual_Accounts' ) ) {
 					'is_nstd'         => 'no',
 					'shipping_method' => 'POINT',
 					'dispatch_point'  => 'CBA01M',
-					'service_id'      => '',
+					'service_id'      => '47', // Szybkie Zwroty Paczkomat-Drzwi.
 				),
 				'locker'  => array(
 					'label'           => 'elzdckr@gmail.com',
@@ -199,6 +203,271 @@ if ( ! class_exists( 'IZ_Apaczka_Dual_Accounts' ) ) {
 			}
 
 			return $is_locker ? 'locker' : 'courier';
+		}
+
+		/**
+		 * Clean phone: spaces, dashes, brackets, dots removed. Keeps digits and a leading plus.
+		 */
+		private static function clean_phone( $phone ) {
+			$phone = trim( (string) $phone );
+			$plus  = ( 0 === strpos( $phone, '+' ) );
+			$digits = preg_replace( '/\D+/', '', $phone );
+			return ( $plus ? '+' : '' ) . $digits;
+		}
+
+		/**
+		 * Phone WITH +48 prefix (Account 1 / Szybkie Zwroty require it).
+		 */
+		public static function phone_with_prefix( $phone ) {
+			$p = self::clean_phone( $phone );
+			if ( '' === $p ) {
+				return '';
+			}
+			$digits = ltrim( $p, '+' );
+			if ( 0 === strpos( $p, '+' ) ) {
+				return $p; // Already international.
+			}
+			if ( 0 === strpos( $digits, '0048' ) ) {
+				$digits = substr( $digits, 2 );
+			}
+			if ( 9 === strlen( $digits ) ) {
+				return '+48' . $digits;
+			}
+			if ( 11 === strlen( $digits ) && 0 === strpos( $digits, '48' ) ) {
+				return '+' . $digits;
+			}
+			return $p;
+		}
+
+		/**
+		 * Phone WITHOUT prefix: pure 9 digits (Account 2).
+		 */
+		public static function phone_plain( $phone ) {
+			$p = self::clean_phone( $phone );
+			if ( '' === $p ) {
+				return '';
+			}
+			$digits = ltrim( $p, '+' );
+			if ( 0 === strpos( $digits, '0048' ) ) {
+				$digits = substr( $digits, 4 );
+			} elseif ( 0 === strpos( $digits, '48' ) && 11 === strlen( $digits ) ) {
+				$digits = substr( $digits, 2 );
+			}
+			return $digits;
+		}
+
+		/**
+		 * Postcode to XX-XXX when it consists of 5 digits.
+		 */
+		public static function normalize_postcode( $postcode ) {
+			$postcode = trim( (string) $postcode );
+			$digits   = preg_replace( '/\D+/', '', $postcode );
+			if ( 5 === strlen( $digits ) ) {
+				return substr( $digits, 0, 2 ) . '-' . substr( $digits, 2 );
+			}
+			return $postcode;
+		}
+
+		/**
+		 * Normalize an Apaczka receiver array for the given account.
+		 *
+		 * @param array         $receiver Receiver array (country_code, name, line1, ... email, phone).
+		 * @param string        $account  'courier'|'locker'.
+		 * @param WC_Order|null $order    Order for billing fallbacks.
+		 * @return array
+		 */
+		public static function normalize_receiver_array( array $receiver, $account, $order = null ) {
+			if ( isset( $receiver['postal_code'] ) ) {
+				$receiver['postal_code'] = self::normalize_postcode( $receiver['postal_code'] );
+			}
+
+			if ( 'courier' === $account ) {
+				$receiver['email'] = 'elzdckr@gmail.com';
+
+				$phone = isset( $receiver['phone'] ) ? (string) $receiver['phone'] : '';
+				if ( '' === trim( $phone ) && $order ) {
+					$phone = method_exists( $order, 'get_shipping_phone' ) ? (string) $order->get_shipping_phone() : '';
+					if ( '' === trim( $phone ) ) {
+						$phone = (string) $order->get_billing_phone();
+					}
+				}
+				$receiver['phone'] = self::phone_with_prefix( $phone );
+
+				if ( $order ) {
+					$fallbacks = array(
+						'line1'       => $order->get_billing_address_1(),
+						'city'        => $order->get_billing_city(),
+						'postal_code' => self::normalize_postcode( $order->get_billing_postcode() ),
+					);
+					foreach ( $fallbacks as $field => $value ) {
+						if ( empty( $receiver[ $field ] ) && '' !== trim( (string) $value ) ) {
+							$receiver[ $field ] = trim( (string) $value );
+						}
+					}
+					if ( empty( $receiver['name'] ) ) {
+						$company = trim( (string) $order->get_billing_company() );
+						$person  = trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() );
+						$receiver['name'] = '' !== $company ? $company : $person;
+					}
+					if ( empty( $receiver['contact_person'] ) ) {
+						$receiver['contact_person'] = trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() );
+					}
+				}
+				if ( empty( $receiver['country_code'] ) ) {
+					$receiver['country_code'] = 'PL';
+				}
+			} else {
+				if ( $order && empty( $receiver['email'] ) ) {
+					$receiver['email'] = trim( (string) $order->get_billing_email() );
+				}
+				if ( isset( $receiver['phone'] ) ) {
+					$receiver['phone'] = self::phone_plain( $receiver['phone'] );
+				}
+			}
+
+			return $receiver;
+		}
+
+		/**
+		 * Resolve account ('courier'|'locker'|null) from the WooCommerce REST API key used in this request.
+		 * Matches the API key description ("Apaczka Konto 1 Kurier" / "Apaczka Konto 2 Paczkomaty").
+		 */
+		public static function rest_account_from_api_key() {
+			global $wpdb;
+
+			$ck = '';
+			if ( ! empty( $_SERVER['PHP_AUTH_USER'] ) ) {
+				$ck = (string) $_SERVER['PHP_AUTH_USER'];
+			} elseif ( ! empty( $_GET['consumer_key'] ) ) {
+				$ck = (string) wp_unslash( $_GET['consumer_key'] );
+			} elseif ( ! empty( $_SERVER['HTTP_AUTHORIZATION'] ) && 0 === stripos( $_SERVER['HTTP_AUTHORIZATION'], 'basic ' ) ) {
+				$decoded = base64_decode( substr( $_SERVER['HTTP_AUTHORIZATION'], 6 ) );
+				if ( $decoded && false !== strpos( $decoded, ':' ) ) {
+					$ck = explode( ':', $decoded, 2 )[0];
+				}
+			}
+
+			$descriptions = array();
+			$table        = $wpdb->prefix . 'woocommerce_api_keys';
+			if ( '' !== $ck && function_exists( 'wc_api_hash' ) ) {
+				$row = $wpdb->get_var( $wpdb->prepare( "SELECT description FROM {$table} WHERE consumer_key = %s LIMIT 1", wc_api_hash( sanitize_text_field( $ck ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				if ( null !== $row ) {
+					$descriptions[] = (string) $row;
+				}
+			}
+			if ( empty( $descriptions ) && get_current_user_id() > 0 ) {
+				$rows = $wpdb->get_col( $wpdb->prepare( "SELECT description FROM {$table} WHERE user_id = %d", get_current_user_id() ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				if ( is_array( $rows ) && 1 === count( $rows ) ) {
+					$descriptions = $rows; // Only unambiguous when the user owns exactly one key.
+				}
+			}
+
+			foreach ( $descriptions as $desc ) {
+				if ( false !== stripos( $desc, 'Apaczka Konto 1 Kurier' ) ) {
+					return 'courier';
+				}
+				if ( false !== stripos( $desc, 'Apaczka Konto 2 Paczkomaty' ) ) {
+					return 'locker';
+				}
+			}
+			return null;
+		}
+
+		/**
+		 * Split REST order query between Apaczka accounts (works for classic posts and HPOS).
+		 * Courier key: shipping line name NOT containing "paczkomat"; locker key: containing "paczkomat".
+		 *
+		 * @param array           $args    Query args.
+		 * @param WP_REST_Request $request Request.
+		 * @return array
+		 */
+		public static function rest_filter_orders_query( $args, $request = null ) {
+			$account = self::rest_account_from_api_key();
+			if ( null === $account || ! is_array( $args ) ) {
+				return $args;
+			}
+
+			global $wpdb;
+			$like = '%' . $wpdb->esc_like( 'paczkomat' ) . '%';
+			$ids  = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT order_id FROM {$wpdb->prefix}woocommerce_order_items WHERE order_item_type = 'shipping' AND order_item_name LIKE %s", $like ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$ids  = array_map( 'absint', (array) $ids );
+
+			if ( 'locker' === $account ) {
+				if ( ! empty( $args['post__in'] ) ) {
+					$ids = array_values( array_intersect( $ids, array_map( 'absint', (array) $args['post__in'] ) ) );
+				}
+				$args['post__in'] = ! empty( $ids ) ? $ids : array( 0 );
+			} else {
+				if ( ! empty( $ids ) ) {
+					$not_in               = isset( $args['post__not_in'] ) ? array_map( 'absint', (array) $args['post__not_in'] ) : array();
+					$args['post__not_in'] = array_values( array_unique( array_merge( $not_in, $ids ) ) );
+				}
+			}
+			return $args;
+		}
+
+		/**
+		 * Adjust REST order response receiver data per Apaczka account (response only; order is not modified).
+		 *
+		 * @param WP_REST_Response $response Response.
+		 * @param WC_Order|mixed   $order    Order.
+		 * @param WP_REST_Request  $request  Request.
+		 * @return WP_REST_Response
+		 */
+		public static function rest_prepare_order_response( $response, $order = null, $request = null ) {
+			if ( ! is_object( $response ) || ! method_exists( $response, 'get_data' ) || ! $order || ! method_exists( $order, 'get_billing_phone' ) ) {
+				return $response;
+			}
+			$account = self::rest_account_from_api_key();
+			if ( null === $account ) {
+				return $response;
+			}
+
+			$data     = $response->get_data();
+			$billing  = isset( $data['billing'] ) && is_array( $data['billing'] ) ? $data['billing'] : array();
+			$shipping = isset( $data['shipping'] ) && is_array( $data['shipping'] ) ? $data['shipping'] : array();
+
+			if ( 'courier' === $account ) {
+				// Fill empty shipping fields from billing.
+				foreach ( array( 'first_name', 'last_name', 'company', 'address_1', 'address_2', 'city', 'postcode', 'country' ) as $f ) {
+					if ( ( ! isset( $shipping[ $f ] ) || '' === trim( (string) $shipping[ $f ] ) ) && ! empty( $billing[ $f ] ) ) {
+						$shipping[ $f ] = $billing[ $f ];
+					}
+				}
+				if ( empty( $shipping['country'] ) ) {
+					$shipping['country'] = 'PL';
+				}
+				if ( empty( $billing['country'] ) ) {
+					$billing['country'] = 'PL';
+				}
+				$shipping['postcode'] = self::normalize_postcode( isset( $shipping['postcode'] ) ? $shipping['postcode'] : '' );
+				$billing['postcode']  = self::normalize_postcode( isset( $billing['postcode'] ) ? $billing['postcode'] : '' );
+
+				$phone = '';
+				foreach ( array( isset( $shipping['phone'] ) ? $shipping['phone'] : '', isset( $billing['phone'] ) ? $billing['phone'] : '' ) as $candidate ) {
+					if ( '' !== trim( (string) $candidate ) ) {
+						$phone = $candidate;
+						break;
+					}
+				}
+				$phone             = self::phone_with_prefix( $phone );
+				$billing['phone']  = $phone;
+				$shipping['phone'] = $phone;
+				$billing['email']  = 'elzdckr@gmail.com';
+				$shipping['email'] = 'elzdckr@gmail.com';
+			} else {
+				if ( isset( $billing['phone'] ) ) {
+					$billing['phone'] = self::phone_plain( $billing['phone'] );
+				}
+				if ( isset( $shipping['phone'] ) ) {
+					$shipping['phone'] = self::phone_plain( $shipping['phone'] );
+				}
+			}
+
+			$data['billing']  = $billing;
+			$data['shipping'] = $shipping;
+			$response->set_data( $data );
+			return $response;
 		}
 
 		/**
@@ -542,6 +811,7 @@ if ( ! class_exists( 'IZ_Apaczka_Dual_Accounts' ) ) {
 				? $pm_id
 				: ( is_array( $delivery_point ) && ! empty( $delivery_point['apm_foreign_access_point_id'] ) ? (string) $delivery_point['apm_foreign_access_point_id'] : '' );
 
+			$post = self::normalize_postcode( $post );
 			$meta = is_array( $existing ) ? $existing : array();
 
 			// Always populate receiver if missing or incomplete.
@@ -567,6 +837,15 @@ if ( ! class_exists( 'IZ_Apaczka_Dual_Accounts' ) ) {
 				}
 				if ( 'locker' === $account && '' !== $foreign_id && empty( $meta['receiver']['foreign_address_id'] ) ) {
 					$meta['receiver']['foreign_address_id'] = $foreign_id;
+					$dirty = true;
+				}
+			}
+
+			// Normalize receiver contact data per account (e-mail / phone / address completeness).
+			if ( ! empty( $meta['receiver'] ) && is_array( $meta['receiver'] ) ) {
+				$before_receiver  = $meta['receiver'];
+				$meta['receiver'] = self::normalize_receiver_array( $meta['receiver'], $account, $order );
+				if ( $before_receiver !== $meta['receiver'] ) {
 					$dirty = true;
 				}
 			}
@@ -649,6 +928,14 @@ if ( ! class_exists( 'IZ_Apaczka_Dual_Accounts' ) ) {
 				if ( 'POINT' === $ship_method && empty( $_POST['apaczka']['sender']['apm_foreign_access_point_id'] ) ) {
 					$_POST['apaczka']['sender']['apm_foreign_access_point_id']    = $dispatch_point;
 					$_REQUEST['apaczka']['sender']['apm_foreign_access_point_id'] = $dispatch_point;
+				}
+
+				// Manual creation: normalize receiver e-mail / phone / postcode before it is sent to Apaczka.
+				if ( isset( $_POST['apaczka']['receiver'] ) && is_array( $_POST['apaczka']['receiver'] ) ) {
+					$posted_receiver                  = wp_unslash( $_POST['apaczka']['receiver'] );
+					$normalized_receiver              = self::normalize_receiver_array( $posted_receiver, $account, $order );
+					$_POST['apaczka']['receiver']     = wp_slash( $normalized_receiver );
+					$_REQUEST['apaczka']['receiver']  = wp_slash( $normalized_receiver );
 				}
 
 				if ( 'locker' === $account && empty( $_POST['apaczka']['delivery_point_id'] ) ) {
