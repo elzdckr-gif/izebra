@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
 												Drukarnia internetowa iZebra.pl
 											</p>
 											<p style="margin:0 0 6px;font-size:12.5px;color:#4B5563;line-height:1.5;">
-												Marcin Król iZebra, Chabówka 85B, 34-700 Chabówka &nbsp;•&nbsp;
+												Marcin Król iZebra &nbsp;•&nbsp;
 												tel. <a href="tel:+48504444498" style="color:#008B99;text-decoration:none;font-weight:600;">+48 504 444 498</a> &nbsp;•&nbsp;
 												e-mail: <a href="mailto:projekty@i-zebra.pl" style="color:#008B99;text-decoration:none;font-weight:600;">projekty@i-zebra.pl</a>
 											</p>

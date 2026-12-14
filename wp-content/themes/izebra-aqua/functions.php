@@ -122,6 +122,9 @@ add_action( 'init', function() {
 	$files    = array(
 		$dir . '/style.css',
 		$dir . '/functions.php',
+		$dir . '/content-fullwidthpage.php',
+		$dir . '/woocommerce/emails/email-footer.php',
+		$dir . '/inc/iz-product-desc.php',
 		$dir . '/assets/css/aqua-theme.css',
 		$dir . '/assets/js/aqua-theme.js',
 		$dir . '/inc/iz-card-generator.php',
@@ -936,6 +939,141 @@ add_filter( 'the_content', function( $content ) {
 }, 25 );
 
 /**
+ * 13b. Wrap orphan .iz-seo-dtp-note / .iz-seo-dtp-extra SEO blocks in a standard page container
+ *      when they sit outside the upper content wrapper (e.g. /zebra/, /kontakt/, or full-width pages).
+ */
+function iz_child_wrap_orphan_seo_dtp_blocks( $html ) {
+	if ( ! is_string( $html ) || strpos( $html, 'iz-seo-dtp-' ) === false || strpos( $html, 'iz-seo-dtp-container' ) !== false ) {
+		return $html;
+	}
+	if ( strpos( $html, 'class="iz-desc"' ) !== false ) {
+		return $html;
+	}
+	if ( ! preg_match_all( '/<(\/?)div\b([^>]*)>/i', $html, $matches, PREG_OFFSET_CAPTURE ) ) {
+		return $html;
+	}
+
+	$stack       = array();
+	$last_closed = array();
+	$blocks      = array();
+	$tracking    = null;
+
+	foreach ( $matches[0] as $i => $full_tag ) {
+		$tag_str   = $full_tag[0];
+		$tag_pos   = (int) $full_tag[1];
+		$tag_end   = $tag_pos + strlen( $tag_str );
+		$is_close  = ( '/' === $matches[1][ $i ][0] );
+		$attrs_str = $matches[2][ $i ][0];
+
+		if ( ! $is_close && substr( rtrim( $tag_str ), -2 ) === '/>' ) {
+			continue;
+		}
+
+		if ( ! $is_close ) {
+			$depth = count( $stack );
+			$cls   = '';
+			$sty   = '';
+			if ( preg_match( '/\bclass\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $attrs_str, $cm ) ) {
+				$cls = isset( $cm[2] ) && '' !== $cm[2] ? $cm[2] : $cm[1];
+			}
+			if ( preg_match( '/\bstyle\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $attrs_str, $sm ) ) {
+				$sty = isset( $sm[2] ) && '' !== $sm[2] ? $sm[2] : $sm[1];
+			}
+
+			$is_dtp = (bool) preg_match( '/(?:^|\s)iz-seo-dtp-(?:note|extra)(?:\s|$)/i', $cls );
+			if ( null === $tracking && $is_dtp ) {
+				$prev_at_depth = isset( $last_closed[ $depth ] ) ? $last_closed[ $depth ] : null;
+				$prev_cls      = $prev_at_depth ? $prev_at_depth['class'] : '';
+				$prev_sty      = $prev_at_depth ? $prev_at_depth['style'] : '';
+
+				if ( 0 === $depth ) {
+					$mode     = preg_match( '/max-width\s*:\s*850px/i', $prev_sty ) ? '850' : 'default';
+					$tracking = array(
+						'start' => $tag_pos,
+						'depth' => $depth,
+						'mode'  => $mode,
+					);
+				} elseif ( preg_match( '/(?:^|\s)iz-contact-wrap(?:\s|$)/i', $prev_cls ) ) {
+					$tracking = array(
+						'start' => $tag_pos,
+						'depth' => $depth,
+						'mode'  => '1120',
+					);
+				} elseif ( preg_match( '/max-width\s*:\s*850px/i', $prev_sty ) ) {
+					$tracking = array(
+						'start' => $tag_pos,
+						'depth' => $depth,
+						'mode'  => '850-inner',
+					);
+				}
+			}
+
+			$stack[] = array(
+				'class' => $cls,
+				'style' => $sty,
+			);
+		} else {
+			if ( empty( $stack ) ) {
+				continue;
+			}
+			$popped = array_pop( $stack );
+			$depth  = count( $stack );
+			unset( $last_closed[ $depth + 1 ] );
+
+			if ( null !== $tracking && $depth === $tracking['depth'] ) {
+				$tracking['end'] = $tag_end;
+				$blocks[]        = $tracking;
+				$tracking        = null;
+			} else {
+				$last_closed[ $depth ] = $popped;
+			}
+		}
+	}
+
+	if ( empty( $blocks ) ) {
+		return $html;
+	}
+
+	$groups = array();
+	foreach ( $blocks as $b ) {
+		$last_idx = count( $groups ) - 1;
+		if ( $last_idx >= 0 && $groups[ $last_idx ]['depth'] === $b['depth'] ) {
+			$between = substr( $html, $groups[ $last_idx ]['end'], $b['start'] - $groups[ $last_idx ]['end'] );
+			if ( '' === trim( (string) preg_replace( '/<p>\s*(?:&nbsp;)?\s*<\/p>/i', '', (string) $between ) ) ) {
+				$groups[ $last_idx ]['end'] = $b['end'];
+				continue;
+			}
+		}
+		$groups[] = $b;
+	}
+
+	for ( $g = count( $groups ) - 1; $g >= 0; $g-- ) {
+		$grp = $groups[ $g ];
+		if ( '850' === $grp['mode'] ) {
+			$wrap_cls = 'iz-container iz-seo-dtp-container iz-seo-dtp-container--850';
+		} elseif ( '850-inner' === $grp['mode'] ) {
+			$wrap_cls = 'iz-seo-dtp-container iz-seo-dtp-container--850-inner';
+		} elseif ( '1120' === $grp['mode'] ) {
+			$wrap_cls = 'iz-seo-dtp-container iz-seo-dtp-container--1120';
+		} else {
+			$wrap_cls = 'iz-container iz-seo-dtp-container';
+		}
+		$inner = substr( $html, $grp['start'], $grp['end'] - $grp['start'] );
+		$repl  = '<div class="' . $wrap_cls . '">' . "\n" . $inner . "\n" . '</div>';
+		$html  = substr_replace( $html, $repl, $grp['start'], $grp['end'] - $grp['start'] );
+	}
+
+	return $html;
+}
+
+add_filter( 'the_content', function( $content ) {
+	if ( is_admin() || is_singular( 'post' ) || ( function_exists( 'is_product' ) && is_product() ) ) {
+		return $content;
+	}
+	return iz_child_wrap_orphan_seo_dtp_blocks( $content );
+}, 35 );
+
+/**
  * Prevent PHP 8 warning in parent Suave cg_blog_header_banner() when a page/post
  * has no featured image (wp_get_attachment_image_src returns false).
  */
@@ -1322,6 +1460,7 @@ add_filter( 'woocommerce_email_footer_text', function( $text ) {
 	}
 	$text = preg_replace( '/<p>[^<]*(?:aplikacj[ęe] mobiln|mobile app)[^<]*(?:<a\b[^>]*>[^<]*<\/a>)?[^<]*<\/p>/iu', '', $text );
 	$text = preg_replace( '/Realizuj swoje zam[óo]wienia w biegu\.?\s*(?:<a\b[^>]*>)?\s*Pobierz aplikacj[ęe] mobiln[ąa]\.?(?:<\/a>)?\.?/iu', '', $text );
+	$text = preg_replace( '/,\s*Chab[óo]wka\s+85B\s*,\s*34-700\s+Chab[óo]wka/iu', '', $text );
 	return $text;
 }, 99 );
 

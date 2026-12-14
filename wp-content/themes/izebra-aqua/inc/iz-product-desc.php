@@ -54,7 +54,7 @@ function iz_child_banner_xml( $slug, $title, $alt, $express ) {
 	$d     = iz_child_banner_data( $slug, $title );
 	$chips = '';
 	foreach ( $d['chips'] as $c ) {
-		$chips .= '<li>' . esc_html( $c ) . '</li>';
+		$chips .= '<li class="iz-banner__chip">' . esc_html( $c ) . '</li>';
 	}
 	return '<div class="iz-banner" role="img" aria-label="' . esc_attr( $alt ) . '">'
 		. '<div class="iz-banner__main">'
@@ -150,8 +150,11 @@ function iz_child_structure_description( $html ) {
 		iz_child_add_class( $img, 'iz-desc-img' );
 	}
 
-	// 2. Lists get turkish markers via CSS class.
+	// 2. Lists get turquoise markers via CSS class (skip banner chip lists).
 	foreach ( $xp->query( './/ul|.//ol', $root ) as $list ) {
+		if ( $list instanceof DOMElement && false !== strpos( ' ' . $list->getAttribute( 'class' ) . ' ', ' iz-banner__chips ' ) ) {
+			continue;
+		}
 		iz_child_add_class( $list, 'iz-desc-list' );
 	}
 

@@ -97,6 +97,9 @@ if ( is_page( 'projekty' ) ) {
 		}
 	}
 }
+if ( function_exists( 'iz_child_wrap_orphan_seo_dtp_blocks' ) ) {
+	$iz_content = iz_child_wrap_orphan_seo_dtp_blocks( $iz_content );
+}
 $iz_article_class = 'iz-fullwidth-page' . ( ( '' !== $iz_gallery_html || '' !== $iz_carousel_html ) ? ' iz-projects-page' : '' );
 ?>
 <article id="post-<?php the_ID(); ?>" <?php post_class( $iz_article_class ); ?>>

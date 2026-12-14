@@ -5115,21 +5115,21 @@ html body.iz-aqua-site .iz-desc .iz-desc-lead {
   border-radius: 0 10px 10px 0;
 }
 
-html body.iz-aqua-site .iz-desc ul.iz-desc-list,
+html body.iz-aqua-site .iz-desc ul.iz-desc-list:not(.iz-banner__chips),
 html body.iz-aqua-site .iz-desc ol.iz-desc-list {
   margin: 0 0 18px !important;
   padding: 0 !important;
   list-style: none !important;
 }
 
-html body.iz-aqua-site .iz-desc ul.iz-desc-list > li {
+html body.iz-aqua-site .iz-desc ul.iz-desc-list:not(.iz-banner__chips) > li {
   position: relative;
   margin: 0 0 8px !important;
   padding: 0 0 0 26px !important;
   list-style: none !important;
 }
 
-html body.iz-aqua-site .iz-desc ul.iz-desc-list > li::before {
+html body.iz-aqua-site .iz-desc ul.iz-desc-list:not(.iz-banner__chips) > li::before {
   content: "";
   position: absolute;
   left: 4px;
@@ -5299,29 +5299,47 @@ html body.iz-aqua-site .iz-banner__sub {
   color: #334155;
 }
 
+html body.iz-aqua-site .iz-desc ul.iz-banner__chips,
 html body.iz-aqua-site .iz-banner__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 6px 0 0 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center;
+  gap: 8px !important;
+  margin: 8px 0 0 !important;
   padding: 0 !important;
   list-style: none !important;
 }
 
-html body.iz-aqua-site .iz-banner__chips li {
+html body.iz-aqua-site .iz-desc ul.iz-banner__chips > li,
+html body.iz-aqua-site .iz-banner__chips > li,
+html body.iz-aqua-site .iz-banner__chip {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
   margin: 0 !important;
-  padding: 5px 12px !important;
+  padding: 6px 16px !important;
   list-style: none !important;
   background: #FFFFFF;
   border: 1px solid #B2EBF2;
   border-radius: 999px;
   font-size: 12.5px;
   font-weight: 700;
+  line-height: 1.35;
+  text-align: center !important;
+  text-indent: 0 !important;
   color: #008B99;
 }
 
-html body.iz-aqua-site .iz-banner__chips li::before {
+html body.iz-aqua-site .iz-desc ul.iz-banner__chips > li::before,
+html body.iz-aqua-site .iz-desc ul.iz-banner__chips > li::after,
+html body.iz-aqua-site .iz-banner__chips > li::before,
+html body.iz-aqua-site .iz-banner__chips > li::after {
   display: none !important;
+  content: none !important;
 }
 
 html body.iz-aqua-site .iz-banner__art {
@@ -5370,12 +5388,16 @@ html body.iz-aqua-site .iz-banner__express {
   right: 28px;
   top: 22px;
   z-index: 3;
-  padding: 6px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 16px;
   border-radius: 999px;
   background: #FFFFFF;
   color: #008B99;
   font-size: 13px;
   font-weight: 800;
+  line-height: 1.2;
   letter-spacing: 0.04em;
 }
 
@@ -7931,4 +7953,96 @@ html body.iz-aqua-site #wrapper .iz-branches-section a.iz-branches-cta:focus {
     width: 100%;
   }
 }
+
+/* ============================================================================
+   BOTTOM SEO / DTP BLOCK CONTAINER (/zebra/, /kontakt/, full-width pages)
+   ============================================================================ */
+html body.iz-aqua-site .iz-seo-dtp-container {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 16px 40px;
+  box-sizing: border-box;
+}
+
+/* Match 850px upper content column (e.g. /zebra/: 850px + 2 * 16px side padding = 882px border-box) */
+html body.iz-aqua-site .iz-seo-dtp-container.iz-seo-dtp-container--850 {
+  max-width: 882px;
+}
+
+/* Inside WPBakery column (already padded by .vc_col-sm-12) matching 850px or 1120px (.iz-contact-wrap) */
+html body.iz-aqua-site .iz-seo-dtp-container.iz-seo-dtp-container--850-inner {
+  max-width: 850px;
+  margin: 24px auto 0;
+  padding: 0;
+}
+
+html body.iz-aqua-site .iz-seo-dtp-container.iz-seo-dtp-container--1120 {
+  max-width: 1120px;
+  margin: 24px auto 0;
+  padding: 0;
+}
+
+/* Inside already-contained static page cards (page.php -> .iz-static-page-card), avoid double side padding */
+html body.iz-aqua-site .iz-static-page__content .iz-seo-dtp-container {
+  max-width: 100%;
+  padding: 0;
+}
+
+html body.iz-aqua-site .iz-seo-dtp-container > .iz-seo-dtp-note:first-child > h2:first-child,
+html body.iz-aqua-site .iz-seo-dtp-container > .iz-seo-dtp-note:first-child > h3:first-child {
+  margin-top: 0;
+}
+
+html body.iz-aqua-site .iz-seo-dtp-extra {
+  margin-top: 20px;
+}
+
+/* Fallback if cached HTML renders direct .iz-seo-dtp-note / .iz-seo-dtp-extra children without wrapper */
+html body.iz-aqua-site .iz-fullwidth-page > .entry-content > .iz-seo-dtp-note,
+html body.iz-aqua-site .iz-fullwidth-page > .entry-content > .iz-seo-dtp-extra {
+  width: 100%;
+  max-width: 1240px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+  box-sizing: border-box;
+}
+
+html body.iz-aqua-site.page-id-1948 .iz-fullwidth-page > .entry-content > .iz-seo-dtp-note,
+html body.iz-aqua-site.page-id-1948 .iz-fullwidth-page > .entry-content > .iz-seo-dtp-extra {
+  max-width: 882px;
+}
+
+html body.iz-aqua-site .iz-fullwidth-page > .entry-content > .iz-seo-dtp-extra:last-child,
+html body.iz-aqua-site .iz-fullwidth-page > .entry-content > .iz-seo-dtp-note:last-child {
+  padding-bottom: 40px;
+}
+
+@media (min-width: 769px) and (max-width: 882px) {
+  html body.iz-aqua-site.page-id-1948 .iz-fullwidth-page > .entry-content {
+    padding-left: 16px;
+    padding-right: 16px;
+    box-sizing: border-box;
+  }
+
+  html body.iz-aqua-site.page-id-1948 .iz-fullwidth-page > .entry-content > .iz-seo-dtp-container,
+  html body.iz-aqua-site.page-id-1948 .iz-fullwidth-page > .entry-content > .iz-seo-dtp-note,
+  html body.iz-aqua-site.page-id-1948 .iz-fullwidth-page > .entry-content > .iz-seo-dtp-extra {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  html body.iz-aqua-site.page .entry-content > .iz-seo-dtp-container,
+  html body.iz-aqua-site.page .iz-fullwidth-page > .entry-content > .iz-seo-dtp-note,
+  html body.iz-aqua-site.page .iz-fullwidth-page > .entry-content > .iz-seo-dtp-extra {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-bottom: 32px;
+  }
+}
+
 
