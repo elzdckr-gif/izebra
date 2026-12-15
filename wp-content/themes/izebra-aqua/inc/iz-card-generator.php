@@ -548,13 +548,13 @@ add_shortcode( 'iz_card_generator', function() {
 					<div class="iz-cg-presets-grid" id="iz-cg-presets-grid"></div>
 				</div>
 
-				<!-- Krok 3: Opcjonalny generator płaskiego tła 2D AI + jednolity kolor -->
+				<!-- Krok 3: Opcjonalny generator płaskiego tła 2D AI + własne zdjęcie/tło + jednolity kolor -->
 				<div class="iz-cg-section">
 					<div class="iz-cg-section__head">
 						<span class="iz-cg-step-num">3</span>
-						<h2>Tło aktywnej strony (kolor lub generator tła AI 2D)</h2>
+						<h2>Tło aktywnej strony (kolor, własne zdjęcie lub tło AI)</h2>
 					</div>
-					<label class="iz-cg-label" for="iz-cg-ai-prompt">Opcjonalny opis płaskiego tła 2D (bez tekstu i logo)</label>
+					<label class="iz-cg-label" for="iz-cg-ai-prompt">Opcjonalny opis płaskiego tła 2D AI (bez tekstu i logo)</label>
 					<textarea id="iz-cg-ai-prompt" class="iz-cg-textarea" rows="2" maxlength="320" placeholder="np. jasny papier bawełniany, ciemny granat ze złotym akcentem w prawym rogu, minimalistyczne geometryczne tło"></textarea>
 					<div class="iz-cg-ai-bar">
 						<div class="iz-cg-ai-btns">
@@ -562,11 +562,17 @@ add_shortcode( 'iz_card_generator', function() {
 								<span class="iz-cg-btn__icon" aria-hidden="true">&#10024;</span>
 								<span>Generuj tło AI</span>
 							</button>
-							<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-bg-clear">
-								Usuń tło / Jednolity kolor
-							</button>
+							<label class="iz-cg-btn iz-cg-btn--upload" for="iz-cg-bg-upload">
+								<span>&#128247; Wgraj własne tło / zdjęcie</span>
+								<input type="file" id="iz-cg-bg-upload" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+							</label>
 						</div>
-						<span class="iz-cg-ai-quota" id="iz-cg-ai-quota">Pozostało dzisiaj: <strong><?php echo esc_html( (string) $remaining ); ?>/<?php echo esc_html( (string) IZ_CARD_AI_DAILY_LIMIT ); ?></strong></span>
+						<span class="iz-cg-ai-quota" id="iz-cg-ai-quota">Pozostało AI: <strong><?php echo esc_html( (string) $remaining ); ?>/<?php echo esc_html( (string) IZ_CARD_AI_DAILY_LIMIT ); ?></strong></span>
+					</div>
+					<div class="iz-cg-bg-tools" id="iz-cg-bg-tools" hidden>
+						<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-bg-fit">Dopasuj do całego spadu</button>
+						<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-bg-center">Wycentruj</button>
+						<button type="button" class="iz-cg-btn iz-cg-btn--danger-soft" id="iz-cg-bg-clear">Usuń własne tło</button>
 					</div>
 					<div class="iz-cg-bg-color-bar">
 						<label class="iz-cg-color-inline">
@@ -740,10 +746,10 @@ add_shortcode( 'iz_card_generator', function() {
 						<button type="button" class="iz-cg-mode-btn is-active" data-mode="work">Tryb roboczy (spady 3 mm + margines 6 mm)</button>
 						<button type="button" class="iz-cg-mode-btn" data-mode="trimmed">Podgląd po przycięciu</button>
 					</div>
-				</div>
-
-				<div class="iz-cg-margin-warn" id="iz-cg-margin-warn" hidden>
-					&#9888; Uwaga: przesunięty tekst znajduje się bliżej niż <strong>6 mm od linii cięcia</strong> (ryzyko obcięcia lub nierównych marginesów). Cofnij element wewnątrz zielonej ramki.
+					<div class="iz-cg-edit-mode-toggle" role="group" aria-label="Tryb pracy myszy">
+						<button type="button" class="iz-cg-edit-mode-btn is-active" data-edit-mode="text">&#9998; Edytuj teksty</button>
+						<button type="button" class="iz-cg-edit-mode-btn" data-edit-mode="bg">&#128444; Kadruj / przesuń tło</button>
+					</div>
 				</div>
 
 				<div class="iz-cg-stage-scroll" id="iz-cg-stage-scroll" oncontextmenu="return false;">

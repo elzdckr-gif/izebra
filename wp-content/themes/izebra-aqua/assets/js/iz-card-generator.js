@@ -35,6 +35,7 @@
 		sides: 'single',
 		activeSide: 'front',
 		viewMode: 'work', // 'work' | 'trimmed'
+		editMode: 'text', // 'text' | 'bg'
 		zoom: 1,
 		activePresetId: PRESETS[0] ? PRESETS[0].id : 'min-01',
 		activeCat: 'all',
@@ -45,6 +46,8 @@
 		bgImageBackData: '',
 		bgImageFrontObj: null,
 		bgImageBackObj: null,
+		bgBoxFront: null, // { xMm, yMm, wMm, hMm } względem BleedBox (0,0)
+		bgBoxBack: null,
 		removeLogoBg: true,
 		logoOrigImg: null,
 		logoImg: null,
@@ -60,6 +63,10 @@
 		presetsGrid: document.getElementById('iz-cg-presets-grid'),
 		aiPrompt: document.getElementById('iz-cg-ai-prompt'),
 		aiBtn: document.getElementById('iz-cg-ai-btn'),
+		bgUpload: document.getElementById('iz-cg-bg-upload'),
+		bgTools: document.getElementById('iz-cg-bg-tools'),
+		bgFitBtn: document.getElementById('iz-cg-bg-fit'),
+		bgCenterBtn: document.getElementById('iz-cg-bg-center'),
 		bgClearBtn: document.getElementById('iz-cg-bg-clear'),
 		bgColorInput: document.getElementById('iz-cg-bg-color'),
 		aiQuota: document.getElementById('iz-cg-ai-quota'),
@@ -82,7 +89,6 @@
 		elIconStyle: document.getElementById('iz-cg-el-icon-style'),
 		tabBack: document.getElementById('iz-cg-tab-back'),
 		resetPosBtn: document.getElementById('iz-cg-reset-pos'),
-		marginWarn: document.getElementById('iz-cg-margin-warn'),
 		konvaMount: document.getElementById('iz-cg-konva-mount'),
 		legend: document.getElementById('iz-cg-legend'),
 		dimBleed: document.getElementById('iz-cg-dim-bleed'),
@@ -166,6 +172,8 @@
 			state.bgImageBackData = '';
 			state.bgImageFrontObj = null;
 			state.bgImageBackObj = null;
+			state.bgBoxFront = null;
+			state.bgBoxBack = null;
 		}
 
 		state.elementsFront = (preset.front || []).map(function (t) { return clonePresetLine(t, sx, sy); });
@@ -325,22 +333,90 @@
 	}
 
 	// =========================================================================
-	// RENDEROWANIE PŁÓTNA KONVA.JS (RETINA + ZOOM + PROWADNICE 6 MM)
+	// POMOCNIKI TŁA (DOPASOWANIE DO SPADU, CENTROWANIE, EKSPORT 300 DPI)
 	// =========================================================================
-	function isOutOfSafeMargin(item, approxH_mm, trimW, trimH) {
-		const minM = SAFE_MARGIN_MM;
-		if (item.xMm < minM || item.yMm < minM) return true;
-		if (item.xMm + item.maxWMm > trimW - minM + 0.3) return true;
-		if (item.yMm + approxH_mm > trimH - minM + 0.3) return true;
-		return false;
+	function getActiveBgObj() {
+		return state.activeSide === 'back' ? state.bgImageBackObj : state.bgImageFrontObj;
 	}
 
+	function getActiveBgBox() {
+		return state.activeSide === 'back' ? state.bgBoxBack : state.bgBoxFront;
+	}
+
+	function setActiveBgBox(box) {
+		if (state.activeSide === 'back') {
+			state.bgBoxBack = box;
+		} else {
+			state.bgBoxFront = box;
+		}
+	}
+
+	function fitBgBoxCover(imgObj) {
+		if (!imgObj) return null;
+		const d = getFormatDims();
+		const iw = imgObj.width || d.bleedW;
+		const ih = imgObj.height || d.bleedH;
+		const scale = Math.max(d.bleedW / iw, d.bleedH / ih);
+		const wMm = +(iw * scale).toFixed(2);
+		const hMm = +(ih * scale).toFixed(2);
+		return {
+			xMm: +((d.bleedW - wMm) / 2).toFixed(2),
+			yMm: +((d.bleedH - hMm) / 2).toFixed(2),
+			wMm: wMm,
+			hMm: hMm
+		};
+	}
+
+	function syncBgToolsVisibility() {
+		if (el.bgTools) {
+			el.bgTools.hidden = !getActiveBgObj();
+		}
+	}
+
+	function setEditMode(mode) {
+		state.editMode = (mode === 'bg') ? 'bg' : 'text';
+		root.querySelectorAll('.iz-cg-edit-mode-btn').forEach(function (b) {
+			b.classList.toggle('is-active', b.getAttribute('data-edit-mode') === state.editMode);
+		});
+		renderStage();
+	}
+
+	function renderCroppedBackgroundPng300(side) {
+		const imgObj = side === 'back' ? state.bgImageBackObj : state.bgImageFrontObj;
+		if (!imgObj) return '';
+		const d = getFormatDims();
+		const wPx = state.format === '85x55' ? 1075 : 1134;
+		const hPx = state.format === '85x55' ? 720 : 661;
+		const kx = wPx / d.bleedW;
+		const ky = hPx / d.bleedH;
+		const box = (side === 'back' ? state.bgBoxBack : state.bgBoxFront) || fitBgBoxCover(imgObj);
+		const bgCol = side === 'back' ? state.bgColorBack : state.bgColorFront;
+
+		const off = document.createElement('canvas');
+		off.width = wPx;
+		off.height = hPx;
+		const ctx = off.getContext('2d');
+		ctx.fillStyle = bgCol;
+		ctx.fillRect(0, 0, wPx, hPx);
+		ctx.drawImage(imgObj, box.xMm * kx, box.yMm * ky, box.wMm * kx, box.hMm * ky);
+		try {
+			return off.toDataURL('image/png');
+		} catch (err) {
+			return '';
+		}
+	}
+
+	// =========================================================================
+	// RENDEROWANIE PŁÓTNA KONVA.JS (RETINA + ZOOM + KADROWANIE TŁA + PROWADNICE 6 MM)
+	// =========================================================================
 	function renderStage() {
 		if (!el.konvaMount) return;
 
+		syncBgToolsVisibility();
 		const d = getFormatDims();
 		const pxPerMm = getPxPerMm();
 		const isWork = (state.viewMode === 'work');
+		const isBgMode = (state.editMode === 'bg');
 		const stageWMm = isWork ? d.bleedW : d.trimW;
 		const stageHMm = isWork ? d.bleedH : d.trimH;
 		const oxMm = isWork ? BLEED_MM : 0;
@@ -364,13 +440,18 @@
 		});
 
 		bgLayer = new Konva.Layer();
-		contentLayer = new Konva.Layer();
+		contentLayer = new Konva.Layer({ listening: !isBgMode });
 		guideLayer = new Konva.Layer({ listening: false });
 
 		const bgColor = state.activeSide === 'back' ? state.bgColorBack : state.bgColorFront;
-		const bgImgObj = state.activeSide === 'back' ? state.bgImageBackObj : state.bgImageFrontObj;
+		const bgImgObj = getActiveBgObj();
+		let bgBox = getActiveBgBox();
+		if (bgImgObj && !bgBox) {
+			bgBox = fitBgBoxCover(bgImgObj);
+			setActiveBgBox(bgBox);
+		}
 
-		// 1. Tło wypełniające cały BleedBox (lub TrimBox w trybie przyciętym)
+		// 1. Kolor bazowy tła + kadrowalne zdjęcie/tło
 		bgLayer.add(new Konva.Rect({
 			x: 0,
 			y: 0,
@@ -379,23 +460,62 @@
 			fill: bgColor
 		}));
 
-		if (bgImgObj) {
-			bgLayer.add(new Konva.Image({
-				x: isWork ? 0 : -BLEED_MM * pxPerMm,
-				y: isWork ? 0 : -BLEED_MM * pxPerMm,
-				width: d.bleedW * pxPerMm,
-				height: d.bleedH * pxPerMm,
-				image: bgImgObj
-			}));
+		if (bgImgObj && bgBox) {
+			const offX = isWork ? 0 : -BLEED_MM;
+			const offY = isWork ? 0 : -BLEED_MM;
+			const bgNode = new Konva.Image({
+				x: (offX + bgBox.xMm) * pxPerMm,
+				y: (offY + bgBox.yMm) * pxPerMm,
+				width: bgBox.wMm * pxPerMm,
+				height: bgBox.hMm * pxPerMm,
+				image: bgImgObj,
+				draggable: isBgMode,
+				listening: isBgMode
+			});
+
+			bgLayer.add(bgNode);
+
+			if (isBgMode) {
+				bgNode.on('mouseenter', function () { stage.container().style.cursor = 'move'; });
+				bgNode.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
+				const syncBgBoxFromNode = function () {
+					const sx = bgNode.scaleX();
+					const sy = bgNode.scaleY();
+					bgBox.xMm = +((bgNode.x() / pxPerMm) - offX).toFixed(2);
+					bgBox.yMm = +((bgNode.y() / pxPerMm) - offY).toFixed(2);
+					bgBox.wMm = +(Math.max(5, (bgNode.width() * sx) / pxPerMm)).toFixed(2);
+					bgBox.hMm = +(Math.max(5, (bgNode.height() * sy) / pxPerMm)).toFixed(2);
+					bgNode.width(bgBox.wMm * pxPerMm);
+					bgNode.height(bgBox.hMm * pxPerMm);
+					bgNode.scaleX(1);
+					bgNode.scaleY(1);
+				};
+				bgNode.on('dragend', syncBgBoxFromNode);
+				bgNode.on('transformend', syncBgBoxFromNode);
+
+				const tr = new Konva.Transformer({
+					nodes: [bgNode],
+					keepRatio: true,
+					rotateEnabled: false,
+					enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+					borderStroke: '#00A8B5',
+					anchorStroke: '#00A8B5',
+					anchorFill: '#FFFFFF',
+					anchorSize: 9
+				});
+				bgLayer.add(tr);
+			}
 		}
 
 		bgLayer.on('click tap', function () {
-			state.selectedId = null;
-			updateLineEditorPanel();
-			renderStage();
+			if (!isBgMode) {
+				state.selectedId = null;
+				updateLineEditorPanel();
+				renderStage();
+			}
 		});
 
-		// 2. Logo (przesuwalne myszką / dotykiem)
+		// 2. Logo (przesuwalne myszką / dotykiem w trybie edycji tekstów)
 		if (state.logoImg) {
 			const lb = state.activeSide === 'back' ? state.logoBoxBack : state.logoBoxFront;
 			const logoNode = new Konva.Image({
@@ -404,7 +524,7 @@
 				width: lb.wMm * pxPerMm,
 				height: lb.hMm * pxPerMm,
 				image: state.logoImg,
-				draggable: true
+				draggable: !isBgMode
 			});
 			logoNode.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
 			logoNode.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
@@ -415,8 +535,7 @@
 			contentLayer.add(logoNode);
 		}
 
-		// 3. Niezależne linijki tekstu + ikony SVG
-		let anyWarning = false;
+		// 3. Niezależne linijki tekstu + ikony SVG (bez ostrzeżeń o 6 mm)
 		const list = getActiveElements();
 
 		list.forEach(function (item) {
@@ -427,12 +546,12 @@
 			const boxW = item.maxWMm * pxPerMm;
 			const hasIcon = (item.iconType && item.iconType !== 'none' && item.iconStyle && item.iconStyle !== 'none');
 			const iconGap = hasIcon ? fontPx * 1.45 : 0;
-			const isSelected = (item.id === state.selectedId);
+			const isSelected = (!isBgMode && item.id === state.selectedId);
 
 			const grp = new Konva.Group({
 				x: (oxMm + item.xMm) * pxPerMm,
 				y: (oyMm + item.yMm) * pxPerMm,
-				draggable: true
+				draggable: !isBgMode
 			});
 
 			const textMeasureNode = new Konva.Text({
@@ -448,7 +567,6 @@
 			const drawFontPx = naturalW > availTextW ? Math.max(5, fontPx * (availTextW / naturalW)) : fontPx;
 			textMeasureNode.fontSize(drawFontPx);
 			const measuredW = Math.min(availTextW, textMeasureNode.width());
-			const approxHMm = (drawFontPx * 1.25) / pxPerMm;
 
 			let textX = 0;
 			let iconCx = fontPx * 0.45;
@@ -471,17 +589,14 @@
 			}
 			grp.add(textMeasureNode);
 
-			const warn = isOutOfSafeMargin(item, approxHMm, d.trimW, d.trimH);
-			if (warn) anyWarning = true;
-
-			if (isSelected || warn) {
+			if (isSelected) {
 				grp.add(new Konva.Rect({
 					x: -3,
 					y: -2,
 					width: boxW + 6,
 					height: drawFontPx * 1.22 + 4,
-					stroke: warn ? '#DC2626' : '#00A8B5',
-					strokeWidth: warn ? 1.5 : 1.1,
+					stroke: '#00A8B5',
+					strokeWidth: 1.1,
 					dash: [4, 3],
 					listening: false
 				}));
@@ -499,8 +614,6 @@
 			grp.on('dragmove', function () {
 				item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
 				item.yMm = +((grp.y() / pxPerMm) - oyMm).toFixed(2);
-				const nowWarn = isOutOfSafeMargin(item, approxHMm, d.trimW, d.trimH);
-				if (el.marginWarn) el.marginWarn.hidden = !nowWarn;
 			});
 			grp.on('dragend', function () {
 				item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
@@ -511,13 +624,8 @@
 			contentLayer.add(grp);
 		});
 
-		if (el.marginWarn) {
-			el.marginWarn.hidden = !anyWarning;
-		}
-
 		// 4. Prowadnice prepress (tylko w Trybie roboczym)
 		if (isWork) {
-			// Czerwona przerywana linia cięcia (TrimBox)
 			guideLayer.add(new Konva.Rect({
 				x: BLEED_MM * pxPerMm,
 				y: BLEED_MM * pxPerMm,
@@ -527,7 +635,6 @@
 				strokeWidth: 1,
 				dash: [5, 4]
 			}));
-			// Zielona przerywana ramka bezpiecznego marginesu 6 mm od linii cięcia
 			guideLayer.add(new Konva.Rect({
 				x: (BLEED_MM + SAFE_MARGIN_MM) * pxPerMm,
 				y: (BLEED_MM + SAFE_MARGIN_MM) * pxPerMm,
@@ -811,6 +918,69 @@
 		});
 	});
 
+	root.querySelectorAll('.iz-cg-edit-mode-btn').forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			setEditMode(btn.getAttribute('data-edit-mode'));
+		});
+	});
+
+	if (el.bgFitBtn) {
+		el.bgFitBtn.addEventListener('click', function () {
+			const obj = getActiveBgObj();
+			if (!obj) return;
+			setActiveBgBox(fitBgBoxCover(obj));
+			renderStage();
+		});
+	}
+
+	if (el.bgCenterBtn) {
+		el.bgCenterBtn.addEventListener('click', function () {
+			const box = getActiveBgBox();
+			if (!box) return;
+			const d = getFormatDims();
+			box.xMm = +((d.bleedW - box.wMm) / 2).toFixed(2);
+			box.yMm = +((d.bleedH - box.hMm) / 2).toFixed(2);
+			renderStage();
+		});
+	}
+
+	if (el.bgUpload) {
+		el.bgUpload.addEventListener('change', function () {
+			const file = el.bgUpload.files && el.bgUpload.files[0];
+			if (!file) return;
+			if (file.size > 6 * 1024 * 1024) {
+				el.aiStatus.textContent = 'Plik tła jest za duży (maks. 6 MB).';
+				el.aiStatus.className = 'iz-cg-ai-status is-error';
+				el.bgUpload.value = '';
+				return;
+			}
+			const reader = new FileReader();
+			reader.onload = function (ev) {
+				const img = new Image();
+				img.onload = function () {
+					const box = fitBgBoxCover(img);
+					if (state.activeSide === 'back') {
+						state.bgImageBackObj = img;
+						state.bgImageBackData = ev.target.result;
+						state.bgBoxBack = box;
+					} else {
+						state.bgImageFrontObj = img;
+						state.bgImageFrontData = ev.target.result;
+						state.bgBoxFront = box;
+					}
+					el.bgUpload.value = '';
+					setEditMode('bg');
+					if (el.aiStatus) {
+						el.aiStatus.textContent = 'Wgrano własne tło! Przesuwaj je lub skaluj za narożniki na podglądzie.';
+						el.aiStatus.className = 'iz-cg-ai-status is-success';
+					}
+				};
+				img.src = ev.target.result;
+			};
+			reader.readAsDataURL(file);
+		});
+	}
+
 	if (el.resetPosBtn) {
 		el.resetPosBtn.addEventListener('click', function () {
 			const preset = PRESETS.find(function (p) { return p.id === state.activePresetId; }) || PRESETS[0];
@@ -834,15 +1004,17 @@
 			if (state.activeSide === 'back') {
 				state.bgImageBackData = '';
 				state.bgImageBackObj = null;
+				state.bgBoxBack = null;
 			} else {
 				state.bgImageFrontData = '';
 				state.bgImageFrontObj = null;
+				state.bgBoxFront = null;
 			}
 			if (el.aiStatus) {
 				el.aiStatus.textContent = 'Usunięto tło graficzne — aktywny jednolity kolor tła.';
 				el.aiStatus.className = 'iz-cg-ai-status is-success';
 			}
-			renderStage();
+			setEditMode('text');
 		});
 	}
 
@@ -933,13 +1105,16 @@
 						}
 						const img = new Image();
 						img.onload = function () {
+							const box = fitBgBoxCover(img);
 							if (state.activeSide === 'back') {
 								state.bgImageBackData = res.data.bgDataUrl;
 								state.bgImageBackObj = img;
+								state.bgBoxBack = box;
 								if (res.data.bgColor) state.bgColorBack = res.data.bgColor;
 							} else {
 								state.bgImageFrontData = res.data.bgDataUrl;
 								state.bgImageFrontObj = img;
+								state.bgBoxFront = box;
 								if (res.data.bgColor) state.bgColorFront = res.data.bgColor;
 							}
 							syncBgColorControl();
@@ -1001,8 +1176,10 @@
 		fd.append('target_mode', targetMode);
 		fd.append('design', JSON.stringify(designPayload));
 		if (state.logoPngData) fd.append('logo_png', state.logoPngData);
-		if (state.bgImageFrontData) fd.append('bg_front_png', state.bgImageFrontData);
-		if (state.bgImageBackData) fd.append('bg_back_png', state.bgImageBackData);
+		const expBgFront = renderCroppedBackgroundPng300('front') || state.bgImageFrontData;
+		const expBgBack = renderCroppedBackgroundPng300('back') || state.bgImageBackData;
+		if (expBgFront) fd.append('bg_front_png', expBgFront);
+		if (expBgBack) fd.append('bg_back_png', expBgBack);
 
 		fetch(CFG.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd })
 			.then(function (r) { return r.json(); })

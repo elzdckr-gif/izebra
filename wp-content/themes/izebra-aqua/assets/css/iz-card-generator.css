@@ -378,6 +378,28 @@
 	font-size: 13px;
 }
 
+.iz-cg-btn--upload {
+	padding: 8px 13px;
+	background: #e6f7f9;
+	color: #00737d;
+	border: 1px solid #b2ebf2;
+	font-size: 13px;
+}
+
+.iz-cg-btn--danger-soft {
+	padding: 7px 12px;
+	background: #fee2e2;
+	color: #b91c1c;
+	font-size: 12px;
+}
+
+.iz-cg-bg-tools {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 10px;
+}
+
 .iz-cg-btn--ghost {
 	padding: 8px 12px;
 	background: #f1f5f9;
@@ -579,7 +601,33 @@
 }
 
 .iz-cg-mode-bar {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 	margin-bottom: 10px;
+}
+
+.iz-cg-edit-mode-toggle {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 6px;
+}
+
+.iz-cg-edit-mode-btn {
+	padding: 7px 10px;
+	border: 1.5px solid #cbd5e1;
+	border-radius: 8px;
+	background: #ffffff;
+	color: #334155;
+	font-size: 12.5px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.iz-cg-edit-mode-btn.is-active {
+	border-color: #0f172a;
+	background: #0f172a;
+	color: #ffffff;
 }
 
 .iz-cg-mode-toggle {
