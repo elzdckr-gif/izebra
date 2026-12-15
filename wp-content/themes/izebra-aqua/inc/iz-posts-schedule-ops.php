@@ -793,8 +793,15 @@ function iz_posts_ops_full_seo_audit() {
 		WPBMap::addAllMappedShortcodes();
 	}
 
-	$backup_raw     = get_option( 'iz_last_db_backup_receipt', '' );
-	$backup_receipt = is_string( $backup_raw ) ? json_decode( $backup_raw, true ) : $backup_raw;
+	$receipt_file   = get_stylesheet_directory() . '/seo-cron/backup-receipt.json';
+	$backup_receipt = null;
+	if ( @file_exists( $receipt_file ) && @is_readable( $receipt_file ) ) {
+		$backup_receipt = json_decode( (string) @file_get_contents( $receipt_file ), true );
+	}
+	if ( empty( $backup_receipt ) ) {
+		$backup_raw     = get_option( 'iz_last_db_backup_receipt', '' );
+		$backup_receipt = is_string( $backup_raw ) ? json_decode( $backup_raw, true ) : $backup_raw;
+	}
 
 	$active_plugins = (array) get_option( 'active_plugins', array() );
 	$relevant_plugs = array();

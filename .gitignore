@@ -20,5 +20,6 @@ wp-content/themes/suave/seo-cron/tmp-*
 wp-content/themes/izebra-aqua/seo-cron/.env
 wp-content/themes/izebra-aqua/seo-cron/*.log
 wp-content/themes/izebra-aqua/seo-cron/tmp-*
+wp-content/themes/izebra-aqua/seo-cron/backup-receipt.json
 build/
 wp-content/plugins/
