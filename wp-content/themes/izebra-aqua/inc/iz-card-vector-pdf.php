@@ -1041,52 +1041,112 @@ class IZ_Vector_Card_PDF_Builder {
 				$icon_s   = (string) ( $el['iconStyle'] ?? 'none' );
 				$has_icon = ( $icon_t !== 'none' && $icon_s !== 'none' && in_array( $icon_t, array( 'phone', 'email', 'website', 'address', 'social' ), true ) );
 
-				$base_x_pt = $trim_x0 + ( $x_mm * self::MM_TO_PT );
-				// y_mm oznacza górę linii tekstu w UI; linia bazowa tekstu jest przesunięta o ~0.82 * font_pt w dół
-				$base_y_pt = $trim_y1 - ( $y_mm * self::MM_TO_PT ) - ( $font_pt * 0.82 );
-				$max_w_pt  = $max_w_mm * self::MM_TO_PT;
-				$cps       = IZ_TTF_Outliner::utf8_to_codepoints( $txt );
-				$txt_w_pt  = $outliner->measure_width_pt( $cps, $font_pt, 0.0 );
-
-				$icon_gap_pt = $has_icon ? ( $font_pt * 1.45 ) : 0.0;
-				$text_x_pt   = $base_x_pt;
-				$centered    = false;
-
-				if ( $align === 'center' ) {
-					$center_x_pt = $base_x_pt + ( $max_w_pt / 2.0 );
-					$text_x_pt   = $center_x_pt + ( $icon_gap_pt / 2.0 );
-					$centered    = true;
-					if ( $has_icon ) {
-						$draw_w  = min( $max_w_pt - $icon_gap_pt, $txt_w_pt );
-						$icon_cx = $center_x_pt - ( ( $draw_w + $icon_gap_pt ) / 2.0 ) + ( $font_pt * 0.45 );
-						$stream .= self::contact_icon_pt( $icon_t, $icon_s, $icon_cx, $base_y_pt + ( $font_pt * 0.32 ), $font_pt * 0.36, $el_rgb, $rgb_bg );
-					}
-				} elseif ( $align === 'right' ) {
-					$right_x_pt = $base_x_pt + $max_w_pt;
-					$draw_w     = min( $max_w_pt - $icon_gap_pt, $txt_w_pt );
-					$text_x_pt  = $right_x_pt - $draw_w;
-					if ( $has_icon ) {
-						$icon_cx = $text_x_pt - $icon_gap_pt + ( $font_pt * 0.45 );
-						$stream .= self::contact_icon_pt( $icon_t, $icon_s, $icon_cx, $base_y_pt + ( $font_pt * 0.32 ), $font_pt * 0.36, $el_rgb, $rgb_bg );
-					}
-				} else {
-					if ( $has_icon ) {
-						$icon_cx   = $base_x_pt + ( $font_pt * 0.45 );
-						$stream   .= self::contact_icon_pt( $icon_t, $icon_s, $icon_cx, $base_y_pt + ( $font_pt * 0.32 ), $font_pt * 0.36, $el_rgb, $rgb_bg );
-						$text_x_pt = $base_x_pt + $icon_gap_pt;
+				// Zawijanie przed aktywnym logo i kodem QR (min. 3.5 mm odstępu) — 1:1 z Konva.js
+				$obstacles = array();
+				if ( $logo_gd && ! empty( $data['logoBox'] ) && is_array( $data['logoBox'] ) ) {
+					$obstacles[] = array(
+						'xMm' => (float) ( $data['logoBox']['xMm'] ?? 60.0 ),
+						'yMm' => (float) ( $data['logoBox']['yMm'] ?? 6.0 ),
+						'wMm' => (float) ( $data['logoBox']['wMm'] ?? 20.0 ),
+						'hMm' => (float) ( $data['logoBox']['hMm'] ?? 12.0 ),
+					);
+				}
+				if ( ! empty( $data['qrBox'] ) && is_array( $data['qrBox'] ) && ! empty( $data['qrBox']['modules'] ) ) {
+					$qr_s        = max( 8.0, (float) ( $data['qrBox']['sizeMm'] ?? 16.0 ) );
+					$obstacles[] = array(
+						'xMm' => (float) ( $data['qrBox']['xMm'] ?? 66.0 ),
+						'yMm' => (float) ( $data['qrBox']['yMm'] ?? 28.0 ),
+						'wMm' => $qr_s,
+						'hMm' => $qr_s,
+					);
+				}
+				$gap_mm     = 3.5;
+				$est_line_h = max( 4.5, $font_pt * self::PT_TO_MM * 2.2 );
+				foreach ( $obstacles as $ob ) {
+					if ( $ob['yMm'] < ( $y_mm + $est_line_h ) && ( $ob['yMm'] + $ob['hMm'] + $gap_mm ) > $y_mm ) {
+						if ( $align === 'right' ) {
+							if ( ( $ob['xMm'] + $ob['wMm'] ) < ( $x_mm + $max_w_mm - 8.0 ) && ( $ob['xMm'] + $ob['wMm'] + $gap_mm ) > $x_mm ) {
+								$new_x    = $ob['xMm'] + $ob['wMm'] + $gap_mm;
+								$max_w_mm = max( 14.0, ( $x_mm + $max_w_mm ) - $new_x );
+								$x_mm     = $new_x;
+							}
+						} elseif ( $ob['xMm'] > ( $x_mm + 8.0 ) && ( $ob['xMm'] - $gap_mm ) < ( $x_mm + $max_w_mm ) ) {
+							$max_w_mm = max( 14.0, $ob['xMm'] - $gap_mm - $x_mm );
+						}
 					}
 				}
 
-				$stream .= $outliner->render_outlined_text(
-					$txt,
-					$text_x_pt,
-					$base_y_pt,
-					$font_pt,
-					max( 14.0, $max_w_pt - $icon_gap_pt ),
-					$el_rgb,
-					$centered,
-					0.0
-				);
+				$base_x_pt   = $trim_x0 + ( $x_mm * self::MM_TO_PT );
+				$base_y_pt   = $trim_y1 - ( $y_mm * self::MM_TO_PT ) - ( $font_pt * 0.82 );
+				$max_w_pt    = $max_w_mm * self::MM_TO_PT;
+				$icon_gap_pt = $has_icon ? ( $font_pt * 1.45 ) : 0.0;
+				$avail_w_pt  = max( 14.0, $max_w_pt - $icon_gap_pt );
+
+				// Zawijanie wyrazów do nowej linii zamiast nachodzenia na logo/QR
+				$words         = preg_split( '/\s+/u', $txt );
+				$wrapped_lines = array();
+				$cur_line      = '';
+				foreach ( $words as $w ) {
+					if ( $w === '' ) {
+						continue;
+					}
+					$cand   = ( $cur_line === '' ) ? $w : ( $cur_line . ' ' . $w );
+					$cand_w = $outliner->measure_width_pt( IZ_TTF_Outliner::utf8_to_codepoints( $cand ), $font_pt, 0.0 );
+					if ( $cur_line !== '' && $cand_w > $avail_w_pt ) {
+						$wrapped_lines[] = $cur_line;
+						$cur_line        = $w;
+					} else {
+						$cur_line = $cand;
+					}
+				}
+				if ( $cur_line !== '' ) {
+					$wrapped_lines[] = $cur_line;
+				}
+				if ( empty( $wrapped_lines ) ) {
+					$wrapped_lines = array( $txt );
+				}
+
+				$first_w_pt = $outliner->measure_width_pt( IZ_TTF_Outliner::utf8_to_codepoints( $wrapped_lines[0] ), $font_pt, 0.0 );
+				$draw_w     = min( $avail_w_pt, $first_w_pt );
+				if ( $has_icon ) {
+					if ( $align === 'center' ) {
+						$center_x_pt = $base_x_pt + ( $max_w_pt / 2.0 );
+						$icon_cx     = $center_x_pt - ( ( $draw_w + $icon_gap_pt ) / 2.0 ) + ( $font_pt * 0.45 );
+					} elseif ( $align === 'right' ) {
+						$right_x_pt = $base_x_pt + $max_w_pt;
+						$icon_cx    = ( $right_x_pt - $draw_w ) - $icon_gap_pt + ( $font_pt * 0.45 );
+					} else {
+						$icon_cx = $base_x_pt + ( $font_pt * 0.45 );
+					}
+					$stream .= self::contact_icon_pt( $icon_t, $icon_s, $icon_cx, $base_y_pt + ( $font_pt * 0.32 ), $font_pt * 0.36, $el_rgb, $rgb_bg );
+				}
+
+				$line_step_pt = $font_pt * 1.22;
+				foreach ( $wrapped_lines as $li => $line_str ) {
+					$ly_pt     = $base_y_pt - ( $li * $line_step_pt );
+					$lw_pt     = $outliner->measure_width_pt( IZ_TTF_Outliner::utf8_to_codepoints( $line_str ), $font_pt, 0.0 );
+					$centered  = false;
+					$text_x_pt = $base_x_pt;
+					if ( $align === 'center' ) {
+						$text_x_pt = $base_x_pt + ( $max_w_pt / 2.0 ) + ( $icon_gap_pt / 2.0 );
+						$centered  = true;
+					} elseif ( $align === 'right' ) {
+						$text_x_pt = ( $base_x_pt + $max_w_pt ) - min( $avail_w_pt, $lw_pt );
+					} elseif ( $has_icon ) {
+						$text_x_pt = $base_x_pt + $icon_gap_pt;
+					}
+
+					$stream .= $outliner->render_outlined_text(
+						$line_str,
+						$text_x_pt,
+						$ly_pt,
+						$font_pt,
+						$avail_w_pt,
+						$el_rgb,
+						$centered,
+						0.0
+					);
+				}
 			}
 
 			// Wektorowy kod QR w CMYK (z opcją białego tła ze strefą ciszy)

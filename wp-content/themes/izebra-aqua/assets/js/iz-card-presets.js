@@ -18,13 +18,13 @@
 		if (arch === 'left-clean') {
 			return {
 				front: [
-					{ key: 'company', xMm: 7, yMm: 7.5, maxWMm: 54, fontFamily: fH, fontSizePt: 10.5, bold: true, align: 'left', color: ca, iconType: 'none', iconStyle: 'none' },
-					{ key: 'fullname', xMm: 7, yMm: 13.5, maxWMm: 54, fontFamily: fH, fontSizePt: 12.5, bold: true, align: 'left', color: c1, iconType: 'none', iconStyle: 'none' },
-					{ key: 'role', xMm: 7, yMm: 19.0, maxWMm: 54, fontFamily: fB, fontSizePt: 8.0, bold: false, align: 'left', color: c2, iconType: 'none', iconStyle: 'none' },
+					{ key: 'company', xMm: 7, yMm: 7.5, maxWMm: 54, fontFamily: fH, fontSizePt: 12.0, bold: true, align: 'left', color: ca, iconType: 'none', iconStyle: 'none' },
+					{ key: 'fullname', xMm: 7, yMm: 13.5, maxWMm: 54, fontFamily: fH, fontSizePt: 13.0, bold: true, align: 'left', color: c1, iconType: 'none', iconStyle: 'none' },
+					{ key: 'role', xMm: 7, yMm: 19.2, maxWMm: 54, fontFamily: fB, fontSizePt: 9.0, bold: false, align: 'left', color: c2, iconType: 'none', iconStyle: 'none' },
 					{ key: 'phone', xMm: 7, yMm: 27.5, maxWMm: 76, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c1, iconType: 'phone', iconStyle: ic },
 					{ key: 'email', xMm: 7, yMm: 32.0, maxWMm: 76, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c1, iconType: 'email', iconStyle: ic },
 					{ key: 'website', xMm: 7, yMm: 36.5, maxWMm: 76, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c1, iconType: 'website', iconStyle: ic },
-					{ key: 'address', xMm: 7, yMm: 41.0, maxWMm: 76, fontFamily: fB, fontSizePt: 8.0, bold: false, align: 'left', color: c2, iconType: 'address', iconStyle: ic }
+					{ key: 'address', xMm: 7, yMm: 41.0, maxWMm: 76, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c2, iconType: 'address', iconStyle: ic }
 				],
 				logo: { xMm: 63, yMm: 7.5, wMm: 20, hMm: 12 }
 			};
@@ -33,13 +33,13 @@
 		if (arch === 'center-classic') {
 			return {
 				front: [
-					{ key: 'company', xMm: 8, yMm: 7.5, maxWMm: 74, fontFamily: fH, fontSizePt: 11.0, bold: true, align: 'center', color: ca, iconType: 'none', iconStyle: 'none' },
+					{ key: 'company', xMm: 8, yMm: 7.5, maxWMm: 74, fontFamily: fH, fontSizePt: 12.0, bold: true, align: 'center', color: ca, iconType: 'none', iconStyle: 'none' },
 					{ key: 'fullname', xMm: 8, yMm: 14.0, maxWMm: 74, fontFamily: fH, fontSizePt: 13.0, bold: true, align: 'center', color: c1, iconType: 'none', iconStyle: 'none' },
-					{ key: 'role', xMm: 8, yMm: 19.8, maxWMm: 74, fontFamily: fB, fontSizePt: 8.0, bold: false, align: 'center', color: c2, iconType: 'none', iconStyle: 'none' },
+					{ key: 'role', xMm: 8, yMm: 19.8, maxWMm: 74, fontFamily: fB, fontSizePt: 9.0, bold: false, align: 'center', color: c2, iconType: 'none', iconStyle: 'none' },
 					{ key: 'phone', xMm: 8, yMm: 28.0, maxWMm: 74, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'center', color: c1, iconType: 'phone', iconStyle: ic },
 					{ key: 'email', xMm: 8, yMm: 32.5, maxWMm: 74, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'center', color: c1, iconType: 'email', iconStyle: ic },
 					{ key: 'website', xMm: 8, yMm: 37.0, maxWMm: 74, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'center', color: ca, iconType: 'website', iconStyle: ic },
-					{ key: 'address', xMm: 8, yMm: 41.3, maxWMm: 74, fontFamily: fB, fontSizePt: 7.8, bold: false, align: 'center', color: c2, iconType: 'address', iconStyle: ic }
+					{ key: 'address', xMm: 8, yMm: 41.3, maxWMm: 74, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'center', color: c2, iconType: 'address', iconStyle: ic }
 				],
 				logo: { xMm: 35, yMm: 6.5, wMm: 20, hMm: 9 }
 			};
@@ -48,14 +48,14 @@
 		if (arch === 'two-col') {
 			return {
 				front: [
-					{ key: 'company', xMm: 7, yMm: 8.0, maxWMm: 76, fontFamily: fH, fontSizePt: 11.5, bold: true, align: 'left', color: ca, iconType: 'none', iconStyle: 'none' },
-					{ key: 'fullname', xMm: 7, yMm: 19.0, maxWMm: 36, fontFamily: fH, fontSizePt: 12.0, bold: true, align: 'left', color: c1, iconType: 'none', iconStyle: 'none' },
-					{ key: 'role', xMm: 7, yMm: 24.8, maxWMm: 36, fontFamily: fB, fontSizePt: 8.0, bold: false, align: 'left', color: c2, iconType: 'none', iconStyle: 'none' },
-					{ key: 'extra', xMm: 7, yMm: 38.0, maxWMm: 36, fontFamily: fB, fontSizePt: 7.8, bold: false, align: 'left', color: c2, iconType: 'none', iconStyle: 'none' },
+					{ key: 'company', xMm: 7, yMm: 8.0, maxWMm: 76, fontFamily: fH, fontSizePt: 12.0, bold: true, align: 'left', color: ca, iconType: 'none', iconStyle: 'none' },
+					{ key: 'fullname', xMm: 7, yMm: 19.0, maxWMm: 36, fontFamily: fH, fontSizePt: 12.5, bold: true, align: 'left', color: c1, iconType: 'none', iconStyle: 'none' },
+					{ key: 'role', xMm: 7, yMm: 24.8, maxWMm: 36, fontFamily: fB, fontSizePt: 9.0, bold: false, align: 'left', color: c2, iconType: 'none', iconStyle: 'none' },
+					{ key: 'extra', xMm: 7, yMm: 38.0, maxWMm: 36, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c2, iconType: 'none', iconStyle: 'none' },
 					{ key: 'phone', xMm: 46, yMm: 19.5, maxWMm: 37, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c1, iconType: 'phone', iconStyle: ic },
 					{ key: 'email', xMm: 46, yMm: 24.5, maxWMm: 37, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c1, iconType: 'email', iconStyle: ic },
 					{ key: 'website', xMm: 46, yMm: 29.5, maxWMm: 37, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c1, iconType: 'website', iconStyle: ic },
-					{ key: 'address', xMm: 46, yMm: 34.5, maxWMm: 37, fontFamily: fB, fontSizePt: 8.0, bold: false, align: 'left', color: c2, iconType: 'address', iconStyle: ic }
+					{ key: 'address', xMm: 46, yMm: 34.5, maxWMm: 37, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c2, iconType: 'address', iconStyle: ic }
 				],
 				logo: { xMm: 63, yMm: 7.0, wMm: 20, hMm: 10 }
 			};
@@ -64,13 +64,13 @@
 		if (arch === 'right-aligned') {
 			return {
 				front: [
-					{ key: 'company', xMm: 28, yMm: 7.5, maxWMm: 55, fontFamily: fH, fontSizePt: 10.5, bold: true, align: 'right', color: ca, iconType: 'none', iconStyle: 'none' },
-					{ key: 'fullname', xMm: 28, yMm: 13.5, maxWMm: 55, fontFamily: fH, fontSizePt: 12.5, bold: true, align: 'right', color: c1, iconType: 'none', iconStyle: 'none' },
-					{ key: 'role', xMm: 28, yMm: 19.0, maxWMm: 55, fontFamily: fB, fontSizePt: 8.0, bold: false, align: 'right', color: c2, iconType: 'none', iconStyle: 'none' },
+					{ key: 'company', xMm: 28, yMm: 7.5, maxWMm: 55, fontFamily: fH, fontSizePt: 12.0, bold: true, align: 'right', color: ca, iconType: 'none', iconStyle: 'none' },
+					{ key: 'fullname', xMm: 28, yMm: 13.5, maxWMm: 55, fontFamily: fH, fontSizePt: 13.0, bold: true, align: 'right', color: c1, iconType: 'none', iconStyle: 'none' },
+					{ key: 'role', xMm: 28, yMm: 19.0, maxWMm: 55, fontFamily: fB, fontSizePt: 9.0, bold: false, align: 'right', color: c2, iconType: 'none', iconStyle: 'none' },
 					{ key: 'phone', xMm: 12, yMm: 27.5, maxWMm: 71, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'right', color: c1, iconType: 'phone', iconStyle: ic },
 					{ key: 'email', xMm: 12, yMm: 32.0, maxWMm: 71, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'right', color: c1, iconType: 'email', iconStyle: ic },
 					{ key: 'website', xMm: 12, yMm: 36.5, maxWMm: 71, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'right', color: c1, iconType: 'website', iconStyle: ic },
-					{ key: 'address', xMm: 12, yMm: 41.0, maxWMm: 71, fontFamily: fB, fontSizePt: 8.0, bold: false, align: 'right', color: c2, iconType: 'address', iconStyle: ic }
+					{ key: 'address', xMm: 12, yMm: 41.0, maxWMm: 71, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'right', color: c2, iconType: 'address', iconStyle: ic }
 				],
 				logo: { xMm: 7, yMm: 7.5, wMm: 20, hMm: 12 }
 			};
@@ -79,13 +79,13 @@
 		if (arch === 'bottom-grid') {
 			return {
 				front: [
-					{ key: 'company', xMm: 7, yMm: 7.5, maxWMm: 54, fontFamily: fH, fontSizePt: 11.5, bold: true, align: 'left', color: ca, iconType: 'none', iconStyle: 'none' },
+					{ key: 'company', xMm: 7, yMm: 7.5, maxWMm: 54, fontFamily: fH, fontSizePt: 12.0, bold: true, align: 'left', color: ca, iconType: 'none', iconStyle: 'none' },
 					{ key: 'fullname', xMm: 7, yMm: 14.5, maxWMm: 54, fontFamily: fH, fontSizePt: 13.0, bold: true, align: 'left', color: c1, iconType: 'none', iconStyle: 'none' },
-					{ key: 'role', xMm: 7, yMm: 20.5, maxWMm: 54, fontFamily: fB, fontSizePt: 8.2, bold: false, align: 'left', color: c2, iconType: 'none', iconStyle: 'none' },
-					{ key: 'phone', xMm: 7, yMm: 32.0, maxWMm: 37, fontFamily: fB, fontSizePt: 8.2, bold: false, align: 'left', color: c1, iconType: 'phone', iconStyle: ic },
-					{ key: 'email', xMm: 7, yMm: 37.0, maxWMm: 37, fontFamily: fB, fontSizePt: 8.2, bold: false, align: 'left', color: c1, iconType: 'email', iconStyle: ic },
-					{ key: 'website', xMm: 46, yMm: 32.0, maxWMm: 37, fontFamily: fB, fontSizePt: 8.2, bold: false, align: 'left', color: c1, iconType: 'website', iconStyle: ic },
-					{ key: 'address', xMm: 46, yMm: 37.0, maxWMm: 37, fontFamily: fB, fontSizePt: 8.0, bold: false, align: 'left', color: c2, iconType: 'address', iconStyle: ic }
+					{ key: 'role', xMm: 7, yMm: 20.5, maxWMm: 54, fontFamily: fB, fontSizePt: 9.0, bold: false, align: 'left', color: c2, iconType: 'none', iconStyle: 'none' },
+					{ key: 'phone', xMm: 7, yMm: 32.0, maxWMm: 37, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c1, iconType: 'phone', iconStyle: ic },
+					{ key: 'email', xMm: 7, yMm: 37.0, maxWMm: 37, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c1, iconType: 'email', iconStyle: ic },
+					{ key: 'website', xMm: 46, yMm: 32.0, maxWMm: 37, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c1, iconType: 'website', iconStyle: ic },
+					{ key: 'address', xMm: 46, yMm: 37.0, maxWMm: 37, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c2, iconType: 'address', iconStyle: ic }
 				],
 				logo: { xMm: 63, yMm: 7.5, wMm: 20, hMm: 12 }
 			};
@@ -95,12 +95,12 @@
 		return {
 			front: [
 				{ key: 'fullname', xMm: 7, yMm: 8.0, maxWMm: 54, fontFamily: fH, fontSizePt: 13.5, bold: true, align: 'left', color: c1, iconType: 'none', iconStyle: 'none' },
-				{ key: 'role', xMm: 7, yMm: 14.0, maxWMm: 54, fontFamily: fB, fontSizePt: 8.0, bold: false, align: 'left', color: ca, iconType: 'none', iconStyle: 'none' },
-				{ key: 'company', xMm: 7, yMm: 19.2, maxWMm: 54, fontFamily: fB, fontSizePt: 8.5, bold: true, align: 'left', color: c2, iconType: 'none', iconStyle: 'none' },
+				{ key: 'role', xMm: 7, yMm: 14.0, maxWMm: 54, fontFamily: fB, fontSizePt: 9.0, bold: false, align: 'left', color: ca, iconType: 'none', iconStyle: 'none' },
+				{ key: 'company', xMm: 7, yMm: 19.2, maxWMm: 54, fontFamily: fH, fontSizePt: 12.0, bold: true, align: 'left', color: c2, iconType: 'none', iconStyle: 'none' },
 				{ key: 'phone', xMm: 7, yMm: 29.0, maxWMm: 76, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c1, iconType: 'phone', iconStyle: ic },
 				{ key: 'email', xMm: 7, yMm: 33.5, maxWMm: 76, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c1, iconType: 'email', iconStyle: ic },
 				{ key: 'website', xMm: 7, yMm: 38.0, maxWMm: 76, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c1, iconType: 'website', iconStyle: ic },
-				{ key: 'address', xMm: 7, yMm: 42.2, maxWMm: 76, fontFamily: fB, fontSizePt: 7.8, bold: false, align: 'left', color: c2, iconType: 'address', iconStyle: ic }
+				{ key: 'address', xMm: 7, yMm: 42.2, maxWMm: 76, fontFamily: fB, fontSizePt: 8.5, bold: false, align: 'left', color: c2, iconType: 'address', iconStyle: ic }
 			],
 			logo: { xMm: 63, yMm: 8.0, wMm: 20, hMm: 12 }
 		};
@@ -169,7 +169,7 @@
 			logo: built.logo,
 			back: [
 				{ key: 'company', xMm: 8, yMm: 22.0, maxWMm: 74, fontFamily: s.fontHead, fontSizePt: 12.5, bold: true, align: 'center', color: backTextCol, iconType: 'none', iconStyle: 'none' },
-				{ key: 'website', xMm: 8, yMm: 35.0, maxWMm: 74, fontFamily: s.fontBody, fontSizePt: 9.0, bold: false, align: 'center', color: s.accent, iconType: 'none', iconStyle: 'none' }
+				{ key: 'website', xMm: 8, yMm: 35.0, maxWMm: 74, fontFamily: s.fontBody, fontSizePt: 8.5, bold: false, align: 'center', color: s.accent, iconType: 'none', iconStyle: 'none' }
 			],
 			backLogo: { xMm: 33, yMm: 8.5, wMm: 24, hMm: 12 }
 		};

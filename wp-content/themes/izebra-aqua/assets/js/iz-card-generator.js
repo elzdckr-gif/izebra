@@ -800,47 +800,77 @@
 			}
 		}
 
-		// 3. Niezależne linijki tekstu + ikony SVG (bez ostrzeżeń o 6 mm)
+		// 3. Niezależne linijki tekstu + ikony SVG (z automatycznym zawijaniem przed logo/QR)
 		const list = getActiveElements();
+		const activeLogoBox = activeLogoImg ? (state.activeSide === 'back' ? state.logoBoxBack : state.logoBoxFront) : null;
+		const obstacles = [];
+		if (activeLogoBox) {
+			obstacles.push({ xMm: activeLogoBox.xMm, yMm: activeLogoBox.yMm, wMm: activeLogoBox.wMm, hMm: activeLogoBox.hMm });
+		}
+		if (qb) {
+			obstacles.push({ xMm: qb.xMm, yMm: qb.yMm, wMm: qb.sizeMm, hMm: qb.sizeMm });
+		}
 
 		list.forEach(function (item) {
 			const txtStr = (item.text || '').trim();
 			if (!txtStr) return;
 
 			const fontPx = item.fontSizePt * PT_TO_MM * pxPerMm;
-			const boxW = item.maxWMm * pxPerMm;
+			let effXMm = item.xMm;
+			let effMaxWMm = item.maxWMm;
+			const gapMm = 3.5;
+			const estLineH = Math.max(4.5, item.fontSizePt * PT_TO_MM * 2.2);
+			for (let oi = 0; oi < obstacles.length; oi++) {
+				const ob = obstacles[oi];
+				if (ob.yMm < (item.yMm + estLineH) && (ob.yMm + ob.hMm + gapMm) > item.yMm) {
+					if (item.align === 'right') {
+						if ((ob.xMm + ob.wMm) < (effXMm + effMaxWMm - 8) && (ob.xMm + ob.wMm + gapMm) > effXMm) {
+							const newX = ob.xMm + ob.wMm + gapMm;
+							effMaxWMm = Math.max(14, (effXMm + effMaxWMm) - newX);
+							effXMm = newX;
+						}
+					} else if (ob.xMm > effXMm + 8 && (ob.xMm - gapMm) < (effXMm + effMaxWMm)) {
+						effMaxWMm = Math.max(14, ob.xMm - gapMm - effXMm);
+					}
+				}
+			}
+
+			const boxW = effMaxWMm * pxPerMm;
 			const hasIcon = (item.iconType && item.iconType !== 'none' && item.iconStyle && item.iconStyle !== 'none');
 			const iconGap = hasIcon ? fontPx * 1.45 : 0;
 			const isSelected = (!isBgMode && item.id === state.selectedId);
 
 			const grp = new Konva.Group({
-				x: (oxMm + item.xMm) * pxPerMm,
+				x: (oxMm + effXMm) * pxPerMm,
 				y: (oyMm + item.yMm) * pxPerMm,
 				draggable: !isBgMode
 			});
 
+			const availTextW = Math.max(14, boxW - iconGap);
 			const textMeasureNode = new Konva.Text({
 				text: txtStr,
-				fontFamily: item.fontFamily || 'Lato',
+				fontFamily: item.fontFamily || 'Montserrat',
 				fontSize: fontPx,
 				fontStyle: item.bold ? 'bold' : 'normal',
-				fill: item.color || '#14171F'
+				fill: item.color || '#14171F',
+				width: availTextW,
+				wrap: 'word',
+				lineHeight: 1.22,
+				align: item.align || 'left'
 			});
 
-			const naturalW = textMeasureNode.width();
-			const availTextW = Math.max(10, boxW - iconGap);
-			const drawFontPx = naturalW > availTextW ? Math.max(5, fontPx * (availTextW / naturalW)) : fontPx;
-			textMeasureNode.fontSize(drawFontPx);
+			const drawFontPx = fontPx;
 			const measuredW = Math.min(availTextW, textMeasureNode.width());
+			const measuredH = Math.max(drawFontPx * 1.22, textMeasureNode.height());
 
 			let textX = 0;
 			let iconCx = fontPx * 0.45;
 			if (item.align === 'center') {
-				textX = (boxW - measuredW + iconGap) / 2;
-				iconCx = textX - iconGap + fontPx * 0.45;
+				textX = iconGap;
+				iconCx = fontPx * 0.45;
 			} else if (item.align === 'right') {
-				textX = boxW - measuredW;
-				iconCx = textX - iconGap + fontPx * 0.45;
+				textX = boxW - availTextW;
+				iconCx = Math.max(fontPx * 0.45, boxW - measuredW - iconGap + fontPx * 0.45);
 			} else {
 				textX = iconGap;
 				iconCx = fontPx * 0.45;
@@ -850,8 +880,8 @@
 			textMeasureNode.y(0);
 
 			const hitLeft = hasIcon ? Math.min(textX - iconGap, iconCx - drawFontPx * 0.5) : textX;
-			const hitW = Math.max(24, (textX + measuredW) - hitLeft + 6);
-			const hitH = Math.max(14, drawFontPx * 1.25 + 4);
+			const hitW = Math.max(24, (textX + availTextW) - hitLeft + 6);
+			const hitH = Math.max(14, measuredH + 4);
 			grp.add(new Konva.Rect({
 				x: hitLeft - 3,
 				y: -2,
@@ -1071,7 +1101,10 @@
 			const it = getSelectedElement();
 			if (!it) return;
 			it.fontFamily = el.elFont.value;
-			renderStage();
+			loadFontFamily(el.elFont.value).then(function () {
+				if (contentLayer) contentLayer.batchDraw();
+				renderStage();
+			});
 		});
 	}
 	if (el.elSize) {
@@ -1648,16 +1681,38 @@
 		el.goExpressBtn.addEventListener('click', function () { prepareAndGoToProduct('express'); });
 	}
 
-	// Inicjalizacja pierwszego układu z bazy 30 presetów
-	if (PRESETS.length > 0) {
-		applyPreset(PRESETS[0], false);
-	} else {
-		renderStage();
+	function loadFontFamily(family) {
+		if (!document.fonts || typeof document.fonts.load !== 'function') {
+			return Promise.resolve();
+		}
+		const fam = family.indexOf(' ') >= 0 ? '"' + family + '"' : family;
+		return Promise.all([
+			document.fonts.load('400 14px ' + fam).catch(function () {}),
+			document.fonts.load('700 14px ' + fam).catch(function () {})
+		]);
 	}
 
-	// Odśwież płótno po załadowaniu fontów Google Fonts (bezszeryfowy Montserrat/Roboto itd.)
+	function preloadInitialFonts() {
+		if (!document.fonts || typeof document.fonts.load !== 'function') {
+			return Promise.resolve();
+		}
+		const jobs = ['Montserrat', 'Roboto', 'Lato', 'Open Sans', 'Inter'].map(loadFontFamily);
+		const timeout = new Promise(function (resolve) { setTimeout(resolve, 1200); });
+		return Promise.race([Promise.all(jobs), timeout]);
+	}
+
+	// Inicjalizacja pierwszego układu z bazy 30 presetów dopiero po załadowaniu bezszeryfowych fontów
+	preloadInitialFonts().then(function () {
+		if (PRESETS.length > 0) {
+			applyPreset(PRESETS[0], false);
+		} else {
+			renderStage();
+		}
+	});
+
 	if (document.fonts && document.fonts.ready) {
 		document.fonts.ready.then(function () {
+			if (contentLayer) contentLayer.batchDraw();
 			renderStage();
 		});
 	}
