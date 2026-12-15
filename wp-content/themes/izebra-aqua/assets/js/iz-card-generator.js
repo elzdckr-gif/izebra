@@ -86,6 +86,8 @@
 		customLogoBack: false,
 		customQrFront: false,
 		customQrBack: false,
+		customAccentFront: false,
+		customAccentBack: false,
 		lastUsedTextColor: '#00A8B5',
 		fieldOverrides: { front: {}, back: {} },
 		qrBoxFront: null,
@@ -123,6 +125,9 @@
 		qrSizeVal: document.getElementById('iz-cg-qr-size-val'),
 		bgUpload: document.getElementById('iz-cg-bg-upload'),
 		bgColorInput: document.getElementById('iz-cg-bg-color'),
+		accentColorWrap: document.getElementById('iz-cg-accent-color-wrap'),
+		accentColorInput: document.getElementById('iz-cg-accent-color'),
+		accentDots: document.getElementById('iz-cg-accent-dots'),
 		bgTools: document.getElementById('iz-cg-bg-tools'),
 		bgFitBtn: document.getElementById('iz-cg-bg-fit'),
 		bgCenterBtn: document.getElementById('iz-cg-bg-center'),
@@ -725,6 +730,8 @@
 			state.customLogoBack = false;
 			state.customQrFront = false;
 			state.customQrBack = false;
+			state.customAccentFront = false;
+			state.customAccentBack = false;
 			state.fieldOverrides = { front: {}, back: {} };
 		}
 
@@ -732,7 +739,7 @@
 		const backRes = validateAndFixCardLayout(tpl, 'back', dims);
 
 		state.bgColorFront = frontRes.bgColor;
-		state.accentFront = tpl.accent;
+		if (!(preserveCustom && state.customAccentFront)) state.accentFront = tpl.accent;
 		state.bgShapeFront = tpl.bgShapeFront || 'solid';
 		state.frameInsetMm = tpl.frameInsetMm || 0;
 		state.vDividerXFront = frontRes.vDividerX || 0;
@@ -750,7 +757,7 @@
 		}
 
 		state.bgColorBack = backRes.bgColor;
-		state.accentBack = tpl.accent;
+		if (!(preserveCustom && state.customAccentBack)) state.accentBack = tpl.accent;
 		state.bgShapeBack = tpl.bgShapeBack || 'solid';
 		state.dividerYBack = backRes.dividerY || 0;
 		state.accentBarBack = (tpl.bgShapeBack === 'bottom-strip') ? 'bottom-strip' : 'none';
@@ -774,6 +781,7 @@
 			if (el.bgTools) el.bgTools.hidden = true;
 		}
 		if (el.bgColorInput) el.bgColorInput.value = state.activeSide === 'back' ? state.bgColorBack : state.bgColorFront;
+		syncAccentColorControl();
 		if (!preserveCustom) state.selectedId = null;
 		renderTemplateFilters();
 		renderTemplateGallery();
@@ -782,25 +790,65 @@
 		renderStage();
 	}
 
+	function syncAccentColorControl() {
+		if (!el.accentColorWrap) return;
+		const isBack = state.activeSide === 'back';
+		const sh = isBack ? state.bgShapeBack : state.bgShapeFront;
+		const ab = isBack ? state.accentBarBack : state.accentBarFront;
+		const divY = isBack ? state.dividerYBack : state.dividerYFront;
+		const hasDeco = (sh && sh !== 'solid' && sh !== 'none') || (ab && ab !== 'none') || state.frameInsetMm >= 2 || (!isBack && state.vDividerXFront > 0) || divY > 0;
+		el.accentColorWrap.hidden = !hasDeco;
+		if (el.accentColorInput) el.accentColorInput.value = isBack ? state.accentBack : state.accentFront;
+	}
+
 	// =========================================================================
 	// GALERIA 10 SZABLONÓW Z MINIATURAMI SVG
 	// =========================================================================
 	function buildTemplateThumbSvg(tpl) {
 		let shape = '';
-		if (tpl.bgShapeFront === 'split-left-42') {
+		const sh = tpl.bgShapeFront || 'solid';
+		if (sh === 'split-left-42' || sh === 'split-left') {
 			shape = '<rect x="0" y="0" width="23" height="30" fill="' + tpl.accent + '"/>';
-		} else if (tpl.bgShapeFront === 'split-top-38') {
+		} else if (sh === 'split-right') {
+			shape = '<rect x="32" y="0" width="22" height="30" fill="' + tpl.accent + '"/>';
+		} else if (sh === 'two-tone-card') {
+			shape = '<rect x="27" y="0" width="27" height="30" fill="' + tpl.accent + '"/>';
+		} else if (sh === 'split-top-38' || sh === 'split-top') {
 			shape = '<rect x="0" y="0" width="54" height="12" fill="' + tpl.accent + '"/>';
-		} else if (tpl.bgShapeFront === 'geo-corner') {
+		} else if (sh === 'split-bottom') {
+			shape = '<rect x="0" y="19" width="54" height="11" fill="' + tpl.accent + '"/>';
+		} else if (sh === 'geo-corner') {
 			shape = '<polygon points="36,0 54,0 54,12 42,12" fill="' + tpl.accent + '"/>';
-		} else if (tpl.bgShapeFront === 'diagonal-split') {
+		} else if (sh === 'diagonal-split') {
 			shape = '<polygon points="38,0 54,0 54,30 26,30" fill="' + tpl.accent + '"/>';
-		} else if (tpl.bgShapeFront === 'soft-pill') {
+		} else if (sh === 'chevron-side') {
+			shape = '<polygon points="41,0 54,0 54,30 41,30 34,15" fill="' + tpl.accent + '"/>';
+		} else if (sh === 'ribbon-corner') {
+			shape = '<polygon points="38,0 46,0 54,7 54,14" fill="' + tpl.accent + '"/>';
+		} else if (sh === 'side-arc') {
+			shape = '<circle cx="56" cy="15" r="18" fill="' + mixHex(tpl.bgFront, tpl.accent, 0.25) + '"/>';
+		} else if (sh === 'corner-circle') {
+			shape = '<circle cx="48" cy="4" r="13" fill="' + mixHex(tpl.bgFront, tpl.accent, 0.28) + '"/>';
+		} else if (sh === 'center-badge') {
+			shape = '<circle cx="27" cy="15" r="10" fill="' + mixHex(tpl.bgFront, tpl.accent, 0.22) + '"/>';
+		} else if (sh === 'accent-pill') {
+			shape = '<rect x="31" y="4" width="19" height="22" rx="3" fill="' + mixHex(tpl.bgFront, tpl.accent, 0.2) + '"/>';
+		} else if (sh === 'soft-pill') {
 			shape = '<rect x="33" y="8" width="21" height="22" fill="' + mixHex(tpl.bgFront, tpl.accent, 0.22) + '"/>';
-		} else if (tpl.bgShapeFront === 'left-pillar') {
-			shape = '<rect x="0" y="0" width="7" height="30" fill="' + tpl.accent + '"/>';
+		} else if (sh === 'left-pillar' || sh === 'left-strip') {
+			shape = '<rect x="0" y="0" width="' + (sh === 'left-pillar' ? 7 : 3.5) + '" height="30" fill="' + tpl.accent + '"/>';
+		} else if (sh === 'right-strip') {
+			shape = '<rect x="50.5" y="0" width="3.5" height="30" fill="' + tpl.accent + '"/>';
+		} else if (sh === 'top-strip') {
+			shape = '<rect x="0" y="0" width="54" height="4" fill="' + tpl.accent + '"/>';
+		} else if (sh === 'bottom-strip') {
+			shape = '<rect x="0" y="26" width="54" height="4" fill="' + tpl.accent + '"/>';
+		} else if (sh === 'double-frame') {
+			shape = '<rect x="2.5" y="2.5" width="49" height="25" fill="none" stroke="' + tpl.accent + '" stroke-width="1"/><rect x="4" y="4" width="46" height="22" fill="none" stroke="' + tpl.accent + '" stroke-width="0.6"/>';
+		} else if (sh === 'corner-brackets') {
+			shape = '<path d="M3,8 L3,3 L8,3 M46,3 L51,3 L51,8 M3,22 L3,27 L8,27 M46,27 L51,27 L51,22" fill="none" stroke="' + tpl.accent + '" stroke-width="1.2"/>';
 		}
-		if (tpl.frameInsetMm > 0) {
+		if (tpl.frameInsetMm > 0 && sh !== 'double-frame' && sh !== 'corner-brackets') {
 			shape += '<rect x="3" y="3" width="48" height="24" fill="none" stroke="' + tpl.accent + '" stroke-width="1.2"/>';
 		}
 		if (tpl.vDividerRatio > 0) {
@@ -977,12 +1025,21 @@
 
 		bgLayer.add(new Konva.Rect({ x: 0, y: 0, width: stageW, height: stageH, fill: bgColor }));
 
-		// Kształty wektorowe 10 szablonów
+		// Kształty wektorowe 100 szablonów Canva (ze spadem 3 mm)
 		if (!bgImgObj) {
-			if (bgShape === 'split-left-42') {
+			if (bgShape === 'split-left-42' || bgShape === 'split-left') {
 				bgLayer.add(new Konva.Rect({ x: 0, y: 0, width: (oxMm + d.trimW * 0.42) * pxPerMm, height: stageH, fill: accentColor, listening: false }));
-			} else if (bgShape === 'split-top-38') {
+			} else if (bgShape === 'split-right') {
+				const sx0 = (oxMm + d.trimW * 0.60) * pxPerMm;
+				bgLayer.add(new Konva.Rect({ x: sx0, y: 0, width: stageW - sx0, height: stageH, fill: accentColor, listening: false }));
+			} else if (bgShape === 'two-tone-card') {
+				const sx0 = (oxMm + d.trimW * 0.50) * pxPerMm;
+				bgLayer.add(new Konva.Rect({ x: sx0, y: 0, width: stageW - sx0, height: stageH, fill: accentColor, listening: false }));
+			} else if (bgShape === 'split-top-38' || bgShape === 'split-top') {
 				bgLayer.add(new Konva.Rect({ x: 0, y: 0, width: stageW, height: (oyMm + d.trimH * 0.38) * pxPerMm, fill: accentColor, listening: false }));
+			} else if (bgShape === 'split-bottom') {
+				const by0 = (oyMm + d.trimH * 0.64) * pxPerMm;
+				bgLayer.add(new Konva.Rect({ x: 0, y: by0, width: stageW, height: stageH - by0, fill: accentColor, listening: false }));
 			} else if (bgShape === 'geo-corner') {
 				const gx0 = (oxMm + d.trimW * 0.68) * pxPerMm;
 				const gyBot = (oyMm + d.trimH * 0.38) * pxPerMm;
@@ -991,14 +1048,47 @@
 				const dx0 = (oxMm + d.trimW * 0.72) * pxPerMm;
 				const dx1 = (oxMm + d.trimW * 0.48) * pxPerMm;
 				bgLayer.add(new Konva.Line({ points: [dx0, 0, stageW, 0, stageW, stageH, dx1, stageH], closed: true, fill: accentColor, listening: false }));
+			} else if (bgShape === 'chevron-side') {
+				const cx0 = (oxMm + d.trimW * 0.76) * pxPerMm;
+				const cx1 = (oxMm + d.trimW * 0.64) * pxPerMm;
+				bgLayer.add(new Konva.Line({ points: [cx0, 0, stageW, 0, stageW, stageH, cx0, stageH, cx1, stageH * 0.5], closed: true, fill: accentColor, listening: false }));
+			} else if (bgShape === 'ribbon-corner') {
+				const rx0 = (oxMm + d.trimW * 0.70) * pxPerMm;
+				const rx1 = (oxMm + d.trimW * 0.84) * pxPerMm;
+				const ry0 = (oyMm + d.trimH * 0.44) * pxPerMm;
+				const ry1 = (oyMm + d.trimH * 0.22) * pxPerMm;
+				bgLayer.add(new Konva.Line({ points: [rx0, 0, rx1, 0, stageW, ry1, stageW, ry0], closed: true, fill: accentColor, listening: false }));
+			} else if (bgShape === 'side-arc') {
+				bgLayer.add(new Konva.Circle({ x: (oxMm + d.trimW + 4) * pxPerMm, y: (oyMm + d.trimH * 0.5) * pxPerMm, radius: 34 * pxPerMm, fill: mixHex(bgColor, accentColor, 0.24), listening: false }));
+			} else if (bgShape === 'corner-circle') {
+				bgLayer.add(new Konva.Circle({ x: (oxMm + d.trimW - 6) * pxPerMm, y: (oyMm + 6) * pxPerMm, radius: 22 * pxPerMm, fill: mixHex(bgColor, accentColor, 0.28), listening: false }));
+			} else if (bgShape === 'center-badge') {
+				bgLayer.add(new Konva.Circle({ x: (oxMm + d.trimW * 0.5) * pxPerMm, y: (oyMm + d.trimH * 0.5) * pxPerMm, radius: 18 * pxPerMm, fill: mixHex(bgColor, accentColor, 0.18), listening: false }));
+			} else if (bgShape === 'accent-pill') {
+				bgLayer.add(new Konva.Rect({ x: (oxMm + d.trimW * 0.58) * pxPerMm, y: (oyMm + 6) * pxPerMm, width: (d.trimW * 0.36) * pxPerMm, height: (d.trimH - 12) * pxPerMm, cornerRadius: 6 * pxPerMm, fill: mixHex(bgColor, accentColor, 0.18), listening: false }));
 			} else if (bgShape === 'soft-pill') {
 				const px0 = (oxMm + d.trimW * 0.62) * pxPerMm;
 				const pyTop = (oyMm + d.trimH * 0.25) * pxPerMm;
 				bgLayer.add(new Konva.Rect({ x: px0, y: pyTop, width: stageW - px0, height: stageH - pyTop, fill: mixHex(bgColor, accentColor, 0.16), listening: false }));
-			} else if (bgShape === 'left-pillar') {
-				bgLayer.add(new Konva.Rect({ x: 0, y: 0, width: (oxMm + 10.0) * pxPerMm, height: stageH, fill: accentColor, listening: false }));
+			} else if (bgShape === 'left-pillar' || bgShape === 'left-strip') {
+				bgLayer.add(new Konva.Rect({ x: 0, y: 0, width: (oxMm + (bgShape === 'left-pillar' ? 10.0 : 4.2)) * pxPerMm, height: stageH, fill: accentColor, listening: false }));
+			} else if (bgShape === 'right-strip') {
+				const rx0 = (oxMm + d.trimW - 4.2) * pxPerMm;
+				bgLayer.add(new Konva.Rect({ x: rx0, y: 0, width: stageW - rx0, height: stageH, fill: accentColor, listening: false }));
+			} else if (bgShape === 'top-strip') {
+				bgLayer.add(new Konva.Rect({ x: 0, y: 0, width: stageW, height: (oyMm + 6.0) * pxPerMm, fill: accentColor, listening: false }));
 			} else if (bgShape === 'bottom-strip' || accentBar === 'bottom-strip') {
 				bgLayer.add(new Konva.Rect({ x: 0, y: stageH - (oyMm + 3.8) * pxPerMm, width: stageW, height: (oyMm + 3.8) * pxPerMm, fill: accentColor, listening: false }));
+			} else if (bgShape === 'double-frame') {
+				bgLayer.add(new Konva.Rect({ x: (oxMm + 4) * pxPerMm, y: (oyMm + 4) * pxPerMm, width: (d.trimW - 8) * pxPerMm, height: (d.trimH - 8) * pxPerMm, stroke: accentColor, strokeWidth: 1.3, listening: false }));
+				bgLayer.add(new Konva.Rect({ x: (oxMm + 5.3) * pxPerMm, y: (oyMm + 5.3) * pxPerMm, width: (d.trimW - 10.6) * pxPerMm, height: (d.trimH - 10.6) * pxPerMm, stroke: accentColor, strokeWidth: 0.8, listening: false }));
+			} else if (bgShape === 'corner-brackets') {
+				const xL = (oxMm + 4) * pxPerMm, xR = (oxMm + d.trimW - 4) * pxPerMm;
+				const yT = (oyMm + 4) * pxPerMm, yB = (oyMm + d.trimH - 4) * pxPerMm, bl = 7.5 * pxPerMm;
+				bgLayer.add(new Konva.Line({ points: [xL, yT + bl, xL, yT, xL + bl, yT], stroke: accentColor, strokeWidth: 1.4, listening: false }));
+				bgLayer.add(new Konva.Line({ points: [xR - bl, yT, xR, yT, xR, yT + bl], stroke: accentColor, strokeWidth: 1.4, listening: false }));
+				bgLayer.add(new Konva.Line({ points: [xL, yB - bl, xL, yB, xL + bl, yB], stroke: accentColor, strokeWidth: 1.4, listening: false }));
+				bgLayer.add(new Konva.Line({ points: [xR - bl, yB, xR, yB, xR, yB - bl], stroke: accentColor, strokeWidth: 1.4, listening: false }));
 			}
 		}
 
@@ -1164,7 +1254,9 @@
 			const fontPx = item.fontSizePt * PT_TO_MM * pxPerMm;
 			const boxW = item.maxWMm * pxPerMm;
 			const hasIcon = (item.iconType && item.iconType !== 'none' && item.iconStyle && item.iconStyle !== 'none');
-			const iconGap = hasIcon ? fontPx * 1.45 : 0;
+			const iconSizePx = fontPx * 0.82;
+			const gapPx = 1.6 * pxPerMm;
+			const iconGap = hasIcon ? (iconSizePx + gapPx) : 0;
 			const isSelected = (!isBgMode && item.id === state.selectedId);
 
 			const grp = new Konva.Group({ x: (oxMm + item.xMm) * pxPerMm, y: (oyMm + item.yMm) * pxPerMm, draggable: !isBgMode });
@@ -1175,11 +1267,38 @@
 				width: availTextW, wrap: 'word', lineHeight: 1.25, align: item.align || 'left'
 			});
 			const measuredH = Math.max(fontPx * 1.25, textNode.height());
-			const textX = (item.align === 'right') ? (boxW - availTextW) : iconGap;
-			const iconCx = fontPx * 0.45;
+			let measuredLineW = availTextW;
+			if (Array.isArray(textNode.textArr) && textNode.textArr.length) {
+				measuredLineW = textNode.textArr.reduce(function (mx, ln) { return Math.max(mx, ln.width || 0); }, 0);
+			} else if (typeof textNode.getTextWidth === 'function') {
+				measuredLineW = textNode.getTextWidth();
+			}
+			measuredLineW = Math.min(availTextW, Math.max(8, measuredLineW));
+
+			let textX = iconGap;
+			let iconCx = iconSizePx * 0.5;
+			if (hasIcon) {
+				if (item.align === 'center') {
+					const startX = Math.max(0, (boxW - (iconGap + measuredLineW)) / 2);
+					iconCx = startX + iconSizePx * 0.5;
+					textX = startX + iconGap;
+					textNode.align('left');
+					textNode.width(Math.max(14, measuredLineW + 2));
+				} else if (item.align === 'right') {
+					const startX = Math.max(0, boxW - measuredLineW - iconGap);
+					iconCx = startX + iconSizePx * 0.5;
+					textX = Math.max(iconGap, boxW - measuredLineW);
+					textNode.align('left');
+					textNode.width(Math.max(14, measuredLineW + 2));
+				}
+			} else if (item.align === 'right') {
+				textX = boxW - availTextW;
+			} else if (item.align === 'center') {
+				textX = 0;
+			}
 			textNode.x(textX); textNode.y(0);
-			const hitLeft = hasIcon ? Math.min(textX - iconGap, iconCx - fontPx * 0.5) : textX;
-			const hitW = Math.max(24, (textX + availTextW) - hitLeft + 6);
+			const hitLeft = hasIcon ? Math.min(textX - iconGap, iconCx - iconSizePx * 0.55) : textX;
+			const hitW = Math.max(24, (textX + (hasIcon && (item.align === 'center' || item.align === 'right') ? measuredLineW + 2 : availTextW)) - hitLeft + 6);
 			const hitH = Math.max(14, measuredH + 4);
 			grp.add(new Konva.Rect({ x: hitLeft - 3, y: -2, width: hitW, height: hitH, fill: 'rgba(0,0,0,0.001)' }));
 			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, iconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor));
@@ -1316,6 +1435,7 @@
 			root.querySelectorAll('.iz-cg-side-tab').forEach(function (t) { t.classList.toggle('is-active', t.getAttribute('data-side') === target); });
 			if (el.bgColorInput) el.bgColorInput.value = target === 'back' ? state.bgColorBack : state.bgColorFront;
 			if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
+			syncAccentColorControl();
 		}
 	}
 
@@ -1494,6 +1614,7 @@
 			state.selectedId = null;
 			if (el.bgColorInput) el.bgColorInput.value = state.activeSide === 'back' ? state.bgColorBack : state.bgColorFront;
 			if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
+			syncAccentColorControl();
 			updateLineEditorPanel(); renderStage();
 		});
 	});
@@ -1553,6 +1674,26 @@
 		if (state.activeSide === 'back') state.bgColorBack = el.bgColorInput.value;
 		else state.bgColorFront = el.bgColorInput.value;
 		renderStage();
+	});
+	function setActiveSideAccentColor(hex) {
+		if (state.activeSide === 'back') {
+			state.accentBack = hex;
+			state.customAccentBack = true;
+		} else {
+			state.accentFront = hex;
+			state.customAccentFront = true;
+		}
+		if (el.accentColorInput) el.accentColorInput.value = hex;
+		renderStage();
+	}
+	if (el.accentColorInput) el.accentColorInput.addEventListener('input', function () {
+		setActiveSideAccentColor(el.accentColorInput.value);
+	});
+	if (el.accentDots) el.accentDots.querySelectorAll('.iz-cg-color-dot').forEach(function (dot) {
+		dot.addEventListener('click', function () {
+			const c = dot.getAttribute('data-accent');
+			if (c) setActiveSideAccentColor(c);
+		});
 	});
 
 	if (el.addLineBtn) el.addLineBtn.addEventListener('click', function () {

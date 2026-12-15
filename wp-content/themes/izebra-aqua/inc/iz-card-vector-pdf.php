@@ -1000,40 +1000,105 @@ class IZ_Vector_Card_PDF_Builder {
 			$stream .= self::fill_rect( 0, 0, $w, $h, $rgb_bg );
 		}
 
-		// Kompozycje wektorowe 10 szablonów Canva (pełny spad 3 mm)
+		// Kompozycje wektorowe 100 szablonów Canva (pełny spad 3 mm, 100% CMYK)
 		$bg_shape   = isset( $data['bgShape'] ) ? (string) $data['bgShape'] : 'solid';
 		$accent_bar = isset( $data['accentBar'] ) ? (string) $data['accentBar'] : 'none';
 		if ( ! $bg_gd ) {
-			if ( $bg_shape === 'split-left-42' ) {
+			if ( $bg_shape === 'split-left-42' || $bg_shape === 'split-left' ) {
 				$split_w = $g['trim_x0'] + ( $g['trim_w'] * 0.42 );
 				$stream .= self::fill_rect( 0, 0, $split_w, $h, $rgb_accent );
-			} elseif ( $bg_shape === 'split-top-38' ) {
+			} elseif ( $bg_shape === 'split-right' ) {
+				$sx0     = $g['trim_x0'] + ( $g['trim_w'] * 0.60 );
+				$stream .= self::pdf_fill_color( $rgb_accent ) . sprintf( "%.3F 0 %.3F %.3F re f\n", $sx0, $w - $sx0, $h );
+			} elseif ( $bg_shape === 'two-tone-card' ) {
+				$sx0     = $g['trim_x0'] + ( $g['trim_w'] * 0.50 );
+				$stream .= self::pdf_fill_color( $rgb_accent ) . sprintf( "%.3F 0 %.3F %.3F re f\n", $sx0, $w - $sx0, $h );
+			} elseif ( $bg_shape === 'split-top-38' || $bg_shape === 'split-top' ) {
 				$top_h   = ( $g['media_h'] - $g['trim_y1'] ) + ( $g['trim_h'] * 0.38 );
-				$stream .= self::fill_rect( 0, $h - $top_h, $w, $top_h, $rgb_accent );
+				$stream .= self::pdf_fill_color( $rgb_accent ) . sprintf( "0 %.3F %.3F %.3F re f\n", $h - $top_h, $w, $top_h );
+			} elseif ( $bg_shape === 'split-bottom' ) {
+				$bot_h   = $g['trim_y0'] + ( $g['trim_h'] * 0.36 );
+				$stream .= self::pdf_fill_color( $rgb_accent ) . sprintf( "0 0 %.3F %.3F re f\n", $w, $bot_h );
 			} elseif ( $bg_shape === 'geo-corner' ) {
 				$gx0     = $g['trim_x0'] + ( $g['trim_w'] * 0.68 );
 				$gy_bot  = $g['trim_y1'] - ( $g['trim_h'] * 0.38 );
-				$stream .= self::rgb_to_cmyk( $rgb_accent );
+				$stream .= self::pdf_fill_color( $rgb_accent );
 				$stream .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l %.3F %.3F l h f\n", $gx0, $h, $w, $h, $w, $gy_bot, $gx0 + ( 10.0 * self::MM_TO_PT ), $gy_bot );
 			} elseif ( $bg_shape === 'diagonal-split' ) {
 				$dx0     = $g['trim_x0'] + ( $g['trim_w'] * 0.72 );
 				$dx1     = $g['trim_x0'] + ( $g['trim_w'] * 0.48 );
-				$stream .= self::rgb_to_cmyk( $rgb_accent );
+				$stream .= self::pdf_fill_color( $rgb_accent );
 				$stream .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F 0 l %.3F 0 l h f\n", $dx0, $h, $w, $h, $w, $dx1 );
+			} elseif ( $bg_shape === 'chevron-side' ) {
+				$cx0     = $g['trim_x0'] + ( $g['trim_w'] * 0.76 );
+				$cx1     = $g['trim_x0'] + ( $g['trim_w'] * 0.64 );
+				$cy_mid  = $g['trim_y0'] + ( $g['trim_h'] * 0.50 );
+				$stream .= self::pdf_fill_color( $rgb_accent );
+				$stream .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F 0 l %.3F 0 l %.3F %.3F l h f\n", $cx0, $h, $w, $h, $w, $cx0, $cx1, $cy_mid );
+			} elseif ( $bg_shape === 'ribbon-corner' ) {
+				$rx0     = $g['trim_x0'] + ( $g['trim_w'] * 0.70 );
+				$rx1     = $g['trim_x0'] + ( $g['trim_w'] * 0.84 );
+				$ry0     = $g['trim_y1'] - ( $g['trim_h'] * 0.44 );
+				$ry1     = $g['trim_y1'] - ( $g['trim_h'] * 0.22 );
+				$stream .= self::pdf_fill_color( $rgb_accent );
+				$stream .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l %.3F %.3F l h f\n", $rx0, $h, $rx1, $h, $w, $ry1, $w, $ry0 );
+			} elseif ( $bg_shape === 'side-arc' ) {
+				$soft_rgb = iz_card_mix_rgb( $bg_hex, $accent_hex, 0.24 );
+				$stream  .= self::pdf_fill_color( $soft_rgb );
+				$stream  .= self::ellipse_path_pt( $g['trim_x1'] + ( 4.0 * self::MM_TO_PT ), $g['trim_y0'] + ( $g['trim_h'] * 0.50 ), 34.0 * self::MM_TO_PT, 34.0 * self::MM_TO_PT ) . "f\n";
+			} elseif ( $bg_shape === 'corner-circle' ) {
+				$soft_rgb = iz_card_mix_rgb( $bg_hex, $accent_hex, 0.28 );
+				$stream  .= self::pdf_fill_color( $soft_rgb );
+				$stream  .= self::ellipse_path_pt( $g['trim_x1'] - ( 6.0 * self::MM_TO_PT ), $g['trim_y1'] - ( 6.0 * self::MM_TO_PT ), 22.0 * self::MM_TO_PT, 22.0 * self::MM_TO_PT ) . "f\n";
+			} elseif ( $bg_shape === 'center-badge' ) {
+				$soft_rgb = iz_card_mix_rgb( $bg_hex, $accent_hex, 0.18 );
+				$stream  .= self::pdf_fill_color( $soft_rgb );
+				$stream  .= self::ellipse_path_pt( $g['trim_x0'] + ( $g['trim_w'] * 0.50 ), $g['trim_y0'] + ( $g['trim_h'] * 0.50 ), 18.0 * self::MM_TO_PT, 18.0 * self::MM_TO_PT ) . "f\n";
+			} elseif ( $bg_shape === 'accent-pill' ) {
+				$soft_rgb = iz_card_mix_rgb( $bg_hex, $accent_hex, 0.18 );
+				$px0      = $g['trim_x0'] + ( $g['trim_w'] * 0.58 );
+				$pw       = $g['trim_w'] * 0.36;
+				$py0      = $g['trim_y0'] + ( 6.0 * self::MM_TO_PT );
+				$ph       = $g['trim_h'] - ( 12.0 * self::MM_TO_PT );
+				$stream  .= self::pdf_fill_color( $soft_rgb ) . sprintf( "%.3F %.3F %.3F %.3F re f\n", $px0, $py0, $pw, $ph );
 			} elseif ( $bg_shape === 'soft-pill' ) {
 				$soft_rgb = iz_card_mix_rgb( $bg_hex, $accent_hex, 0.16 );
 				$px0      = $g['trim_x0'] + ( $g['trim_w'] * 0.62 );
 				$py_top   = $g['trim_y1'] - ( $g['trim_h'] * 0.25 );
-				$stream  .= self::fill_rect( $px0, 0, $w - $px0, $py_top, $soft_rgb );
-			} elseif ( $bg_shape === 'left-pillar' || $accent_bar === 'left-strip' ) {
+				$stream  .= self::pdf_fill_color( $soft_rgb ) . sprintf( "%.3F 0 %.3F %.3F re f\n", $px0, $w - $px0, $py_top );
+			} elseif ( $bg_shape === 'left-pillar' || $bg_shape === 'left-strip' || $accent_bar === 'left-strip' ) {
 				$strip_w = $g['trim_x0'] + ( ( $bg_shape === 'left-pillar' ? 10.0 : 4.2 ) * self::MM_TO_PT );
-				$stream .= self::fill_rect( 0, 0, $strip_w, $h, $rgb_accent );
+				$stream .= self::pdf_fill_color( $rgb_accent ) . sprintf( "0 0 %.3F %.3F re f\n", $strip_w, $h );
+			} elseif ( $bg_shape === 'right-strip' ) {
+				$rx0     = $g['trim_x1'] - ( 4.2 * self::MM_TO_PT );
+				$stream .= self::pdf_fill_color( $rgb_accent ) . sprintf( "%.3F 0 %.3F %.3F re f\n", $rx0, $w - $rx0, $h );
 			} elseif ( $bg_shape === 'bottom-strip' || $accent_bar === 'bottom-strip' ) {
 				$strip_h = $g['trim_y0'] + ( 3.8 * self::MM_TO_PT );
-				$stream .= self::fill_rect( 0, 0, $w, $strip_h, $rgb_accent );
-			} elseif ( $accent_bar === 'top-strip' ) {
-				$strip_h = ( $g['media_h'] - $g['trim_y1'] ) + ( 11.0 * self::MM_TO_PT );
-				$stream .= self::fill_rect( 0, $h - $strip_h, $w, $strip_h, $rgb_accent );
+				$stream .= self::pdf_fill_color( $rgb_accent ) . sprintf( "0 0 %.3F %.3F re f\n", $w, $strip_h );
+			} elseif ( $bg_shape === 'top-strip' || $accent_bar === 'top-strip' ) {
+				$strip_h = ( $g['media_h'] - $g['trim_y1'] ) + ( 6.0 * self::MM_TO_PT );
+				$stream .= self::pdf_fill_color( $rgb_accent ) . sprintf( "0 %.3F %.3F %.3F re f\n", $h - $strip_h, $w, $strip_h );
+			} elseif ( $bg_shape === 'double-frame' ) {
+				$fi1 = 4.0 * self::MM_TO_PT;
+				$fi2 = 5.3 * self::MM_TO_PT;
+				$st  = self::pdf_stroke_color_vals( $rgb_accent );
+				$stream .= "{$st} K 0.75 w " . sprintf( "%.3F %.3F %.3F %.3F re S\n", $g['trim_x0'] + $fi1, $g['trim_y0'] + $fi1, $g['trim_w'] - 2 * $fi1, $g['trim_h'] - 2 * $fi1 );
+				$stream .= "{$st} K 0.45 w " . sprintf( "%.3F %.3F %.3F %.3F re S\n", $g['trim_x0'] + $fi2, $g['trim_y0'] + $fi2, $g['trim_w'] - 2 * $fi2, $g['trim_h'] - 2 * $fi2 );
+			} elseif ( $bg_shape === 'corner-brackets' ) {
+				$fi = 4.0 * self::MM_TO_PT;
+				$bl = 7.5 * self::MM_TO_PT;
+				$xL = $g['trim_x0'] + $fi;
+				$xR = $g['trim_x1'] - $fi;
+				$yB = $g['trim_y0'] + $fi;
+				$yT = $g['trim_y1'] - $fi;
+				$st = self::pdf_stroke_color_vals( $rgb_accent );
+				$stream .= "{$st} K 0.90 w " . sprintf(
+					"%.3F %.3F m %.3F %.3F l %.3F %.3F l S %.3F %.3F m %.3F %.3F l %.3F %.3F l S %.3F %.3F m %.3F %.3F l %.3F %.3F l S %.3F %.3F m %.3F %.3F l %.3F %.3F l S\n",
+					$xL, $yT - $bl, $xL, $yT, $xL + $bl, $yT,
+					$xR - $bl, $yT, $xR, $yT, $xR, $yT - $bl,
+					$xL, $yB + $bl, $xL, $yB, $xL + $bl, $yB,
+					$xR - $bl, $yB, $xR, $yB, $xR, $yB + $bl
+				);
 			}
 		}
 
@@ -1162,7 +1227,8 @@ class IZ_Vector_Card_PDF_Builder {
 				$base_x_pt   = $trim_x0 + ( $x_mm * self::MM_TO_PT );
 				$base_y_pt   = $trim_y1 - ( $y_mm * self::MM_TO_PT ) - ( $font_pt * 0.82 );
 				$max_w_pt    = $max_w_mm * self::MM_TO_PT;
-				$icon_gap_pt = $has_icon ? ( $font_pt * 1.45 ) : 0.0;
+				$icon_size_p = $font_pt * 0.82;
+				$icon_gap_pt = $has_icon ? ( $icon_size_p + ( 1.6 * self::MM_TO_PT ) ) : 0.0;
 				$avail_w_pt  = max( 14.0, $max_w_pt - $icon_gap_pt );
 
 				// Zawijanie wyrazów z poszanowaniem ręcznych podziałów wiersza (Enter)
@@ -1201,12 +1267,12 @@ class IZ_Vector_Card_PDF_Builder {
 				if ( $has_icon ) {
 					if ( $align === 'center' ) {
 						$center_x_pt = $base_x_pt + ( $max_w_pt / 2.0 );
-						$icon_cx     = $center_x_pt - ( ( $draw_w + $icon_gap_pt ) / 2.0 ) + ( $font_pt * 0.45 );
+						$icon_cx     = $center_x_pt - ( ( $draw_w + $icon_gap_pt ) / 2.0 ) + ( $icon_size_p * 0.5 );
 					} elseif ( $align === 'right' ) {
 						$right_x_pt = $base_x_pt + $max_w_pt;
-						$icon_cx    = ( $right_x_pt - $draw_w ) - $icon_gap_pt + ( $font_pt * 0.45 );
+						$icon_cx    = ( $right_x_pt - $draw_w ) - $icon_gap_pt + ( $icon_size_p * 0.5 );
 					} else {
-						$icon_cx = $base_x_pt + ( $font_pt * 0.45 );
+						$icon_cx = $base_x_pt + ( $icon_size_p * 0.5 );
 					}
 					$stream .= self::contact_icon_pt( $icon_t, $icon_s, $icon_cx, $base_y_pt + ( $font_pt * 0.32 ), $font_pt * 0.36, $el_rgb, $rgb_bg );
 				}

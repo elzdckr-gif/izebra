@@ -523,9 +523,9 @@ add_shortcode( 'iz_card_generator', function() {
 	?>
 	<div class="iz-cg-app iz-cg-wrap" id="iz-cg-app" data-nosnippet>
 		<div class="iz-cg-hero">
-			<div class="iz-cg-hero__badge">40 Szablonów Dwustronnych + Wektorowy PDF w Krzywych</div>
+			<div class="iz-cg-hero__badge">100 Szablonów Dwustronnych + Wektorowy PDF w Krzywych CMYK</div>
 			<h1 class="iz-cg-hero__title">Generator wizytówek online</h1>
-			<p class="iz-cg-hero__subtitle">Wybierz jeden z 40 profesjonalnych szablonów wizytówek, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
+			<p class="iz-cg-hero__subtitle">Wybierz jeden ze 100 profesjonalnych szablonów wizytówek, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
 		</div>
 
 		<div class="iz-cg-workspace iz-cg-layout">
@@ -567,9 +567,9 @@ add_shortcode( 'iz_card_generator', function() {
 						</div>
 					</div>
 					<div class="iz-cg-field" style="margin-top:12px;">
-						<span class="iz-cg-label">Wybierz szablon wizytówki (dane zostaną zachowane)</span>
+						<span class="iz-cg-label">Wybierz szablon wizytówki (100 układów — dane zostaną zachowane)</span>
 						<div class="iz-cg-tpl-filters" id="iz-cg-tpl-filters" role="tablist" aria-label="Filtr branżowy szablonów"></div>
-						<div class="iz-cg-templates-grid" id="iz-cg-templates-grid" role="listbox" aria-label="Galeria 40 szablonów wizytówek"></div>
+						<div class="iz-cg-templates-grid" id="iz-cg-templates-grid" role="listbox" aria-label="Galeria 100 szablonów wizytówek"></div>
 					</div>
 				</div>
 
@@ -736,6 +736,16 @@ add_shortcode( 'iz_card_generator', function() {
 						<label class="iz-cg-color-inline">
 							<span>Kolor tła aktywnej strony:</span>
 							<input type="color" id="iz-cg-bg-color" value="#FFFFFF">
+						</label>
+						<label class="iz-cg-color-inline" id="iz-cg-accent-color-wrap" hidden>
+							<span>Kolor paska / akcentu:</span>
+							<input type="color" id="iz-cg-accent-color" value="#00A8B5">
+							<span class="iz-cg-color-dots iz-cg-color-dots--accent" id="iz-cg-accent-dots">
+								<button type="button" class="iz-cg-color-dot" data-accent="#000000" title="Czerń drukarska 100% K" style="background:#000000"></button>
+								<button type="button" class="iz-cg-color-dot" data-accent="#0F172A" title="Grafit CMYK" style="background:#0F172A"></button>
+								<button type="button" class="iz-cg-color-dot" data-accent="#0F3460" title="Granat CMYK" style="background:#0F3460"></button>
+								<button type="button" class="iz-cg-color-dot" data-accent="#B89347" title="Złoto CMYK" style="background:#B89347"></button>
+							</span>
 						</label>
 					</div>
 					<div class="iz-cg-bg-tools" id="iz-cg-bg-tools" hidden>
