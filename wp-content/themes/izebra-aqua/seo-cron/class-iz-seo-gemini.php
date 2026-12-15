@@ -546,7 +546,7 @@ ARCHITEKTURA TREŚCI (TOPICAL AUTHORITY + UX + GOOGLE E-E-A-T — OBOWIĄZKOWE!)
 {$cluster_str}
         - Pełna lista opublikowanych wpisów blogowych na izebra.pl (z frazami Rank Math):
 {$links_str}
-   - **BEZWZGLĘDNY ZAKAZ OGÓLNYCH ANCHORÓW**: nigdy nie używaj jako treści linku słów „tutaj”, „kliknij”, „kliknij tutaj”, „zobacz”, „sprawdź”, „więcej”, „link”, „ten artykuł” ani gołego URL-a. Każdy anchor musi zawierać opisowe frazy kluczowe (min. 2–3 słowa).
+   - **BEZWZGLĘDNY ZAKAZ OGÓLNYCH I JEDNOWYRAZOWYCH ANCHORÓW**: nigdy nie używaj jako treści linku pojedynczych słów („tutaj”, „kliknij”, „zobacz”, „sprawdź”, „ulotki”, „plakaty”, „naklejki”, „wizytówki”) ani gołych URL-i. **KAŻDY anchor linku produktowego i blogowego MUSI mieć minimum 2–5 słów** zawierających opisowe frazy kluczowe (np. „druk naklejek samoprzylepnych z własnym logo”, „ekonomiczny druk ulotek reklamowych online”, „plakaty reklamowe dla studia fitness”).
 7. SEKCJA FAQ NA KOŃCU WPISU (3–4 PYTANIA — SPÓJNE 1:1 Z JSON "faq"):
    - Dodaj sekcję <h2 id="najczestsze-pytania-faq">Najczęstsze pytania (FAQ)</h2> zawierającą dokładnie 3–4 konkretne pytania techniczne lub logistyczne oznaczone jako <h3>...</h3> z odpowiedziami w <p>...</p>.
    - Dokładnie te same 3–4 pytania i odpowiedzi (identyczne brzmienie!) wpisz w tablicy "faq" w zwracanym JSON (pod Schema.org FAQPage).

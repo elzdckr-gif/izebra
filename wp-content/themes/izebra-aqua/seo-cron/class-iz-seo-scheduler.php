@@ -1238,8 +1238,19 @@ class IZ_SEO_Scheduler {
         }
 
         $items = '';
-        foreach ( array_slice( $cluster_posts, 0, 3 ) as $cp ) {
+        $added = 0;
+        foreach ( $cluster_posts as $cp ) {
+            if ( empty( $cp['permalink'] ) || strpos( $content, (string) $cp['permalink'] ) !== false ) {
+                continue;
+            }
             $items .= '<li><a href="' . esc_url( $cp['permalink'] ) . '">' . esc_html( $cp['post_title'] ) . '</a></li>' . "\n";
+            $added++;
+            if ( $added >= 3 ) {
+                break;
+            }
+        }
+        if ( $items === '' ) {
+            return $content;
         }
         $box = '<div class="iz-topic-cluster-box" data-nosnippet>' . "\n"
              . '<h3>Powiązane poradniki poligraficzne</h3>' . "\n"
