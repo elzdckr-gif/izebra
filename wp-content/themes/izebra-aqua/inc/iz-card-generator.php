@@ -521,16 +521,16 @@ add_shortcode( 'iz_card_generator', function() {
 
 	ob_start();
 	?>
-	<div class="iz-cg-app" id="iz-cg-app" data-nosnippet>
+	<div class="iz-cg-app iz-cg-wrap" id="iz-cg-app" data-nosnippet>
 		<div class="iz-cg-hero">
 			<div class="iz-cg-hero__badge">40 Szablonów Dwustronnych + Wektorowy PDF w Krzywych</div>
 			<h1 class="iz-cg-hero__title">Generator wizytówek online</h1>
 			<p class="iz-cg-hero__subtitle">Wybierz jeden z 40 profesjonalnych szablonów wizytówek, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
 		</div>
 
-		<div class="iz-cg-workspace">
+		<div class="iz-cg-workspace iz-cg-layout">
 			<!-- Lewa kolumna (55%): Formularz 3 kroków + galeria 40 szablonów -->
-			<div class="iz-cg-panel iz-cg-panel--form">
+			<div class="iz-cg-panel iz-cg-panel--form iz-cg-form-col">
 
 				<!-- Krok 1: Format, wariant zadruku i galeria 40 szablonów -->
 				<div class="iz-cg-section">
@@ -747,7 +747,7 @@ add_shortcode( 'iz_card_generator', function() {
 			</div>
 
 			<!-- Prawa kolumna (45%, sticky): Podgląd Konva.js Retina + Korekta + Zamówienie -->
-			<div class="iz-cg-panel iz-cg-panel--preview">
+			<div class="iz-cg-panel iz-cg-panel--preview iz-cg-preview-col">
 
 				<div class="iz-cg-preview-topbar">
 					<div class="iz-cg-side-tabs" role="tablist" aria-label="Strona wizytówki">

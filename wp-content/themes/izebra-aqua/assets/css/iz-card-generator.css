@@ -2,14 +2,26 @@
    iZebra.pl — Generator wizytówek online (Edytor Konva.js Retina + 30 układów)
    ========================================================================== */
 
-.iz-cg-app {
-	max-width: 1320px;
-	margin: 24px auto 44px;
-	padding: 0 16px;
+.iz-cg-app,
+.iz-cg-wrap {
+	max-width: 1440px !important;
+	width: 100% !important;
+	margin: 20px auto 44px !important;
+	padding: 0 20px !important;
 	font-family: "Montserrat", "Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
 	color: #111827;
 	box-sizing: border-box;
-	overflow: visible;
+	overflow: visible !important;
+}
+
+html body.iz-aqua-site.page-id-92052 .iz-fullwidth-page,
+html body.iz-aqua-site.page-id-92052 .iz-fullwidth-page .entry-content,
+html body.iz-aqua-site .entry-content:has(.iz-cg-app) {
+	max-width: 1440px !important;
+	width: 100% !important;
+	margin-left: auto !important;
+	margin-right: auto !important;
+	overflow: visible !important;
 }
 
 html body.iz-aqua-site .site,
@@ -65,12 +77,13 @@ html body.iz-aqua-site .vc_row {
 	color: #475569;
 }
 
-.iz-cg-workspace {
+.iz-cg-workspace,
+.iz-cg-layout {
 	display: grid;
-	grid-template-columns: minmax(0, 1.2fr) minmax(380px, 1fr);
+	grid-template-columns: minmax(0, 1.15fr) minmax(420px, 1fr);
 	gap: 28px;
 	align-items: start;
-	overflow: visible;
+	overflow: visible !important;
 }
 
 .iz-cg-panel {
@@ -81,12 +94,37 @@ html body.iz-aqua-site .vc_row {
 	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
 }
 
-.iz-cg-panel--preview {
+.iz-cg-panel--preview,
+.iz-cg-preview-col {
 	position: -webkit-sticky;
 	position: sticky;
-	top: 24px;
+	top: 20px;
 	align-self: start;
 	z-index: 20;
+}
+
+@media (min-width: 961px) {
+	.iz-cg-workspace,
+	.iz-cg-layout {
+		display: grid !important;
+		grid-template-columns: minmax(0, 1.15fr) minmax(420px, 1fr) !important;
+		gap: 28px !important;
+		align-items: start !important;
+	}
+	.iz-cg-panel--form,
+	.iz-cg-form-col {
+		min-width: 0 !important;
+		grid-column: 1 !important;
+	}
+	.iz-cg-panel--preview,
+	.iz-cg-preview-col {
+		grid-column: 2 !important;
+		position: -webkit-sticky !important;
+		position: sticky !important;
+		top: 20px !important;
+		align-self: start !important;
+		z-index: 20 !important;
+	}
 }
 
 .iz-cg-section {
@@ -886,10 +924,12 @@ html body.iz-aqua-site .vc_row {
 }
 
 @media (max-width: 960px) {
-	.iz-cg-workspace {
+	.iz-cg-workspace,
+	.iz-cg-layout {
 		grid-template-columns: 1fr;
 	}
-	.iz-cg-panel--preview {
+	.iz-cg-panel--preview,
+	.iz-cg-preview-col {
 		order: -1;
 		position: -webkit-sticky;
 		position: sticky;
@@ -1169,4 +1209,80 @@ html body.iz-aqua-site .vc_row {
 	.iz-cg-templates-grid {
 		grid-template-columns: 1fr;
 	}
+}
+
+/* Kompaktowe narzędzia koloru i ikony bezpośrednio przy każdym polu */
+.iz-cg-field-tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-top: 5px;
+	padding: 4px 6px;
+	background: #f8fafc;
+	border: 1px solid #e2e8f0;
+	border-radius: 8px;
+}
+.iz-cg-color-mini {
+	width: 24px;
+	height: 22px;
+	padding: 0;
+	border: 1px solid #cbd5e1;
+	border-radius: 5px;
+	background: #ffffff;
+	cursor: pointer;
+}
+.iz-cg-color-dots {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.iz-cg-color-dot {
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	border: 1.5px solid rgba(15, 23, 42, 0.25);
+	padding: 0;
+	cursor: pointer;
+	transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.iz-cg-color-dot:hover {
+	transform: scale(1.15);
+	border-color: #00a8b5;
+}
+.iz-cg-color-dot.is-active {
+	border-color: #00a8b5;
+	box-shadow: 0 0 0 2px rgba(0, 168, 181, 0.25);
+}
+.iz-cg-icon-mini-select {
+	height: 24px;
+	padding: 0 6px;
+	font-size: 11px;
+	border: 1px solid #cbd5e1;
+	border-radius: 5px;
+	background: #ffffff;
+	color: #1e293b;
+}
+.iz-cg-icon-style-toggle {
+	display: inline-flex;
+	border: 1px solid #cbd5e1;
+	border-radius: 5px;
+	overflow: hidden;
+	background: #ffffff;
+}
+.iz-cg-icon-style-btn {
+	border: 0;
+	background: transparent;
+	padding: 2px 7px;
+	font-size: 11px;
+	font-weight: 600;
+	color: #475569;
+	cursor: pointer;
+}
+.iz-cg-icon-style-btn + .iz-cg-icon-style-btn {
+	border-left: 1px solid #cbd5e1;
+}
+.iz-cg-icon-style-btn.is-active {
+	background: #00a8b5;
+	color: #ffffff;
 }

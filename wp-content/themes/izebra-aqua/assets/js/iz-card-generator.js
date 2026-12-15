@@ -86,6 +86,7 @@
 		customLogoBack: false,
 		customQrFront: false,
 		customQrBack: false,
+		fieldOverrides: { front: {}, back: {} },
 		qrBoxFront: null,
 		qrBoxBack: null,
 		elementsFront: [],
@@ -577,10 +578,10 @@
 		const specs = [];
 		if (isBack) {
 			if (state.backHeadline.trim()) {
-				specs.push({ key: '', text: state.backHeadline.trim(), sizePt: 11.5, bold: true, font: fontHead, color: primaryHex, isHeader: true, iconType: 'none' });
+				specs.push({ key: 'backHeadline', text: state.backHeadline.trim(), sizePt: 11.5, bold: true, font: fontHead, color: primaryHex, isHeader: true, iconType: 'none' });
 			}
 			(state.backOffer || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 5).forEach(function (row) {
-				specs.push({ key: '', text: row, sizePt: 8.5, bold: false, font: fontBody, color: secondaryHex, isHeader: false, iconType: 'none' });
+				specs.push({ key: 'backOffer', text: row, sizePt: 8.5, bold: false, font: fontBody, color: secondaryHex, isHeader: false, iconType: 'none' });
 			});
 		} else {
 			if (zone === 'top-banner-split') {
@@ -617,10 +618,14 @@
 			for (let i = 0; i < specs.length; i++) {
 				const sp = specs[i];
 				if (i > 0) curY += (!sp.isHeader && prevWasHeader) ? sectionGap : gapY;
+				const ov = (sp.key && state.fieldOverrides[side] && state.fieldOverrides[side][sp.key]) ? state.fieldOverrides[side][sp.key] : null;
+				const effColor = (ov && ov.customColor && ov.color) ? ov.color : sp.color;
+				const effIconType = (ov && ov.customIcon && ov.iconType) ? ov.iconType : sp.iconType;
+				const effIconStyle = (ov && ov.customIcon && ov.iconStyle) ? ov.iconStyle : (effIconType !== 'none' ? 'line' : 'none');
 				const pt = +(sp.sizePt * fontScale).toFixed(2);
 				const estH = Math.max(4.0, pt * PT_TO_MM * 2.0);
 				const lineMaxW = clampWidthAgainstObstacles(textX, curY, estH, defaultMaxW);
-				const iconPad = (sp.iconType !== 'none') ? pt * PT_TO_MM * 1.45 : 0;
+				const iconPad = (effIconType !== 'none' && effIconStyle !== 'none') ? pt * PT_TO_MM * 1.45 : 0;
 				const hMm = measureWrappedHeightMm(sp.text, sp.font, pt, sp.bold, lineMaxW - iconPad);
 				placed.push({
 					id: 'line_' + (uidSeq++),
@@ -633,9 +638,11 @@
 					fontSizePt: pt,
 					bold: sp.bold,
 					align: textAlign,
-					color: sp.color,
-					iconType: sp.iconType,
-					iconStyle: sp.iconType !== 'none' ? 'line' : 'none'
+					color: effColor,
+					iconType: effIconType,
+					iconStyle: effIconStyle,
+					customColor: !!(ov && ov.customColor),
+					customIcon: !!(ov && ov.customIcon)
 				});
 				curY += hMm;
 				prevWasHeader = sp.isHeader;
@@ -673,12 +680,30 @@
 	function mergeElementsPreservingCustom(prevList, nextList) {
 		const prevByKey = {};
 		(prevList || []).forEach(function (item) {
-			if (item && item.key && item.customPosition) prevByKey[item.key] = item;
+			if (item && item.key && (item.customPosition || item.customColor || item.customIcon)) {
+				prevByKey[item.key] = item;
+			}
 		});
 		const merged = (nextList || []).map(function (nextItem) {
 			if (nextItem.key && prevByKey[nextItem.key]) {
 				const prev = prevByKey[nextItem.key];
-				return Object.assign({}, prev, { text: nextItem.text, id: prev.id });
+				if (prev.customPosition) {
+					return Object.assign({}, prev, {
+						text: nextItem.text,
+						id: prev.id,
+						color: nextItem.customColor ? nextItem.color : prev.color,
+						iconType: nextItem.customIcon ? nextItem.iconType : prev.iconType,
+						iconStyle: nextItem.customIcon ? nextItem.iconStyle : prev.iconStyle
+					});
+				}
+				return Object.assign({}, nextItem, {
+					id: prev.id,
+					color: prev.customColor ? prev.color : nextItem.color,
+					customColor: !!prev.customColor,
+					iconType: prev.customIcon ? prev.iconType : nextItem.iconType,
+					iconStyle: prev.customIcon ? prev.iconStyle : nextItem.iconStyle,
+					customIcon: !!prev.customIcon
+				});
 			}
 			return nextItem;
 		});
@@ -699,6 +724,7 @@
 			state.customLogoBack = false;
 			state.customQrFront = false;
 			state.customQrBack = false;
+			state.fieldOverrides = { front: {}, back: {} };
 		}
 
 		const frontRes = validateAndFixCardLayout(tpl, 'front', dims);
@@ -750,6 +776,7 @@
 		if (!preserveCustom) state.selectedId = null;
 		renderTemplateFilters();
 		renderTemplateGallery();
+		refreshFieldInlineControls();
 		updateLineEditorPanel();
 		renderStage();
 	}
@@ -1156,9 +1183,6 @@
 			grp.add(new Konva.Rect({ x: hitLeft - 3, y: -2, width: hitW, height: hitH, fill: 'rgba(0,0,0,0.001)' }));
 			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, iconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor));
 			grp.add(textNode);
-			if (isSelected) {
-				grp.add(new Konva.Rect({ x: hitLeft - 3, y: -2, width: hitW, height: hitH, stroke: '#00A8B5', strokeWidth: 1.1, dash: [4, 3], listening: false }));
-			}
 			grp.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
 			grp.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
 			grp.on('click tap', function (e) { e.cancelBubble = true; if (state.selectedId !== item.id) { state.selectedId = item.id; updateLineEditorPanel(); renderStage(); } });
@@ -1170,7 +1194,32 @@
 				item.customPosition = true;
 				renderStage();
 			});
+			grp.on('transformend', function () {
+				const sx = grp.scaleX(), sy = grp.scaleY();
+				item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
+				item.yMm = +((grp.y() / pxPerMm) - oyMm).toFixed(2);
+				item.maxWMm = Math.max(16, Math.min(84, +(item.maxWMm * sx).toFixed(2)));
+				if (Math.abs(sy - 1) > 0.02) {
+					item.fontSizePt = Math.max(5, Math.min(32, +(item.fontSizePt * sy).toFixed(1)));
+				}
+				item.customPosition = true;
+				grp.scaleX(1); grp.scaleY(1);
+				updateLineEditorPanel();
+				renderStage();
+			});
 			contentLayer.add(grp);
+			if (isSelected) {
+				contentLayer.add(new Konva.Transformer({
+					nodes: [grp],
+					keepRatio: true,
+					rotateEnabled: false,
+					enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'middle-left', 'middle-right'],
+					borderStroke: '#00A8B5',
+					anchorStroke: '#00A8B5',
+					anchorFill: '#FFFFFF',
+					anchorSize: 8
+				}));
+			}
 		});
 
 		if (isWork) {
@@ -1543,12 +1592,43 @@
 	});
 	if (el.elSize) el.elSize.addEventListener('input', function () { const it = getSelectedElement(); if (it) { it.fontSizePt = Math.max(5, Math.min(36, parseFloat(el.elSize.value) || 8.5)); renderStage(); } });
 	if (el.elBold) el.elBold.addEventListener('click', function () { const it = getSelectedElement(); if (it) { it.bold = !it.bold; updateLineEditorPanel(); renderStage(); } });
-	if (el.elColor) el.elColor.addEventListener('input', function () { const it = getSelectedElement(); if (it) { it.color = el.elColor.value; renderStage(); } });
+	if (el.elColor) el.elColor.addEventListener('input', function () {
+		const it = getSelectedElement();
+		if (it) {
+			it.color = el.elColor.value;
+			it.customColor = true;
+			if (it.key) {
+				state.fieldOverrides[state.activeSide][it.key] = Object.assign({}, state.fieldOverrides[state.activeSide][it.key] || {}, { customColor: true, color: it.color });
+				refreshFieldInlineControls();
+			}
+			renderStage();
+		}
+	});
 	if (el.elIconType) el.elIconType.addEventListener('change', function () {
 		const it = getSelectedElement();
-		if (it) { it.iconType = el.elIconType.value; if (it.iconType !== 'none' && it.iconStyle === 'none') it.iconStyle = 'line'; updateLineEditorPanel(); renderStage(); }
+		if (it) {
+			it.iconType = el.elIconType.value;
+			if (it.iconType !== 'none' && it.iconStyle === 'none') it.iconStyle = 'line';
+			it.customIcon = true;
+			if (it.key) {
+				state.fieldOverrides[state.activeSide][it.key] = Object.assign({}, state.fieldOverrides[state.activeSide][it.key] || {}, { customIcon: true, iconType: it.iconType, iconStyle: it.iconStyle });
+				refreshFieldInlineControls();
+			}
+			updateLineEditorPanel(); renderStage();
+		}
 	});
-	if (el.elIconStyle) el.elIconStyle.addEventListener('change', function () { const it = getSelectedElement(); if (it) { it.iconStyle = el.elIconStyle.value; renderStage(); } });
+	if (el.elIconStyle) el.elIconStyle.addEventListener('change', function () {
+		const it = getSelectedElement();
+		if (it) {
+			it.iconStyle = el.elIconStyle.value;
+			it.customIcon = true;
+			if (it.key) {
+				state.fieldOverrides[state.activeSide][it.key] = Object.assign({}, state.fieldOverrides[state.activeSide][it.key] || {}, { customIcon: true, iconType: it.iconType, iconStyle: it.iconStyle });
+				refreshFieldInlineControls();
+			}
+			renderStage();
+		}
+	});
 	root.querySelectorAll('.iz-cg-align-group .iz-cg-tool-btn').forEach(function (b) {
 		b.addEventListener('click', function () { const it = getSelectedElement(); if (it) { it.align = b.getAttribute('data-align') || 'left'; updateLineEditorPanel(); renderStage(); } });
 	});
@@ -1671,6 +1751,165 @@
 	if (el.goStandardBtn) el.goStandardBtn.addEventListener('click', function () { prepareAndGoToProduct('standard'); });
 	if (el.goExpressBtn) el.goExpressBtn.addEventListener('click', function () { prepareAndGoToProduct('express'); });
 
+	const fieldToolWidgets = [];
+
+	function applyInlineFieldColor(side, fieldKey, hex) {
+		switchActiveSide(side);
+		state.fieldOverrides[side][fieldKey] = Object.assign({}, state.fieldOverrides[side][fieldKey] || {}, {
+			customColor: true, color: hex
+		});
+		const list = side === 'back' ? state.elementsBack : state.elementsFront;
+		let firstId = null;
+		list.forEach(function (it) {
+			if (it.key === fieldKey) {
+				it.color = hex;
+				it.customColor = true;
+				if (!firstId) firstId = it.id;
+			}
+		});
+		if (firstId) state.selectedId = firstId;
+		refreshFieldInlineControls();
+		updateLineEditorPanel();
+		renderStage();
+	}
+
+	function applyInlineFieldIcon(side, fieldKey, iconType, iconStyle) {
+		switchActiveSide(side);
+		state.fieldOverrides[side][fieldKey] = Object.assign({}, state.fieldOverrides[side][fieldKey] || {}, {
+			customIcon: true, iconType: iconType, iconStyle: iconStyle
+		});
+		const list = side === 'back' ? state.elementsBack : state.elementsFront;
+		let firstId = null;
+		list.forEach(function (it) {
+			if (it.key === fieldKey) {
+				it.iconType = iconType;
+				it.iconStyle = (iconType === 'none') ? 'none' : (iconStyle || 'line');
+				it.customIcon = true;
+				if (!firstId) firstId = it.id;
+			}
+		});
+		if (firstId) state.selectedId = firstId;
+		refreshFieldInlineControls();
+		updateLineEditorPanel();
+		renderStage();
+	}
+
+	function refreshFieldInlineControls() {
+		const tpl = getActiveTemplate();
+		const tplPrimary = (tpl && tpl.primary) ? tpl.primary : '#0F172A';
+		const tplAccent = (tpl && tpl.accent) ? tpl.accent : '#00A8B5';
+		const palette = ['#000000', '#FFFFFF', tplPrimary, tplAccent];
+
+		fieldToolWidgets.forEach(function (w) {
+			const list = w.side === 'back' ? state.elementsBack : state.elementsFront;
+			const item = list.find(function (x) { return x.key === w.key; });
+			const curColor = ((item && item.color) ? item.color : '#000000').toUpperCase();
+			if (w.colorInput) w.colorInput.value = curColor;
+			w.dots.forEach(function (dot, idx) {
+				const dHex = (palette[idx] || '#000000').toUpperCase();
+				dot.style.backgroundColor = dHex;
+				dot.setAttribute('data-color', dHex);
+				dot.classList.toggle('is-active', dHex === curColor);
+			});
+			if (w.iconSelect) {
+				const curIcon = (item && item.iconType) ? item.iconType : 'none';
+				w.iconSelect.value = curIcon;
+			}
+			if (w.styleBtns && w.styleBtns.length) {
+				const curStyle = (item && item.iconStyle && item.iconStyle !== 'none') ? item.iconStyle : 'line';
+				w.styleBtns.forEach(function (btn) {
+					btn.classList.toggle('is-active', btn.getAttribute('data-style') === curStyle);
+				});
+			}
+		});
+	}
+
+	function initFieldInlineControls() {
+		const contactKeys = { phone: true, email: true, website: true, address: true, extra: true };
+		const targets = [];
+		root.querySelectorAll('[data-field]').forEach(function (inp) {
+			targets.push({ el: inp, side: 'front', key: inp.getAttribute('data-field') });
+		});
+		if (el.backHeadline) targets.push({ el: el.backHeadline, side: 'back', key: 'backHeadline' });
+		if (el.backOffer) targets.push({ el: el.backOffer, side: 'back', key: 'backOffer' });
+
+		targets.forEach(function (t) {
+			const fieldBox = t.el.closest('.iz-cg-field');
+			if (!fieldBox || fieldBox.querySelector('.iz-cg-field-tools')) return;
+
+			const bar = document.createElement('div');
+			bar.className = 'iz-cg-field-tools';
+
+			const colorInput = document.createElement('input');
+			colorInput.type = 'color';
+			colorInput.className = 'iz-cg-color-mini';
+			colorInput.title = 'Kolor tekstu';
+			colorInput.value = '#000000';
+			colorInput.addEventListener('input', function () {
+				applyInlineFieldColor(t.side, t.key, colorInput.value);
+			});
+			bar.appendChild(colorInput);
+
+			const dotsWrap = document.createElement('div');
+			dotsWrap.className = 'iz-cg-color-dots';
+			const dotLabels = ['Czerń drukarska 100% K', 'Biel', 'Kolor główny szablonu', 'Kolor akcentu'];
+			const dots = [];
+			for (let i = 0; i < 4; i++) {
+				const d = document.createElement('button');
+				d.type = 'button';
+				d.className = 'iz-cg-color-dot';
+				d.title = dotLabels[i];
+				d.addEventListener('click', function () {
+					applyInlineFieldColor(t.side, t.key, d.getAttribute('data-color') || '#000000');
+				});
+				dots.push(d);
+				dotsWrap.appendChild(d);
+			}
+			bar.appendChild(dotsWrap);
+
+			let iconSelect = null;
+			const styleBtns = [];
+			if (contactKeys[t.key]) {
+				iconSelect = document.createElement('select');
+				iconSelect.className = 'iz-cg-icon-mini-select';
+				iconSelect.title = 'Ikona przy polu';
+				iconSelect.innerHTML =
+					'<option value="none">Bez ikony</option>' +
+					'<option value="phone">Telefon</option>' +
+					'<option value="email">E-mail</option>' +
+					'<option value="website">Globus</option>' +
+					'<option value="address">Pinezka</option>';
+				iconSelect.addEventListener('change', function () {
+					const ov = state.fieldOverrides[t.side][t.key] || {};
+					const curStyle = ov.iconStyle && ov.iconStyle !== 'none' ? ov.iconStyle : 'line';
+					applyInlineFieldIcon(t.side, t.key, iconSelect.value, iconSelect.value === 'none' ? 'none' : curStyle);
+				});
+				bar.appendChild(iconSelect);
+
+				const stWrap = document.createElement('div');
+				stWrap.className = 'iz-cg-icon-style-toggle';
+				[['filled', 'W kółku'], ['line', 'Liniowa']].forEach(function (pair) {
+					const b = document.createElement('button');
+					b.type = 'button';
+					b.className = 'iz-cg-icon-style-btn';
+					b.setAttribute('data-style', pair[0]);
+					b.textContent = pair[1];
+					b.addEventListener('click', function () {
+						const curIcon = iconSelect.value !== 'none' ? iconSelect.value : (t.key === 'extra' ? 'address' : t.key);
+						iconSelect.value = curIcon;
+						applyInlineFieldIcon(t.side, t.key, curIcon, pair[0]);
+					});
+					styleBtns.push(b);
+					stWrap.appendChild(b);
+				});
+				bar.appendChild(stWrap);
+			}
+
+			fieldBox.appendChild(bar);
+			fieldToolWidgets.push({ side: t.side, key: t.key, colorInput: colorInput, dots: dots, iconSelect: iconSelect, styleBtns: styleBtns });
+		});
+	}
+
 	function initStickyPreviewSync() {
 		const workspace = root.querySelector('.iz-cg-workspace');
 		const formCol = root.querySelector('.iz-cg-panel--form');
@@ -1712,6 +1951,7 @@
 	window.IZ_CARD_VALIDATOR = validateAndFixCardLayout;
 
 	restoreFormFromStorage();
+	initFieldInlineControls();
 	initStickyPreviewSync();
 	preloadInitialFonts().then(function () {
 		applyActiveTemplate(false, false);
