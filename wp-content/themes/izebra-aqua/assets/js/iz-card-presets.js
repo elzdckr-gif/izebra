@@ -9,7 +9,7 @@
 	// Szablony pozycji (archetypy typograficzne bez ramek przy krawędziach)
 	function buildArchetype(arch, p) {
 		var fH = p.fontHead || 'Montserrat';
-		var fB = p.fontBody || 'Lato';
+		var fB = p.fontBody || 'Montserrat';
 		var c1 = p.primary || '#14171F';
 		var c2 = p.muted || '#5C6675';
 		var ca = p.accent || '#0F766E';
@@ -109,7 +109,7 @@
 	var specs = [
 		// MINIMAL (5)
 		{ id: 'min-01', name: 'Studio Biel & Petrol', cat: 'minimal', arch: 'left-clean', bgFront: '#FFFFFF', bgBack: '#14171F', primary: '#14171F', muted: '#5C6675', accent: '#0F766E', fontHead: 'Montserrat', fontBody: 'Lato', iconStyle: 'line' },
-		{ id: 'min-02', name: 'Nordic Papyrus', cat: 'minimal', arch: 'editorial-airy', bgFront: '#FAF9F6', bgBack: '#1E242B', primary: '#1E242B', muted: '#64748B', accent: '#00A8B5', fontHead: 'Lato', fontBody: 'Open Sans', iconStyle: 'line' },
+		{ id: 'min-02', name: 'Nordic Papyrus', cat: 'minimal', arch: 'editorial-airy', bgFront: '#FAF9F6', bgBack: '#1E242B', primary: '#1E242B', muted: '#64748B', accent: '#00A8B5', fontHead: 'Inter', fontBody: 'Inter', iconStyle: 'line' },
 		{ id: 'min-03', name: 'Monochromatyczny Środek', cat: 'minimal', arch: 'center-classic', bgFront: '#FFFFFF', bgBack: '#111827', primary: '#111827', muted: '#6B7280', accent: '#111827', fontHead: 'Montserrat', fontBody: 'Roboto', iconStyle: 'none' },
 		{ id: 'min-04', name: 'Asymetria Prawa', cat: 'minimal', arch: 'right-aligned', bgFront: '#F8FAFC', bgBack: '#0F172A', primary: '#0F172A', muted: '#475569', accent: '#0284C7', fontHead: 'Roboto', fontBody: 'Open Sans', iconStyle: 'line' },
 		{ id: 'min-05', name: 'Obsidian Minimal', cat: 'minimal', arch: 'editorial-airy', bgFront: '#14171F', bgBack: '#FAF9F6', primary: '#F8FAFC', muted: '#94A3B8', accent: '#26C6DA', fontHead: 'Montserrat', fontBody: 'Lato', iconStyle: 'line' },
@@ -123,7 +123,7 @@
 
 		// PRAWO / FINANSE (4)
 		{ id: 'law-01', name: 'Kancelaria Granat & Złoto', cat: 'law', arch: 'center-classic', bgFront: '#101D30', bgBack: '#0B1524', primary: '#F8FAFC', muted: '#B7C4D6', accent: '#C6A364', fontHead: 'Playfair Display', fontBody: 'Lato', iconStyle: 'line' },
-		{ id: 'law-02', name: 'Kość Słoniowa & Mosiądz', cat: 'law', arch: 'editorial-airy', bgFront: '#F9F7F2', bgBack: '#132238', primary: '#132238', muted: '#546175', accent: '#A68346', fontHead: 'Playfair Display', fontBody: 'Open Sans', iconStyle: 'line' },
+		{ id: 'law-02', name: 'Kość Słoniowa & Mosiądz', cat: 'law', arch: 'editorial-airy', bgFront: '#F9F7F2', bgBack: '#132238', primary: '#132238', muted: '#546175', accent: '#A68346', fontHead: 'Montserrat', fontBody: 'Open Sans', iconStyle: 'line' },
 		{ id: 'law-03', name: 'Notariat Klasyczny', cat: 'law', arch: 'two-col', bgFront: '#FFFFFF', bgBack: '#1E293B', primary: '#1E293B', muted: '#64748B', accent: '#8F2D36', fontHead: 'Playfair Display', fontBody: 'Lato', iconStyle: 'filled' },
 		{ id: 'law-04', name: 'Finanse & Doradztwo', cat: 'law', arch: 'bottom-grid', bgFront: '#14171F', bgBack: '#10141B', primary: '#F8FAFC', muted: '#9CA3AF', accent: '#D4AF37', fontHead: 'Montserrat', fontBody: 'Lato', iconStyle: 'line' },
 
@@ -135,7 +135,7 @@
 
 		// BEAUTY / WELLNESS (4)
 		{ id: 'bea-01', name: 'Kaszmir & Złoto', cat: 'beauty', arch: 'center-classic', bgFront: '#FAF5EE', bgBack: '#2A231E', primary: '#29211C', muted: '#786A60', accent: '#B58D54', fontHead: 'Playfair Display', fontBody: 'Lato', iconStyle: 'line' },
-		{ id: 'bea-02', name: 'Pudrowy Minimal', cat: 'beauty', arch: 'editorial-airy', bgFront: '#FDF8F6', bgBack: '#3B2D2A', primary: '#2B201D', muted: '#7C6762', accent: '#B36A5E', fontHead: 'Playfair Display', fontBody: 'Open Sans', iconStyle: 'none' },
+		{ id: 'bea-02', name: 'Pudrowy Minimal', cat: 'beauty', arch: 'editorial-airy', bgFront: '#FDF8F6', bgBack: '#3B2D2A', primary: '#2B201D', muted: '#7C6762', accent: '#B36A5E', fontHead: 'Montserrat', fontBody: 'Open Sans', iconStyle: 'none' },
 		{ id: 'bea-03', name: 'Glamour Czerń & Szampan', cat: 'beauty', arch: 'right-aligned', bgFront: '#1C1817', bgBack: '#141110', primary: '#F8F4EE', muted: '#C6BBAE', accent: '#C9A769', fontHead: 'Playfair Display', fontBody: 'Lato', iconStyle: 'line' },
 		{ id: 'bea-04', name: 'Botaniczne SPA', cat: 'beauty', arch: 'left-clean', bgFront: '#F5F7F2', bgBack: '#1F3A2E', primary: '#1E3228', muted: '#5B7064', accent: '#3F6A52', fontHead: 'Playfair Display', fontBody: 'Lato', iconStyle: 'line' },
 
@@ -147,7 +147,7 @@
 
 		// IT / USŁUGI (4)
 		{ id: 'it-01', name: 'Cyber Indigo', cat: 'it', arch: 'left-clean', bgFront: '#0F1623', bgBack: '#0B101A', primary: '#F8FAFC', muted: '#94A3B8', accent: '#06B6D4', fontHead: 'Montserrat', fontBody: 'Roboto', iconStyle: 'line' },
-		{ id: 'it-02', name: 'SaaS Clean Indigo', cat: 'it', arch: 'bottom-grid', bgFront: '#FFFFFF', bgBack: '#1E1B4B', primary: '#0F172A', muted: '#475569', accent: '#4F46E5', fontHead: 'Montserrat', fontBody: 'Open Sans', iconStyle: 'filled' },
+		{ id: 'it-02', name: 'SaaS Clean Indigo', cat: 'it', arch: 'bottom-grid', bgFront: '#FFFFFF', bgBack: '#1E1B4B', primary: '#0F172A', muted: '#475569', accent: '#4F46E5', fontHead: 'Inter', fontBody: 'Inter', iconStyle: 'filled' },
 		{ id: 'it-03', name: 'Agencja Kreatywna', cat: 'it', arch: 'editorial-airy', bgFront: '#F8FAFC', bgBack: '#111827', primary: '#0F172A', muted: '#64748B', accent: '#DB2777', fontHead: 'Montserrat', fontBody: 'Lato', iconStyle: 'line' },
 		{ id: 'it-04', name: 'Tech Violet Dark', cat: 'it', arch: 'two-col', bgFront: '#13111C', bgBack: '#0D0B14', primary: '#F8FAFC', muted: '#A5B4FC', accent: '#8B5CF6', fontHead: 'Roboto', fontBody: 'Open Sans', iconStyle: 'filled' }
 	];

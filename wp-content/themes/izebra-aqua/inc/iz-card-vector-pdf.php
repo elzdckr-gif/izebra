@@ -924,7 +924,7 @@ class IZ_Vector_Card_PDF_Builder {
 		$rgb_dark   = array( 20, 23, 31 );
 		$rgb_on_acc = ( iz_card_hex_luminance( $accent_hex ) < 145 ) ? $rgb_white : $rgb_dark;
 
-		$fonts    = iz_card_find_fonts( $data['fontPair'] );
+		$fonts    = iz_card_find_fonts( ! empty( $data['fontPair'] ) ? $data['fontPair'] : 'Montserrat' );
 		$out_bold = IZ_TTF_Outliner::load( $fonts['bold'] );
 		$out_reg  = IZ_TTF_Outliner::load( $fonts['regular'] );
 		if ( ! $out_bold && $out_reg ) {
@@ -1020,10 +1020,9 @@ class IZ_Vector_Card_PDF_Builder {
 				if ( $txt === '' ) {
 					continue;
 				}
-				$font_family = (string) ( $el['fontFamily'] ?? 'Lato' );
+				$font_family = (string) ( $el['fontFamily'] ?? 'Montserrat' );
 				$is_bold     = ! empty( $el['bold'] );
-				$font_pair   = ( stripos( $font_family, 'Playfair' ) !== false ) ? 'serif-luxury' : 'sans-modern';
-				$el_fonts    = iz_card_find_fonts( $font_pair );
+				$el_fonts    = iz_card_find_fonts( $font_family );
 				$outliner    = IZ_TTF_Outliner::load( $is_bold ? $el_fonts['bold'] : $el_fonts['regular'] );
 				if ( ! $outliner ) {
 					$outliner = $is_bold ? $out_bold : $out_reg;

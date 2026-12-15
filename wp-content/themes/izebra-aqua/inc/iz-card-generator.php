@@ -320,7 +320,7 @@ function iz_card_enqueue_assets() {
 
 	wp_enqueue_style(
 		'iz-card-google-fonts',
-		'https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Montserrat:wght@400;700&family=Open+Sans:wght@400;700&family=Playfair+Display:wght@400;700&family=Roboto:wght@400;700&display=swap',
+		'https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Lato:wght@400;700&family=Montserrat:wght@400;700&family=Open+Sans:wght@400;700&family=Playfair+Display:wght@400;700&family=Roboto:wght@400;700&display=swap',
 		array(),
 		null
 	);
@@ -704,11 +704,12 @@ add_shortcode( 'iz_card_generator', function() {
 							<div class="iz-cg-field">
 								<label class="iz-cg-label" for="iz-cg-el-font">Krój pisma (PL)</label>
 								<select id="iz-cg-el-font" class="iz-cg-select">
-									<option value="Montserrat">Montserrat</option>
-									<option value="Lato">Lato</option>
-									<option value="Roboto">Roboto</option>
-									<option value="Playfair Display">Playfair Display</option>
-									<option value="Open Sans">Open Sans</option>
+									<option value="Montserrat">Montserrat (bezszeryfowy)</option>
+									<option value="Roboto">Roboto (bezszeryfowy)</option>
+									<option value="Lato">Lato (bezszeryfowy)</option>
+									<option value="Open Sans">Open Sans (bezszeryfowy)</option>
+									<option value="Inter">Inter (bezszeryfowy)</option>
+									<option value="Playfair Display">Playfair Display (szeryfowy)</option>
 								</select>
 							</div>
 							<div class="iz-cg-field">
@@ -852,9 +853,43 @@ function iz_card_mix_rgb( $hex1, $hex2, $ratio ) {
 	);
 }
 
-function iz_card_find_fonts( $font_pair = 'sans-modern' ) {
+function iz_card_find_fonts( $font_pair = 'Montserrat' ) {
+	$child_fonts = get_stylesheet_directory() . '/assets/fonts';
 	$theme_fonts = get_template_directory() . '/seo-cron/fonts';
-	$is_serif    = ( $font_pair === 'serif-luxury' );
+	$key         = strtolower( trim( (string) $font_pair ) );
+	$is_serif    = ( $key === 'serif-luxury' || strpos( $key, 'playfair' ) !== false );
+
+	$local_map = array(
+		'montserrat'       => array( 'Montserrat-Regular.ttf', 'Montserrat-Bold.ttf' ),
+		'roboto'           => array( 'Roboto-Regular.ttf', 'Roboto-Bold.ttf' ),
+		'lato'             => array( 'Lato-Regular.ttf', 'Lato-Bold.ttf' ),
+		'open sans'        => array( 'OpenSans-Regular.ttf', 'OpenSans-Bold.ttf' ),
+		'opensans'         => array( 'OpenSans-Regular.ttf', 'OpenSans-Bold.ttf' ),
+		'inter'            => array( 'Inter-Regular.ttf', 'Inter-Bold.ttf' ),
+		'playfair display' => array( 'PlayfairDisplay-Regular.ttf', 'PlayfairDisplay-Bold.ttf' ),
+		'playfair'         => array( 'PlayfairDisplay-Regular.ttf', 'PlayfairDisplay-Bold.ttf' ),
+		'serif-luxury'     => array( 'PlayfairDisplay-Regular.ttf', 'PlayfairDisplay-Bold.ttf' ),
+		'sans-modern'      => array( 'Montserrat-Regular.ttf', 'Montserrat-Bold.ttf' ),
+	);
+
+	if ( isset( $local_map[ $key ] ) ) {
+		$reg_local  = $child_fonts . '/' . $local_map[ $key ][0];
+		$bold_local = $child_fonts . '/' . $local_map[ $key ][1];
+		if ( file_exists( $reg_local ) && is_readable( $reg_local ) && file_exists( $bold_local ) && is_readable( $bold_local ) ) {
+			return array(
+				'regular' => $reg_local,
+				'bold'    => $bold_local,
+			);
+		}
+	}
+
+	// Domyślny fallback na lokalny Montserrat (bezszeryfowy) przed DejaVu
+	if ( ! $is_serif && file_exists( $child_fonts . '/Montserrat-Regular.ttf' ) && file_exists( $child_fonts . '/Montserrat-Bold.ttf' ) ) {
+		return array(
+			'regular' => $child_fonts . '/Montserrat-Regular.ttf',
+			'bold'    => $child_fonts . '/Montserrat-Bold.ttf',
+		);
+	}
 
 	$bold_candidates = $is_serif ? array(
 		'/usr/local/share/fonts/dejavu/DejaVuSerif-Bold.ttf',
@@ -1706,7 +1741,7 @@ function iz_card_ajax_prepare_files() {
 				'xMm'        => max( -3.0, min( 92.0, (float) ( $item['xMm'] ?? 6.0 ) ) ),
 				'yMm'        => max( -3.0, min( 57.0, (float) ( $item['yMm'] ?? 6.0 ) ) ),
 				'maxWMm'     => max( 10.0, min( 92.0, (float) ( $item['maxWMm'] ?? 78.0 ) ) ),
-				'fontFamily' => sanitize_text_field( (string) ( $item['fontFamily'] ?? 'Lato' ) ),
+				'fontFamily' => sanitize_text_field( (string) ( $item['fontFamily'] ?? 'Montserrat' ) ),
 				'fontSizePt' => max( 5.0, min( 38.0, (float) ( $item['fontSizePt'] ?? 9.0 ) ) ),
 				'bold'       => ! empty( $item['bold'] ),
 				'align'      => in_array( (string) ( $item['align'] ?? 'left' ), array( 'left', 'center', 'right' ), true ) ? (string) $item['align'] : 'left',

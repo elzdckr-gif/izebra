@@ -157,7 +157,7 @@
 			xMm: +(tpl.xMm * scaleX).toFixed(2),
 			yMm: +(tpl.yMm * scaleY).toFixed(2),
 			maxWMm: +(tpl.maxWMm * scaleX).toFixed(2),
-			fontFamily: tpl.fontFamily || 'Lato',
+			fontFamily: tpl.fontFamily || 'Montserrat',
 			fontSizePt: tpl.fontSizePt || 9,
 			bold: !!tpl.bold,
 			align: tpl.align || 'left',
@@ -935,7 +935,7 @@
 				xMm: 7,
 				yMm: Math.min(40, 8 + list.length * 4.5),
 				maxWMm: 72,
-				fontFamily: 'Lato',
+				fontFamily: 'Montserrat',
 				fontSizePt: 8.5,
 				bold: false,
 				align: 'left',
@@ -1494,5 +1494,12 @@
 		applyPreset(PRESETS[0], false);
 	} else {
 		renderStage();
+	}
+
+	// Odśwież płótno po załadowaniu fontów Google Fonts (bezszeryfowy Montserrat/Roboto itd.)
+	if (document.fonts && document.fonts.ready) {
+		document.fonts.ready.then(function () {
+			renderStage();
+		});
 	}
 })();
