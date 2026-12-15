@@ -1368,7 +1368,7 @@
 				.then(function (res) {
 					if (res && res.success && res.data && Array.isArray(res.data.proposals)) {
 						if (el.aiQuota && typeof res.data.remaining !== 'undefined') {
-							el.aiQuota.innerHTML = 'Pozostało zapytań AI dziś: <strong>' + res.data.remaining + '/5</strong>';
+							el.aiQuota.innerHTML = 'Pozostało zapytań AI dziś: <strong>' + (res.data.remaining >= 99 ? '&infin; (Admin)' : (res.data.remaining + '/5')) + '</strong>';
 						}
 						state.proposals = res.data.proposals;
 						state.activeProposalIdx = 0;

@@ -155,6 +155,21 @@ function iz_card_render_admin_settings_page() {
 	<?php
 }
 
+// Jednorazowe wyzerowanie starych transientów limitu AI w bazie danych
+add_action( 'init', function() {
+	if ( get_option( 'iz_card_ai_quota_reset_v1', '' ) === '1' ) {
+		return;
+	}
+	global $wpdb;
+	if ( isset( $wpdb ) && is_object( $wpdb ) ) {
+		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%iz_cg_ai_%' OR option_name LIKE '%iz_ai_limit_%'" );
+		if ( function_exists( 'wp_cache_flush' ) ) {
+			wp_cache_flush();
+		}
+	}
+	update_option( 'iz_card_ai_quota_reset_v1', '1', false );
+}, 30 );
+
 /**
  * Automatyczne utworzenie/aktualizacja podstrony /wygeneruj-projekt/ (v2: bez wzmianek o znaku wodnym),
  * metadanych Rank Math (80+ pkt) oraz pozycji "Wygeneruj projekt" w menu głównym izebra.pl.
@@ -427,6 +442,10 @@ function iz_card_get_session_token() {
 }
 
 function iz_card_get_ai_remaining_quota() {
+	if ( function_exists( 'current_user_can' ) && current_user_can( 'manage_options' ) ) {
+		return 999;
+	}
+
 	$ip_key  = 'iz_cg_ai_ip_' . substr( hash( 'sha256', iz_card_get_client_ip() . '|' . wp_salt( 'auth' ) ), 0, 24 );
 	$ip_used = (int) get_transient( $ip_key );
 
@@ -441,6 +460,10 @@ function iz_card_get_ai_remaining_quota() {
 }
 
 function iz_card_increment_ai_quota() {
+	if ( function_exists( 'current_user_can' ) && current_user_can( 'manage_options' ) ) {
+		return 999;
+	}
+
 	$ip_key  = 'iz_cg_ai_ip_' . substr( hash( 'sha256', iz_card_get_client_ip() . '|' . wp_salt( 'auth' ) ), 0, 24 );
 	$ip_used = (int) get_transient( $ip_key );
 	set_transient( $ip_key, $ip_used + 1, DAY_IN_SECONDS );
@@ -719,7 +742,7 @@ add_shortcode( 'iz_card_generator', function() {
 							<span class="iz-cg-btn__icon" aria-hidden="true">&#10024;</span>
 							<span>Wygeneruj 3 propozycje wizytówki (AI)</span>
 						</button>
-						<span class="iz-cg-ai-quota" id="iz-cg-ai-quota">Pozostało zapytań AI dziś: <strong><?php echo esc_html( (string) $remaining ); ?>/<?php echo esc_html( (string) IZ_CARD_AI_DAILY_LIMIT ); ?></strong></span>
+						<span class="iz-cg-ai-quota" id="iz-cg-ai-quota">Pozostało zapytań AI dziś: <strong><?php echo ( function_exists( 'current_user_can' ) && current_user_can( 'manage_options' ) ) ? '&infin; (Admin)' : esc_html( (string) $remaining . '/' . (string) IZ_CARD_AI_DAILY_LIMIT ); ?></strong></span>
 					</div>
 
 					<div class="iz-cg-bg-extra-row">
