@@ -12,7 +12,7 @@ if ( php_sapi_name() !== 'cli' ) {
 
 $public_html  = dirname( __DIR__, 4 );
 $home_dir     = getenv( 'HOME' ) ?: dirname( dirname( dirname( $public_html ) ) );
-$backup_dir   = rtrim( $home_dir, '/' ) . '/backups/izebra-seo-audit';
+$backup_dir   = dirname( $public_html ) . '/iz-db-backups';
 $backup_sql   = $backup_dir . '/izebra-pre-seo-audit-2026-12-15.sql';
 $backup_gz    = $backup_sql . '.gz';
 $receipt_file = __DIR__ . '/backup-receipt.json';
