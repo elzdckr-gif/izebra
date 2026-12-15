@@ -523,20 +523,20 @@ add_shortcode( 'iz_card_generator', function() {
 	?>
 	<div class="iz-cg-app" id="iz-cg-app" data-nosnippet>
 		<div class="iz-cg-hero">
-			<div class="iz-cg-hero__badge">10 Szablonów Dwustronnych + Wektorowy PDF w Krzywych</div>
+			<div class="iz-cg-hero__badge">40 Szablonów Dwustronnych + Wektorowy PDF w Krzywych</div>
 			<h1 class="iz-cg-hero__title">Generator wizytówek online</h1>
-			<p class="iz-cg-hero__subtitle">Wybierz jeden z 10 profesjonalnych szablonów wizytówek, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
+			<p class="iz-cg-hero__subtitle">Wybierz jeden z 40 profesjonalnych szablonów wizytówek, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
 		</div>
 
 		<div class="iz-cg-workspace">
-			<!-- Lewa kolumna (55%): Formularz 3 kroków + galeria 10 szablonów -->
+			<!-- Lewa kolumna (55%): Formularz 3 kroków + galeria 40 szablonów -->
 			<div class="iz-cg-panel iz-cg-panel--form">
 
-				<!-- Krok 1: Format, wariant zadruku i galeria 10 szablonów -->
+				<!-- Krok 1: Format, wariant zadruku i galeria 40 szablonów -->
 				<div class="iz-cg-section">
 					<div class="iz-cg-section__head">
 						<span class="iz-cg-step-num">1</span>
-						<h2>Format, zadruk i wybór szablonu (10 układów)</h2>
+						<h2>Format, zadruk i galeria 40 szablonów</h2>
 					</div>
 					<div class="iz-cg-grid-2">
 						<div class="iz-cg-field">
@@ -568,7 +568,8 @@ add_shortcode( 'iz_card_generator', function() {
 					</div>
 					<div class="iz-cg-field" style="margin-top:12px;">
 						<span class="iz-cg-label">Wybierz szablon wizytówki (dane zostaną zachowane)</span>
-						<div class="iz-cg-templates-grid" id="iz-cg-templates-grid" role="listbox" aria-label="Galeria 10 szablonów wizytówek"></div>
+						<div class="iz-cg-tpl-filters" id="iz-cg-tpl-filters" role="tablist" aria-label="Filtr branżowy szablonów"></div>
+						<div class="iz-cg-templates-grid" id="iz-cg-templates-grid" role="listbox" aria-label="Galeria 40 szablonów wizytówek"></div>
 					</div>
 				</div>
 
@@ -585,8 +586,8 @@ add_shortcode( 'iz_card_generator', function() {
 
 					<div class="iz-cg-grid-2">
 						<div class="iz-cg-field">
-							<label class="iz-cg-label" for="iz-cg-company">Nazwa firmy</label>
-							<input type="text" id="iz-cg-company" class="iz-cg-input" data-field="company" maxlength="64" value="Studio Urody Lumina" placeholder="np. Studio Urody Lumina">
+							<label class="iz-cg-label" for="iz-cg-company">Nazwa firmy (Enter = nowa linia)</label>
+							<textarea id="iz-cg-company" class="iz-cg-textarea iz-cg-textarea--auto" data-field="company" rows="1" maxlength="100" placeholder="np. Studio Urody Lumina">Studio Urody Lumina</textarea>
 						</div>
 						<div class="iz-cg-field">
 							<label class="iz-cg-label" for="iz-cg-fullname">Imię i nazwisko</label>
@@ -618,12 +619,12 @@ add_shortcode( 'iz_card_generator', function() {
 
 					<div class="iz-cg-grid-2">
 						<div class="iz-cg-field">
-							<label class="iz-cg-label" for="iz-cg-address">Adres / miasto</label>
-							<input type="text" id="iz-cg-address" class="iz-cg-input" data-field="address" maxlength="90" value="ul. Mokotowska 42, 00-543 Warszawa" placeholder="ul. Przykładowa 10, Warszawa">
+							<label class="iz-cg-label" for="iz-cg-address">Adres / miasto (Enter = nowa linia)</label>
+							<textarea id="iz-cg-address" class="iz-cg-textarea iz-cg-textarea--auto" data-field="address" rows="1" maxlength="140" placeholder="ul. Przykładowa 10&#10;00-001 Warszawa">ul. Mokotowska 42, 00-543 Warszawa</textarea>
 						</div>
 						<div class="iz-cg-field">
-							<label class="iz-cg-label" for="iz-cg-extra">Dodatkowa linia (np. NIP / hasło)</label>
-							<input type="text" id="iz-cg-extra" class="iz-cg-input" data-field="extra" maxlength="64" value="" placeholder="np. NIP: 525-000-00-00">
+							<label class="iz-cg-label" for="iz-cg-extra">Dodatkowa linia (Enter = nowa linia)</label>
+							<textarea id="iz-cg-extra" class="iz-cg-textarea iz-cg-textarea--auto" data-field="extra" rows="1" maxlength="120" placeholder="np. NIP: 525-000-00-00"></textarea>
 						</div>
 					</div>
 
@@ -713,12 +714,16 @@ add_shortcode( 'iz_card_generator', function() {
 								<div class="iz-cg-field">
 									<label class="iz-cg-label" for="iz-cg-qr-color-mode">Kolor modułów QR</label>
 									<select id="iz-cg-qr-color-mode" class="iz-cg-select">
-										<option value="auto">Automatyczny (dopasowany do układu)</option>
-										<option value="black">Czarny (100% K)</option>
-										<option value="white">Biały</option>
+										<option value="auto">Czarny na białym tle (zalecane)</option>
+										<option value="black">Czarny (100% K na białym)</option>
+										<option value="white">Biały (bez tła na ciemnym)</option>
 									</select>
 								</div>
 							</div>
+							<label class="iz-cg-tol-row" style="margin-top:8px;">
+								<span>Rozmiar kodu QR: <strong id="iz-cg-qr-size-val">16</strong> mm</span>
+								<input type="range" id="iz-cg-qr-size" min="12" max="35" step="0.5" value="16">
+							</label>
 						</div>
 					</div>
 				</div>

@@ -1,200 +1,73 @@
 /**
- * iZebra.pl — 10 różnorodnych dwustronnych szablonów wizytówek (w stylu Canva)
- * Każdy szablon definiuje kompozycję wektorową (bgShape, ramki, separatory), strefy Logo/QR oraz paletę Przód/Tył.
+ * iZebra.pl — Galeria 40 dwustronnych szablonów wizytówek (w stylu Canva, 7 kategorii branżowych)
  */
 (function (win) {
 	'use strict';
 
+	win.IZ_CARD_CATEGORIES = [
+		{ id: 'all', label: 'Wszystkie (40)' },
+		{ id: 'modern', label: 'Nowoczesne & Minimal (8)' },
+		{ id: 'business', label: 'Biznes & Prawo (6)' },
+		{ id: 'beauty', label: 'Beauty & Fryzjer (6)' },
+		{ id: 'medical', label: 'Medycyna (5)' },
+		{ id: 'build', label: 'Budowlanka & Nieruch. (6)' },
+		{ id: 'auto', label: 'Moto & IT (5)' },
+		{ id: 'gastro', label: 'Gastro & Rzemiosło (4)' }
+	];
+
 	win.IZ_CARD_TEMPLATES = [
-		{
-			id: 'split-contrast',
-			name: 'Split Contrast',
-			desc: '42% czerń / 58% biel',
-			layoutZone: 'right-of-left-panel', // Logo + QR po lewej, teksty po prawej
-			fontHead: 'Montserrat',
-			fontBody: 'Roboto',
-			bgFront: '#FFFFFF',
-			bgBack: '#14171F',
-			accent: '#14171F',
-			primary: '#0F172A',
-			secondary: '#475569',
-			bgShapeFront: 'split-left-42',
-			bgShapeBack: 'solid',
-			frameInsetMm: 0,
-			vDividerRatio: 0,
-			doubleDivider: false,
-			hasDividerLine: false
-		},
-		{
-			id: 'royal-frame',
-			name: 'Royal Frame',
-			desc: 'Granat + złota ramka 4 mm',
-			layoutZone: 'center-safe',
-			fontHead: 'Playfair Display',
-			fontBody: 'Lato',
-			bgFront: '#0F1E36',
-			bgBack: '#0F1E36',
-			accent: '#C9A769',
-			primary: '#FFFFFF',
-			secondary: '#E2E8F0',
-			bgShapeFront: 'solid',
-			bgShapeBack: 'solid',
-			frameInsetMm: 4.0,
-			vDividerRatio: 0,
-			doubleDivider: false,
-			hasDividerLine: false
-		},
-		{
-			id: 'executive-split',
-			name: 'Executive Split',
-			desc: 'Góra 38% granat / dół biel',
-			layoutZone: 'top-banner-split',
-			fontHead: 'Montserrat',
-			fontBody: 'Open Sans',
-			bgFront: '#FFFFFF',
-			bgBack: '#0F233D',
-			accent: '#0F233D',
-			primary: '#0F172A',
-			secondary: '#475569',
-			bgShapeFront: 'split-top-38',
-			bgShapeBack: 'bottom-strip',
-			frameInsetMm: 0,
-			vDividerRatio: 0,
-			doubleDivider: false,
-			hasDividerLine: false
-		},
-		{
-			id: 'soft-editorial',
-			name: 'Soft Editorial',
-			desc: 'Krem + pionowy separator',
-			layoutZone: 'right-of-vdivider', // Logo + QR po lewej (36%), teksty po prawej
-			fontHead: 'Lato',
-			fontBody: 'Open Sans',
-			bgFront: '#F7F3EB',
-			bgBack: '#2A241E',
-			accent: '#9C7A54',
-			primary: '#1E1B18',
-			secondary: '#5C534A',
-			bgShapeFront: 'solid',
-			bgShapeBack: 'solid',
-			frameInsetMm: 0,
-			vDividerRatio: 0.36,
-			doubleDivider: false,
-			hasDividerLine: false
-		},
-		{
-			id: 'clean-studio',
-			name: 'Clean Studio',
-			desc: 'Minimalistyczna biel + szałwia',
-			layoutZone: 'left-standard',
-			fontHead: 'Montserrat',
-			fontBody: 'Inter',
-			bgFront: '#FFFFFF',
-			bgBack: '#556B5D',
-			accent: '#556B5D',
-			primary: '#0F172A',
-			secondary: '#475569',
-			bgShapeFront: 'solid',
-			bgShapeBack: 'solid',
-			frameInsetMm: 0,
-			vDividerRatio: 0,
-			doubleDivider: false,
-			hasDividerLine: true
-		},
-		{
-			id: 'geometric-tech',
-			name: 'Geometric Tech',
-			desc: 'Blok geometryczny IT',
-			layoutZone: 'left-standard',
-			fontHead: 'Inter',
-			fontBody: 'Roboto',
-			bgFront: '#F8FAFC',
-			bgBack: '#0F172A',
-			accent: '#00A8B5',
-			primary: '#0F172A',
-			secondary: '#475569',
-			bgShapeFront: 'geo-corner',
-			bgShapeBack: 'geo-corner',
-			frameInsetMm: 0,
-			vDividerRatio: 0,
-			doubleDivider: false,
-			hasDividerLine: false
-		},
-		{
-			id: 'diagonal-dynamic',
-			name: 'Diagonal Dynamic',
-			desc: 'Ukośny podział antracyt/pomarańcz',
-			layoutZone: 'left-standard',
-			fontHead: 'Montserrat',
-			fontBody: 'Roboto',
-			bgFront: '#1E2229',
-			bgBack: '#E85D04',
-			accent: '#E85D04',
-			primary: '#FFFFFF',
-			secondary: '#E2E8F0',
-			bgShapeFront: 'diagonal-split',
-			bgShapeBack: 'solid',
-			frameInsetMm: 0,
-			vDividerRatio: 0,
-			doubleDivider: false,
-			hasDividerLine: false
-		},
-		{
-			id: 'medical-care',
-			name: 'Medical & Care',
-			desc: 'Jasny błękit + miękki blok',
-			layoutZone: 'left-standard',
-			fontHead: 'Lato',
-			fontBody: 'Open Sans',
-			bgFront: '#F0F9FF',
-			bgBack: '#0E7490',
-			accent: '#0284C7',
-			primary: '#0C4A6E',
-			secondary: '#475569',
-			bgShapeFront: 'soft-pill',
-			bgShapeBack: 'solid',
-			frameInsetMm: 0,
-			vDividerRatio: 0,
-			doubleDivider: false,
-			hasDividerLine: false
-		},
-		{
-			id: 'botanical-kraft',
-			name: 'Botanical & Kraft',
-			desc: 'Kaszmir + podwójna linia',
-			layoutZone: 'left-standard',
-			fontHead: 'Playfair Display',
-			fontBody: 'Lato',
-			bgFront: '#F5EDE4',
-			bgBack: '#3D2B24',
-			accent: '#A44A3F',
-			primary: '#2B1E19',
-			secondary: '#5E4B43',
-			bgShapeFront: 'solid',
-			bgShapeBack: 'solid',
-			frameInsetMm: 0,
-			vDividerRatio: 0,
-			doubleDivider: true,
-			hasDividerLine: true
-		},
-		{
-			id: 'corporate-pillar',
-			name: 'Corporate Pillar',
-			desc: 'Butelkowa zieleń / pas lewy',
-			layoutZone: 'left-pillar-offset',
-			fontHead: 'Montserrat',
-			fontBody: 'Roboto',
-			bgFront: '#FFFFFF',
-			bgBack: '#14362B',
-			accent: '#14362B',
-			primary: '#0F172A',
-			secondary: '#475569',
-			bgShapeFront: 'left-pillar',
-			bgShapeBack: 'solid',
-			frameInsetMm: 0,
-			vDividerRatio: 0,
-			doubleDivider: false,
-			hasDividerLine: false
-		}
+		// 1. NOWOCZESNE & MINIMALISTYCZNE (8)
+		{ id: 'split-contrast', cat: 'modern', name: 'Split Contrast', desc: '42% czerń / 58% biel', layoutZone: 'right-of-left-panel', fontHead: 'Montserrat', fontBody: 'Roboto', bgFront: '#FFFFFF', bgBack: '#14171F', accent: '#14171F', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'split-left-42', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'clean-studio', cat: 'modern', name: 'Clean Studio', desc: 'Biel + szałwia', layoutZone: 'left-standard', fontHead: 'Montserrat', fontBody: 'Inter', bgFront: '#FFFFFF', bgBack: '#556B5D', accent: '#556B5D', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: true },
+		{ id: 'nordic-onyx', cat: 'modern', name: 'Nordic Onyx & Złoto', desc: 'Głęboka czerń + złoto', layoutZone: 'left-standard', fontHead: 'Montserrat', fontBody: 'Lato', bgFront: '#14171F', bgBack: '#0D1017', accent: '#D4AF37', primary: '#FFFFFF', secondary: '#E2E8F0', bgShapeFront: 'bottom-strip', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'swiss-grid', cat: 'modern', name: 'Swiss Grid', desc: 'Asymetryczna linia', layoutZone: 'right-of-vdivider', fontHead: 'Inter', fontBody: 'Inter', bgFront: '#F8FAFC', bgBack: '#0F172A', accent: '#0F172A', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0.34, doubleDivider: false, hasDividerLine: false },
+		{ id: 'mono-frame', cat: 'modern', name: 'Mono Frame', desc: 'Biel + cienka ramka', layoutZone: 'center-safe', fontHead: 'Montserrat', fontBody: 'Roboto', bgFront: '#FFFFFF', bgBack: '#18181B', accent: '#18181B', primary: '#18181B', secondary: '#52525B', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 3.8, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'slate-split', cat: 'modern', name: 'Slate Split', desc: 'Grafit 42% / jasny szary', layoutZone: 'right-of-left-panel', fontHead: 'Roboto', fontBody: 'Open Sans', bgFront: '#F1F5F9', bgBack: '#334155', accent: '#334155', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'split-left-42', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'aqua-minimal', cat: 'modern', name: 'Aqua Minimal', desc: 'Biel + turkusowy pas', layoutZone: 'left-pillar-offset', fontHead: 'Montserrat', fontBody: 'Lato', bgFront: '#FFFFFF', bgBack: '#008B99', accent: '#00A8B5', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'left-pillar', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'paper-light', cat: 'modern', name: 'Paper Light', desc: 'Śmietankowy minimal', layoutZone: 'left-standard', fontHead: 'Lato', fontBody: 'Open Sans', bgFront: '#FAF9F6', bgBack: '#1E293B', accent: '#0F766E', primary: '#1E293B', secondary: '#475569', bgShapeFront: 'solid', bgShapeBack: 'bottom-strip', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: true },
+
+		// 2. BIZNES, PRAWO & FINANSE (6)
+		{ id: 'royal-frame', cat: 'business', name: 'Royal Frame', desc: 'Granat + złota ramka 4 mm', layoutZone: 'center-safe', fontHead: 'Playfair Display', fontBody: 'Lato', bgFront: '#0F1E36', bgBack: '#0F1E36', accent: '#C9A769', primary: '#FFFFFF', secondary: '#E2E8F0', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 4.0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'executive-split', cat: 'business', name: 'Executive Split', desc: 'Góra 38% granat / dół biel', layoutZone: 'top-banner-split', fontHead: 'Montserrat', fontBody: 'Open Sans', bgFront: '#FFFFFF', bgBack: '#0F233D', accent: '#0F233D', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'split-top-38', bgShapeBack: 'bottom-strip', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'corporate-pillar', cat: 'business', name: 'Corporate Pillar', desc: 'Butelkowa zieleń / pas lewy', layoutZone: 'left-pillar-offset', fontHead: 'Montserrat', fontBody: 'Roboto', bgFront: '#FFFFFF', bgBack: '#14362B', accent: '#14362B', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'left-pillar', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'burgundy-law', cat: 'business', name: 'Kancelaria Bordo', desc: 'Bordo pas + kość słoniowa', layoutZone: 'left-pillar-offset', fontHead: 'Playfair Display', fontBody: 'Lato', bgFront: '#FAF8F5', bgBack: '#6E1D2A', accent: '#6E1D2A', primary: '#1E1B18', secondary: '#57534E', bgShapeFront: 'left-pillar', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'finance-gold', cat: 'business', name: 'Finance Gold', desc: 'Antracyt + mosiądz', layoutZone: 'right-of-vdivider', fontHead: 'Montserrat', fontBody: 'Lato', bgFront: '#181C24', bgBack: '#101319', accent: '#C6A364', primary: '#FFFFFF', secondary: '#CBD5E1', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0.36, doubleDivider: false, hasDividerLine: false },
+		{ id: 'notary-classic', cat: 'business', name: 'Notariat Classic', desc: 'Biel + podwójna linia', layoutZone: 'left-standard', fontHead: 'Playfair Display', fontBody: 'Open Sans', bgFront: '#FFFFFF', bgBack: '#1E293B', accent: '#1E293B', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: true, hasDividerLine: true },
+
+		// 3. BEAUTY, FRYZJER & KOSMETOLOGIA (6)
+		{ id: 'soft-editorial', cat: 'beauty', name: 'Soft Editorial', desc: 'Krem + pionowy separator', layoutZone: 'right-of-vdivider', fontHead: 'Lato', fontBody: 'Open Sans', bgFront: '#F7F3EB', bgBack: '#2A241E', accent: '#9C7A54', primary: '#1E1B18', secondary: '#5C534A', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0.36, doubleDivider: false, hasDividerLine: false },
+		{ id: 'powder-rose', cat: 'beauty', name: 'Pudrowy Róż', desc: 'Pastel róż + złota ramka', layoutZone: 'center-safe', fontHead: 'Playfair Display', fontBody: 'Lato', bgFront: '#FDF2F4', bgBack: '#4A2530', accent: '#B36A7B', primary: '#2D1920', secondary: '#6D4C55', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 4.0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'cashmere-glam', cat: 'beauty', name: 'Kaszmir & Szampan', desc: 'Ciepły beż + szampan', layoutZone: 'left-standard', fontHead: 'Playfair Display', fontBody: 'Lato', bgFront: '#FAF5EE', bgBack: '#2A231E', accent: '#B58D54', primary: '#29211C', secondary: '#786A60', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: true, hasDividerLine: true },
+		{ id: 'sage-beauty', cat: 'beauty', name: 'Szałwia Spa', desc: 'Szałwia 42% / krem 58%', layoutZone: 'right-of-left-panel', fontHead: 'Lato', fontBody: 'Open Sans', bgFront: '#FAF9F6', bgBack: '#4B6054', accent: '#4B6054', primary: '#1E2923', secondary: '#52635A', bgShapeFront: 'split-left-42', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'hair-studio-noir', cat: 'beauty', name: 'Salon Noir', desc: 'Czerń + różowe złoto', layoutZone: 'left-standard', fontHead: 'Montserrat', fontBody: 'Lato', bgFront: '#1C1817', bgBack: '#141110', accent: '#D4A392', primary: '#FFFFFF', secondary: '#D6CCC7', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 3.8, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'velvet-lilac', cat: 'beauty', name: 'Aksamit Lawenda', desc: 'Miękki blok pastelowy', layoutZone: 'left-standard', fontHead: 'Lato', fontBody: 'Open Sans', bgFront: '#F8F5FC', bgBack: '#4C3568', accent: '#7E57C2', primary: '#2B1E3E', secondary: '#5E4B75', bgShapeFront: 'soft-pill', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+
+		// 4. MEDYCYNA, STOMATOLOGIA & FIZJOTERAPIA (5)
+		{ id: 'medical-care', cat: 'medical', name: 'Medical & Care', desc: 'Jasny błękit + miękki blok', layoutZone: 'left-standard', fontHead: 'Lato', fontBody: 'Open Sans', bgFront: '#F0F9FF', bgBack: '#0E7490', accent: '#0284C7', primary: '#0C4A6E', secondary: '#475569', bgShapeFront: 'soft-pill', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'dental-mint', cat: 'medical', name: 'Stomatologia Mięta', desc: 'Miętowy pas + biel', layoutZone: 'left-pillar-offset', fontHead: 'Montserrat', fontBody: 'Lato', bgFront: '#FFFFFF', bgBack: '#0D9488', accent: '#0D9488', primary: '#134E4A', secondary: '#4B6B67', bgShapeFront: 'left-pillar', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'clinic-top', cat: 'medical', name: 'Klinika Top Split', desc: 'Góra 38% błękit / biel', layoutZone: 'top-banner-split', fontHead: 'Open Sans', fontBody: 'Roboto', bgFront: '#FFFFFF', bgBack: '#0369A1', accent: '#0284C7', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'split-top-38', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'physio-clean', cat: 'medical', name: 'Fizjoterapia Clean', desc: 'Biel + linia podziału', layoutZone: 'left-standard', fontHead: 'Montserrat', fontBody: 'Open Sans', bgFront: '#FFFFFF', bgBack: '#155E75', accent: '#0891B2', primary: '#0F252C', secondary: '#56707A', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: true },
+		{ id: 'optometry-navy', cat: 'medical', name: 'Gabinet Granat', desc: 'Granat 42% / sterylna biel', layoutZone: 'right-of-left-panel', fontHead: 'Lato', fontBody: 'Roboto', bgFront: '#FFFFFF', bgBack: '#1E3A5F', accent: '#1E3A5F', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'split-left-42', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+
+		// 5. BUDOWLANKA, ARCHITEKTURA & NIERUCHOMOŚCI (6)
+		{ id: 'geometric-tech', cat: 'build', name: 'Geometric Tech', desc: 'Blok narożny turkus/granat', layoutZone: 'left-standard', fontHead: 'Inter', fontBody: 'Roboto', bgFront: '#F8FAFC', bgBack: '#0F172A', accent: '#00A8B5', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'geo-corner', bgShapeBack: 'geo-corner', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'steel-amber', cat: 'build', name: 'Stal & Bursztyn', desc: 'Antracyt + pomarańcz pas', layoutZone: 'left-pillar-offset', fontHead: 'Montserrat', fontBody: 'Roboto', bgFront: '#191B1F', bgBack: '#111316', accent: '#D97706', primary: '#FFFFFF', secondary: '#CBD5E1', bgShapeFront: 'left-pillar', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'architect-grid', cat: 'build', name: 'Architektura Grid', desc: 'Jasny beton + separator', layoutZone: 'right-of-vdivider', fontHead: 'Montserrat', fontBody: 'Inter', bgFront: '#F4F4F5', bgBack: '#27272A', accent: '#B5623D', primary: '#18181B', secondary: '#52525B', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0.35, doubleDivider: false, hasDividerLine: false },
+		{ id: 'developer-top', cat: 'build', name: 'Deweloper Modern', desc: 'Góra 38% grafit / biel', layoutZone: 'top-banner-split', fontHead: 'Montserrat', fontBody: 'Open Sans', bgFront: '#FFFFFF', bgBack: '#27272A', accent: '#27272A', primary: '#18181B', secondary: '#52525B', bgShapeFront: 'split-top-38', bgShapeBack: 'bottom-strip', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'real-estate-blue', cat: 'build', name: 'Nieruchomości Stal', desc: 'Stalowy błękit + narożnik', layoutZone: 'left-standard', fontHead: 'Lato', fontBody: 'Roboto', bgFront: '#FFFFFF', bgBack: '#1E3A8A', accent: '#1D4ED8', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'geo-corner', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'interior-frame', cat: 'build', name: 'Pracownia Wnętrz', desc: 'Ciepły kamień + ramka', layoutZone: 'center-safe', fontHead: 'Montserrat', fontBody: 'Lato', bgFront: '#FAF8F5', bgBack: '#292524', accent: '#78716C', primary: '#1C1917', secondary: '#57534E', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 4.0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+
+		// 6. MOTORYZACJA, TRANSPORT & IT (5)
+		{ id: 'diagonal-dynamic', cat: 'auto', name: 'Diagonal Dynamic', desc: 'Ukośny antracyt / pomarańcz', layoutZone: 'left-standard', fontHead: 'Montserrat', fontBody: 'Roboto', bgFront: '#1E2229', bgBack: '#E85D04', accent: '#E85D04', primary: '#FFFFFF', secondary: '#E2E8F0', bgShapeFront: 'diagonal-split', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'racing-crimson', cat: 'auto', name: 'Moto Czerń & Czerwień', desc: 'Ukośna czerwień / czerń', layoutZone: 'left-standard', fontHead: 'Montserrat', fontBody: 'Roboto', bgFront: '#111827', bgBack: '#991B1B', accent: '#DC2626', primary: '#FFFFFF', secondary: '#E5E7EB', bgShapeFront: 'diagonal-split', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'cyber-cyan', cat: 'auto', name: 'Cyber Cyan IT', desc: 'Ciemny granat + cyjan', layoutZone: 'left-pillar-offset', fontHead: 'Inter', fontBody: 'Roboto', bgFront: '#0F1623', bgBack: '#0B101A', accent: '#06B6D4', primary: '#FFFFFF', secondary: '#94A3B8', bgShapeFront: 'left-pillar', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'transport-navy', cat: 'auto', name: 'Transport & Logistyka', desc: 'Góra 38% granat / biel', layoutZone: 'top-banner-split', fontHead: 'Roboto', fontBody: 'Open Sans', bgFront: '#FFFFFF', bgBack: '#0F172A', accent: '#0284C7', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'split-top-38', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'saas-indigo', cat: 'auto', name: 'SaaS Indigo', desc: 'Narożnik indygo + biel', layoutZone: 'left-standard', fontHead: 'Inter', fontBody: 'Inter', bgFront: '#FFFFFF', bgBack: '#1E1B4B', accent: '#4F46E5', primary: '#0F172A', secondary: '#475569', bgShapeFront: 'geo-corner', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+
+		// 7. GASTRONOMIA, RZEMIOSŁO & USŁUGI (4)
+		{ id: 'botanical-kraft', cat: 'gastro', name: 'Botanical & Kraft', desc: 'Kaszmir + podwójna linia', layoutZone: 'left-standard', fontHead: 'Playfair Display', fontBody: 'Lato', bgFront: '#F5EDE4', bgBack: '#3D2B24', accent: '#A44A3F', primary: '#2B1E19', secondary: '#5E4B43', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: true, hasDividerLine: true },
+		{ id: 'olive-bistro', cat: 'gastro', name: 'Bistro Oliwa', desc: 'Oliwka 42% / krem', layoutZone: 'right-of-left-panel', fontHead: 'Lato', fontBody: 'Open Sans', bgFront: '#FAF7F2', bgBack: '#3F4E3A', accent: '#3F4E3A', primary: '#1E241C', secondary: '#546150', bgShapeFront: 'split-left-42', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'espresso-craft', cat: 'gastro', name: 'Kawiarnia Espresso', desc: 'Ciemny brąz + złota ramka', layoutZone: 'center-safe', fontHead: 'Playfair Display', fontBody: 'Lato', bgFront: '#2D2019', bgBack: '#2D2019', accent: '#D4A373', primary: '#FFFFFF', secondary: '#E6D5C3', bgShapeFront: 'solid', bgShapeBack: 'solid', frameInsetMm: 4.0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false },
+		{ id: 'wood-workshop', cat: 'gastro', name: 'Rzemiosło & Warsztat', desc: 'Ciepły kraft + pas lewy', layoutZone: 'left-pillar-offset', fontHead: 'Montserrat', fontBody: 'Roboto', bgFront: '#F6EFE6', bgBack: '#4A3728', accent: '#7C4D2B', primary: '#2A1E15', secondary: '#665040', bgShapeFront: 'left-pillar', bgShapeBack: 'solid', frameInsetMm: 0, vDividerRatio: 0, doubleDivider: false, hasDividerLine: false }
 	];
 })(window);
