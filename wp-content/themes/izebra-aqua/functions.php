@@ -1443,14 +1443,61 @@ add_filter( 'woocommerce_order_item_get_formatted_meta_data', function( $formatt
 	return $formatted_meta;
 }, 30, 2 );
 /**
- * Emails: no WooCommerce mobile-app promo in the footer.
- * (There is no `woocommerce_email_mobile_messaging` filter in WooCommerce; the block is printed by
- * WC_Email_New_Order::mobile_messaging() on `woocommerce_email_footer` and its template is overridden to empty
- * in woocommerce/emails/email-mobile-messaging.php. We also unhook it and strip the sentence from footer text.)
+ * Emails: no WooCommerce mobile-app promo in the footer, and unified iZebra.pl contact details
+ * (+48 663 244 441 / projekty@i-zebra.pl / Drukarnia internetowa iZebra.pl) across all outgoing
+ * customer & admin/shop emails (headers, subjects, headings, additional content, plain-text footer, CF7 templates).
  */
+function iz_child_sanitize_store_email_text( $text ) {
+	if ( ! is_string( $text ) || '' === $text ) {
+		return $text;
+	}
+	$text = preg_replace( '/tel:\s*(?:\+?48)?[\s\-]*504[\s\-]*444[\s\-]*498/iu', 'tel:+48663244441', $text );
+	$text = preg_replace( '/(?:\+?48[\s\-\x{00A0}]*)?504[\s\-\x{00A0}]*444[\s\-\x{00A0}]*498\b/iu', '+48 663 244 441', $text );
+	$text = preg_replace( '/(?:,\s*)?Chab[óo]wka\s+85B\s*(?:,\s*34-700\s+Chab[óo]wka)?/iu', '', $text );
+	$text = preg_replace( '/(?:,\s*)?34-700\s+Chab[óo]wka/iu', '', $text );
+	$text = preg_replace( '/Marcin\s+Kr[óo]l(?:\s+iZebra(?:\.pl)?)?\s*(?:&nbsp;|\x{00A0}|\s)*[•|,\-–—]\s*(?:&nbsp;|\x{00A0}|\s)*(?=tel\b)/iu', '', $text );
+	$text = preg_replace( '/Marcin\s+Kr[óo]l(?:\s+iZebra(?:\.pl)?)?/iu', 'Drukarnia internetowa iZebra.pl', $text );
+	return $text;
+}
+
+foreach ( array(
+	'option_woocommerce_email_from_name',
+	'woocommerce_email_from_name',
+	'option_woocommerce_email_reply_to_name',
+	'woocommerce_email_reply_to_name',
+	'woocommerce_email_subject_low_stock',
+	'woocommerce_email_subject_no_stock',
+	'woocommerce_email_subject_backorder',
+) as $iz_email_filter ) {
+	add_filter( $iz_email_filter, 'iz_child_sanitize_store_email_text', 99 );
+}
+unset( $iz_email_filter );
+
+add_filter( 'wp_mail_from_name', function( $from_name ) {
+	if ( ! is_string( $from_name ) ) {
+		return $from_name;
+	}
+	if ( 'WordPress' === trim( $from_name ) ) {
+		return 'Drukarnia internetowa iZebra.pl';
+	}
+	return iz_child_sanitize_store_email_text( $from_name );
+}, 99 );
+
 add_filter( 'woocommerce_email_classes', function( $emails ) {
+	if ( ! is_array( $emails ) ) {
+		return $emails;
+	}
 	if ( isset( $emails['WC_Email_New_Order'] ) && is_object( $emails['WC_Email_New_Order'] ) ) {
 		remove_action( 'woocommerce_email_footer', array( $emails['WC_Email_New_Order'], 'mobile_messaging' ), 9 );
+	}
+	foreach ( $emails as $email_obj ) {
+		if ( is_object( $email_obj ) && ! empty( $email_obj->id ) ) {
+			$eid = (string) $email_obj->id;
+			add_filter( 'woocommerce_email_subject_' . $eid, 'iz_child_sanitize_store_email_text', 99 );
+			add_filter( 'woocommerce_email_heading_' . $eid, 'iz_child_sanitize_store_email_text', 99 );
+			add_filter( 'woocommerce_email_preheader' . $eid, 'iz_child_sanitize_store_email_text', 99 );
+			add_filter( 'woocommerce_email_additional_content_' . $eid, 'iz_child_sanitize_store_email_text', 99 );
+		}
 	}
 	return $emails;
 }, 99 );
@@ -1461,9 +1508,34 @@ add_filter( 'woocommerce_email_footer_text', function( $text ) {
 	}
 	$text = preg_replace( '/<p>[^<]*(?:aplikacj[ęe] mobiln|mobile app)[^<]*(?:<a\b[^>]*>[^<]*<\/a>)?[^<]*<\/p>/iu', '', $text );
 	$text = preg_replace( '/Realizuj swoje zam[óo]wienia w biegu\.?\s*(?:<a\b[^>]*>)?\s*Pobierz aplikacj[ęe] mobiln[ąa]\.?(?:<\/a>)?\.?/iu', '', $text );
-	$text = preg_replace( '/,\s*Chab[óo]wka\s+85B\s*,\s*34-700\s+Chab[óo]wka/iu', '', $text );
+	$text = iz_child_sanitize_store_email_text( $text );
+	if ( '' === trim( wp_strip_all_tags( $text ) ) || preg_match( '/Built with|Zbudowano z/iu', $text ) ) {
+		return "Drukarnia internetowa iZebra.pl\ntel. +48 663 244 441 • e-mail: projekty@i-zebra.pl\nizebra.pl | Centrum pomocy DTP | Twoje konto";
+	}
 	return $text;
 }, 99 );
+
+add_filter( 'wpcf7_mail_components', function( $components, $contact_form = null, $mail = null ) {
+	if ( ! is_array( $components ) ) {
+		return $components;
+	}
+	foreach ( array( 'sender', 'additional_headers' ) as $hdr_key ) {
+		if ( isset( $components[ $hdr_key ] ) && is_string( $components[ $hdr_key ] ) ) {
+			$components[ $hdr_key ] = iz_child_sanitize_store_email_text( $components[ $hdr_key ] );
+		}
+	}
+	$tpl = ( is_object( $contact_form ) && method_exists( $contact_form, 'prop' ) && is_object( $mail ) && method_exists( $mail, 'name' ) )
+		? $contact_form->prop( $mail->name() )
+		: null;
+	if ( is_array( $tpl ) ) {
+		foreach ( array( 'subject', 'body' ) as $part ) {
+			if ( ! empty( $tpl[ $part ] ) && is_string( $tpl[ $part ] ) && preg_match( '/504[\s\-]*444[\s\-]*498|Chab[óo]wka|Marcin\s+Kr[óo]l/iu', $tpl[ $part ] ) && isset( $components[ $part ] ) && is_string( $components[ $part ] ) ) {
+				$components[ $part ] = iz_child_sanitize_store_email_text( $components[ $part ] );
+			}
+		}
+	}
+	return $components;
+}, 25, 3 );
 
 /**
  * Register Aqua Splash 512x512 zebra-stripes favicon in Media Library and activate as WordPress site_icon.
