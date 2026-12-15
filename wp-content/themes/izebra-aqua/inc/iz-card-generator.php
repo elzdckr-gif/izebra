@@ -341,6 +341,14 @@ function iz_card_enqueue_assets() {
 	);
 
 	wp_enqueue_script(
+		'iz-qrcode-js',
+		'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js',
+		array(),
+		'1.4.4',
+		true
+	);
+
+	wp_enqueue_script(
 		'iz-card-presets-js',
 		$uri . '/assets/js/iz-card-presets.js',
 		array(),
@@ -351,7 +359,7 @@ function iz_card_enqueue_assets() {
 	wp_enqueue_script(
 		'iz-card-generator-js',
 		$uri . '/assets/js/iz-card-generator.js',
-		array( 'iz-konva-js', 'iz-card-presets-js' ),
+		array( 'iz-konva-js', 'iz-qrcode-js', 'iz-card-presets-js' ),
 		file_exists( $js_file ) ? (string) filemtime( $js_file ) : IZ_CHILD_VERSION,
 		true
 	);
@@ -646,11 +654,35 @@ add_shortcode( 'iz_card_generator', function() {
 							<input type="file" id="iz-cg-logo" class="iz-cg-file-input" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml">
 							<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-logo-clear" hidden>Usuń logo</button>
 						</div>
-						<label class="iz-cg-checkbox-row">
-							<input type="checkbox" id="iz-cg-logo-remove-bg" checked>
-							<span>Automatycznie usuń białe tło z logo</span>
-						</label>
-						<span class="iz-cg-hint" id="iz-cg-logo-hint">Maks. 2 MB. Białe tło z JPG/PNG usuwane automatycznie.</span>
+						<div class="iz-cg-logo-bg-tools" id="iz-cg-logo-bg-tools" hidden>
+							<div class="iz-cg-logo-bg-btns">
+								<button type="button" class="iz-cg-btn iz-cg-btn--ghost iz-cg-logo-bg-btn" id="iz-cg-logo-rm-black" data-bg-mode="black">Usuń czarne tło</button>
+								<button type="button" class="iz-cg-btn iz-cg-btn--ghost iz-cg-logo-bg-btn" id="iz-cg-logo-rm-white" data-bg-mode="white">Usuń białe tło</button>
+								<button type="button" class="iz-cg-btn iz-cg-btn--ghost iz-cg-logo-bg-btn is-active" id="iz-cg-logo-restore" data-bg-mode="none">Przywróć oryginał</button>
+							</div>
+							<label class="iz-cg-tol-row">
+								<span>Czułość usuwania tła: <strong id="iz-cg-logo-tol-val">38</strong></span>
+								<input type="range" id="iz-cg-logo-tol" min="10" max="120" value="38">
+							</label>
+						</div>
+						<span class="iz-cg-hint" id="iz-cg-logo-hint">Maks. 2 MB. Logo możesz przesuwać i proporcjonalnie skalować na podglądzie.</span>
+					</div>
+
+					<div class="iz-cg-field iz-cg-qr-box">
+						<label class="iz-cg-label" for="iz-cg-qr-text">Kod QR na wizytówce (dla aktywnej strony – wektorowy w PDF)</label>
+						<input type="text" id="iz-cg-qr-text" class="iz-cg-input" maxlength="240" placeholder="https://twojastrona.pl lub tel:+48500000000">
+						<div class="iz-cg-qr-options">
+							<label class="iz-cg-color-chip">
+								<span>Kolor QR</span>
+								<input type="color" id="iz-cg-qr-color" value="#000000">
+							</label>
+							<select id="iz-cg-qr-bg" class="iz-cg-select iz-cg-select--compact" aria-label="Tło pod kodem QR">
+								<option value="white">Białe tło (strefa ciszy)</option>
+								<option value="transparent">Przezroczyste tło</option>
+							</select>
+							<button type="button" class="iz-cg-btn iz-cg-btn--add-line" id="iz-cg-qr-apply">Dodaj / Aktualizuj QR</button>
+							<button type="button" class="iz-cg-btn iz-cg-btn--danger-soft" id="iz-cg-qr-remove" hidden>Usuń kod QR</button>
+						</div>
 					</div>
 				</div>
 
@@ -1698,10 +1730,36 @@ function iz_card_ajax_prepare_files() {
 		);
 	};
 
+	$sanitize_qr_box = function( $raw_qr ) {
+		if ( ! is_array( $raw_qr ) || empty( $raw_qr['modules'] ) || ! is_array( $raw_qr['modules'] ) ) {
+			return null;
+		}
+		$modules = array();
+		foreach ( array_slice( $raw_qr['modules'], 0, 177 ) as $row ) {
+			$clean_row = preg_replace( '/[^01]/', '', (string) $row );
+			if ( $clean_row !== '' ) {
+				$modules[] = $clean_row;
+			}
+		}
+		if ( count( $modules ) < 11 ) {
+			return null;
+		}
+		return array(
+			'xMm'     => max( -3.0, min( 84.0, (float) ( $raw_qr['xMm'] ?? 66.0 ) ) ),
+			'yMm'     => max( -3.0, min( 50.0, (float) ( $raw_qr['yMm'] ?? 28.0 ) ) ),
+			'sizeMm'  => max( 8.0, min( 46.0, (float) ( $raw_qr['sizeMm'] ?? 16.0 ) ) ),
+			'color'   => iz_card_sanitize_hex( $raw_qr['color'] ?? '#000000', '#000000' ),
+			'bgType'  => ( isset( $raw_qr['bgType'] ) && $raw_qr['bgType'] === 'transparent' ) ? 'transparent' : 'white',
+			'modules' => $modules,
+		);
+	};
+
 	$elements_front = $sanitize_elements( $decoded['elementsFront'] ?? array() );
 	$elements_back  = $sanitize_elements( $decoded['elementsBack'] ?? array() );
 	$logo_box_front = $sanitize_logo_box( $decoded['logoBoxFront'] ?? null );
 	$logo_box_back  = $sanitize_logo_box( $decoded['logoBoxBack'] ?? null );
+	$qr_box_front   = $sanitize_qr_box( $decoded['qrBoxFront'] ?? null );
+	$qr_box_back    = $sanitize_qr_box( $decoded['qrBoxBack'] ?? null );
 
 	if ( $data['company'] === '' && $data['fullname'] === '' && empty( $elements_front ) ) {
 		wp_send_json_error( array( 'message' => 'Podaj przynajmniej nazwę firmy lub dodaj linijkę tekstu na wizytówce.' ), 400 );
@@ -1744,6 +1802,7 @@ function iz_card_ajax_prepare_files() {
 	$front_data             = $data;
 	$front_data['elements'] = $elements_front;
 	$front_data['logoBox']  = $logo_box_front;
+	$front_data['qrBox']    = $qr_box_front;
 
 	$front_pdf_bin = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $front_data, 'front', $logo_gd, $bg_front_gd );
 	if ( $front_pdf_bin === '' ) {
@@ -1764,6 +1823,7 @@ function iz_card_ajax_prepare_files() {
 		$back_data             = $data;
 		$back_data['elements'] = $elements_back;
 		$back_data['logoBox']  = $logo_box_back;
+		$back_data['qrBox']    = $qr_box_back;
 		$back_pdf_bin          = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $back_data, 'back', $logo_gd, $bg_back_gd );
 		if ( $back_pdf_bin === '' ) {
 			if ( $logo_gd ) {

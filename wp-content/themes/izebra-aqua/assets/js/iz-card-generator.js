@@ -48,12 +48,15 @@
 		bgImageBackObj: null,
 		bgBoxFront: null, // { xMm, yMm, wMm, hMm } względem BleedBox (0,0)
 		bgBoxBack: null,
-		removeLogoBg: true,
+		logoBgMode: 'none', // 'none' | 'white' | 'black'
+		logoBgTol: 38,
 		logoOrigImg: null,
 		logoImg: null,
 		logoPngData: '',
 		logoBoxFront: { xMm: 63, yMm: 7.5, wMm: 20, hMm: 12 },
 		logoBoxBack: { xMm: 33, yMm: 8.5, wMm: 24, hMm: 12 },
+		qrBoxFront: null, // { text, xMm, yMm, sizeMm, color, bgType, modules }
+		qrBoxBack: null,
 		elementsFront: [],
 		elementsBack: []
 	};
@@ -75,7 +78,14 @@
 		logoInput: document.getElementById('iz-cg-logo'),
 		logoClear: document.getElementById('iz-cg-logo-clear'),
 		logoHint: document.getElementById('iz-cg-logo-hint'),
-		logoRemoveBg: document.getElementById('iz-cg-logo-remove-bg'),
+		logoBgTools: document.getElementById('iz-cg-logo-bg-tools'),
+		logoTol: document.getElementById('iz-cg-logo-tol'),
+		logoTolVal: document.getElementById('iz-cg-logo-tol-val'),
+		qrText: document.getElementById('iz-cg-qr-text'),
+		qrColor: document.getElementById('iz-cg-qr-color'),
+		qrBg: document.getElementById('iz-cg-qr-bg'),
+		qrApply: document.getElementById('iz-cg-qr-apply'),
+		qrRemove: document.getElementById('iz-cg-qr-remove'),
 		selectedLabel: document.getElementById('iz-cg-selected-label'),
 		lineEmptyHint: document.getElementById('iz-cg-line-empty-hint'),
 		lineControls: document.getElementById('iz-cg-line-controls'),
@@ -204,7 +214,7 @@
 	}
 
 	// =========================================================================
-	// WGRYWANIE I OBRÓBKA LOGO (USUWANIE BIAŁEGO TŁA)
+	// WGRYWANIE I OBRÓBKA LOGO (USUWANIE CZARNEGO / BIAŁEGO TŁA + PRZYWRACANIE)
 	// =========================================================================
 	function rebuildProcessedLogo() {
 		if (!state.logoOrigImg) {
@@ -222,7 +232,9 @@
 		octx.clearRect(0, 0, off.width, off.height);
 		octx.drawImage(img, 0, 0, off.width, off.height);
 
-		if (state.removeLogoBg) {
+		const tol = Math.max(10, Math.min(120, parseInt(state.logoBgTol, 10) || 38));
+
+		if (state.logoBgMode === 'white' || state.logoBgMode === 'black') {
 			try {
 				const imgData = octx.getImageData(0, 0, off.width, off.height);
 				const d = imgData.data;
@@ -232,11 +244,27 @@
 					const b = d[i + 2];
 					const a = d[i + 3];
 					if (a === 0) continue;
-					if (r > 240 && g > 240 && b > 240) {
-						d[i + 3] = 0;
-					} else if (r > 226 && g > 226 && b > 226) {
-						const fade = (Math.min(r, g, b) - 226) / 15;
-						d[i + 3] = Math.round(a * (1 - fade));
+
+					if (state.logoBgMode === 'white') {
+						const hi = 255 - tol;
+						const lo = Math.max(0, hi - 18);
+						const minC = Math.min(r, g, b);
+						if (minC >= hi) {
+							d[i + 3] = 0;
+						} else if (minC > lo) {
+							const fade = (minC - lo) / (hi - lo);
+							d[i + 3] = Math.round(a * (1 - fade));
+						}
+					} else {
+						const lo = tol;
+						const hi = Math.min(255, lo + 18);
+						const maxC = Math.max(r, g, b);
+						if (maxC <= lo) {
+							d[i + 3] = 0;
+						} else if (maxC < hi) {
+							const fade = (hi - maxC) / (hi - lo);
+							d[i + 3] = Math.round(a * (1 - fade));
+						}
 					}
 				}
 				octx.putImageData(imgData, 0, 0);
@@ -248,6 +276,49 @@
 			state.logoPngData = off.toDataURL('image/png');
 		} catch (err) {
 			state.logoPngData = '';
+		}
+	}
+
+	function buildQrModules(text) {
+		if (typeof window.qrcode !== 'function' || !text) return null;
+		try {
+			const qr = window.qrcode(0, 'M');
+			qr.addData(text, 'Byte');
+			qr.make();
+			const n = qr.getModuleCount();
+			const rows = [];
+			for (let r = 0; r < n; r++) {
+				let rowStr = '';
+				for (let c = 0; c < n; c++) {
+					rowStr += qr.isDark(r, c) ? '1' : '0';
+				}
+				rows.push(rowStr);
+			}
+			return rows;
+		} catch (err) {
+			return null;
+		}
+	}
+
+	function getActiveQrBox() {
+		return state.activeSide === 'back' ? state.qrBoxBack : state.qrBoxFront;
+	}
+
+	function setActiveQrBox(box) {
+		if (state.activeSide === 'back') {
+			state.qrBoxBack = box;
+		} else {
+			state.qrBoxFront = box;
+		}
+	}
+
+	function syncQrControls() {
+		const qb = getActiveQrBox();
+		if (el.qrRemove) el.qrRemove.hidden = !qb;
+		if (qb) {
+			if (el.qrText) el.qrText.value = qb.text || '';
+			if (el.qrColor) el.qrColor.value = qb.color || '#000000';
+			if (el.qrBg) el.qrBg.value = qb.bgType || 'white';
 		}
 	}
 
@@ -515,7 +586,7 @@
 			}
 		});
 
-		// 2. Logo (przesuwalne myszką / dotykiem w trybie edycji tekstów)
+		// 2. Logo (swobodne przesuwanie + proporcjonalne skalowanie za 4 narożne uchwyty)
 		if (state.logoImg) {
 			const lb = state.activeSide === 'back' ? state.logoBoxBack : state.logoBoxFront;
 			const logoNode = new Konva.Image({
@@ -528,11 +599,135 @@
 			});
 			logoNode.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
 			logoNode.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
-			logoNode.on('dragend', function () {
+			logoNode.on('click tap dragstart', function (e) {
+				e.cancelBubble = true;
+				if (!isBgMode && state.selectedId !== '__logo__') {
+					state.selectedId = '__logo__';
+					updateLineEditorPanel();
+					renderStage();
+				}
+			});
+			const syncLogoBox = function () {
+				const sx = logoNode.scaleX();
+				const sy = logoNode.scaleY();
 				lb.xMm = +((logoNode.x() / pxPerMm) - oxMm).toFixed(2);
 				lb.yMm = +((logoNode.y() / pxPerMm) - oyMm).toFixed(2);
+				lb.wMm = +(Math.max(4, (logoNode.width() * sx) / pxPerMm)).toFixed(2);
+				lb.hMm = +(Math.max(4, (logoNode.height() * sy) / pxPerMm)).toFixed(2);
+				logoNode.width(lb.wMm * pxPerMm);
+				logoNode.height(lb.hMm * pxPerMm);
+				logoNode.scaleX(1);
+				logoNode.scaleY(1);
+			};
+			logoNode.on('dragend', function () {
+				syncLogoBox();
+			});
+			logoNode.on('transformend', function () {
+				syncLogoBox();
+				renderStage();
 			});
 			contentLayer.add(logoNode);
+
+			if (!isBgMode && state.selectedId === '__logo__') {
+				const logoTr = new Konva.Transformer({
+					nodes: [logoNode],
+					keepRatio: true,
+					rotateEnabled: false,
+					enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+					borderStroke: '#00A8B5',
+					anchorStroke: '#00A8B5',
+					anchorFill: '#FFFFFF',
+					anchorSize: 9
+				});
+				contentLayer.add(logoTr);
+			}
+		}
+
+		// 2b. Kod QR (swobodne przesuwanie + proporcjonalne skalowanie za 4 narożne uchwyty)
+		const qb = getActiveQrBox();
+		if (qb && Array.isArray(qb.modules) && qb.modules.length >= 11) {
+			const nMod = qb.modules.length;
+			const quiet = 2;
+			const qrPx = qb.sizeMm * pxPerMm;
+			const cellPx = qrPx / (nMod + quiet * 2);
+
+			const qrGrp = new Konva.Group({
+				x: (oxMm + qb.xMm) * pxPerMm,
+				y: (oyMm + qb.yMm) * pxPerMm,
+				width: qrPx,
+				height: qrPx,
+				draggable: !isBgMode
+			});
+
+			if (qb.bgType === 'white') {
+				qrGrp.add(new Konva.Rect({ x: 0, y: 0, width: qrPx, height: qrPx, fill: '#FFFFFF' }));
+			} else {
+				qrGrp.add(new Konva.Rect({ x: 0, y: 0, width: qrPx, height: qrPx, fill: 'rgba(0,0,0,0.001)' }));
+			}
+
+			for (let r = 0; r < nMod; r++) {
+				const rowStr = qb.modules[r] || '';
+				let c = 0;
+				while (c < nMod) {
+					if (rowStr[c] === '1') {
+						let run = 1;
+						while (c + run < nMod && rowStr[c + run] === '1') {
+							run++;
+						}
+						qrGrp.add(new Konva.Rect({
+							x: (quiet + c) * cellPx,
+							y: (quiet + r) * cellPx,
+							width: run * cellPx + 0.15,
+							height: cellPx + 0.15,
+							fill: qb.color || '#000000',
+							listening: false
+						}));
+						c += run;
+					} else {
+						c++;
+					}
+				}
+			}
+
+			qrGrp.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
+			qrGrp.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
+			qrGrp.on('click tap dragstart', function (e) {
+				e.cancelBubble = true;
+				if (!isBgMode && state.selectedId !== '__qr__') {
+					state.selectedId = '__qr__';
+					updateLineEditorPanel();
+					renderStage();
+				}
+			});
+			qrGrp.on('dragend', function () {
+				qb.xMm = +((qrGrp.x() / pxPerMm) - oxMm).toFixed(2);
+				qb.yMm = +((qrGrp.y() / pxPerMm) - oyMm).toFixed(2);
+			});
+			qrGrp.on('transformend', function () {
+				const avgScale = (qrGrp.scaleX() + qrGrp.scaleY()) / 2;
+				qb.xMm = +((qrGrp.x() / pxPerMm) - oxMm).toFixed(2);
+				qb.yMm = +((qrGrp.y() / pxPerMm) - oyMm).toFixed(2);
+				qb.sizeMm = +(Math.max(8, Math.min(46, qb.sizeMm * avgScale))).toFixed(2);
+				qrGrp.scaleX(1);
+				qrGrp.scaleY(1);
+				renderStage();
+			});
+
+			contentLayer.add(qrGrp);
+
+			if (!isBgMode && state.selectedId === '__qr__') {
+				const qrTr = new Konva.Transformer({
+					nodes: [qrGrp],
+					keepRatio: true,
+					rotateEnabled: false,
+					enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+					borderStroke: '#00A8B5',
+					anchorStroke: '#00A8B5',
+					anchorFill: '#FFFFFF',
+					anchorSize: 9
+				});
+				contentLayer.add(qrTr);
+			}
 		}
 
 		// 3. Niezależne linijki tekstu + ikony SVG (bez ostrzeżeń o 6 mm)
@@ -880,7 +1075,10 @@
 					t.classList.toggle('is-active', t.getAttribute('data-side') === 'front');
 				});
 			}
+			state.selectedId = null;
 			syncBgColorControl();
+			syncQrControls();
+			updateLineEditorPanel();
 			renderStage();
 		});
 	});
@@ -893,6 +1091,7 @@
 			});
 			state.selectedId = null;
 			syncBgColorControl();
+			syncQrControls();
 			updateLineEditorPanel();
 			renderStage();
 		});
@@ -1019,13 +1218,27 @@
 	}
 
 	// =========================================================================
-	// LOGO UPLOAD
+	// LOGO UPLOAD + USUWANIE CZARNEGO / BIAŁEGO TŁA
 	// =========================================================================
-	if (el.logoRemoveBg) {
-		el.logoRemoveBg.addEventListener('change', function () {
-			state.removeLogoBg = !!el.logoRemoveBg.checked;
+	root.querySelectorAll('.iz-cg-logo-bg-btn').forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			state.logoBgMode = btn.getAttribute('data-bg-mode') || 'none';
+			root.querySelectorAll('.iz-cg-logo-bg-btn').forEach(function (b) {
+				b.classList.toggle('is-active', b === btn);
+			});
 			rebuildProcessedLogo();
 			renderStage();
+		});
+	});
+
+	if (el.logoTol) {
+		el.logoTol.addEventListener('input', function () {
+			state.logoBgTol = parseInt(el.logoTol.value, 10) || 38;
+			if (el.logoTolVal) el.logoTolVal.textContent = String(state.logoBgTol);
+			if (state.logoBgMode !== 'none') {
+				rebuildProcessedLogo();
+				renderStage();
+			}
 		});
 	}
 
@@ -1049,9 +1262,20 @@
 				const img = new Image();
 				img.onload = function () {
 					state.logoOrigImg = img;
+					const d = getFormatDims();
+					const aspect = (img.width || 1) / (img.height || 1);
+					const lb = state.activeSide === 'back' ? state.logoBoxBack : state.logoBoxFront;
+					lb.wMm = Math.min(26, lb.wMm || 22);
+					lb.hMm = +(lb.wMm / aspect).toFixed(2);
+					if (lb.hMm > d.trimH - 14) {
+						lb.hMm = +(d.trimH - 14).toFixed(2);
+						lb.wMm = +(lb.hMm * aspect).toFixed(2);
+					}
 					rebuildProcessedLogo();
 					el.logoHint.textContent = 'Wgrano logo: ' + file.name;
 					if (el.logoClear) el.logoClear.hidden = false;
+					if (el.logoBgTools) el.logoBgTools.hidden = false;
+					state.selectedId = '__logo__';
 					renderStage();
 				};
 				img.src = ev.target.result;
@@ -1065,12 +1289,64 @@
 			state.logoOrigImg = null;
 			state.logoImg = null;
 			state.logoPngData = '';
+			state.logoBgMode = 'none';
 			if (el.logoInput) el.logoInput.value = '';
 			el.logoClear.hidden = true;
-			el.logoHint.textContent = 'Maks. 2 MB. Białe tło z JPG/PNG usuwane automatycznie.';
+			if (el.logoBgTools) el.logoBgTools.hidden = true;
+			el.logoHint.textContent = 'Maks. 2 MB. Logo możesz przesuwać i proporcjonalnie skalować na podglądzie.';
 			renderStage();
 		});
 	}
+
+	// =========================================================================
+	// GENERATOR KODU QR (WEKTOROWY W PDF)
+	// =========================================================================
+	if (el.qrApply) {
+		el.qrApply.addEventListener('click', function () {
+			const txt = (el.qrText ? el.qrText.value : '').trim();
+			if (!txt) {
+				if (el.qrText) el.qrText.focus();
+				return;
+			}
+			const mods = buildQrModules(txt);
+			if (!mods) return;
+			const d = getFormatDims();
+			const existing = getActiveQrBox();
+			const qrBox = {
+				text: txt,
+				xMm: existing ? existing.xMm : +(d.trimW - 23).toFixed(2),
+				yMm: existing ? existing.yMm : +(d.trimH - 23).toFixed(2),
+				sizeMm: existing ? existing.sizeMm : 16,
+				color: el.qrColor ? el.qrColor.value : '#000000',
+				bgType: (el.qrBg && el.qrBg.value === 'transparent') ? 'transparent' : 'white',
+				modules: mods
+			};
+			setActiveQrBox(qrBox);
+			state.selectedId = '__qr__';
+			syncQrControls();
+			setEditMode('text');
+		});
+	}
+
+	if (el.qrRemove) {
+		el.qrRemove.addEventListener('click', function () {
+			setActiveQrBox(null);
+			if (state.selectedId === '__qr__') state.selectedId = null;
+			syncQrControls();
+			renderStage();
+		});
+	}
+
+	[el.qrColor, el.qrBg].forEach(function (ctrl) {
+		if (!ctrl) return;
+		ctrl.addEventListener('change', function () {
+			const qb = getActiveQrBox();
+			if (!qb) return;
+			if (el.qrColor) qb.color = el.qrColor.value;
+			if (el.qrBg) qb.bgType = el.qrBg.value === 'transparent' ? 'transparent' : 'white';
+			renderStage();
+		});
+	});
 
 	// =========================================================================
 	// GENERATOR TŁA 2D AI (BEZ TEKSTU)
@@ -1163,11 +1439,13 @@
 			fullname: fieldsData.fullname,
 			bgFront: state.bgColorFront,
 			bgBack: state.bgColorBack,
-			removeLogoBg: state.removeLogoBg,
+			removeLogoBg: false,
 			elementsFront: state.elementsFront,
 			elementsBack: state.elementsBack,
 			logoBoxFront: state.logoBoxFront,
-			logoBoxBack: state.logoBoxBack
+			logoBoxBack: state.logoBoxBack,
+			qrBoxFront: state.qrBoxFront,
+			qrBoxBack: state.qrBoxBack
 		};
 
 		const fd = new FormData();

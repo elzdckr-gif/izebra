@@ -1001,12 +1001,7 @@ class IZ_Vector_Card_PDF_Builder {
 				$lx_m = (float) ( $lb['xMm'] ?? 6.0 );
 				$ly_m = (float) ( $lb['yMm'] ?? 6.0 );
 
-				$prep      = iz_card_prepare_logo_for_bg_gd( $logo_gd, $bg_hex );
-				$src       = $prep['img'];
-				$logo_xobj = self::encode_lossless_png_xobjects( $src );
-				if ( ! empty( $prep['owned'] ) && $src ) {
-					imagedestroy( $src );
-				}
+				$logo_xobj = self::encode_lossless_png_xobjects( $logo_gd );
 				if ( is_array( $logo_xobj ) && ! empty( $logo_xobj['rgb_zlib'] ) ) {
 					$pt_w    = $lw_m * self::MM_TO_PT;
 					$pt_h    = $lh_m * self::MM_TO_PT;
@@ -1093,6 +1088,49 @@ class IZ_Vector_Card_PDF_Builder {
 					$centered,
 					0.0
 				);
+			}
+
+			// Wektorowy kod QR w CMYK (z opcją białego tła ze strefą ciszy)
+			if ( ! empty( $data['qrBox'] ) && is_array( $data['qrBox'] ) && ! empty( $data['qrBox']['modules'] ) && is_array( $data['qrBox']['modules'] ) ) {
+				$qb      = $data['qrBox'];
+				$modules = $qb['modules'];
+				$n_mod   = count( $modules );
+				if ( $n_mod >= 11 && $n_mod <= 177 ) {
+					$qr_x_pt   = $trim_x0 + ( (float) ( $qb['xMm'] ?? 66.0 ) * self::MM_TO_PT );
+					$qr_size   = max( 8.0, min( 46.0, (float) ( $qb['sizeMm'] ?? 16.0 ) ) ) * self::MM_TO_PT;
+					$qr_y_top  = $trim_y1 - ( (float) ( $qb['yMm'] ?? 28.0 ) * self::MM_TO_PT );
+					$qr_y_bot  = $qr_y_top - $qr_size;
+					$bg_type   = ( isset( $qb['bgType'] ) && $qb['bgType'] === 'transparent' ) ? 'transparent' : 'white';
+					$qr_rgb    = iz_card_hex_to_rgb( iz_card_sanitize_hex( $qb['color'] ?? '#000000', '#000000' ) );
+					$quiet     = 2.0; // Strefa ciszy 2 moduły z każdej strony
+					$cell_pt   = $qr_size / ( $n_mod + ( 2.0 * $quiet ) );
+
+					if ( $bg_type === 'white' ) {
+						$stream .= sprintf( "0 0 0 0 k\n%.3F %.3F %.3F %.3F re f\n", $qr_x_pt, $qr_y_bot, $qr_size, $qr_size );
+					}
+
+					$stream .= self::pdf_fill_color( $qr_rgb );
+					for ( $row = 0; $row < $n_mod; $row++ ) {
+						$row_str = (string) $modules[ $row ];
+						$col     = 0;
+						while ( $col < $n_mod ) {
+							if ( isset( $row_str[ $col ] ) && $row_str[ $col ] === '1' ) {
+								$run = 1;
+								while ( ( $col + $run ) < $n_mod && isset( $row_str[ $col + $run ] ) && $row_str[ $col + $run ] === '1' ) {
+									$run++;
+								}
+								$mx      = $qr_x_pt + ( ( $quiet + $col ) * $cell_pt );
+								$my      = $qr_y_top - ( ( $quiet + $row + 1 ) * $cell_pt );
+								$mw      = $run * $cell_pt;
+								$stream .= sprintf( "%.3F %.3F %.3F %.3F re ", $mx, $my, $mw, $cell_pt );
+								$col    += $run;
+							} else {
+								$col++;
+							}
+						}
+					}
+					$stream .= "f\n";
+				}
 			}
 
 			// Zamknij przycięcie do BleedBox, narysuj zewnętrzne znaczniki cięcia 0.25 pt 100% K i złóż PDF
