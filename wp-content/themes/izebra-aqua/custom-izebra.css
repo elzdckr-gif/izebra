@@ -4416,10 +4416,92 @@ html body.single-product div.product form.cart .tm-extra-product-options .cpf-se
   }
 }
 
-/* iZebra SEO Topic Clusters, DTP Tips, Checklists & Product Guides */
+/* iZebra SEO Topic Clusters, TOC, DTP Glossary, DTP Tips, Checklists & Product Guides */
+.iz-toc-box {
+  margin: 20px 0 26px 0;
+  padding: 18px 22px;
+  border-radius: 6px;
+  background-color: #f4f9fb;
+  border: 1px solid #d9ebf1;
+  border-left: 4px solid #00a8c6;
+}
+
+.iz-toc-box__title {
+  margin: 0 0 10px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #111111;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.iz-toc-box__list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.iz-toc-box__list li {
+  margin-bottom: 6px;
+  line-height: 1.45;
+}
+
+.iz-toc-box__list a {
+  color: #145b6e;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.iz-toc-box__list a:hover {
+  color: #ff003a;
+  text-decoration: underline;
+}
+
+.iz-dtp-glossary {
+  margin: 18px 0 22px 0;
+  padding: 18px 22px;
+  border-radius: 6px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #00a8c6;
+}
+
+.iz-dtp-glossary dl {
+  margin: 0;
+}
+
+.iz-dtp-glossary dt {
+  margin-top: 10px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.iz-dtp-glossary dt:first-child {
+  margin-top: 0;
+}
+
+.iz-dtp-glossary dd {
+  margin: 4px 0 0 0;
+  color: #334155;
+  line-height: 1.55;
+}
+
+.iz-mid-cta-box__badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: #ff003a;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .iz-dtp-tip,
 .iz-dtp-checklist,
-.iz-topic-cluster-box {
+.iz-topic-cluster-box,
+.iz-auto-related-links {
   margin: 22px 0;
   padding: 18px 22px;
   border-radius: 6px;

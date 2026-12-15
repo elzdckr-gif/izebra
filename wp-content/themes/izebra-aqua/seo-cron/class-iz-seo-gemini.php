@@ -13,13 +13,34 @@ class IZ_SEO_Gemini {
     const TEXT_MODEL  = 'gemini-flash-latest';
     const IMAGE_MODEL = 'gemini-3.1-flash-image-preview';
 
+    /**
+     * Modele tekstowe z rodziny Gemini Flash (w pełni kompatybilne z planem Free tier).
+     * Możliwość nadpisania stałą IZ_GEMINI_TEXT_MODEL lub opcją WP iz_gemini_text_model.
+     */
     public static function get_text_models() {
-        return array(
+        $models = array();
+        if ( defined( 'IZ_GEMINI_TEXT_MODEL' ) && trim( (string) IZ_GEMINI_TEXT_MODEL ) !== '' ) {
+            $models[] = trim( (string) IZ_GEMINI_TEXT_MODEL );
+        }
+        if ( function_exists( 'get_option' ) ) {
+            $opt_mdl = trim( (string) get_option( 'iz_gemini_text_model', '' ) );
+            if ( $opt_mdl !== '' && ! in_array( $opt_mdl, $models, true ) ) {
+                $models[] = $opt_mdl;
+            }
+        }
+        $defaults = array(
             'gemini-flash-latest',
-            'gemini-3.5-flash-lite',
+            'gemini-2.5-flash',
+            'gemini-3.8-flash',
+            'gemini-2.5-flash-lite',
             'gemini-flash-lite-latest',
-            'gemini-3.5-flash',
         );
+        foreach ( $defaults as $m ) {
+            if ( ! in_array( $m, $models, true ) ) {
+                $models[] = $m;
+            }
+        }
+        return $models;
     }
 
     public static function get_image_models() {
@@ -367,9 +388,12 @@ class IZ_SEO_Gemini {
         $city              = isset( $ctx['city'] ) ? (string) $ctx['city'] : '';
         $topic_title       = isset( $ctx['topic'] ) ? (string) $ctx['topic'] : '';
         $occupied_list     = array_slice( (array) $ctx['occupied_keywords'], 0, 260 );
-        $existing_posts    = array_slice( (array) $ctx['existing_posts'], 0, 60 );
-        $cluster_posts     = isset( $ctx['cluster_posts'] ) ? array_slice( (array) $ctx['cluster_posts'], 0, 3 ) : array();
+        $existing_posts    = array_slice( (array) $ctx['existing_posts'], 0, 70 );
+        $cluster_posts     = isset( $ctx['cluster_posts'] ) ? array_slice( (array) $ctx['cluster_posts'], 0, 4 ) : array();
         $cross_sell_list   = isset( $ctx['cross_sell_products'] ) ? array_slice( (array) $ctx['cross_sell_products'], 0, 3 ) : array();
+        $wc_products       = isset( $ctx['wc_products'] ) && is_array( $ctx['wc_products'] ) ? $ctx['wc_products'] : array();
+        $priority_new_wc   = isset( $ctx['priority_new_products'] ) && is_array( $ctx['priority_new_products'] ) ? $ctx['priority_new_products'] : array();
+        $wc_categories     = isset( $ctx['product_categories'] ) && is_array( $ctx['product_categories'] ) ? array_slice( $ctx['product_categories'], 0, 15 ) : array();
         $autocomplete_list = isset( $ctx['autocomplete_ideas'] ) ? array_slice( (array) $ctx['autocomplete_ideas'], 0, 8 ) : array();
         $forbidden_prod    = isset( $ctx['forbidden_product_terms'] ) ? array_slice( (array) $ctx['forbidden_product_terms'], 0, 80 ) : array();
         $rejected_feedback = isset( $ctx['rejected_reason'] ) ? trim( (string) $ctx['rejected_reason'] ) : '';
@@ -377,17 +401,46 @@ class IZ_SEO_Gemini {
         $links_hint = array();
         foreach ( $existing_posts as $ep ) {
             if ( ! empty( $ep['permalink'] ) && ! empty( $ep['post_title'] ) ) {
-                $links_hint[] = '- ' . $ep['post_title'] . ' => ' . $ep['permalink'];
+                $kw_part      = ! empty( $ep['focus_keyword'] ) ? ' [focus_keyword: ' . $ep['focus_keyword'] . ']' : '';
+                $links_hint[] = '- ' . $ep['post_title'] . ' => ' . $ep['permalink'] . $kw_part;
             }
         }
+
+        $wc_priority_lines = array();
+        foreach ( $priority_new_wc as $np ) {
+            $cats = ! empty( $np['categories'] ) ? implode( ', ', (array) $np['categories'] ) : 'Druk online';
+            $desc = ! empty( $np['short_desc'] ) ? ' | Opis: ' . $np['short_desc'] : '';
+            $wc_priority_lines[] = '- [PRIORYTET — NOWY PRODUKT ' . $np['date'] . '] ' . $np['title'] . ' => ' . $np['url'] . ' (kategoria: ' . $cats . ')' . $desc;
+        }
+        $wc_priority_str = ! empty( $wc_priority_lines )
+            ? implode( "\n", $wc_priority_lines )
+            : '(brak nowo dodanych produktów z ostatnich 30 dni — priorytetowo linkuj główny produkt oraz powiązane produkty cross-sellingowe poniżej)';
+
+        $wc_catalog_lines = array();
+        foreach ( array_slice( $wc_products, 0, 35 ) as $wp_item ) {
+            $cats   = ! empty( $wp_item['categories'] ) ? implode( ', ', (array) $wp_item['categories'] ) : 'Poligrafia';
+            $tag    = ! empty( $wp_item['is_priority_new'] ) ? '[PRIORYTET NOWY] ' : '';
+            $desc   = ! empty( $wp_item['short_desc'] ) ? ' — ' . $wp_item['short_desc'] : '';
+            $wc_catalog_lines[] = '- ' . $tag . $wp_item['title'] . ' => ' . $wp_item['url'] . ' [kat: ' . $cats . ', dodano: ' . $wp_item['date'] . ']' . $desc;
+        }
+        $wc_catalog_str = ! empty( $wc_catalog_lines ) ? implode( "\n", $wc_catalog_lines ) : '(użyj listy produktów cross-sellingowych)';
+
+        $wc_cat_lines = array();
+        foreach ( $wc_categories as $wcat ) {
+            if ( ! empty( $wcat['name'] ) && ! empty( $wcat['url'] ) ) {
+                $wc_cat_lines[] = '- Kategoria: ' . $wcat['name'] . ' => ' . $wcat['url'];
+            }
+        }
+        $wc_cat_str = ! empty( $wc_cat_lines ) ? "\nKATEGORIE SKLEPU WOOCOMMERCE:\n" . implode( "\n", $wc_cat_lines ) : '';
 
         $cluster_hint = array();
         foreach ( $cluster_posts as $cp ) {
             if ( ! empty( $cp['permalink'] ) && ! empty( $cp['post_title'] ) ) {
-                $cluster_hint[] = '- ' . $cp['post_title'] . ' => ' . $cp['permalink'];
+                $kw_part        = ! empty( $cp['focus_keyword'] ) ? ' [focus_keyword: ' . $cp['focus_keyword'] . ']' : '';
+                $cluster_hint[] = '- ' . $cp['post_title'] . ' => ' . $cp['permalink'] . $kw_part;
             }
         }
-        $cluster_str = ! empty( $cluster_hint ) ? implode( "\n", $cluster_hint ) : '(brak wcześniejszych wpisów klastrowych dla tego produktu — użyj 2-3 powiązanych poradników z ogólnej listy)';
+        $cluster_str = ! empty( $cluster_hint ) ? implode( "\n", $cluster_hint ) : '(brak wcześniejszych wpisów klastrowych dla tego produktu — wybierz 2-3 powiązane tematycznie poradniki z listy bloga poniżej)';
 
         $cross_sell_hint = array();
         foreach ( $cross_sell_list as $cs ) {
@@ -405,10 +458,10 @@ class IZ_SEO_Gemini {
         $ac_str              = ! empty( $autocomplete_list ) ? implode( ', ', $autocomplete_list ) : '(brak dodatkowych podpowiedzi)';
 
         $layout_instructions = array(
-            'A' => 'UKŁAD A (Poradnik krok po kroku + Checklista DTP): bezpośredni wstęp z praktyki drukarni (z kontekstowym linkiem do głównego produktu już w 1. lub 2. akapicie <p>) -> poradnik krok po kroku (H2) -> wyróżniony blok <div class="iz-dtp-tip">Wskazówka z naszej drukarni w Warszawie</div> -> tabela porównawcza HTML <table> (formaty netto/brutto ze spadem 4 mm lub nakłady 100/250/500/1000 szt.) -> boks CTA <div class="iz-mid-cta-box">...</div> -> checklista przygotowania pliku do druku (<div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul>...</ul></div>) + sekcja z kontekstowym linkiem cross-sellingowym -> boks klastrowy "Zobacz także przed drukiem" -> sekcja <h2>Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
-            'B' => 'UKŁAD B (Porównanie wariantów + 3 branże): wstęp problemowy z linkiem do głównego produktu już w 1. lub 2. akapicie <p> -> tabela porównawcza HTML <table> (Standard 2-3 dni vs Express do 12:00, gramatury i folia Soft Touch/mat/błysk) -> boks CTA <div class="iz-mid-cta-box">...</div> -> rekomendacje dla 3 konkretnych branż (z naturalnym linkiem cross-sellingowym do produktu uzupełniającego) -> blok <div class="iz-dtp-tip">Najczęstszy błąd klientów przy tym produkcie</div> -> krótka checklista DTP (<div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul>...</ul></div>) + dostawa InPost/DPD -> sekcja <h2>Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
-            'C' => 'UKŁAD C (Scenariusz lokalny / Case study + Logistyka): wstęp osadzony w realiach miasta/wydarzenia z linkiem do głównego produktu już w 1. lub 2. akapicie <p> -> 2-3 konkretne lokalne scenariusze firm i branż (dzielnice, targi, punkty usługowe — bez sztucznego spamowania nazwą miasta) -> blok <div class="iz-dtp-tip">Z praktyki drukarni iZebra w Warszawie</div> + tabela czasów dostawy InPost/DPD oraz wariantów/nakładów <table> -> boks CTA <div class="iz-mid-cta-box">...</div> -> akapit cross-sellingowy + krótka checklista DTP (<div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul>...</ul></div>) -> sekcja <h2>Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
-            'D' => 'UKŁAD D (Błędy Przed vs Po + Specyfikacja techniczna): konkretny wstęp o problemach odrzucanych przez przygotowalnię DTP z linkiem do głównego produktu już w 1. lub 2. akapicie <p> -> tabela HTML <table> zestawiająca błędy "Przed poprawką vs Po poprawce" (Canva PDF bez spadu, tekst <3 mm od linii cięcia, RGB zamiast CMYK, czcionki nie zamienione na krzywe) -> boks CTA <div class="iz-mid-cta-box">...</div> -> blok <div class="iz-dtp-tip">Wskazówka z naszej drukarni iZebra.pl</div> -> pełna checklista DTP (<div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul>...</ul></div>) + dostawa InPost/DPD i link cross-sellingowy -> sekcja <h2>Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
+            'A' => 'UKŁAD A (Poradnik krok po kroku + Spis Treści + Słowniczek DTP): bezpośredni wstęp z praktyki drukarni (z kontekstowym linkiem do głównego produktu już w 1. lub 2. akapicie <p>) -> klikalny Spis Treści (<nav class="iz-toc-box" data-nosnippet>) oparty o kotwice id="..." wszystkich nagłówków H2 -> poradnik krok po kroku (H2 z id="...") -> sekcja "Słowniczek DTP i wskazówka z drukarni" (<div class="iz-dtp-glossary"> + <div class="iz-dtp-tip">) -> tabela porównawcza HTML <table> (formaty netto/brutto ze spadem 3-4 mm, marginesem 8 mm lub nakłady 100/250/500/1000 szt.) -> boks rekomendacji produktu <div class="iz-mid-cta-box">...</div> -> checklista przygotowania pliku do druku (<div class="iz-dtp-checklist">) + naturalne linki do produktów i wpisów blogowych -> sekcja <h2 id="najczestsze-pytania-faq">Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
+            'B' => 'UKŁAD B (Porównanie wariantów + 3 branże + Słowniczek DTP): wstęp problemowy z linkiem do głównego produktu już w 1. lub 2. akapicie <p> -> klikalny Spis Treści (<nav class="iz-toc-box" data-nosnippet>) -> tabela porównawcza HTML <table> (Standard 2-3 dni vs Express do 12:00, gramatury i folia Soft Touch/mat/błysk) -> boks rekomendacji produktu <div class="iz-mid-cta-box">...</div> -> rekomendacje dla 3 konkretnych branż (z naturalnymi linkami do produktów sklepu i powiązanych poradników blogowych) -> sekcja "Słowniczek DTP i wskazówka z drukarni" (<div class="iz-dtp-glossary"> + <div class="iz-dtp-tip">) -> checklista DTP + dostawa InPost/DPD -> sekcja <h2 id="najczestsze-pytania-faq">Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
+            'C' => 'UKŁAD C (Scenariusz lokalny / Case study + Logistyka + Słowniczek DTP): wstęp osadzony w realiach miasta/wydarzenia z linkiem do głównego produktu już w 1. lub 2. akapicie <p> -> klikalny Spis Treści (<nav class="iz-toc-box" data-nosnippet>) -> 2-3 konkretne lokalne scenariusze firm i branż (dzielnice, targi, punkty usługowe — bez doorway spamu) -> sekcja "Słowniczek DTP i wskazówka z drukarni" (<div class="iz-dtp-glossary"> + <div class="iz-dtp-tip">) + tabela czasów dostawy InPost/DPD oraz wariantów <table> -> boks rekomendacji produktu <div class="iz-mid-cta-box">...</div> -> akapit cross-sellingowy z linkami do produktów i wpisów blogowych + checklista DTP -> sekcja <h2 id="najczestsze-pytania-faq">Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
+            'D' => 'UKŁAD D (Błędy Przed vs Po + Specyfikacja DTP + Słowniczek DTP): konkretny wstęp o problemach odrzucanych przez przygotowalnię DTP z linkiem do głównego produktu już w 1. lub 2. akapicie <p> -> klikalny Spis Treści (<nav class="iz-toc-box" data-nosnippet>) -> tabela HTML <table> zestawiająca błędy "Przed poprawką vs Po poprawce" (Canva PDF bez spadu 3-4 mm, tekst bliżej niż margines bezpieczny 8 mm / 3 mm, RGB zamiast CMYK, czcionki bez krzywych) -> boks rekomendacji produktu <div class="iz-mid-cta-box">...</div> -> sekcja "Słowniczek DTP i wskazówka z drukarni" (<div class="iz-dtp-glossary"> + <div class="iz-dtp-tip">) -> checklista DTP + naturalne linki do produktów i bloga -> sekcja <h2 id="najczestsze-pytania-faq">Najczęstsze pytania (FAQ)</h2> (3-4 H3 + P).',
         );
 
         $chosen_layout_desc = isset( $layout_instructions[ $layout ] ) ? $layout_instructions[ $layout ] : $layout_instructions['A'];
@@ -419,7 +472,7 @@ class IZ_SEO_Gemini {
         $links_str     = implode( "\n", $links_hint );
 
         $slot_scope = ( $slot === 'local' )
-            ? "SLOT: local (UNIKALNY poradnik ekspresowego zamówienia online dla firm i wydarzeń B2B w mieście {$city}, dotyczący produktu {$product['name']}). BEZWZGLĘDNY ZAKAZ DOORWAY PAGES: artykuł NIE może być szablonem z podmienioną nazwą miasta! Musi zawierać: (1) dokładny harmonogram dostawy z drukarni w Warszawie (wysyłka EXPRESS tego samego dnia do godz. 12:00, kurier DPD 1-2 dni robocze do {$city}, Paczkomaty InPost 24/7), (2) 2-3 autentyczne lokalne zastosowania B2B/targowe/eventowe specyficzne dla {$city} (konkretne dzielnice biznesowe, centra targowe, konferencje lub branże w {$city}), (3) unikalną wskazówkę DTP, tabelę parametrów/dostawy, boks CTA po tabeli, checklistę DTP oraz lokalne FAQ, (4) OBOWIĄZKOWY krótki akapit cross-sellingowy (np. w jednej przesyłce z Warszawy klient może od razu domówić także <a href=\"https://izebra.pl/produkt/ulotki/\">zamówić ulotki składane online</a> lub <a href=\"https://izebra.pl/produkt/naklejki/\">dobrać naklejki firmowe na opakowania</a>). W meta_desc akcentuj szybką dostawę do {$city} (NIE powtarzaj schematycznego 'w naszej drukarni w Warszawie' jako głównego haczyka w opisie lokalnym!)."
+            ? "SLOT: local (UNIKALNY poradnik ekspresowego zamówienia online dla firm i wydarzeń B2B w mieście {$city}, dotyczący produktu {$product['name']}). BEZWZGLĘDNY ZAKAZ DOORWAY PAGES: artykuł NIE może być szablonem z podmienioną nazwą miasta! Musi zawierać: (1) dokładny harmonogram dostawy (wysyłka EXPRESS tego samego dnia do godz. 12:00, kurier DPD 1-2 dni robocze do {$city}, Paczkomaty InPost 24/7), (2) 2-3 autentyczne lokalne zastosowania B2B/targowe/eventowe specyficzne dla {$city} (konkretne dzielnice biznesowe, centra targowe, konferencje lub branże w {$city}), (3) sekcję Słowniczek DTP / Wskazówka z drukarni, tabelę parametrów/dostawy, boks CTA po tabeli, checklistę DTP oraz lokalne FAQ, (4) OBOWIĄZKOWY krótki akapit cross-sellingowy (np. w jednej przesyłce klient może od razu domówić także ulotki lub naklejki firmowe). W meta_desc akcentuj szybką dostawę do {$city}."
             : ( ( $slot === 'specialist' )
                 ? "SLOT: specialist (ekspercki artykuł specjalistyczny/porównawczy dla produktu {$product['name']} na temat: {$topic_title})."
                 : "SLOT: guide (poradnik produktowy o intencji informacyjnej/DTP dla produktu {$product['name']} i tematu: {$topic_title})." );
@@ -429,7 +482,7 @@ class IZ_SEO_Gemini {
             : '';
 
         $prompt = <<<PROMPT
-Jesteś starszym doradcą poligraficznym i operatorem DTP w drukarni internetowej iZebra.pl (Marcin Król iZebra, Chabówka 85B, 34-700 Chabówka). Napisz kompletny, unikalny ekspercki artykuł blogowy po polsku.
+Jesteś starszym doradcą poligraficznym i operatorem DTP w drukarni internetowej iZebra.pl (oddziały i punkty obsługi: Warszawa ul. Działdowska 3, Kraków, Poznań; zamówienia online 24/7 z dostawą w całej Polsce). Napisz kompletny, unikalny ekspercki artykuł blogowy po polsku.
 
 {$slot_scope}
 {$retry_note}
@@ -437,50 +490,66 @@ Jesteś starszym doradcą poligraficznym i operatorem DTP w drukarni internetowe
 WYMAGANY UKŁAD STRUKTURY (zachowaj tę kolejność sekcji):
 {$chosen_layout_desc}
 
-DANE PRODUKTU IZEBRA.PL (użyj dokładnych parametrów, link produktu: https://izebra.pl{$product['url']}):
+DANE GŁÓWNEGO PRODUKTU IZEBRA.PL (użyj dokładnych parametrów, link produktu: https://izebra.pl{$product['url']}):
 {$product_json}
+
+PRIORYTETOWE NOWE PRODUKTY SKLEPU (dodane w ostatnich 30 dniach — wpleć link jeśli tematycznie pasuje!):
+{$wc_priority_str}
+
+PEŁNA LISTA OPUBLIKOWANYCH PRODUKTÓW WOOCOMMERCE NA IZEBRA.PL:
+{$wc_catalog_str}{$wc_cat_str}
 
 REALNE PODPOWIEDZI UŻYTKOWNIKÓW Z GOOGLE AUTOCOMPLETE PL (uwzględnij w tematyce lub pytaniach FAQ, jeśli pasują bez kanibalizacji):
 {$ac_str}
 
 STAŁE PARAMETRY DRUKARNI:
-- Spady: 4 mm na stronę (min. 3 mm margines bezpieczny wewnątrz od linii cięcia).
-- Pliki: PDF / JPG / TIFF, przestrzeń barwna CMYK, 300 DPI, czcionki zamienione na krzywe.
-- Tryb EXPRESS: wysyłka lub odbiór w Warszawie tego samego dnia roboczego przy zamówieniu i opłaceniu pliku do godz. 12:00.
-- Dostawa: Paczkomaty InPost 24/7, kurier DPD (1-2 dni robocze na terenie Polski), odbiór osobisty Warszawa Bemowo/Wola.
+- Spady: 3–4 mm na stronę (standard iZebra 4 mm; w projektach wielkoformatowych i wizytówkach zawsze zachowuj bezpieczny margines wewnętrzny 3–4 mm, a przy składaniu/bigowaniu lub wizytówkach z ramką i generatorem DTP nawet 8 mm od linii cięcia).
+- Pliki: PDF / JPG / TIFF, przestrzeń barwna CMYK, 300 DPI, czcionki zamienione na krzywe (outlines).
+- Tryb EXPRESS: wysyłka tego samego dnia roboczego przy zamówieniu i opłaceniu poprawnego pliku do godz. 12:00.
+- Dostawa: Paczkomaty InPost 24/7, kurier DPD (1-2 dni robocze na terenie całej Polski), wsparcie dla firm z Warszawy (ul. Działdowska 3), Krakowa i Poznania.
 - Pomoc graficzna: bezpłatna weryfikacja techniczna pliku przed drukiem + możliwość zamówienia projektu graficznego.
 
-ZASADY GOOGLE E-E-A-T, TABELE, CHECKLISTA I ZAKAZ SZABLONOWOŚCI AI:
-1. Długość treści HTML w polu "content": 900 do 1200 słów (bezwzględnie minimum 700 słów). NIE umieszczaj znacznika <h1> w "content" (H1 generuje motyw z "post_title").
-2. Pisz językiem praktyka z przygotowalni DTP. ZAKAZ pustych frazesów AI takich jak: "W dzisiejszym dynamicznym świecie biznesu", "W erze cyfryzacji", "Współczesny rynek wymaga", "Podsumowując", "Reasumując", "Nie ulega wątpliwości, że", "Kluczową rolę odgrywa", "Warto również pamiętać, że".
-3. Obowiązkowo zawrzyj wyróżniony blok <div class="iz-dtp-tip"><strong>...</strong><p>...</p></div> opisujący realny przypadek z przygotowalni DTP (np. eksport z Canvy bez spadu, tekst przy linii cięcia, RGB zamiast CMYK, czcionki niezamienione na krzywe, dobranie gramatury pod aplę).
-4. Obowiązkowo zawrzyj min. 1 przejrzystą tabelę HTML <table><thead>...</thead><tbody>...</tbody></table> (np. formaty netto/brutto ze spadem 4 mm, porównanie gramatur papieru lub czasów dostawy InPost/DPD i trybu Express).
-5. Obowiązkowo zawrzyj krótką checklistę przygotowania pliku do druku w bloku <div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul><li>CMYK 300 DPI...</li><li>czcionki zamienione na krzywe...</li>...</ul></div>.
-6. LINKOWANIE PRODUKTOWE, NATURALNE ANCHORY, BOKS CTA I TOPIC CLUSTERS (OBOWIĄZKOWE!):
-   - POZYCJA PIERWSZEGO LINKU: Pierwszy kontekstowy link do głównego produktu (https://izebra.pl{$product['url']}) MUSI pojawić się wysoko na stronie — już w 1. lub 2. akapicie (<p>) wstępu artykułu, a nie dopiero pod koniec!
-   - PULA OPISOWYCH ANCHOR TEXTÓW DLA GŁÓWNEGO PRODUKTU (wybieraj naturalne warianty dopasowane do kontekstu zdania):
-{$primary_anchors_str}
-   - LICZBA LINKÓW PRODUKTOWYCH (2-3 W TREŚCI): W całych akapitach artykułu umieść łącznie 2-3 naturalne linki kontekstowe do kart produktów sklepu: główny produkt (https://izebra.pl{$product['url']}) oraz 1-2 pasujące merytorycznie produkty cross-sellingowe z poniższej listy:
+ARCHITEKTURA TREŚCI (TOPICAL AUTHORITY + UX + GOOGLE E-E-A-T — OBOWIĄZKOWE!):
+1. Długość treści HTML w polu "content": 950 do 1300 słów (bezwzględnie minimum 700 słów). NIE umieszczaj znacznika <h1> w "content" (H1 generuje motyw z "post_title").
+2. KLIKALNY SPIS TREŚCI (Table of Contents) + KOTWICE H2:
+   - Każdemu nagłówkowi <h2> w treści nadaj krótki, unikalny atrybut id="slug-bez-polskich-znakow" (np. <h2 id="jak-przygotowac-plik-do-druku">...</h2>).
+   - Po 1–2 akapitach wstępu wstaw klikalny spis treści:
+     <nav class="iz-toc-box" aria-label="Spis treści" data-nosnippet><p class="iz-toc-box__title">Spis treści</p><ol><li><a href="#id-naglowka">Tytuł H2</a></li>...</ol></nav>
+3. SEKCJA „SŁOWNICZEK DTP / WSKAZÓWKA Z DRUKARNI” (OBOWIĄZKOWA!):
+   - Dodaj osobną sekcję z nagłówkiem <h2 id="slowniczek-dtp-wskazowka-z-drukarni">Słowniczek DTP i wskazówka z drukarni</h2> zawierającą:
+     a) Blok <div class="iz-dtp-glossary"><dl><dt>Spad drukarski (3–4 mm)</dt><dd>...</dd><dt>Margines bezpieczny (do 8 mm)</dt><dd>...</dd><dt>Przestrzeń barwna CMYK</dt><dd>...</dd><dt>Czcionki zamienione na krzywe</dt><dd>...</dd></dl></div> — wyjaśnij konkretne pojęcia DTP w kontekście tematu artykułu!
+     b) Wyróżniony blok praktyczny <div class="iz-dtp-tip"><strong>Wskazówka z przygotowalni DTP iZebra.pl:</strong><p>...</p></div> opisujący realny przypadek klienta.
+4. TABELA I CHECKLISTA DTP:
+   - Obowiązkowo zawrzyj min. 1 przejrzystą tabelę HTML <table><thead>...</thead><tbody>...</tbody></table> (formaty, gramatury, terminy Standard vs Express).
+   - Obowiązkowo zawrzyj checklistę <div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul><li>CMYK 300 DPI...</li><li>czcionki zamienione na krzywe...</li><li>spady 3–4 mm i margines bezpieczny...</li></ul></div>.
+5. WYRÓŻNIONY BOKS REKOMENDACJI PRODUKTU (CTA) Z OCHRONĄ data-nosnippet:
+   - Bezpośrednio po zamykającym tagu </table> tabeli wstaw boks rekomendacji produktu z atrybutem data-nosnippet na etykietach pomocniczych i przycisku:
+     <div class="iz-mid-cta-box"><div class="iz-mid-cta-box__body"><span class="iz-mid-cta-box__badge" data-nosnippet>Rekomendacja drukarni iZebra.pl</span><h3 class="iz-mid-cta-box__title">Krótki nagłówek CTA dopasowany do produktu</h3><ul class="iz-mid-cta-box__benefits"><li>Natychmiastowa wycena online według nakładu i uszlachetnień</li><li>Bezpłatna weryfikacja pliku (spady 3–4 mm, CMYK, krzywe)</li><li>Wysyłka DPD / InPost 24/7 lub tryb Express do 12:00</li></ul></div><div class="iz-mid-cta-box__action" data-nosnippet><a class="iz-mid-cta-box__btn" href="https://izebra.pl{$product['url']}">Zróżnicowany opisowy przycisk CTA</a></div></div>
+6. LINKOWANIE WEWNĘTRZNE (4 DO 6 NATURALNYCH LINKÓW <a href="..."> W TREŚCI — KRYTYCZNE!):
+   - Wpleć w akapity artykułu łącznie **od 4 do 6 naturalnych linków wewnętrznych** prowadzących do stron na https://izebra.pl/:
+     a) **MINIMUM 2 LINKI DO PRODUKTÓW LUB KATEGORII SKLEPU**:
+        - Pierwszy link do głównego produktu (https://izebra.pl{$product['url']}) MUSI pojawić się już w 1. lub 2. akapicie (<p>) wstępu!
+        - Co najmniej 1–2 kolejne linki do pasujących merytorycznie produktów/kategorii z powyższej listy WooCommerce (PRIORYTETOWO wybierz nowy produkt z ostatnich 30 dni, jeśli pasuje tematycznie, albo produkt cross-sellingowy poniżej):
 {$cross_sell_str}
-   - ROTACJA I NATURALNOŚĆ ANCHOR TEXTÓW: Każdy link produktowy MUSI mieć inny, opisowy, naturalnie brzmiący tekst zakotwiczenia dopasowany do zdania (np. "ekspresowy druk wizytówek w Warszawie", "wizytówki 24h z wysyłką tego samego dnia", "wizytówki od ręki w Warszawie", "ekonomiczny druk wizytówek online", "skonfiguruj wizytówki na papierze kredowym 350g", "zamów ulotki składane online", "dobierz naklejki firmowe na opakowania"). BEZWZGLĘDNY ZAKAZ powtarzania w kółko samej nazwy produktu jako anchora, używania gołych URL-i w treści linku czy pustych fraz ("tutaj", "kliknij", "zobacz").
-   - BOKS CTA PO TABELI DTP: Bezpośrednio po zamykającym tagu </table> tabeli wstaw lekki boks CTA o strukturze:
-     <div class="iz-mid-cta-box"><div class="iz-mid-cta-box__body"><h3 class="iz-mid-cta-box__title">Krótki nagłówek CTA dopasowany do produktu</h3><ul class="iz-mid-cta-box__benefits"><li>Szybka wycena online bez czekania na maila</li><li>Bezpłatna weryfikacja pliku pod kątem spadów 4 mm i CMYK</li><li>Realizacja Express tego samego dnia przy zamówieniu do 12:00</li></ul></div><div class="iz-mid-cta-box__action"><a class="iz-mid-cta-box__btn" href="https://izebra.pl{$product['url']}">Zróżnicowany przycisk CTA</a></div></div>
-   - TOPIC CLUSTERS: Wpleć w treści lub w boksie <div class="iz-topic-cluster-box"><h3>Zobacz także przed drukiem</h3><ul>...</ul></div> poniższe 2-3 powiązane poradniki klastrowe tego samego produktu:
+        - Pula przykładowych opisowych anchorów dla głównego produktu:
+{$primary_anchors_str}
+     b) **MINIMUM 2 LINKI DO POWIĄZANYCH TEMATYCZNIE WPISÓW BLOGOWYCH** (wplecione naturalnie w treść lub w boksie <div class="iz-topic-cluster-box" data-nosnippet><h3>Powiązane poradniki poligraficzne</h3><ul>...</ul></div>):
+        - Priorytetowe wpisy klastrowe tego samego produktu:
 {$cluster_str}
-   - Opcjonalnie podeprzyj się dodatkowymi wpisami z bloga:
+        - Pełna lista opublikowanych wpisów blogowych na izebra.pl (z frazami Rank Math):
 {$links_str}
-7. SEKCJA FAQ NA KOŃCU WPISU (OBOWIĄZKOWA!):
-   - Na końcu treści HTML dodaj sekcję <h2>Najczęstsze pytania (FAQ)</h2> zawierającą dokładnie 3-4 konkretne pytania techniczne lub logistyczne oznaczone jako <h3>...</h3> z wyczerpującymi odpowiedziami w <p>...</p>.
-   - Te same 3-4 pytania i odpowiedzi umieść także w tablicy "faq" w zwracanym obiekcie JSON (pod schemat JSON-LD FAQPage).
-8. CZYSTY JĘZYK POLSKI I POPRAWNY HTML (KRYTYCZNE!):
-   - Pisz wyłącznie czystą, poprawną polszczyzną (dozwolone są tylko standardowe terminy angielskie DTP takie jak outlines, CMYK, DPI, PDF/X-1a, Soft Touch). BEZWZGLĘDNY ZAKAZ wtrąceń cyrylicy (np. nigdy "векторы" — zawsze "wektory") ani innych obcych alfabetów.
-   - Każdy otwarty znacznik <div> (np. iz-dtp-tip, iz-mid-cta-box, iz-dtp-checklist, iz-topic-cluster-box) MUSI mieć dokładnie jedno zamknięcie </div>. BEZWZGLĘDNY ZAKAZ nadmiarowych lub przedwczesnych tagów </div>, </article> oraz </main>.
+   - **BEZWZGLĘDNY ZAKAZ OGÓLNYCH ANCHORÓW**: nigdy nie używaj jako treści linku słów „tutaj”, „kliknij”, „kliknij tutaj”, „zobacz”, „sprawdź”, „więcej”, „link”, „ten artykuł” ani gołego URL-a. Każdy anchor musi zawierać opisowe frazy kluczowe (min. 2–3 słowa).
+7. SEKCJA FAQ NA KOŃCU WPISU (3–4 PYTANIA — SPÓJNE 1:1 Z JSON "faq"):
+   - Dodaj sekcję <h2 id="najczestsze-pytania-faq">Najczęstsze pytania (FAQ)</h2> zawierającą dokładnie 3–4 konkretne pytania techniczne lub logistyczne oznaczone jako <h3>...</h3> z odpowiedziami w <p>...</p>.
+   - Dokładnie te same 3–4 pytania i odpowiedzi (identyczne brzmienie!) wpisz w tablicy "faq" w zwracanym JSON (pod Schema.org FAQPage).
+8. ZAKAZ FRAZESÓW AI, CZYSTY JĘZYK POLSKI I POPRAWNY HTML:
+   - ZAKAZ zwrotów typu: "W dzisiejszym dynamicznym świecie biznesu", "W erze cyfryzacji", "Współczesny rynek wymaga", "Podsumowując", "Reasumując", "Nie ulega wątpliwości, że", "Kluczową rolę odgrywa", "Warto również pamiętać, że".
+   - ZAKAZ wtrąceń cyrylicy (zawsze "wektory", nigdy "векторы"). Każdy otwarty <div> i <nav> musi mieć dokładnie jedno zamknięcie.
 
 ANTY-KANIBALIZACJA SEO — OCHRONA KART PRODUKTÓW I ISTNIEJĄCYCH WPISÓW (KRYTYCZNE!):
-1. BEZWZGLĘDNY ZAKAZ KANIBALIZACJI PRODUKTÓW: Wpis blogowy ma mieć intencję PORADNIKOWĄ / INFORMACYJNĄ / LOGISTYCZNĄ (jak wybrać, jak przygotować, jak szybko dostarczyć, błędy, porównanie), NIGDY czysto transakcyjną jak karta sklepu!
-   ZABRONIONE jako focus_keyword i główny tytuł są ogólne frazy sprzedażowe produktów WooCommerce:
+1. Wpis blogowy ma intencję PORADNIKOWĄ / INFORMACYJNĄ / LOGISTYCZNĄ — NIGDY czysto transakcyjną jak karta sklepu. ZABRONIONE jako focus_keyword i główny tytuł:
    {$forbidden_str}
-2. BEZWZGLĘDNY ZAKAZ POWIELANIA ISTNIEJĄCYCH WPISÓW: Wybierz świeżą frazę long-tail (4-6 słów, małe litery) o innych rdzeniach niż poniższe już zajęte frazy Rank Math i tytuły wpisów:
+2. Wybierz świeżą frazę long-tail (4-6 słów, małe litery) o innych rdzeniach niż już zajęte frazy Rank Math:
    {$occ_str}
 
 Umieść dokładną frazę główną w: "post_title", "slug", "seo_title" (50-60 znaków), "seo_desc" (145-158 znaków), w pierwszym akapicie treści, w jednym śródtytule <h2> oraz w "image_alt".
@@ -503,7 +572,7 @@ Zwróć WYŁĄCZNIE poprawny obiekt JSON z dokładnie tymi polami:
     {"question": "Pytanie techniczne lub logistyczne 2?", "answer": "Konkretna odpowiedź..."},
     {"question": "Pytanie techniczne lub logistyczne 3?", "answer": "Konkretna odpowiedź..."}
   ],
-  "content": "<p>...</p><h2>...</h2>..."
+  "content": "<p>...</p><nav class=\"iz-toc-box\" aria-label=\"Spis treści\" data-nosnippet>...</nav><h2 id=\"...\">...</h2>..."
 }
 PROMPT;
 
@@ -558,7 +627,8 @@ PROMPT;
             );
         }
 
-        $parsed['ok'] = true;
+        $parsed['ok']         = true;
+        $parsed['model_used'] = ! empty( $res['model'] ) ? (string) $res['model'] : self::TEXT_MODEL;
         return $parsed;
     }
 

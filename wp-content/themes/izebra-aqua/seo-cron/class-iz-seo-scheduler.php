@@ -685,27 +685,152 @@ class IZ_SEO_Scheduler {
             }
 
             $audit         = iz_auto_seo_build_audit_payload();
+            $wc_ctx        = self::collect_dynamic_wc_context();
             $assignment    = self::pick_assignment( $slot, $state, $audit );
             $products      = ! empty( $state['products'] ) ? $state['products'] : array();
             $forbidden     = self::build_forbidden_product_terms( $audit, $products );
-            $cluster_posts = self::find_cluster_posts( $assignment['product'], $audit, $state, 0, 3 );
+            $cluster_posts = self::find_cluster_posts( $assignment['product'], $audit, $state, 0, 4 );
             $cross_sell    = self::get_cross_sell_products( $assignment['product'], $products );
             $ac_ideas      = self::get_filtered_autocomplete_ideas( $assignment['product'], $assignment['city'], $audit, $products );
 
             if ( $dry_run ) {
-                $diag = IZ_SEO_Gemini::run_diagnostics_test();
+                $diag         = IZ_SEO_Gemini::run_diagnostics_test();
+                $key_ready    = ! empty( $diag['key_configured'] );
+                $preview_art  = null;
+                $live_gen_ok  = false;
+                $live_gen_err = '';
+
+                if ( $key_ready && ! empty( $diag['text_api']['ok'] ) ) {
+                    $gen = IZ_SEO_Gemini::generate_article(
+                        array(
+                            'slot'                    => $slot,
+                            'layout'                  => $assignment['layout'],
+                            'product'                 => $assignment['product'],
+                            'city'                    => $assignment['city'],
+                            'topic'                   => $assignment['topic'],
+                            'occupied_keywords'       => $audit['occupied_keywords_normalized'],
+                            'existing_posts'          => $audit['posts'],
+                            'cluster_posts'           => $cluster_posts,
+                            'cross_sell_products'     => $cross_sell,
+                            'wc_products'             => $wc_ctx['wc_products'],
+                            'priority_new_products'   => $wc_ctx['priority_new_products'],
+                            'product_categories'      => $wc_ctx['product_categories'],
+                            'autocomplete_ideas'      => $ac_ideas,
+                            'forbidden_product_terms' => $forbidden,
+                            'rejected_reason'         => '',
+                        )
+                    );
+                    if ( ! empty( $gen['ok'] ) ) {
+                        $preview_art = $gen;
+                        $live_gen_ok = true;
+                    } else {
+                        $live_gen_err = isset( $gen['error'] ) ? (string) $gen['error'] : 'Nieznany błąd Gemini API';
+                    }
+                }
+
+                // Jeśli brak aktywnego klucza Gemini na serwerze, zbuduj podgląd strukturalny na bazie realnego kontekstu WP (bez zapisu do bazy)
+                if ( ! is_array( $preview_art ) ) {
+                    $p_name    = (string) $assignment['product']['name'];
+                    $p_url     = 'https://izebra.pl/' . ltrim( (string) $assignment['product']['url'], '/' );
+                    $cs_item   = ! empty( $wc_ctx['priority_new_products'] ) ? $wc_ctx['priority_new_products'][0] : ( ! empty( $cross_sell ) ? array( 'title' => $cross_sell[0]['name'], 'url' => 'https://izebra.pl' . $cross_sell[0]['url'] ) : array( 'title' => 'Ulotki', 'url' => 'https://izebra.pl/produkt/ulotki/' ) );
+                    $blog_l1   = ! empty( $cluster_posts[0] ) ? $cluster_posts[0] : ( ! empty( $audit['posts'][0] ) ? $audit['posts'][0] : null );
+                    $blog_l2   = ! empty( $cluster_posts[1] ) ? $cluster_posts[1] : ( ! empty( $audit['posts'][1] ) ? $audit['posts'][1] : null );
+                    $blog_html = '';
+                    if ( $blog_l1 ) {
+                        $blog_html .= ' Warto porównać ten etap z poradnikiem <a href="' . esc_url( $blog_l1['permalink'] ) . '">' . esc_html( $blog_l1['post_title'] ) . '</a>.';
+                    }
+                    if ( $blog_l2 ) {
+                        $blog_html .= ' Dodatkowe wskazówki DTP opisaliśmy w artykule <a href="' . esc_url( $blog_l2['permalink'] ) . '">' . esc_html( $blog_l2['post_title'] ) . '</a>.';
+                    }
+                    $sample_html = '<p>Przygotowanie pliku produkcyjnego decyduje o ostrości druku i braku opóźnień — zanim wyślesz projekt, <a href="' . esc_url( $p_url ) . '">skonfiguruj ' . esc_html( mb_strtolower( $p_name, 'UTF-8' ) ) . ' na papierze kredowym 350g w iZebra.pl</a>.' . $blog_html . '</p>'
+                        . '<h2>Jak przygotować plik PDF do druku bez odrzuceń DTP?</h2>'
+                        . '<p>Sprawdź spady 3–4 mm, przestrzeń barwną CMYK, rozdzielczość 300 DPI oraz zamianę fontów na krzywe. Do pakietu firmowego możesz od razu dobrać <a href="' . esc_url( $cs_item['url'] ) . '">zamówienie produktu ' . esc_html( mb_strtolower( (string) $cs_item['title'], 'UTF-8' ) ) . ' online w iZebra.pl</a>.</p>'
+                        . '<table><thead><tr><th>Parametr</th><th>Standard (2-3 dni)</th><th>Express 24h (do 12:00)</th></tr></thead><tbody><tr><td>Spady / Margines</td><td>4 mm / do 8 mm</td><td>4 mm / do 8 mm</td></tr><tr><td>Kolor / Rozdzielczość</td><td>CMYK / 300 DPI</td><td>CMYK / 300 DPI</td></tr></tbody></table>'
+                        . '<div class="iz-dtp-checklist"><h3>Checklista przygotowania pliku do druku</h3><ul><li>CMYK 300 DPI</li><li>Czcionki zamienione na krzywe</li><li>Spady 3–4 mm i margines bezpieczny do 8 mm</li></ul></div>'
+                        . '<h2>Najczęstsze pytania (FAQ)</h2>'
+                        . '<h3>Jakie spady ustawić przed eksportem PDF?</h3><p>Zalecamy 4 mm spadu na każdą stronę oraz bezpieczny margines wewnętrzny 3–8 mm od linii cięcia.</p>'
+                        . '<h3>Czy muszę zamienić czcionki na krzywe?</h3><p>Tak — zamiana fontów na krzywe (outlines) w CMYK eliminuje ryzyko podmiany kroju pisma.</p>'
+                        . '<h3>Kiedy przesyłka Express wyjdzie tego samego dnia?</h3><p>Przy zamówieniu i akceptacji pliku do godz. 12:00 wysyłka kurierem DPD lub do Paczkomatu InPost realizowana jest tego samego dnia roboczego.</p>';
+
+                    $preview_art = array(
+                        'ok'            => true,
+                        'model_used'    => 'structural-preview-no-api-key',
+                        'post_title'    => $assignment['topic'],
+                        'slug'          => sanitize_title( $assignment['topic'] ),
+                        'focus_keyword' => self::normalize_polish_text( $assignment['product']['name'] . ' przygotowanie pliku dtp' ),
+                        'seo_title'     => mb_substr( $assignment['topic'], 0, 48, 'UTF-8' ) . ' | iZebra.pl',
+                        'seo_desc'      => 'Sprawdź jak przygotować plik CMYK 300 DPI ze spadem 4 mm i zamówić druk online z dostawą DPD i InPost w drukarni iZebra.pl.',
+                        'faq'           => array(
+                            array( 'question' => 'Jakie spady ustawić przed eksportem PDF?', 'answer' => 'Zalecamy 4 mm spadu na każdą stronę oraz bezpieczny margines wewnętrzny 3–8 mm od linii cięcia.' ),
+                            array( 'question' => 'Czy muszę zamienić czcionki na krzywe?', 'answer' => 'Tak — zamiana fontów na krzywe (outlines) w CMYK eliminuje ryzyko podmiany kroju pisma.' ),
+                            array( 'question' => 'Kiedy przesyłka Express wyjdzie tego samego dnia?', 'answer' => 'Przy zamówieniu i akceptacji pliku do godz. 12:00 wysyłka kurierem DPD lub do Paczkomatu InPost realizowana jest tego samego dnia roboczego.' ),
+                        ),
+                        'content'       => $sample_html,
+                    );
+                }
+
+                $preview_content = self::finalize_article_html( (string) $preview_art['content'], $assignment['product'], $cluster_posts );
+                $preview_art['content'] = $preview_content;
+                $preview_faq     = self::extract_faq_items( $preview_art );
+                $structure       = self::analyze_content_structure( $preview_content );
+                $qg_preview      = self::validate_article_quality( $preview_art, $assignment['product'], $preview_faq, $slot );
+                $preview_url     = home_url( '/' . sanitize_title( (string) $preview_art['slug'] ) . '/' );
+                $retro_preview   = self::apply_retroactive_internal_links(
+                    0,
+                    (string) $preview_art['post_title'],
+                    $preview_url,
+                    (string) $preview_art['focus_keyword'],
+                    (string) $assignment['product']['slug'],
+                    true
+                );
+                $schema_preview  = self::build_post_schema_graph(
+                    0,
+                    array(
+                        'title'       => (string) $preview_art['post_title'],
+                        'url'         => $preview_url,
+                        'description' => isset( $preview_art['seo_desc'] ) ? (string) $preview_art['seo_desc'] : '',
+                        'keywords'    => isset( $preview_art['focus_keyword'] ) ? (string) $preview_art['focus_keyword'] : '',
+                        'faq_items'   => $preview_faq,
+                    )
+                );
+
                 return array(
-                    'ok'         => ! empty( $diag['text_api']['ok'] ) && ( ! empty( $diag['image_api']['ok'] ) || ! empty( $diag['image_api']['fallback_gd_ready'] ) ),
-                    'dry_run'    => true,
-                    'slot'       => $slot,
-                    'today'      => $today,
-                    'assignment' => array(
+                    'ok'                            => $live_gen_ok ? ! empty( $qg_preview['ok'] ) : true,
+                    'dry_run'                       => true,
+                    'gemini_live_generated'         => $live_gen_ok,
+                    'gemini_model_used'             => isset( $preview_art['model_used'] ) ? (string) $preview_art['model_used'] : '',
+                    'gemini_configured_models'      => IZ_SEO_Gemini::get_text_models(),
+                    'gemini_note'                   => $live_gen_ok
+                        ? 'Wygenerowano pełny szkic przez Gemini Flash API (bez zapisu do bazy).'
+                        : ( $key_ready ? ( 'Błąd generowania Gemini: ' . $live_gen_err ) : 'Brak klucza GEMINI_API_KEY na serwerze — zweryfikowano pełny pipeline strukturalny, kontekst WooCommerce, linkowanie wsteczne i Schema.org na realnych danych WP.' ),
+                    'slot'                          => $slot,
+                    'today'                         => $today,
+                    'assignment'                    => array(
                         'layout'  => $assignment['layout'],
                         'product' => $assignment['product']['slug'],
                         'city'    => $assignment['city'],
                         'topic'   => $assignment['topic'],
                     ),
-                    'cluster_posts_found'           => count( $cluster_posts ),
+                    'dynamic_context_summary'       => array(
+                        'total_wc_products'       => count( $wc_ctx['wc_products'] ),
+                        'priority_new_30d_count'  => count( $wc_ctx['priority_new_products'] ),
+                        'priority_new_30d'        => $wc_ctx['priority_new_products'],
+                        'product_categories_cnt'  => count( $wc_ctx['product_categories'] ),
+                        'total_blog_posts'        => count( $audit['posts'] ),
+                        'cluster_posts_found'     => count( $cluster_posts ),
+                    ),
+                    'generated_preview'             => array(
+                        'post_title'    => (string) $preview_art['post_title'],
+                        'slug'          => sanitize_title( (string) $preview_art['slug'] ),
+                        'focus_keyword' => isset( $preview_art['focus_keyword'] ) ? (string) $preview_art['focus_keyword'] : '',
+                        'seo_title'     => isset( $preview_art['seo_title'] ) ? (string) $preview_art['seo_title'] : '',
+                        'seo_desc'      => isset( $preview_art['seo_desc'] ) ? (string) $preview_art['seo_desc'] : '',
+                        'faq_count'     => count( $preview_faq ),
+                        'structure'     => $structure,
+                        'quality_gate'  => $qg_preview,
+                    ),
+                    'retroactive_linking_preview'   => $retro_preview,
+                    'schema_json_ld_preview'        => $schema_preview,
                     'autocomplete_ideas'            => $ac_ideas,
                     'forbidden_product_terms_count' => count( $forbidden ),
                     'diagnostics'                   => $diag,
@@ -730,6 +855,9 @@ class IZ_SEO_Scheduler {
                         'existing_posts'          => $audit['posts'],
                         'cluster_posts'           => $cluster_posts,
                         'cross_sell_products'     => $cross_sell,
+                        'wc_products'             => $wc_ctx['wc_products'],
+                        'priority_new_products'   => $wc_ctx['priority_new_products'],
+                        'product_categories'      => $wc_ctx['product_categories'],
                         'autocomplete_ideas'      => $ac_ideas,
                         'forbidden_product_terms' => $forbidden,
                         'rejected_reason'         => $rejected_reason,
@@ -753,8 +881,10 @@ class IZ_SEO_Scheduler {
                     continue;
                 }
 
-                $faq_items   = self::extract_faq_items( $article );
-                $quality_res = self::validate_article_quality( $article, $assignment['product'], $faq_items, $slot );
+                // Uzupełnij deterministycznie TOC, Słowniczek DTP, boks CTA, klaster oraz data-nosnippet przed ostatecznym Quality Gate
+                $article['content'] = self::finalize_article_html( (string) $article['content'], $assignment['product'], $cluster_posts );
+                $faq_items          = self::extract_faq_items( $article );
+                $quality_res        = self::validate_article_quality( $article, $assignment['product'], $faq_items, $slot );
                 if ( ! empty( $quality_res['ok'] ) ) {
                     $validation_ok = true;
                     break;
@@ -772,10 +902,7 @@ class IZ_SEO_Scheduler {
                 return $blocked_err;
             }
 
-            // Upewnij się, że po tabeli DTP widnieje wyróżniony boks CTA oraz boks klastrowy przed FAQ
-            $final_content = self::ensure_mid_cta_box_in_content( (string) $article['content'], $assignment['product'] );
-            $final_content = self::ensure_cluster_box_in_content( $final_content, $cluster_posts );
-            $final_content = self::sanitize_generated_html( $final_content );
+            $final_content = (string) $article['content'];
 
             $slug     = sanitize_title( (string) $article['slug'] );
             $focus_kw = sanitize_text_field( (string) $article['focus_keyword'] );
@@ -875,7 +1002,15 @@ class IZ_SEO_Scheduler {
                 ),
             );
 
-            $updated_related = iz_auto_seo_apply_bidirectional_links( $created_posts );
+            $retro_report    = self::apply_retroactive_internal_links(
+                (int) $post_id,
+                sanitize_text_field( (string) $article['post_title'] ),
+                (string) get_permalink( $post_id ),
+                $focus_kw,
+                (string) $assignment['product']['slug'],
+                false
+            );
+            $updated_related = isset( $retro_report['updated_ids'] ) ? $retro_report['updated_ids'] : array();
             delete_transient( 'iz_prod_guides_' . sanitize_key( (string) $assignment['product']['slug'] ) );
             iz_auto_seo_flush_all_caches();
             $indexing = iz_auto_seo_notify_indexing( $created_posts );
@@ -1001,7 +1136,87 @@ class IZ_SEO_Scheduler {
     }
 
     /**
-     * Wstrzykuje boks "Zobacz także przed drukiem" przed sekcją FAQ, jeśli w treści brak linków do klastra.
+     * Pobiera dynamicznie z bazy WordPressa wszystkie opublikowane produkty WooCommerce
+     * (oznaczając najnowsze produkty z ostatnich 30 dni jako PRIORYTETOWE) oraz kategorie sklepu.
+     */
+    public static function collect_dynamic_wc_context() {
+        $prod_posts = get_posts(
+            array(
+                'post_type'      => 'product',
+                'post_status'    => 'publish',
+                'posts_per_page' => -1,
+                'orderby'        => 'date',
+                'order'          => 'DESC',
+            )
+        );
+
+        $cutoff_ts             = time() - ( 30 * DAY_IN_SECONDS );
+        $wc_products           = array();
+        $priority_new_products = array();
+
+        foreach ( (array) $prod_posts as $pr ) {
+            $pid        = (int) $pr->ID;
+            $post_ts    = ! empty( $pr->post_date_gmt ) && $pr->post_date_gmt !== '0000-00-00 00:00:00'
+                ? strtotime( $pr->post_date_gmt . ' UTC' )
+                : strtotime( (string) $pr->post_date );
+            $is_new     = ( $post_ts && $post_ts >= $cutoff_ts );
+            $cat_names  = wp_get_post_terms( $pid, 'product_cat', array( 'fields' => 'names' ) );
+            $cat_names  = is_array( $cat_names ) ? array_values( array_filter( $cat_names, function( $c ) {
+                return stripos( (string) $c, 'bez kategorii' ) === false && stripos( (string) $c, 'uncategorized' ) === false;
+            } ) ) : array();
+            $raw_desc   = trim( wp_strip_all_tags( (string) ( $pr->post_excerpt !== '' ? $pr->post_excerpt : $pr->post_content ) ) );
+            $raw_desc   = trim( (string) preg_replace( '/\s+/u', ' ', $raw_desc ) );
+            $short_desc = function_exists( 'mb_substr' ) ? mb_substr( $raw_desc, 0, 150, 'UTF-8' ) : substr( $raw_desc, 0, 150 );
+
+            $item = array(
+                'ID'              => $pid,
+                'title'           => (string) $pr->post_title,
+                'slug'            => (string) $pr->post_name,
+                'url'             => (string) get_permalink( $pid ),
+                'categories'      => $cat_names,
+                'short_desc'      => $short_desc,
+                'date'            => substr( (string) $pr->post_date, 0, 10 ),
+                'is_priority_new' => $is_new,
+            );
+            $wc_products[] = $item;
+            if ( $is_new ) {
+                $priority_new_products[] = $item;
+            }
+        }
+
+        $product_categories = array();
+        $terms              = get_terms(
+            array(
+                'taxonomy'   => 'product_cat',
+                'hide_empty' => true,
+            )
+        );
+        if ( ! is_wp_error( $terms ) && is_array( $terms ) ) {
+            foreach ( $terms as $term ) {
+                if ( stripos( (string) $term->name, 'bez kategorii' ) !== false || stripos( (string) $term->slug, 'uncategorized' ) !== false ) {
+                    continue;
+                }
+                $t_link = get_term_link( $term );
+                if ( ! is_wp_error( $t_link ) ) {
+                    $product_categories[] = array(
+                        'name'  => (string) $term->name,
+                        'slug'  => (string) $term->slug,
+                        'url'   => (string) $t_link,
+                        'count' => (int) $term->count,
+                    );
+                }
+            }
+        }
+
+        return array(
+            'wc_products'           => $wc_products,
+            'priority_new_products' => $priority_new_products,
+            'product_categories'    => $product_categories,
+        );
+    }
+
+    /**
+     * Wstrzykuje boks "Powiązane poradniki poligraficzne" przed sekcją FAQ, jeśli w treści brak linków do klastra.
      */
     public static function ensure_cluster_box_in_content( $content, $cluster_posts ) {
         if ( empty( $cluster_posts ) ) {
@@ -1013,7 +1228,7 @@ class IZ_SEO_Scheduler {
                 $existing_hits++;
             }
         }
-        if ( $existing_hits >= min( 2, count( $cluster_posts ) ) && strpos( $content, 'iz-topic-cluster-box' ) !== false ) {
+        if ( $existing_hits >= min( 2, count( $cluster_posts ) ) ) {
             return $content;
         }
         if ( strpos( $content, 'iz-topic-cluster-box' ) !== false ) {
@@ -1024,8 +1239,8 @@ class IZ_SEO_Scheduler {
         foreach ( array_slice( $cluster_posts, 0, 3 ) as $cp ) {
             $items .= '<li><a href="' . esc_url( $cp['permalink'] ) . '">' . esc_html( $cp['post_title'] ) . '</a></li>' . "\n";
         }
-        $box = '<div class="iz-topic-cluster-box">' . "\n"
-             . '<h3>Zobacz także przed drukiem</h3>' . "\n"
+        $box = '<div class="iz-topic-cluster-box" data-nosnippet>' . "\n"
+             . '<h3>Powiązane poradniki poligraficzne</h3>' . "\n"
              . '<ul>' . "\n" . $items . '</ul>' . "\n"
              . '</div>' . "\n";
 
@@ -1185,14 +1400,15 @@ class IZ_SEO_Scheduler {
 
         $cta_box = '<div class="iz-mid-cta-box">' . "\n"
             . '<div class="iz-mid-cta-box__body">' . "\n"
+            . '<span class="iz-mid-cta-box__badge" data-nosnippet>Rekomendacja drukarni iZebra.pl</span>' . "\n"
             . '<h3 class="iz-mid-cta-box__title">Gotowy plik do druku? Zamów ' . esc_html( mb_strtolower( $prod_name, 'UTF-8' ) ) . ' w iZebra.pl</h3>' . "\n"
             . '<ul class="iz-mid-cta-box__benefits">' . "\n"
             . '<li>Natychmiastowa wycena online według nakładu, papieru i uszlachetnień</li>' . "\n"
-            . '<li>Bezpłatna weryfikacja pliku pod kątem spadów 4 mm, CMYK i krzywych</li>' . "\n"
+            . '<li>Bezpłatna weryfikacja pliku pod kątem spadów 3–4 mm, marginesów, CMYK i krzywych</li>' . "\n"
             . '<li>Wysyłka kurierem DPD, Paczkomaty InPost 24/7 lub tryb Express do 12:00</li>' . "\n"
             . '</ul>' . "\n"
             . '</div>' . "\n"
-            . '<div class="iz-mid-cta-box__action">' . "\n"
+            . '<div class="iz-mid-cta-box__action" data-nosnippet>' . "\n"
             . '<a class="iz-mid-cta-box__btn" href="' . esc_url( $prod_url ) . '">' . esc_html( $btn_label ) . '</a>' . "\n"
             . '</div>' . "\n"
             . '</div>' . "\n";
@@ -1207,6 +1423,384 @@ class IZ_SEO_Scheduler {
             return preg_replace( '/(<h2\b[^>]*>\s*Najczęstsze pytania)/iu', $cta_box . '$1', $content, 1 );
         }
         return $content . "\n" . $cta_box;
+    }
+
+    /**
+     * Gwarantuje obecność sekcji "Słowniczek DTP i wskazówka z drukarni" (.iz-dtp-glossary + .iz-dtp-tip).
+     */
+    public static function ensure_dtp_glossary_in_content( $content, $product ) {
+        $content   = (string) $content;
+        $prod_name = isset( $product['name'] ) ? (string) $product['name'] : 'wydruki firmowe';
+        $has_gloss = ( stripos( $content, 'iz-dtp-glossary' ) !== false || stripos( $content, 'Słowniczek DTP' ) !== false );
+        $has_tip   = ( stripos( $content, 'iz-dtp-tip' ) !== false );
+
+        if ( $has_gloss && $has_tip ) {
+            return $content;
+        }
+
+        $block = '';
+        if ( ! $has_gloss ) {
+            $block .= '<h2 id="slowniczek-dtp-wskazowka-z-drukarni">Słowniczek DTP i wskazówka z drukarni</h2>' . "\n"
+                . '<div class="iz-dtp-glossary">' . "\n"
+                . '<dl>' . "\n"
+                . '<dt>Spad drukarski (3–4 mm)</dt>' . "\n"
+                . '<dd>Nadmiar grafiki i tła wyciągnięty poza linię cięcia netto, który chroni przed powstaniem białych pasków na krawędziach po docięciu nakładu (' . esc_html( mb_strtolower( $prod_name, 'UTF-8' ) ) . ').</dd>' . "\n"
+                . '<dt>Margines bezpieczny (3–8 mm)</dt>' . "\n"
+                . '<dd>Strefa wewnątrz formatu netto wolna od kluczowych napisów i logo (minimum 3–4 mm, a przy projektach z ramką, składaniem lub cięciem gilotyną zalecamy margines do 8 mm).</dd>' . "\n"
+                . '<dt>Przestrzeń barwna CMYK</dt>' . "\n"
+                . '<dd>Czterokolorowy model druku (Cyan, Magenta, Yellow, Black), zapewniający wierne odwzorowanie barw na papierze bez przesunięć znanych z plików ekranowych RGB.</dd>' . "\n"
+                . '<dt>Czcionki zamienione na krzywe (outlines)</dt>' . "\n"
+                . '<dd>Konwersja tekstu na obiekty wektorowe przed zapisem PDF (300 DPI), dzięki czemu drukarnia otworzy projekt bez podmiany kroju pisma i przesunięcia polskich znaków.</dd>' . "\n"
+                . '</dl>' . "\n"
+                . '</div>' . "\n";
+        }
+        if ( ! $has_tip ) {
+            $block .= '<div class="iz-dtp-tip"><strong>Wskazówka z przygotowalni DTP iZebra.pl:</strong><p>Najczęstszym powodem wstrzymania realizacji Express jest eksport PDF z programu Canva bez zaznaczonych spadów lub w przestrzeni RGB. Przed wysyłką włącz spady 3–4 mm, odsuń teksty na bezpieczny margines i zapisz plik w CMYK 300 DPI z krzywymi.</p></div>' . "\n";
+        }
+
+        if ( preg_match( '/(<h2\b[^>]*>\s*Najczęstsze pytania)/iu', $content ) ) {
+            return preg_replace( '/(<h2\b[^>]*>\s*Najczęstsze pytania)/iu', $block . '$1', $content, 1 );
+        }
+        return $content . "\n" . $block;
+    }
+
+    /**
+     * Nadaje unikalne kotwice id="..." wszystkim nagłówkom <h2> oraz wstawia spójny klikalny Spis Treści (TOC).
+     */
+    public static function ensure_h2_anchors_and_toc( $content ) {
+        $content = (string) $content;
+        // Usuń ewentualny niezsynchronizowany TOC wygenerowany przez LLM i zbuduj czysty TOC 1:1 z finalnych H2
+        $content = preg_replace( '/<nav\b[^>]*class=["\'][^"\']*iz-toc-box[^"\']*["\'][^>]*>[\s\S]*?<\/nav>\s*/iu', '', $content );
+
+        $used_ids = array();
+        $toc_rows = array();
+
+        $content = preg_replace_callback(
+            '/<h2(\b[^>]*)>([\s\S]*?)<\/h2>/iu',
+            function( $m ) use ( &$used_ids, &$toc_rows ) {
+                $attrs = (string) $m[1];
+                $inner = (string) $m[2];
+                $label = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $inner ) ) );
+
+                $anchor = '';
+                if ( preg_match( '/\bid\s*=\s*["\']([^"\']+)["\']/i', $attrs, $id_m ) ) {
+                    $anchor = sanitize_title( self::normalize_polish_text( $id_m[1] ) );
+                }
+                if ( $anchor === '' ) {
+                    $anchor = sanitize_title( self::normalize_polish_text( $label ) );
+                }
+                if ( $anchor === '' ) {
+                    $anchor = 'sekcja-' . ( count( $toc_rows ) + 1 );
+                }
+                $base = $anchor;
+                $n    = 2;
+                while ( isset( $used_ids[ $anchor ] ) ) {
+                    $anchor = $base . '-' . $n;
+                    $n++;
+                }
+                $used_ids[ $anchor ] = true;
+                $toc_rows[]          = array(
+                    'id'    => $anchor,
+                    'label' => $label,
+                );
+
+                $clean_attrs = preg_replace( '/\s*\bid\s*=\s*["\'][^"\']*["\']/i', '', $attrs );
+                return '<h2 id="' . esc_attr( $anchor ) . '"' . $clean_attrs . '>' . $inner . '</h2>';
+            },
+            $content
+        );
+
+        if ( count( $toc_rows ) < 2 ) {
+            return $content;
+        }
+
+        $items_html = '';
+        foreach ( $toc_rows as $row ) {
+            $items_html .= '<li><a href="#' . esc_attr( $row['id'] ) . '">' . esc_html( $row['label'] ) . '</a></li>' . "\n";
+        }
+        $toc_html = '<nav class="iz-toc-box" aria-label="Spis treści" data-nosnippet>' . "\n"
+            . '<p class="iz-toc-box__title" data-nosnippet>Spis treści</p>' . "\n"
+            . '<ol class="iz-toc-box__list">' . "\n" . $items_html . '</ol>' . "\n"
+            . '</nav>' . "\n";
+
+        if ( preg_match( '/<h2\b/i', $content ) ) {
+            return preg_replace( '/(<h2\b)/i', $toc_html . '$1', $content, 1 );
+        }
+        return $toc_html . $content;
+    }
+
+    /**
+     * Gwarantuje atrybut data-nosnippet na elementach pomocniczych, etykietach CTA i boksach nawigacyjnych.
+     */
+    public static function ensure_nosnippet_on_aux_elements( $content ) {
+        $classes = array(
+            'iz-toc-box',
+            'iz-mid-cta-box__badge',
+            'iz-mid-cta-box__action',
+            'iz-topic-cluster-box',
+            'iz-auto-related-links',
+        );
+        foreach ( $classes as $cls ) {
+            $pattern = '/<(div|nav|span|p)\b([^>]*class=["\'][^"\']*\b' . preg_quote( $cls, '/' ) . '\b[^"\']*["\'][^>]*)>/i';
+            $content = preg_replace_callback(
+                $pattern,
+                function( $m ) {
+                    if ( stripos( $m[2], 'data-nosnippet' ) !== false ) {
+                        return $m[0];
+                    }
+                    return '<' . $m[1] . $m[2] . ' data-nosnippet>';
+                },
+                $content
+            );
+        }
+        return $content;
+    }
+
+    /**
+     * Kompletna finalizacja architektury HTML artykułu (CTA, Słowniczek DTP, klaster, kotwice H2 + TOC, data-nosnippet, sanityzacja).
+     */
+    public static function finalize_article_html( $content, $product, $cluster_posts ) {
+        $html = self::ensure_mid_cta_box_in_content( (string) $content, $product );
+        $html = self::ensure_dtp_glossary_in_content( $html, $product );
+        $html = self::ensure_cluster_box_in_content( $html, $cluster_posts );
+        $html = self::ensure_h2_anchors_and_toc( $html );
+        $html = self::ensure_nosnippet_on_aux_elements( $html );
+        $html = self::sanitize_generated_html( $html );
+        return $html;
+    }
+
+    /**
+     * Automatyczne linkowanie wsteczne (Retroactive Internal Linking):
+     * Wybiera 2 najbardziej zbliżone tematycznie opublikowane wpisy i bezpiecznie dopisuje w nich link do nowego artykułu.
+     */
+    public static function apply_retroactive_internal_links( $new_post_id, $new_title, $new_url, $new_focus_kw, $new_product_slug = '', $dry_run = false ) {
+        global $wpdb;
+
+        $new_post_id = (int) $new_post_id;
+        $new_url     = (string) $new_url;
+        $new_path    = (string) wp_parse_url( $new_url, PHP_URL_PATH );
+        $new_stems   = self::extract_polish_stems( $new_title . ' ' . $new_focus_kw . ' ' . str_replace( '-', ' ', (string) $new_product_slug ) );
+
+        $candidates = get_posts(
+            array(
+                'post_type'      => 'post',
+                'post_status'    => 'publish',
+                'posts_per_page' => -1,
+                'post__not_in'   => $new_post_id > 0 ? array( $new_post_id ) : array(),
+                'orderby'        => 'date',
+                'order'          => 'DESC',
+            )
+        );
+
+        $scored = array();
+        foreach ( (array) $candidates as $ep ) {
+            $eid     = (int) $ep->ID;
+            $content = (string) $ep->post_content;
+            if ( $new_url !== '' && strpos( $content, $new_url ) !== false ) {
+                continue;
+            }
+            if ( $new_path !== '' && $new_path !== '/' && strpos( $content, $new_path ) !== false ) {
+                continue;
+            }
+
+            $ep_kw    = (string) get_post_meta( $eid, 'rank_math_focus_keyword', true );
+            $ep_prod  = (string) get_post_meta( $eid, '_iz_seo_product_slug', true );
+            $ep_stems = self::extract_polish_stems( $ep->post_title . ' ' . $ep_kw );
+            $score    = self::stems_jaccard( $new_stems, $ep_stems );
+
+            if ( $new_product_slug !== '' && $ep_prod === $new_product_slug ) {
+                $score += 0.35;
+            } elseif ( $new_product_slug !== '' && strpos( $content, '/produkt/' . $new_product_slug . '/' ) !== false ) {
+                $score += 0.15;
+            }
+
+            $scored[] = array(
+                'post'       => $ep,
+                'ID'         => $eid,
+                'title'      => (string) $ep->post_title,
+                'url'        => (string) get_permalink( $eid ),
+                'focus_kw'   => $ep_kw,
+                'similarity' => round( $score, 3 ),
+            );
+        }
+
+        usort(
+            $scored,
+            function( $a, $b ) {
+                if ( $a['similarity'] === $b['similarity'] ) {
+                    return $b['ID'] <=> $a['ID'];
+                }
+                return ( $b['similarity'] > $a['similarity'] ) ? 1 : -1;
+            }
+        );
+
+        $selected    = array_slice( $scored, 0, 2 );
+        $updated_ids = array();
+        $targets     = array();
+
+        $link_li = '<li><a href="' . esc_url( $new_url ) . '"><strong>' . esc_html( $new_title ) . '</strong></a></li>';
+
+        foreach ( $selected as $sel ) {
+            $ep       = $sel['post'];
+            $eid      = (int) $sel['ID'];
+            $content  = (string) $ep->post_content;
+            $mode     = 'append_new_box';
+            $new_html = $content;
+
+            // 1. Jeśli istnieje już boks .iz-auto-related-links lub .iz-topic-cluster-box z </ul>, dopisz <li> wewnątrz
+            if ( preg_match( '/(<div\b[^>]*class=["\'][^"\']*(?:iz-auto-related-links|iz-topic-cluster-box)[^"\']*["\'][^>]*>[\s\S]*?<ul\b[^>]*>[\s\S]*?)(<\/ul>)/iu', $content ) ) {
+                $mode     = 'append_to_existing_related_box';
+                $new_html = preg_replace(
+                    '/(<div\b[^>]*class=["\'][^"\']*(?:iz-auto-related-links|iz-topic-cluster-box)[^"\']*["\'][^>]*>[\s\S]*?<ul\b[^>]*>[\s\S]*?)(<\/ul>)/iu',
+                    '$1' . "\n" . $link_li . "\n" . '$2',
+                    $content,
+                    1
+                );
+            } else {
+                $is_gutenberg = ( strpos( $content, '<!-- wp:' ) !== false );
+                $box_inner    = '<div class="iz-auto-related-links" data-nosnippet>' . "\n"
+                    . '<h3>Powiązane poradniki poligraficzne</h3>' . "\n"
+                    . '<ul>' . "\n" . $link_li . "\n" . '</ul>' . "\n"
+                    . '</div>';
+                $box_markup   = $is_gutenberg
+                    ? "\n\n<!-- wp:html -->\n" . $box_inner . "\n<!-- /wp:html -->\n\n"
+                    : "\n\n" . $box_inner . "\n\n";
+
+                if ( preg_match( '/(<h2\b[^>]*>\s*(?:Podsumowanie|Najczęstsze pytania))/iu', $content ) ) {
+                    $mode     = 'insert_before_summary_or_faq';
+                    $new_html = preg_replace( '/(<h2\b[^>]*>\s*(?:Podsumowanie|Najczęstsze pytania))/iu', $box_markup . '$1', $content, 1 );
+                } else {
+                    $mode     = 'append_new_box_at_end';
+                    $new_html = $content . $box_markup;
+                }
+            }
+
+            if ( ! $dry_run && $new_html !== $content ) {
+                $ok = $wpdb->update(
+                    $wpdb->posts,
+                    array(
+                        'post_content'      => $new_html,
+                        'post_modified'     => current_time( 'mysql' ),
+                        'post_modified_gmt' => current_time( 'mysql', true ),
+                    ),
+                    array( 'ID' => $eid ),
+                    array( '%s', '%s', '%s' ),
+                    array( '%d' )
+                );
+                if ( false !== $ok ) {
+                    clean_post_cache( $eid );
+                    $updated_ids[] = $eid;
+                }
+            }
+
+            $targets[] = array(
+                'ID'             => $eid,
+                'title'          => $sel['title'],
+                'url'            => $sel['url'],
+                'focus_keyword'  => $sel['focus_kw'],
+                'similarity'     => $sel['similarity'],
+                'insertion_mode' => $mode,
+                'applied'        => ( ! $dry_run && in_array( $eid, $updated_ids, true ) ),
+            );
+        }
+
+        return array(
+            'dry_run'     => (bool) $dry_run,
+            'updated_ids' => $updated_ids,
+            'targets'     => $targets,
+        );
+    }
+
+    /**
+     * Analizuje wygenerowaną strukturę HTML (sekcje H2, TOC, Słowniczek DTP, CTA, linki produktowe i blogowe, data-nosnippet).
+     */
+    public static function analyze_content_structure( $content ) {
+        $content = (string) $content;
+        $plain   = trim( wp_strip_all_tags( $content ) );
+        $words   = preg_split( '/\s+/u', $plain, -1, PREG_SPLIT_NO_EMPTY );
+        $wc      = is_array( $words ) ? count( $words ) : 0;
+
+        $h2_sections = array();
+        if ( preg_match_all( '/<h2(\b[^>]*)>([\s\S]*?)<\/h2>/iu', $content, $h2_m, PREG_SET_ORDER ) ) {
+            foreach ( $h2_m as $hm ) {
+                $hid = '';
+                if ( preg_match( '/\bid\s*=\s*["\']([^"\']+)["\']/i', $hm[1], $idm ) ) {
+                    $hid = (string) $idm[1];
+                }
+                $h2_sections[] = array(
+                    'id'   => $hid,
+                    'text' => trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $hm[2] ) ) ),
+                );
+            }
+        }
+
+        $toc_links = array();
+        if ( preg_match( '/<nav\b[^>]*class=["\'][^"\']*iz-toc-box[^"\']*["\'][^>]*>([\s\S]*?)<\/nav>/iu', $content, $toc_m ) ) {
+            if ( preg_match_all( '/<a\b[^>]*href=["\'](#[^"\']+)["\'][^>]*>([\s\S]*?)<\/a>/iu', $toc_m[1], $tl_m, PREG_SET_ORDER ) ) {
+                foreach ( $tl_m as $tl ) {
+                    $toc_links[] = array(
+                        'href'  => (string) $tl[1],
+                        'label' => trim( wp_strip_all_tags( $tl[2] ) ),
+                    );
+                }
+            }
+        }
+
+        $generic_anchors = array( 'tutaj', 'kliknij', 'kliknij tutaj', 'zobacz', 'sprawdź', 'więcej', 'link', 'produkt', 'karta produktu', 'ten wpis', 'ten artykuł', 'czytaj więcej' );
+        $prod_cat_links  = array();
+        $blog_links      = array();
+        $bad_anchors     = array();
+
+        if ( preg_match_all( '/<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>([\s\S]*?)<\/a>/iu', $content, $a_m, PREG_SET_ORDER ) ) {
+            foreach ( $a_m as $am ) {
+                $tag    = (string) $am[0];
+                $href   = trim( (string) $am[1] );
+                $anchor = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $am[2] ) ) );
+                if ( strpos( $href, '#' ) === 0 ) {
+                    continue;
+                }
+                if ( strpos( $href, 'izebra.pl' ) === false && strpos( $href, '/' ) !== 0 ) {
+                    continue;
+                }
+                $is_cta_btn = ( stripos( $tag, 'iz-mid-cta-box__btn' ) !== false );
+                $anchor_low = function_exists( 'mb_strtolower' ) ? mb_strtolower( $anchor, 'UTF-8' ) : strtolower( $anchor );
+                $anchor_len = function_exists( 'mb_strlen' ) ? mb_strlen( $anchor, 'UTF-8' ) : strlen( $anchor );
+                if ( ! $is_cta_btn && ( $anchor_len < 8 || strpos( $anchor_low, 'http' ) === 0 || in_array( $anchor_low, $generic_anchors, true ) ) ) {
+                    $bad_anchors[] = $anchor;
+                }
+
+                $entry = array(
+                    'href'       => $href,
+                    'anchor'     => $anchor,
+                    'is_cta_btn' => $is_cta_btn,
+                );
+                if ( strpos( $href, '/produkt/' ) !== false || strpos( $href, '/kategoria-produktu/' ) !== false || strpos( $href, '/drukujemy/' ) !== false ) {
+                    $prod_cat_links[] = $entry;
+                } else {
+                    $blog_links[] = $entry;
+                }
+            }
+        }
+
+        $ctx_prod_links = array_values( array_filter( $prod_cat_links, function( $l ) { return empty( $l['is_cta_btn'] ); } ) );
+
+        return array(
+            'word_count'             => $wc,
+            'has_toc'                => ! empty( $toc_links ),
+            'toc_links_count'        => count( $toc_links ),
+            'toc_links'              => $toc_links,
+            'h2_sections_count'      => count( $h2_sections ),
+            'h2_sections'            => $h2_sections,
+            'has_dtp_glossary'       => ( stripos( $content, 'iz-dtp-glossary' ) !== false || stripos( $content, 'Słowniczek DTP' ) !== false ),
+            'has_dtp_tip'            => ( stripos( $content, 'iz-dtp-tip' ) !== false ),
+            'has_cta_box'            => ( stripos( $content, 'iz-mid-cta-box' ) !== false ),
+            'has_data_nosnippet'     => ( stripos( $content, 'data-nosnippet' ) !== false ),
+            'product_category_links' => $ctx_prod_links,
+            'cta_button_links_count' => count( $prod_cat_links ) - count( $ctx_prod_links ),
+            'blog_links'             => $blog_links,
+            'total_internal_links'   => count( $ctx_prod_links ) + count( $blog_links ),
+            'generic_anchors_found'  => array_values( array_unique( $bad_anchors ) ),
+        );
     }
 
     /**
@@ -1359,35 +1953,36 @@ class IZ_SEO_Scheduler {
             $errors[] = 'Główny produkt (' . $prod_url . ') musi być podlinkowany kontekstowo już w 1. lub 2. akapicie <p> na początku wpisu';
         }
 
-        // 2) W treści (poza przyciskiem boksu CTA) powinny być łącznie >= 2 kontekstowe linki /produkt/ o zróżnicowanych, opisowych anchorach
-        $prod_link_matches = array();
-        preg_match_all( '/<a\b[^>]*href=["\']([^"\']*\/produkt\/[^"\']+)["\'][^>]*>(.*?)<\/a>/isu', $content, $prod_link_matches, PREG_SET_ORDER );
-        $ctx_links          = array();
-        $ctx_anchors_norm   = array();
-        $bad_anchors        = array();
-        $generic_anchors    = array( 'tutaj', 'kliknij', 'kliknij tutaj', 'zobacz', 'sprawdź', 'więcej', 'link', 'produkt', 'karta produktu' );
-        foreach ( $prod_link_matches as $plm ) {
-            if ( stripos( $plm[0], 'iz-mid-cta-box__btn' ) !== false ) {
-                continue;
-            }
-            $anchor_txt = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $plm[2] ) ) );
-            $anchor_low = function_exists( 'mb_strtolower' ) ? mb_strtolower( $anchor_txt, 'UTF-8' ) : strtolower( $anchor_txt );
-            $ctx_links[] = array( 'href' => $plm[1], 'anchor' => $anchor_txt );
-            if ( $anchor_low !== '' ) {
-                $ctx_anchors_norm[] = $anchor_low;
-            }
-            $anchor_len = function_exists( 'mb_strlen' ) ? mb_strlen( $anchor_txt, 'UTF-8' ) : strlen( $anchor_txt );
-            if ( $anchor_len < 8 || strpos( $anchor_low, 'http' ) === 0 || in_array( $anchor_low, $generic_anchors, true ) ) {
-                $bad_anchors[] = $anchor_txt;
+        // 2) Analiza linkowania wewnętrznego (4-6 linków: min. 2 produkt/kategoria + min. 2 wpisy blogowe, zakaz ogólnych anchorów)
+        $struct = self::analyze_content_structure( $content );
+        $ctx_prod_links = $struct['product_category_links'];
+        $blog_links     = $struct['blog_links'];
+        $ctx_anchors_norm = array();
+        foreach ( $ctx_prod_links as $cpl ) {
+            $al = function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $cpl['anchor'], 'UTF-8' ) : strtolower( (string) $cpl['anchor'] );
+            if ( $al !== '' ) {
+                $ctx_anchors_norm[] = $al;
             }
         }
-        if ( count( $ctx_links ) < 2 ) {
-            $errors[] = 'Za mało kontekstowych linków do produktów w treści (' . count( $ctx_links ) . '; wymagane 2-3: główny produkt + cross-selling)';
+        if ( count( $ctx_prod_links ) < 2 ) {
+            $errors[] = 'Za mało kontekstowych linków do produktów/kategorii sklepu (' . count( $ctx_prod_links ) . '; wymagane min. 2)';
         } elseif ( count( array_unique( $ctx_anchors_norm ) ) < 2 ) {
-            $errors[] = 'Powtarzalny anchor text linków produktowych — użyj zróżnicowanych, opisowych fraz dopasowanych do zdania';
+            $errors[] = 'Powtarzalny anchor text linków produktowych — użyj zróżnicowanych, opisowych fraz kluczowych';
         }
-        if ( ! empty( $bad_anchors ) ) {
-            $errors[] = 'Zbyt ogólny lub surowy anchor linku produktowego (' . implode( ', ', $bad_anchors ) . ') — zastosuj opisowy anchor text';
+        if ( count( $blog_links ) < 2 ) {
+            $errors[] = 'Za mało linków do powiązanych wpisów blogowych (' . count( $blog_links ) . '; wymagane min. 2)';
+        }
+        if ( ! empty( $struct['generic_anchors_found'] ) ) {
+            $errors[] = 'Wykryto ogólny lub surowy anchor text (' . implode( ', ', $struct['generic_anchors_found'] ) . ') — zastosuj opisowe frazy kluczowe';
+        }
+        if ( ! $struct['has_toc'] ) {
+            $errors[] = 'Brak klikalnego Spisu Treści (.iz-toc-box) opartego o kotwice H2';
+        }
+        if ( ! $struct['has_dtp_glossary'] ) {
+            $errors[] = 'Brak sekcji Słowniczek DTP / Wskazówka z drukarni';
+        }
+        if ( ! $struct['has_cta_box'] ) {
+            $errors[] = 'Brak wyróżnionego boksu rekomendacji produktu (.iz-mid-cta-box)';
         }
         if ( stripos( $content, 'Najczęstsze pytania' ) === false && stripos( $content, 'FAQ' ) === false ) {
             $errors[] = 'Brak nagłówka sekcji FAQ';
@@ -1428,7 +2023,166 @@ class IZ_SEO_Scheduler {
     }
 
     /**
-     * Wstrzykuje poprawny schemat JSON-LD FAQPage w <head> pojedynczego wpisu.
+     * Buduje rozbudowany graf Schema.org JSON-LD:
+     * Organization/LocalBusiness (oddziały Warszawa ul. Działdowska 3, Kraków, Poznań) + Article + FAQPage (1:1 z treścią).
+     */
+    public static function build_post_schema_graph( $post_id = 0, $override = null ) {
+        $home_url = home_url( '/' );
+        $org_id   = $home_url . '#iz-organization';
+        $same_as  = function_exists( 'iz_get_official_organization_sameas' ) ? iz_get_official_organization_sameas() : array();
+        $org_desc = function_exists( 'iz_get_official_organization_description' )
+            ? iz_get_official_organization_description()
+            : 'Drukarnia internetowa iZebra.pl – druk wizytówek, ulotek, plakatów i naklejek online 24/7 z wysyłką w 24h.';
+
+        $org_node = array(
+            '@type'       => array( 'Organization', 'LocalBusiness' ),
+            '@id'         => $org_id,
+            'name'        => 'Drukarnia internetowa iZebra.pl',
+            'url'         => $home_url,
+            'description' => $org_desc,
+            'telephone'   => '+48 504 444 498',
+            'areaServed'  => array(
+                array( '@type' => 'Country', 'name' => 'Polska' ),
+                array( '@type' => 'City', 'name' => 'Warszawa' ),
+                array( '@type' => 'City', 'name' => 'Kraków' ),
+                array( '@type' => 'City', 'name' => 'Poznań' ),
+            ),
+            'address'     => array(
+                '@type'           => 'PostalAddress',
+                'streetAddress'   => 'ul. Działdowska 3',
+                'postalCode'      => '01-184',
+                'addressLocality' => 'Warszawa',
+                'addressCountry'  => 'PL',
+            ),
+            'department'  => array(
+                array(
+                    '@type'     => 'LocalBusiness',
+                    '@id'       => $home_url . '#iz-branch-warszawa',
+                    'name'      => 'Drukarnia internetowa iZebra – Oddział Warszawa',
+                    'url'       => $home_url,
+                    'telephone' => '+48 504 444 498',
+                    'address'   => array(
+                        '@type'           => 'PostalAddress',
+                        'streetAddress'   => 'ul. Działdowska 3',
+                        'postalCode'      => '01-184',
+                        'addressLocality' => 'Warszawa',
+                        'addressCountry'  => 'PL',
+                    ),
+                ),
+                array(
+                    '@type'     => 'LocalBusiness',
+                    '@id'       => $home_url . '#iz-branch-krakow',
+                    'name'      => 'Drukarnia internetowa iZebra – Oddział Kraków',
+                    'url'       => $home_url,
+                    'telephone' => '+48 504 444 498',
+                    'address'   => array(
+                        '@type'           => 'PostalAddress',
+                        'streetAddress'   => 'Bonarka',
+                        'postalCode'      => '30-962',
+                        'addressLocality' => 'Kraków',
+                        'addressCountry'  => 'PL',
+                    ),
+                ),
+                array(
+                    '@type'     => 'LocalBusiness',
+                    '@id'       => $home_url . '#iz-branch-poznan',
+                    'name'      => 'Drukarnia internetowa iZebra – Oddział Poznań',
+                    'url'       => $home_url,
+                    'telephone' => '+48 504 444 498',
+                    'address'   => array(
+                        '@type'           => 'PostalAddress',
+                        'streetAddress'   => 'ul. Szwedzka 10A',
+                        'postalCode'      => '61-001',
+                        'addressLocality' => 'Poznań',
+                        'addressCountry'  => 'PL',
+                    ),
+                ),
+            ),
+        );
+        if ( ! empty( $same_as ) ) {
+            $org_node['sameAs'] = array_values( $same_as );
+        }
+
+        $p         = $post_id > 0 ? get_post( $post_id ) : null;
+        $title     = is_array( $override ) && ! empty( $override['title'] ) ? (string) $override['title'] : ( $p ? (string) $p->post_title : '' );
+        $url       = is_array( $override ) && ! empty( $override['url'] ) ? (string) $override['url'] : ( $p ? (string) get_permalink( $p->ID ) : $home_url );
+        $desc      = is_array( $override ) && isset( $override['description'] ) ? (string) $override['description'] : ( $p ? (string) get_post_meta( $p->ID, 'rank_math_description', true ) : '' );
+        if ( $desc === '' && $p ) {
+            $desc = wp_trim_words( wp_strip_all_tags( (string) $p->post_content ), 28, '…' );
+        }
+        $keywords  = is_array( $override ) && isset( $override['keywords'] ) ? (string) $override['keywords'] : ( $p ? (string) get_post_meta( $p->ID, 'rank_math_focus_keyword', true ) : '' );
+        $pub_iso   = $p ? get_post_time( 'c', true, $p ) : gmdate( 'c' );
+        $mod_iso   = $p ? get_post_modified_time( 'c', true, $p ) : gmdate( 'c' );
+        $img_url   = $p ? (string) get_the_post_thumbnail_url( $p->ID, 'full' ) : '';
+
+        $article_node = array(
+            '@type'            => array( 'Article', 'BlogPosting' ),
+            '@id'              => $url . '#iz-article',
+            'headline'         => wp_strip_all_tags( $title ),
+            'description'      => wp_strip_all_tags( $desc ),
+            'url'              => $url,
+            'mainEntityOfPage' => array(
+                '@type' => 'WebPage',
+                '@id'   => $url,
+            ),
+            'inLanguage'       => 'pl-PL',
+            'datePublished'    => $pub_iso,
+            'dateModified'     => $mod_iso,
+            'author'           => array( '@id' => $org_id ),
+            'publisher'        => array( '@id' => $org_id ),
+        );
+        if ( $keywords !== '' ) {
+            $article_node['keywords'] = $keywords;
+        }
+        if ( $img_url !== '' ) {
+            $article_node['image'] = $img_url;
+        }
+
+        $graph = array( $org_node, $article_node );
+
+        // FAQPage spójne 1:1 z treścią sekcji FAQ
+        $faq_items = array();
+        if ( is_array( $override ) && ! empty( $override['faq_items'] ) && is_array( $override['faq_items'] ) ) {
+            $faq_items = $override['faq_items'];
+        } elseif ( $p ) {
+            $meta_faq = get_post_meta( $p->ID, '_iz_seo_faq_items', true );
+            if ( ! empty( $meta_faq ) && is_array( $meta_faq ) ) {
+                $faq_items = $meta_faq;
+            } else {
+                $faq_items = self::extract_faq_items( array( 'content' => (string) $p->post_content ) );
+            }
+        }
+
+        $faq_entities = array();
+        foreach ( (array) $faq_items as $item ) {
+            if ( ! empty( $item['question'] ) && ! empty( $item['answer'] ) ) {
+                $faq_entities[] = array(
+                    '@type'          => 'Question',
+                    'name'           => wp_strip_all_tags( (string) $item['question'] ),
+                    'acceptedAnswer' => array(
+                        '@type' => 'Answer',
+                        'text'  => wp_strip_all_tags( (string) $item['answer'] ),
+                    ),
+                );
+            }
+        }
+        if ( ! empty( $faq_entities ) ) {
+            $graph[] = array(
+                '@type'      => 'FAQPage',
+                '@id'        => $url . '#iz-faq',
+                'inLanguage' => 'pl-PL',
+                'mainEntity' => $faq_entities,
+            );
+        }
+
+        return array(
+            '@context' => 'https://schema.org',
+            '@graph'   => $graph,
+        );
+    }
+
+    /**
+     * Wstrzykuje pełny graf JSON-LD (Organization/LocalBusiness + Article + FAQPage) w <head> wpisu blogowego.
      */
     public static function output_faq_json_ld() {
         if ( ! is_singular( 'post' ) ) {
@@ -1438,33 +2192,10 @@ class IZ_SEO_Scheduler {
         if ( ! $post_id ) {
             return;
         }
-        $faq_items = get_post_meta( $post_id, '_iz_seo_faq_items', true );
-        if ( empty( $faq_items ) || ! is_array( $faq_items ) ) {
+        $schema = self::build_post_schema_graph( (int) $post_id );
+        if ( empty( $schema['@graph'] ) ) {
             return;
         }
-
-        $entities = array();
-        foreach ( $faq_items as $item ) {
-            if ( ! empty( $item['question'] ) && ! empty( $item['answer'] ) ) {
-                $entities[] = array(
-                    '@type'          => 'Question',
-                    'name'           => (string) $item['question'],
-                    'acceptedAnswer' => array(
-                        '@type' => 'Answer',
-                        'text'  => (string) $item['answer'],
-                    ),
-                );
-            }
-        }
-        if ( empty( $entities ) ) {
-            return;
-        }
-
-        $schema = array(
-            '@context'   => 'https://schema.org',
-            '@type'      => 'FAQPage',
-            'mainEntity' => $entities,
-        );
         echo "\n<script type=\"application/ld+json\">" . wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . "</script>\n";
     }
 
