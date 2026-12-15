@@ -1662,7 +1662,19 @@ function iz_card_load_design_token_meta( $token ) {
 		}
 	}
 
-	$back_pdf = $design_dir . '/projekt-tyl.pdf';
+	$back_path = $design_dir . '/projekt-tyl.pdf';
+	if ( file_exists( $back_pdf ) && is_readable( $back_pdf ) ) {
+		$meta['back_pdf'] = $back_pdf;
+	}
+
+	$front_prev = $design_dir . '/preview-przod.png';
+	if ( file_exists( $front_prev ) && is_readable( $front_prev ) ) {
+		$meta['front_preview'] = $front_prev;
+	}
+	$back_prev = $design_dir . '/preview-tyl.png';
+	if ( file_exists( $back_prev ) && is_readable( $back_prev ) ) {
+		$meta['back_preview'] = $back_prev;
+	}
 	if ( $meta['sides'] === 'double' && file_exists( $back_pdf ) && is_readable( $back_pdf ) ) {
 		$meta['back_pdf'] = $back_pdf;
 	}
@@ -1945,6 +1957,32 @@ function iz_card_ajax_prepare_files() {
 			wp_send_json_error( array( 'message' => 'Błąd zapisu pliku projekt-tyl.pdf.' ), 500 );
 		}
 		@chmod( $back_path, 0640 );
+	}
+
+	// Zapisz jasne miniaturki sRGB przycięte do TrimBox (preview-przod.png / preview-tyl.png) dla koszyka
+	$save_preview_png = function( $raw_uri, $dest_path, $fallback_pdf ) {
+		if ( is_string( $raw_uri ) && preg_match( '/^data:image\/png;base64,([A-Za-z0-9+\/=]+)$/', $raw_uri, $m ) ) {
+			$bin = base64_decode( $m[1], true );
+			if ( is_string( $bin ) && strlen( $bin ) > 64 && strlen( $bin ) <= 2500000 ) {
+				@file_put_contents( $dest_path, $bin, LOCK_EX );
+				@chmod( $dest_path, 0640 );
+				return;
+			}
+		}
+		if ( function_exists( 'exec' ) && file_exists( $fallback_pdf ) ) {
+			$gs = trim( (string) @shell_exec( 'command -v gs 2>/dev/null' ) );
+			if ( $gs !== '' ) {
+				$cmd = escapeshellarg( $gs ) . ' -dSAFER -dBATCH -dNOPAUSE -sDEVICE=png16m -r150 -dUseCIEColor -dUseTrimBox -dBackgroundColor=16#ffffff -o ' . escapeshellarg( $dest_path ) . ' ' . escapeshellarg( $fallback_pdf ) . ' 2>/dev/null';
+				@exec( $cmd );
+				if ( file_exists( $dest_path ) ) {
+					@chmod( $dest_path, 0640 );
+				}
+			}
+		}
+	};
+	$save_preview_png( isset( $_POST['preview_front_png'] ) ? (string) wp_unslash( $_POST['preview_front_png'] ) : '', $design_dir . '/preview-przod.png', $front_path );
+	if ( $data['sides'] === 'double' && ! empty( $back_path ) ) {
+		$save_preview_png( isset( $_POST['preview_back_png'] ) ? (string) wp_unslash( $_POST['preview_back_png'] ) : '', $design_dir . '/preview-tyl.png', $back_path );
 	}
 
 	$meta_payload = array(
@@ -2240,13 +2278,96 @@ add_filter( 'woocommerce_add_cart_item_data', function( $cart_item_data, $produc
 }, 99, 2 );
 
 /**
+ * Podpis HMAC dla bezpiecznego podglądu miniaturki PNG i pliku PDF przez klienta w koszyku.
+ */
+function iz_card_preview_signature( $token, $side, $type ) {
+	return hash_hmac( 'sha256', $token . '|' . $side . '|' . $type, wp_salt( 'auth' ) );
+}
+
+function iz_card_get_preview_thumb_html( $token, $side = 'front' ) {
+	$side  = ( $side === 'back' ) ? 'back' : 'front';
+	$label = ( $side === 'back' ) ? 'Tył (podgląd PDF)' : 'Przód (podgląd PDF)';
+	$alt   = ( $side === 'back' ) ? 'Tył wizytówki' : 'Przód wizytówki';
+
+	$thumb_url = add_query_arg(
+		array(
+			'action' => 'iz_card_preview_asset',
+			'token'  => $token,
+			'side'   => $side,
+			'type'   => 'thumb',
+			'sig'    => iz_card_preview_signature( $token, $side, 'thumb' ),
+		),
+		admin_url( 'admin-ajax.php' )
+	);
+	$pdf_url = add_query_arg(
+		array(
+			'action' => 'iz_card_preview_asset',
+			'token'  => $token,
+			'side'   => $side,
+			'type'   => 'pdf',
+			'sig'    => iz_card_preview_signature( $token, $side, 'pdf' ),
+		),
+		admin_url( 'admin-ajax.php' )
+	);
+
+	return '<a class="iz-cart-thumb-link" href="' . esc_url( $pdf_url ) . '" target="_blank" rel="noopener" title="Kliknij, aby otworzyć podgląd PDF w nowej karcie">'
+		. '<img class="iz-cart-thumb-img" src="' . esc_url( $thumb_url ) . '" alt="' . esc_attr( $alt ) . '">'
+		. '<span class="iz-cart-thumb-caption">' . esc_html( $label ) . '</span>'
+		. '</a>';
+}
+
+add_action( 'wp_ajax_iz_card_preview_asset', 'iz_card_ajax_preview_asset' );
+add_action( 'wp_ajax_nopriv_iz_card_preview_asset', 'iz_card_ajax_preview_asset' );
+
+function iz_card_ajax_preview_asset() {
+	$token = isset( $_GET['token'] ) ? sanitize_text_field( wp_unslash( $_GET['token'] ) ) : '';
+	$side  = ( isset( $_GET['side'] ) && $_GET['side'] === 'back' ) ? 'back' : 'front';
+	$type  = ( isset( $_GET['type'] ) && $_GET['type'] === 'pdf' ) ? 'pdf' : 'thumb';
+	$sig   = isset( $_GET['sig'] ) ? sanitize_text_field( wp_unslash( $_GET['sig'] ) ) : '';
+
+	if ( $token === '' || ! hash_equals( iz_card_preview_signature( $token, $side, $type ), $sig ) ) {
+		status_header( 403 );
+		exit;
+	}
+
+	$meta = iz_card_load_design_token_meta( $token );
+	if ( ! $meta ) {
+		status_header( 404 );
+		exit;
+	}
+
+	$file = '';
+	$mime = 'image/png';
+	if ( $type === 'pdf' ) {
+		$file = ( $side === 'back' && ! empty( $meta['back_pdf'] ) ) ? $meta['back_pdf'] : $meta['front_pdf'];
+		$mime = 'application/pdf';
+	} else {
+		$file = ( $side === 'back' && ! empty( $meta['back_preview'] ) ) ? $meta['back_preview'] : ( $meta['front_preview'] ?? '' );
+		$mime = 'image/png';
+	}
+
+	if ( $file === '' || ! file_exists( $file ) || ! is_readable( $file ) ) {
+		status_header( 404 );
+		exit;
+	}
+
+	nocache_headers();
+	header( 'Content-Type: ' . $mime );
+	header( 'Content-Disposition: inline; filename="' . basename( $file ) . '"' );
+	header( 'Content-Length: ' . filesize( $file ) );
+	readfile( $file );
+	exit;
+}
+
+/**
  * Czytelna prezentacja załączonych plików z kreatora w koszyku i podsumowaniu zamówienia dla klienta
- * (ukrywa surowy link admin-post.php po stronie klienta, oraz stanowi fallback gdy pola TM EPO są ukryte).
+ * (jasne miniaturki sRGB przycięte do TrimBox + klikalny podgląd PDF w nowej karcie).
  */
 add_filter( 'woocommerce_get_item_data', function( $item_data, $cart_item ) {
 	if ( empty( $cart_item['iz_card_design_token'] ) ) {
 		return $item_data;
 	}
+	$token        = (string) $cart_item['iz_card_design_token'];
 	$replaced_epo = false;
 	if ( is_array( $item_data ) ) {
 		foreach ( $item_data as $idx => $entry ) {
@@ -2254,16 +2375,14 @@ add_filter( 'woocommerce_get_item_data', function( $item_data, $cart_item ) {
 			$tm_val  = isset( $entry['tm_value'] ) ? (string) $entry['tm_value'] : '';
 			$check   = $raw_val . ' ' . $tm_val;
 			if ( strpos( $check, 'iz_download_card_design' ) !== false ) {
-				$is_back  = ( strpos( $check, 'projekt-tyl.pdf' ) !== false || strpos( $check, 'side=back' ) !== false );
-				$clean_lb = $is_back
-					? 'Załączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)'
-					: 'Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)';
-				$item_data[ $idx ]['value'] = $clean_lb;
+				$is_back    = ( strpos( $check, 'projekt-tyl.pdf' ) !== false || strpos( $check, 'side=back' ) !== false );
+				$thumb_html = iz_card_get_preview_thumb_html( $token, $is_back ? 'back' : 'front' );
+				$item_data[ $idx ]['value'] = $thumb_html;
 				if ( isset( $item_data[ $idx ]['tm_value'] ) ) {
-					$item_data[ $idx ]['tm_value'] = $clean_lb;
+					$item_data[ $idx ]['tm_value'] = $thumb_html;
 				}
 				if ( isset( $item_data[ $idx ]['tc_simple_value'] ) ) {
-					$item_data[ $idx ]['tc_simple_value'] = $clean_lb;
+					$item_data[ $idx ]['tc_simple_value'] = $thumb_html;
 				}
 				$replaced_epo = true;
 			}
@@ -2282,12 +2401,12 @@ add_filter( 'woocommerce_get_item_data', function( $item_data, $cart_item ) {
 	if ( ! $has_epo_file ) {
 		$item_data[] = array(
 			'key'   => 'Plik nr 1',
-			'value' => 'Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)',
+			'value' => iz_card_get_preview_thumb_html( $token, 'front' ),
 		);
 		if ( ! empty( $cart_item['iz_card_design_sides'] ) && $cart_item['iz_card_design_sides'] === 'double' ) {
 			$item_data[] = array(
 				'key'   => 'Plik nr 2',
-				'value' => 'Załączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)',
+				'value' => iz_card_get_preview_thumb_html( $token, 'back' ),
 			);
 		}
 	}
@@ -2373,10 +2492,14 @@ add_filter( 'woocommerce_order_item_get_formatted_meta_data', function( $formatt
 	foreach ( $formatted_meta as $meta_id => $meta ) {
 		$disp = isset( $meta->display_value ) ? (string) $meta->display_value : '';
 		if ( strpos( $disp, 'iz_download_card_design' ) !== false ) {
-			$is_back             = ( strpos( $disp, 'projekt-tyl.pdf' ) !== false || strpos( $disp, 'side=back' ) !== false );
-			$meta->display_value = $is_back
-				? '<p>Załączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)</p>'
-				: '<p>Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)</p>';
+			$is_back = ( strpos( $disp, 'projekt-tyl.pdf' ) !== false || strpos( $disp, 'side=back' ) !== false );
+			if ( preg_match( '/token=(IZ-\d{8}-[a-z0-9]{10,16})/i', $disp, $tm ) ) {
+				$meta->display_value = iz_card_get_preview_thumb_html( $tm[1], $is_back ? 'back' : 'front' );
+			} else {
+				$meta->display_value = $is_back
+					? '<p>Załączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)</p>'
+					: '<p>Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)</p>';
+			}
 		}
 	}
 

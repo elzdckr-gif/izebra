@@ -1608,6 +1608,32 @@
 	// =========================================================================
 	// EKSPORT DO WEKTOROWEGO PDF W KRZYWYCH + PRZEKIEROWANIE NA KARTĘ PRODUKTU
 	// =========================================================================
+	function exportTrimPreviewPng(side) {
+		const prevSide = state.activeSide;
+		const prevView = state.viewMode;
+		const prevSel = state.selectedId;
+		const prevZoom = state.zoom;
+		state.activeSide = side;
+		state.viewMode = 'trimmed';
+		state.selectedId = null;
+		state.zoom = 1;
+		renderStage();
+		let dataUrl = '';
+		try {
+			if (stage) {
+				dataUrl = stage.toDataURL({ mimeType: 'image/png', pixelRatio: 2 });
+			}
+		} catch (e) {
+			dataUrl = '';
+		}
+		state.activeSide = prevSide;
+		state.viewMode = prevView;
+		state.selectedId = prevSel;
+		state.zoom = prevZoom;
+		renderStage();
+		return dataUrl;
+	}
+
 	function prepareAndGoToProduct(targetMode) {
 		if (!state.elementsFront.length && !fieldsData.company.trim()) {
 			el.orderStatus.textContent = 'Dodaj przynajmniej jedną linijkę tekstu przed przejściem dalej.';
@@ -1650,6 +1676,12 @@
 		const expBgBack = renderCroppedBackgroundPng300('back') || state.bgImageBackData;
 		if (expBgFront) fd.append('bg_front_png', expBgFront);
 		if (expBgBack) fd.append('bg_back_png', expBgBack);
+		const prevFront = exportTrimPreviewPng('front');
+		if (prevFront) fd.append('preview_front_png', prevFront);
+		if (state.sides === 'double') {
+			const prevBack = exportTrimPreviewPng('back');
+			if (prevBack) fd.append('preview_back_png', prevBack);
+		}
 
 		fetch(CFG.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd })
 			.then(function (r) { return r.json(); })
