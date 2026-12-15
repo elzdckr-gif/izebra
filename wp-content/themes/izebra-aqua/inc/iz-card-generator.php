@@ -793,8 +793,8 @@ add_shortcode( 'iz_card_generator', function() {
 						</div>
 						<div id="iz-cg-line-controls" hidden>
 							<div class="iz-cg-field" style="margin-bottom:8px;">
-								<label class="iz-cg-label" for="iz-cg-el-text">Treść linijki</label>
-								<input type="text" id="iz-cg-el-text" class="iz-cg-input" maxlength="100">
+								<label class="iz-cg-label" for="iz-cg-el-text">Treść linijki (Enter = nowa linia)</label>
+								<textarea id="iz-cg-el-text" class="iz-cg-textarea" rows="2" maxlength="240"></textarea>
 							</div>
 							<div class="iz-cg-grid-2">
 								<div class="iz-cg-field">
@@ -2299,7 +2299,7 @@ function iz_card_ajax_prepare_files() {
 			if ( ! is_array( $item ) ) {
 				continue;
 			}
-			$txt = sanitize_text_field( mb_substr( (string) ( $item['text'] ?? '' ), 0, 120, 'UTF-8' ) );
+			$txt = sanitize_textarea_field( mb_substr( (string) ( $item['text'] ?? '' ), 0, 240, 'UTF-8' ) );
 			if ( $txt === '' ) {
 				continue;
 			}

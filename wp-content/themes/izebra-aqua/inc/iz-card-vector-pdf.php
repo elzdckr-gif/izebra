@@ -1153,25 +1153,32 @@ class IZ_Vector_Card_PDF_Builder {
 				$icon_gap_pt = $has_icon ? ( $font_pt * 1.45 ) : 0.0;
 				$avail_w_pt  = max( 14.0, $max_w_pt - $icon_gap_pt );
 
-				// Zawijanie wyrazów do nowej linii zamiast nachodzenia na logo/QR
-				$words         = preg_split( '/\s+/u', $txt );
-				$wrapped_lines = array();
-				$cur_line      = '';
-				foreach ( $words as $w ) {
-					if ( $w === '' ) {
+				// Zawijanie wyrazów z poszanowaniem ręcznych podziałów wiersza (Enter)
+				$explicit_lines = preg_split( '/\r?\n/', $txt );
+				$wrapped_lines  = array();
+				foreach ( $explicit_lines as $exp_line ) {
+					$exp_line = trim( (string) $exp_line );
+					if ( $exp_line === '' ) {
 						continue;
 					}
-					$cand   = ( $cur_line === '' ) ? $w : ( $cur_line . ' ' . $w );
-					$cand_w = $outliner->measure_width_pt( IZ_TTF_Outliner::utf8_to_codepoints( $cand ), $font_pt, 0.0 );
-					if ( $cur_line !== '' && $cand_w > $avail_w_pt ) {
-						$wrapped_lines[] = $cur_line;
-						$cur_line        = $w;
-					} else {
-						$cur_line = $cand;
+					$words    = preg_split( '/\s+/u', $exp_line );
+					$cur_line = '';
+					foreach ( $words as $w ) {
+						if ( $w === '' ) {
+							continue;
+						}
+						$cand   = ( $cur_line === '' ) ? $w : ( $cur_line . ' ' . $w );
+						$cand_w = $outliner->measure_width_pt( IZ_TTF_Outliner::utf8_to_codepoints( $cand ), $font_pt, 0.0 );
+						if ( $cur_line !== '' && $cand_w > $avail_w_pt ) {
+							$wrapped_lines[] = $cur_line;
+							$cur_line        = $w;
+						} else {
+							$cur_line = $cand;
+						}
 					}
-				}
-				if ( $cur_line !== '' ) {
-					$wrapped_lines[] = $cur_line;
+					if ( $cur_line !== '' ) {
+						$wrapped_lines[] = $cur_line;
+					}
 				}
 				if ( empty( $wrapped_lines ) ) {
 					$wrapped_lines = array( $txt );

@@ -1329,7 +1329,17 @@
 		};
 		list.push(newItem); state.selectedId = newItem.id; updateLineEditorPanel(); renderStage();
 	});
-	if (el.elText) el.elText.addEventListener('input', function () { const it = getSelectedElement(); if (it) { it.text = el.elText.value; renderStage(); } });
+	if (el.elText) el.elText.addEventListener('input', function () {
+		const it = getSelectedElement();
+		if (!it) return;
+		it.text = el.elText.value;
+		if (it.key && typeof fieldsData[it.key] === 'string') {
+			fieldsData[it.key] = it.text;
+			const linked = root.querySelector('input[data-field="' + it.key + '"]');
+			if (linked) linked.value = it.text.replace(/\r?\n/g, ' ');
+		}
+		renderStage();
+	});
 	if (el.elFont) el.elFont.addEventListener('change', function () {
 		const it = getSelectedElement();
 		if (!it) return;
