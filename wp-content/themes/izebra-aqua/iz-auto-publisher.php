@@ -1509,6 +1509,18 @@ add_action( 'init', function() {
         exit;
     }
 
+    if ( $action === 'seo_cron_diag' ) {
+        if ( ! function_exists( 'iz_posts_ops_seo_cron_diag' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_posts_ops_seo_cron_diag not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $res = iz_posts_ops_seo_cron_diag();
+        status_header( ! empty( $res['ok'] ) ? 200 : 403 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
     if ( $action === 'posts_dates_audit' ) {
         if ( ! function_exists( 'iz_posts_ops_audit_dates' ) ) {
             status_header( 500 );

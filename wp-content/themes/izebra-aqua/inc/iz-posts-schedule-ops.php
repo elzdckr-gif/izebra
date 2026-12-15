@@ -574,3 +574,173 @@ function iz_posts_ops_submit_indexing( $urls, $sitemap_url = '' ) {
 
 	return $report;
 }
+
+/**
+ * Pełna diagnostyka serwerowego harmonogramu publikacji SEO (bez ujawniania pełnych kluczy API).
+ */
+function iz_posts_ops_seo_cron_diag() {
+	global $wpdb;
+
+	$domain = iz_posts_ops_assert_izebra_domain();
+	if ( is_wp_error( $domain ) ) {
+		return array( 'ok' => false, 'error' => $domain->get_error_message() );
+	}
+
+	$env_candidates = array(
+		'active_theme_env' => get_stylesheet_directory() . '/seo-cron/.env',
+		'suave_child_env'  => WP_CONTENT_DIR . '/themes/suave-child/seo-cron/.env',
+		'wp_content_env'   => WP_CONTENT_DIR . '/iz-seo-cron.env',
+		'abspath_env'      => ABSPATH . '.env',
+		'parent_env'       => dirname( rtrim( ABSPATH, '/\\' ) ) . '/.env',
+	);
+
+	$env_checks = array();
+	foreach ( $env_candidates as $label => $path ) {
+		$exists   = file_exists( $path );
+		$readable = $exists && is_readable( $path );
+		$has_key  = false;
+		$prefix   = '';
+		$len      = 0;
+		if ( $readable ) {
+			$raw = (string) @file_get_contents( $path );
+			if ( preg_match( '/^\s*GEMINI_API_KEY\s*=\s*["\']?([^\r\n"\'#\s]+)/m', $raw, $m ) ) {
+				$has_key = true;
+				$prefix  = substr( $m[1], 0, 8 ) . '...';
+				$len     = strlen( $m[1] );
+			}
+		}
+		$env_checks[ $label ] = array(
+			'path'     => $path,
+			'exists'   => $exists,
+			'readable' => $readable,
+			'has_key'  => $has_key,
+			'prefix'   => $prefix,
+			'length'   => $len,
+		);
+	}
+
+	// Sprawdź szkice, zaplanowane (future) i oczekujące wpisy (w tym „Niepowodzenie harmonogramu”)
+	$non_pub_rows = $wpdb->get_results(
+		"SELECT ID, post_title, post_name, post_status, post_date, post_date_gmt, post_modified
+		 FROM {$wpdb->posts}
+		 WHERE post_type = 'post' AND post_status IN ('draft', 'future', 'pending', 'private')
+		 ORDER BY ID DESC
+		 LIMIT 50",
+		ARRAY_A
+	);
+	$now_gmt_ts = time();
+	$non_pub    = array();
+	foreach ( (array) $non_pub_rows as $r ) {
+		$missed = false;
+		if ( $r['post_status'] === 'future' && ! empty( $r['post_date_gmt'] ) ) {
+			$ts = strtotime( $r['post_date_gmt'] . ' UTC' );
+			if ( $ts && $ts < $now_gmt_ts ) {
+				$missed = true;
+			}
+		}
+		$r['missed_schedule'] = $missed;
+		$non_pub[]            = $r;
+	}
+
+	// Sprawdź ostatnie 5 opublikowanych wpisów
+	$latest_pub = $wpdb->get_results(
+		"SELECT ID, post_title, post_name, post_status, post_date, post_modified
+		 FROM {$wpdb->posts}
+		 WHERE post_type = 'post' AND post_status = 'publish'
+		 ORDER BY ID DESC
+		 LIMIT 8",
+		ARRAY_A
+	);
+
+	// Sprawdź WP-Cron
+	$cron_array   = function_exists( '_get_cron_array' ) ? _get_cron_array() : array();
+	$seo_events   = array();
+	$overdue_cnt  = 0;
+	$total_events = 0;
+	if ( is_array( $cron_array ) ) {
+		foreach ( $cron_array as $ts => $hooks ) {
+			if ( ! is_array( $hooks ) ) {
+				continue;
+			}
+			foreach ( $hooks as $hook => $instances ) {
+				$cnt           = is_array( $instances ) ? count( $instances ) : 1;
+				$total_events += $cnt;
+				if ( (int) $ts < $now_gmt_ts - 600 ) {
+					$overdue_cnt += $cnt;
+				}
+				if ( stripos( (string) $hook, 'iz_seo' ) !== false ) {
+					$seo_events[] = array(
+						'hook'       => (string) $hook,
+						'ts'         => (int) $ts,
+						'utc'        => gmdate( 'Y-m-d H:i:s', (int) $ts ),
+						'overdue_s'  => $now_gmt_ts - (int) $ts,
+					);
+				}
+			}
+		}
+	}
+
+	// Sprawdź katalogi w wp-content/themes
+	$theme_dirs = array();
+	$t_glob     = glob( WP_CONTENT_DIR . '/themes/*', GLOB_ONLYDIR );
+	if ( is_array( $t_glob ) ) {
+		foreach ( $t_glob as $td ) {
+			$theme_dirs[] = basename( $td );
+		}
+	}
+
+	// Sprawdź crontab -l na serwerze MyDevil (jeśli shell_exec dostępny)
+	$crontab_info = array( 'available' => false, 'output' => '' );
+	$disabled_fn  = array_map( 'trim', explode( ',', (string) ini_get( 'disable_functions' ) ) );
+	if ( function_exists( 'shell_exec' ) && ! in_array( 'shell_exec', $disabled_fn, true ) ) {
+		$crontab_info['available'] = true;
+		$out                       = @shell_exec( 'crontab -l 2>&1' );
+		$crontab_info['output']    = is_string( $out ) ? trim( $out ) : '';
+	}
+
+	// Sprawdź końcówkę debug.log
+	$debug_log_path = WP_CONTENT_DIR . '/debug.log';
+	$debug_tail     = array();
+	if ( file_exists( $debug_log_path ) && is_readable( $debug_log_path ) ) {
+		$lines = @file( $debug_log_path, FILE_IGNORE_NEW_LINES );
+		if ( is_array( $lines ) ) {
+			$debug_tail = array_slice( $lines, -40 );
+		}
+	}
+
+	// Sprawdź opcje / transienty blokujące scheduler
+	$lock_val = get_transient( 'iz_seo_cron_running_lock' );
+	$tick_val = get_transient( 'iz_seo_cron_last_tick' );
+
+	// Sprawdź czy w bazie WP jest gdzieś zapisany klucz Gemini (tylko nazwy opcji)
+	$gemini_opts = $wpdb->get_col(
+		"SELECT option_name FROM {$wpdb->options}
+		 WHERE option_name LIKE '%gemini%' OR option_name LIKE '%iz_seo%'
+		 ORDER BY option_name ASC"
+	);
+
+	return array(
+		'ok'                  => true,
+		'domain'              => $domain,
+		'php_version'         => PHP_VERSION,
+		'wp_debug'            => defined( 'WP_DEBUG' ) && WP_DEBUG,
+		'disable_wp_cron'     => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
+		'iz_gemini_const'     => defined( 'IZ_GEMINI_API_KEY' ) && IZ_GEMINI_API_KEY !== '',
+		'getenv_gemini'       => is_string( getenv( 'GEMINI_API_KEY' ) ) && trim( (string) getenv( 'GEMINI_API_KEY' ) ) !== '',
+		'theme_dirs'          => $theme_dirs,
+		'env_checks'          => $env_checks,
+		'seo_options_in_db'   => is_array( $gemini_opts ) ? $gemini_opts : array(),
+		'lock_transient'      => $lock_val,
+		'tick_transient'      => $tick_val,
+		'non_published_posts' => $non_pub,
+		'latest_posts_by_id'  => $latest_pub,
+		'wp_cron'             => array(
+			'total_events'   => $total_events,
+			'overdue_gt_10m' => $overdue_cnt,
+			'iz_seo_events'  => $seo_events,
+		),
+		'crontab'             => $crontab_info,
+		'debug_log_exists'    => file_exists( $debug_log_path ),
+		'debug_log_tail'      => $debug_tail,
+	);
+}
