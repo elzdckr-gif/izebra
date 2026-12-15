@@ -937,6 +937,7 @@ html body.iz-aqua-site .vc_row {
 	}
 	.iz-cg-mobile-sticky-head {
 		order: -2 !important;
+		width: 100% !important;
 		position: -webkit-sticky !important;
 		position: sticky !important;
 		top: 0 !important;
@@ -965,6 +966,7 @@ html body.iz-aqua-site .vc_row {
 		font-size: 12px;
 	}
 	.iz-cg-mobile-sticky-head .iz-cg-stage-scroll {
+		min-height: 0 !important;
 		max-height: 175px !important;
 		padding: 4px !important;
 		overflow: hidden !important;
