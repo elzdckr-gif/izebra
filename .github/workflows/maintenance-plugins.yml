@@ -19,7 +19,7 @@ jobs:
             export PATH="$HOME/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
             cd ~/domains/izebra.pl/public_html
 
-            BACKUP_DIR="$HOME/backups/pre-plugin-update-$(date +%Y%m%d-%H%M)"
+            BACKUP_DIR="$HOME/domains/izebra.pl/backups/pre-plugin-update-$(date +%Y%m%d-%H%M)"
             mkdir -p "$BACKUP_DIR"
 
             echo "=== 1. Backup bazy danych i wtyczek ==="
