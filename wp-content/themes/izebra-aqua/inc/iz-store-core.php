@@ -621,7 +621,7 @@ if ( ! function_exists( 'iz_get_official_organization_sameas' ) ) {
  */
 if ( ! function_exists( 'iz_get_official_organization_description' ) ) {
     function iz_get_official_organization_description() {
-        return 'Drukarnia Internetowa iZebra (izebra.pl) – zamówienia druku online 24/7 z dostawą kurierem DPD i do Paczkomatów InPost w całej Polsce (w tym Warszawa, Raszyn, Kraków, Poznań). Wizytówki 200 szt. za 55 zł, Wizytówki Express 24h, ulotki, plakaty, banery reklamowe, naklejki i teczki ofertowe. Ponad 17 lat doświadczenia, wielokrotny Laureat Orły Poligrafii.';
+        return 'Drukarnia Internetowa iZebra (izebra.pl) – zamówienia druku online 24/7 z dostawą kurierem DPD i do Paczkomatów InPost w całej Polsce (oddziały: Warszawa, Kraków, Poznań). Wizytówki 200 szt. za 55 zł, Wizytówki Express 24h, ulotki, plakaty, banery reklamowe, naklejki i teczki ofertowe. Ponad 17 lat doświadczenia, wielokrotny Laureat Orły Poligrafii.';
     }
 }
 
@@ -759,7 +759,6 @@ function iz_ensure_brand_social_sameas_json_ld( $data, $jsonld ) {
     $area_served = array(
         array( '@type' => 'Country', 'name' => 'Polska' ),
         array( '@type' => 'City', 'name' => 'Warszawa' ),
-        array( '@type' => 'City', 'name' => 'Raszyn' ),
         array( '@type' => 'City', 'name' => 'Kraków' ),
         array( '@type' => 'City', 'name' => 'Poznań' ),
     );
@@ -781,6 +780,25 @@ function iz_ensure_brand_social_sameas_json_ld( $data, $jsonld ) {
         }
         $types    = isset( $schema['@type'] ) ? (array) $schema['@type'] : array();
         $id_str   = isset( $schema['@id'] ) ? (string) $schema['@id'] : '';
+
+        if ( in_array( 'Place', $types, true ) || ( substr( $id_str, -6 ) === '#place' ) ) {
+            $data[ $key ]['address'] = array(
+                '@type'           => 'PostalAddress',
+                'streetAddress'   => 'ul. Działdowska 3',
+                'postalCode'      => '01-184',
+                'addressLocality' => 'Warszawa',
+                'addressRegion'   => 'Mazowieckie',
+                'addressCountry'  => 'PL',
+            );
+            $data[ $key ]['geo'] = array(
+                '@type'     => 'GeoCoordinates',
+                'latitude'  => '52.2347974',
+                'longitude' => '20.9671114',
+            );
+            $data[ $key ]['hasMap'] = 'https://www.google.com/maps/place/Drukarnia+internetowa+izebra.pl/@52.2340151,20.9674188,17z/data=!4m8!3m7!1s0x471ecae3eb4a6165:0xdfbbf2c696919463!8m2!3d52.2340151!4d20.9674188!9m1!1b1!16s%2Fg%2F11c6v50x0q';
+            continue;
+        }
+
         $is_brand = in_array( 'Organization', $types, true )
             || in_array( 'LocalBusiness', $types, true )
             || ( substr( $id_str, -13 ) === '#organization' );
