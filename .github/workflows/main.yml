@@ -43,6 +43,19 @@ jobs:
               fi
             fi
             if command -v wp >/dev/null 2>&1; then
+              # Pełny backup bazy MySQL przed audytem/zmianami SEO (poza public_html, jednorazowo dla bieżącej sesji)
+              BACKUP_DIR="$HOME/backups/izebra-seo-audit"
+              BACKUP_FILE="$BACKUP_DIR/izebra-pre-seo-audit-2026-12-15.sql.gz"
+              if [ ! -s "$BACKUP_FILE" ]; then
+                mkdir -p "$BACKUP_DIR"
+                chmod 700 "$BACKUP_DIR" || true
+                wp db export --add-drop-table - | gzip -9 > "$BACKUP_FILE"
+                chmod 600 "$BACKUP_FILE" || true
+                BSIZE="$(wc -c < "$BACKUP_FILE" | tr -d ' ')"
+                BTABLES="$(wp db tables --format=csv 2>/dev/null | tr ',' '\n' | wc -l | tr -d ' ' || echo 0)"
+                BTS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+                wp option update iz_last_db_backup_receipt "{\"ok\":true,\"path\":\"$BACKUP_FILE\",\"bytes\":$BSIZE,\"tables\":$BTABLES,\"created_at_utc\":\"$BTS\",\"method\":\"wp db export | gzip\"}" --autoload=no >/dev/null 2>&1 || true
+              fi
               wp autoptimize clear || true
               wp fastest-cache clear all and minified || true
               wp cache flush || true

@@ -743,3 +743,327 @@ function iz_posts_ops_seo_cron_diag() {
 		'debug_log_tail'      => $debug_tail,
 	);
 }
+
+/**
+ * Pomocnicza normalizacja tekstu PL dla oceny dopasowania fraz Rank Math.
+ */
+function iz_seo_audit_norm_pl( $text ) {
+	$s = function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $text, 'UTF-8' ) : strtolower( (string) $text );
+	$s = strtr( $s, array( 'ą' => 'a', 'ć' => 'c', 'ę' => 'e', 'ł' => 'l', 'ń' => 'n', 'ó' => 'o', 'ś' => 's', 'ź' => 'z', 'ż' => 'z' ) );
+	$s = preg_replace( '/[^a-z0-9\s]+/u', ' ', $s );
+	return trim( (string) preg_replace( '/\s+/', ' ', $s ) );
+}
+
+/**
+ * Sprawdza obecność głównej frazy (lub jej 100% słów) w znormalizowanym tekście.
+ */
+function iz_seo_audit_kw_match( $haystack, $kw ) {
+	$kw_norm = iz_seo_audit_norm_pl( $kw );
+	if ( $kw_norm === '' ) {
+		return false;
+	}
+	$h_norm = iz_seo_audit_norm_pl( $haystack );
+	if ( strpos( $h_norm, $kw_norm ) !== false ) {
+		return true;
+	}
+	$parts = array_values( array_filter( explode( ' ', $kw_norm ), function( $w ) { return strlen( $w ) >= 3; } ) );
+	if ( empty( $parts ) ) {
+		return false;
+	}
+	foreach ( $parts as $w ) {
+		if ( strpos( $h_norm, $w ) === false ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * Kompleksowy audyt SEO READ-ONLY wszystkich opublikowanych produktów, stron i wpisów (WPBakery + Rank Math).
+ */
+function iz_posts_ops_full_seo_audit() {
+	global $wpdb;
+
+	$domain = iz_posts_ops_assert_izebra_domain();
+	if ( is_wp_error( $domain ) ) {
+		return array( 'ok' => false, 'error' => $domain->get_error_message() );
+	}
+
+	if ( class_exists( 'WPBMap' ) && method_exists( 'WPBMap', 'addAllMappedShortcodes' ) ) {
+		WPBMap::addAllMappedShortcodes();
+	}
+
+	$backup_raw     = get_option( 'iz_last_db_backup_receipt', '' );
+	$backup_receipt = is_string( $backup_raw ) ? json_decode( $backup_raw, true ) : $backup_raw;
+
+	$active_plugins = (array) get_option( 'active_plugins', array() );
+	$relevant_plugs = array();
+	foreach ( $active_plugins as $pl ) {
+		if ( preg_match( '/rank-math|js_composer|wpbakery|woocommerce|classic-editor|toc|table-of-contents|cache|autoptimize/i', (string) $pl ) ) {
+			$relevant_plugs[] = (string) $pl;
+		}
+	}
+
+	$mu_files = array();
+	if ( defined( 'WPMU_PLUGIN_DIR' ) && @is_dir( WPMU_PLUGIN_DIR ) ) {
+		foreach ( (array) glob( WPMU_PLUGIN_DIR . '/*.php' ) as $mf ) {
+			$mu_files[] = basename( $mf );
+		}
+	}
+
+	$toc_plugins_filtered = apply_filters( 'rank_math/researches/toc_plugins', array() );
+
+	$rows = $wpdb->get_results(
+		"SELECT ID, post_type, post_status, post_title, post_name, post_content, post_excerpt, post_date
+		 FROM {$wpdb->posts}
+		 WHERE post_type IN ('product', 'page', 'post')
+		   AND post_status = 'publish'
+		 ORDER BY FIELD(post_type, 'page', 'product', 'post'), ID ASC",
+		ARRAY_A
+	);
+
+	$summary = array(
+		'page'    => array( 'total' => 0, 'score_80_plus' => 0, 'score_below_80' => 0, 'score_null' => 0, 'with_wpbakery' => 0 ),
+		'product' => array( 'total' => 0, 'score_80_plus' => 0, 'score_below_80' => 0, 'score_null' => 0, 'with_wpbakery' => 0 ),
+		'post'    => array( 'total' => 0, 'score_80_plus' => 0, 'score_below_80' => 0, 'score_null' => 0, 'with_wpbakery' => 0 ),
+	);
+
+	$missing_freq    = array();
+	$items_below_80  = array();
+	$all_products    = array();
+	$all_pages       = array();
+
+	foreach ( (array) $rows as $r ) {
+		$pid       = (int) $r['ID'];
+		$ptype     = (string) $r['post_type'];
+		$title     = (string) $r['post_title'];
+		$slug      = (string) $r['post_name'];
+		$raw_html  = (string) $r['post_content'];
+		$excerpt   = (string) $r['post_excerpt'];
+		$permalink = (string) get_permalink( $pid );
+
+		$score_raw = get_post_meta( $pid, 'rank_math_seo_score', true );
+		$score     = ( $score_raw !== '' && $score_raw !== false ) ? (int) $score_raw : null;
+		$focus_all = trim( (string) get_post_meta( $pid, 'rank_math_focus_keyword', true ) );
+		$focus_pri = trim( explode( ',', $focus_all )[0] );
+		$rm_title  = trim( (string) get_post_meta( $pid, 'rank_math_title', true ) );
+		$rm_desc   = trim( (string) get_post_meta( $pid, 'rank_math_description', true ) );
+		$rm_robots = get_post_meta( $pid, 'rank_math_robots', true );
+
+		$has_vc = (bool) preg_match( '/\[vc_row\b|\[vc_column|\[vc_single_image|\[vc_custom_heading/i', $raw_html );
+
+		$summary[ $ptype ]['total']++;
+		if ( $has_vc ) {
+			$summary[ $ptype ]['with_wpbakery']++;
+		}
+		if ( $score === null ) {
+			$summary[ $ptype ]['score_null']++;
+		} elseif ( $score >= 80 ) {
+			$summary[ $ptype ]['score_80_plus']++;
+		} else {
+			$summary[ $ptype ]['score_below_80']++;
+		}
+
+		$compact = array(
+			'ID'            => $pid,
+			'post_title'    => $title,
+			'post_name'     => $slug,
+			'permalink'     => $permalink,
+			'score'         => $score,
+			'focus_keyword' => $focus_all,
+			'has_wpbakery'  => $has_vc,
+			'rm_title'      => $rm_title,
+			'rm_desc_len'   => function_exists( 'mb_strlen' ) ? mb_strlen( $rm_desc, 'UTF-8' ) : strlen( $rm_desc ),
+		);
+		if ( $ptype === 'product' ) {
+			$all_products[] = $compact;
+		} elseif ( $ptype === 'page' ) {
+			$all_pages[] = $compact;
+		}
+
+		// Pełna analiza szczegółowa dla wszystkich stron/produktów/wpisów z wynikiem < 80 lub null (oraz wszystkich używających WPBakery)
+		if ( $score !== null && $score >= 80 && ! $has_vc ) {
+			continue;
+		}
+
+		// Bezpieczne wyrenderowanie shortcodów WPBakery (bez modyfikacji bazy)
+		$rendered = $raw_html;
+		if ( strpos( $raw_html, '[' ) !== false ) {
+			try {
+				$rendered = do_shortcode( shortcode_unautop( wpautop( $raw_html ) ) );
+			} catch ( \Throwable $e ) {
+				$rendered = $raw_html;
+			}
+		}
+		$rendered_full = ( $ptype === 'product' && $excerpt !== '' ) ? ( $excerpt . "\n" . $rendered ) : $rendered;
+
+		$raw_plain      = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( preg_replace( '/\[[^\]]+\]/', ' ', $raw_html ) ) ) );
+		$ren_plain      = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $rendered_full ) ) );
+		$raw_words_arr  = $raw_plain !== '' ? preg_split( '/\s+/u', $raw_plain, -1, PREG_SPLIT_NO_EMPTY ) : array();
+		$ren_words_arr  = $ren_plain !== '' ? preg_split( '/\s+/u', $ren_plain, -1, PREG_SPLIT_NO_EMPTY ) : array();
+		$raw_wc         = count( $raw_words_arr );
+		$ren_wc         = count( $ren_words_arr );
+
+		// Pierwsze 10% treści (surowe z shortcodami vs wyrenderowane)
+		$raw_with_sc_words = preg_split( '/\s+/u', trim( wp_strip_all_tags( $raw_html ) ), -1, PREG_SPLIT_NO_EMPTY );
+		$raw_intro_slice   = implode( ' ', array_slice( (array) $raw_with_sc_words, 0, max( 30, (int) ceil( count( (array) $raw_with_sc_words ) * 0.12 ) ) ) );
+		$ren_intro_slice   = implode( ' ', array_slice( $ren_words_arr, 0, max( 30, (int) ceil( $ren_wc * 0.12 ) ) ) );
+
+		// Nagłówki H2/H3 surowe vs wyrenderowane
+		preg_match_all( '/<h[23]\b[^>]*>([\s\S]*?)<\/h[23]>/iu', $raw_html, $h_raw );
+		preg_match_all( '/<h[23]\b[^>]*>([\s\S]*?)<\/h[23]>/iu', $rendered_full, $h_ren );
+		$h_raw_txt = implode( ' | ', array_map( 'wp_strip_all_tags', (array) $h_raw[1] ) );
+		$h_ren_txt = implode( ' | ', array_map( 'wp_strip_all_tags', (array) $h_ren[1] ) );
+
+		// Atrybuty alt obrazków + obrazek wyróżniający
+		preg_match_all( '/<img\b[^>]*alt=["\']([^"\']*)["\'][^>]*>/iu', $raw_html, $img_raw );
+		preg_match_all( '/<img\b[^>]*alt=["\']([^"\']*)["\'][^>]*>/iu', $rendered_full, $img_ren );
+		$thumb_id  = (int) get_post_thumbnail_id( $pid );
+		$thumb_alt = $thumb_id > 0 ? trim( (string) get_post_meta( $thumb_id, '_wp_attachment_image_alt', true ) ) : '';
+		$alt_raw_all = trim( implode( ' | ', (array) $img_raw[1] ) );
+		$alt_ren_all = trim( implode( ' | ', (array) $img_ren[1] ) . ( $thumb_alt !== '' ? ' | ' . $thumb_alt : '' ) );
+
+		// Linki wewnętrzne/zewnętrzne surowe vs wyrenderowane
+		$count_links = function( $html_str ) {
+			$int = 0;
+			$ext = 0;
+			if ( preg_match_all( '/<a\b[^>]*href=["\']([^"\']+)["\']/iu', $html_str, $lm ) ) {
+				foreach ( $lm[1] as $href ) {
+					if ( strpos( $href, '#' ) === 0 || stripos( $href, 'mailto:' ) === 0 || stripos( $href, 'tel:' ) === 0 ) {
+						continue;
+					}
+					if ( strpos( $href, 'izebra.pl' ) !== false || strpos( $href, '/' ) === 0 ) {
+						$int++;
+					} elseif ( stripos( $href, 'http' ) === 0 ) {
+						$ext++;
+					}
+				}
+			}
+			return array( 'internal' => $int, 'external' => $ext );
+		};
+		$links_raw = $count_links( $raw_html );
+		$links_ren = $count_links( $rendered_full );
+
+		$eff_title = $rm_title !== '' ? $rm_title : $title;
+		$title_len = function_exists( 'mb_strlen' ) ? mb_strlen( $eff_title, 'UTF-8' ) : strlen( $eff_title );
+		$desc_len  = function_exists( 'mb_strlen' ) ? mb_strlen( $rm_desc, 'UTF-8' ) : strlen( $rm_desc );
+
+		$kw_in_title    = $focus_pri !== '' && iz_seo_audit_kw_match( $eff_title, $focus_pri );
+		$kw_in_desc     = $focus_pri !== '' && iz_seo_audit_kw_match( $rm_desc, $focus_pri );
+		$kw_in_url      = $focus_pri !== '' && iz_seo_audit_kw_match( str_replace( '-', ' ', $slug ), $focus_pri );
+		$kw_in_intro_r  = $focus_pri !== '' && iz_seo_audit_kw_match( $raw_intro_slice, $focus_pri );
+		$kw_in_intro_f  = $focus_pri !== '' && iz_seo_audit_kw_match( $ren_intro_slice, $focus_pri );
+		$kw_in_h2_r     = $focus_pri !== '' && iz_seo_audit_kw_match( $h_raw_txt, $focus_pri );
+		$kw_in_h2_f     = $focus_pri !== '' && iz_seo_audit_kw_match( $h_ren_txt, $focus_pri );
+		$kw_in_alt_r    = $focus_pri !== '' && iz_seo_audit_kw_match( $alt_raw_all, $focus_pri );
+		$kw_in_alt_f    = $focus_pri !== '' && iz_seo_audit_kw_match( $alt_ren_all, $focus_pri );
+
+		$missing = array();
+		if ( $focus_pri === '' ) {
+			$missing[] = 'brak_focus_keyword';
+		} else {
+			if ( ! $kw_in_title ) {
+				$missing[] = 'brak_kw_w_seo_title';
+			}
+			if ( ! $kw_in_desc ) {
+				$missing[] = 'brak_kw_w_meta_desc';
+			}
+			if ( ! $kw_in_intro_f ) {
+				$missing[] = 'brak_kw_w_pierwszym_akapicie';
+			} elseif ( ! $kw_in_intro_r && $has_vc ) {
+				$missing[] = 'kw_w_akapicie_ukryte_przez_shortcody_wpbakery';
+			}
+			if ( ! $kw_in_h2_f ) {
+				$missing[] = 'brak_kw_w_naglowku_h2_h3';
+			} elseif ( ! $kw_in_h2_r && $has_vc ) {
+				$missing[] = 'h2_ukryte_w_shortcodach_wpbakery';
+			}
+			if ( ! $kw_in_alt_f ) {
+				$missing[] = 'brak_kw_w_alt_obrazka';
+			}
+		}
+		if ( $desc_len < 120 || $desc_len > 165 ) {
+			$missing[] = $desc_len === 0 ? 'brak_meta_desc' : ( $desc_len < 120 ? 'za_krotki_meta_desc' : 'za_dlugi_meta_desc' );
+		}
+		if ( $title_len > 65 ) {
+			$missing[] = 'za_dlugi_seo_title';
+		}
+		if ( $ren_wc < 300 ) {
+			$missing[] = 'malo_tresci_ponizej_300_slow';
+		}
+		if ( $links_ren['internal'] < 2 ) {
+			$missing[] = 'za_malo_linkow_wewnetrznych';
+		}
+
+		if ( $score === null || $score < 80 ) {
+			foreach ( $missing as $mf ) {
+				if ( ! isset( $missing_freq[ $mf ] ) ) {
+					$missing_freq[ $mf ] = 0;
+				}
+				$missing_freq[ $mf ]++;
+			}
+		}
+
+		$items_below_80[] = array(
+			'ID'                      => $pid,
+			'post_type'               => $ptype,
+			'post_title'              => $title,
+			'post_name'               => $slug,
+			'permalink'               => $permalink,
+			'rank_math_score'         => $score,
+			'focus_keyword'           => $focus_all,
+			'primary_kw'              => $focus_pri,
+			'rm_title'                => $rm_title,
+			'rm_title_len'            => $title_len,
+			'rm_desc'                 => $rm_desc,
+			'rm_desc_len'             => $desc_len,
+			'rm_robots'               => $rm_robots,
+			'has_wpbakery_shortcodes' => $has_vc,
+			'raw_word_count'          => $raw_wc,
+			'rendered_word_count'     => $ren_wc,
+			'excerpt_len'             => strlen( trim( wp_strip_all_tags( $excerpt ) ) ),
+			'h2_h3_raw_count'         => count( (array) $h_raw[1] ),
+			'h2_h3_rendered_count'    => count( (array) $h_ren[1] ),
+			'featured_img_id'         => $thumb_id,
+			'featured_img_alt'        => $thumb_alt,
+			'checks'                  => array(
+				'kw_in_title'          => $kw_in_title,
+				'kw_in_desc'           => $kw_in_desc,
+				'kw_in_url'            => $kw_in_url,
+				'kw_in_intro_raw'      => $kw_in_intro_r,
+				'kw_in_intro_rendered' => $kw_in_intro_f,
+				'kw_in_h2_raw'         => $kw_in_h2_r,
+				'kw_in_h2_rendered'    => $kw_in_h2_f,
+				'kw_in_alt_raw'        => $kw_in_alt_r,
+				'kw_in_alt_rendered'   => $kw_in_alt_f,
+			),
+			'links_raw'               => $links_raw,
+			'links_rendered'          => $links_ren,
+			'has_toc'                 => ( stripos( $rendered_full, 'iz-toc-box' ) !== false || stripos( $rendered_full, 'Spis treści' ) !== false ),
+			'has_faq'                 => ( stripos( $rendered_full, 'Najczęstsze pytania' ) !== false || stripos( $rendered_full, 'FAQ' ) !== false ),
+			'missing_factors'         => $missing,
+			'raw_snippet_180'         => substr( preg_replace( '/\s+/', ' ', $raw_html ), 0, 180 ),
+		);
+	}
+
+	arsort( $missing_freq );
+
+	return array(
+		'ok'                  => true,
+		'domain'              => $domain,
+		'db_backup_receipt'   => $backup_receipt,
+		'environment'         => array(
+			'php_version'          => PHP_VERSION,
+			'rank_math_version'    => defined( 'RANK_MATH_VERSION' ) ? RANK_MATH_VERSION : null,
+			'wpbakery_version'     => defined( 'WPB_VC_VERSION' ) ? WPB_VC_VERSION : null,
+			'relevant_plugins'     => $relevant_plugs,
+			'mu_plugins'           => $mu_files,
+			'rm_toc_plugins_hook'  => is_array( $toc_plugins_filtered ) ? array_keys( $toc_plugins_filtered ) : array(),
+		),
+		'summary'             => $summary,
+		'missing_factors_top' => $missing_freq,
+		'items_below_80_or_vc'=> $items_below_80,
+		'all_products'        => $all_products,
+		'all_pages'           => $all_pages,
+	);
+}
