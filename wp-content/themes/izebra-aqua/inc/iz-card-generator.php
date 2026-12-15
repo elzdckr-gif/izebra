@@ -2953,21 +2953,20 @@ add_filter( 'woocommerce_get_item_data', function( $item_data, $cart_item ) {
 			if ( strpos( $check, 'iz_download_card_design' ) !== false ) {
 				$has_front = ( strpos( $check, 'side=front' ) !== false || strpos( $check, 'projekt-przod.pdf' ) !== false );
 				$has_back  = ( strpos( $check, 'side=back' ) !== false || strpos( $check, 'projekt-tyl.pdf' ) !== false );
-				if ( ! $has_front && $has_back && $shown_back ) {
+				if ( ! $has_front && $has_back && $is_double ) {
 					unset( $item_data[ $idx ] );
 					continue;
 				}
 				if ( $has_front && $is_double ) {
 					$thumb_html = iz_card_get_preview_thumb_html( $token, 'front' ) . ' ' . iz_card_get_preview_thumb_html( $token, 'back' );
-					$shown_back = true;
 				} else {
 					$is_back    = ( ! $has_front && $has_back );
 					$thumb_html = iz_card_get_preview_thumb_html( $token, $is_back ? 'back' : 'front' );
-					if ( $is_back ) {
-						$shown_back = true;
-					}
 				}
 				$item_data[ $idx ]['value'] = $thumb_html;
+				if ( isset( $item_data[ $idx ]['display'] ) ) {
+					$item_data[ $idx ]['display'] = $thumb_html;
+				}
 				if ( isset( $item_data[ $idx ]['tm_value'] ) ) {
 					$item_data[ $idx ]['tm_value'] = $thumb_html;
 				}
