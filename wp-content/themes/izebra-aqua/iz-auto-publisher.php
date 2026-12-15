@@ -431,6 +431,9 @@ if ( file_exists( __DIR__ . '/iz-pages-seo.php' ) ) {
 if ( file_exists( __DIR__ . '/inc/iz-tab-migration-ops.php' ) ) {
     require_once __DIR__ . '/inc/iz-tab-migration-ops.php';
 }
+if ( file_exists( __DIR__ . '/inc/iz-seo-score-estimator.php' ) ) {
+    require_once __DIR__ . '/inc/iz-seo-score-estimator.php';
+}
 if ( file_exists( __DIR__ . '/inc/iz-posts-schedule-ops.php' ) ) {
     require_once __DIR__ . '/inc/iz-posts-schedule-ops.php';
 }
@@ -1505,6 +1508,25 @@ add_action( 'init', function() {
         }
         $res = iz_plugins_safe_backup_and_update_all();
         status_header( ! empty( $res['ok'] ) ? 200 : 500 );
+        echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
+        exit;
+    }
+
+    if ( $action === 'seo_upgrade_apply' ) {
+        if ( strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) !== 'POST' ) {
+            status_header( 405 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'Method Not Allowed (use POST)' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        if ( ! function_exists( 'iz_posts_ops_seo_upgrade_apply' ) ) {
+            status_header( 500 );
+            echo wp_json_encode( array( 'ok' => false, 'error' => 'iz_posts_ops_seo_upgrade_apply not loaded' ), JSON_UNESCAPED_UNICODE );
+            exit;
+        }
+        $payload = json_decode( (string) file_get_contents( 'php://input' ), true );
+        $dry_run = ( is_array( $payload ) && ! empty( $payload['dry_run'] ) );
+        $res     = iz_posts_ops_seo_upgrade_apply( $dry_run );
+        status_header( ! empty( $res['ok'] ) ? 200 : 400 );
         echo wp_json_encode( $res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT );
         exit;
     }

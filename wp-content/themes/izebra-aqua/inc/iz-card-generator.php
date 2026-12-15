@@ -457,7 +457,7 @@ add_shortcode( 'iz_card_generator', function() {
 
 	ob_start();
 	?>
-	<div class="iz-cg-app" id="iz-cg-app">
+	<div class="iz-cg-app" id="iz-cg-app" data-nosnippet>
 		<div class="iz-cg-hero">
 			<div class="iz-cg-hero__badge">Kreator AI + Wektorowy PDF w Krzywych</div>
 			<h1 class="iz-cg-hero__title">Generator wizytówek online</h1>

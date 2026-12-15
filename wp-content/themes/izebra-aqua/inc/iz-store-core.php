@@ -817,8 +817,22 @@ function iz_ensure_brand_social_sameas_json_ld( $data, $jsonld ) {
         $merged_awards   = array_values( array_unique( array_filter( array_merge( $awards, $existing_awards ) ) ) );
         $data[ $key ]['award'] = $merged_awards;
 
-        if ( empty( $schema['areaServed'] ) ) {
-            $data[ $key ]['areaServed'] = $area_served;
+        $data[ $key ]['@type'] = array( 'Organization', 'LocalBusiness', 'ProfessionalService' );
+        $data[ $key ]['address'] = array(
+            '@type'           => 'PostalAddress',
+            'streetAddress'   => 'ul. Działdowska 3',
+            'postalCode'      => '01-184',
+            'addressLocality' => 'Warszawa',
+            'addressRegion'   => 'Mazowieckie',
+            'addressCountry'  => 'PL',
+        );
+        if ( class_exists( 'IZ_SEO_Scheduler' ) && method_exists( 'IZ_SEO_Scheduler', 'get_official_organization_node' ) ) {
+            $official_org = IZ_SEO_Scheduler::get_official_organization_node();
+            $data[ $key ]['geo']        = $official_org['geo'];
+            $data[ $key ]['hasMap']     = $official_org['hasMap'];
+            $data[ $key ]['department'] = $official_org['department'];
+            $data[ $key ]['areaServed'] = $official_org['areaServed'];
+            $data[ $key ]['sameAs']     = $official_org['sameAs'];
         }
         if ( empty( $schema['knowsAbout'] ) ) {
             $data[ $key ]['knowsAbout'] = $knows_about;
@@ -827,6 +841,17 @@ function iz_ensure_brand_social_sameas_json_ld( $data, $jsonld ) {
 
     return $data;
 }
+
+/**
+ * Ochrona opisów meta SERP: owija techniczny formularz kalkulatora TM EPO / dodawania do koszyka
+ * atrybutem data-nosnippet (bez zmiany stylów ani działania kalkulatora).
+ */
+add_action( 'woocommerce_before_add_to_cart_form', function() {
+    echo '<div class="iz-calc-nosnippet-wrap" data-nosnippet>';
+}, 1 );
+add_action( 'woocommerce_after_add_to_cart_form', function() {
+    echo '</div>';
+}, 99 );
 
 /**
  * Wyświetla zoptymalizowany wstęp SEO strony Blog (/blog/) nad listą wpisów na pierwszej stronie archiwum.

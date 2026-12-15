@@ -1074,3 +1074,699 @@ function iz_posts_ops_full_seo_audit() {
 		'all_pages'           => $all_pages,
 	);
 }
+
+/**
+ * Bezpieczne wdrożenie Etapów 2 i 3 na produkcji (lub --dry-run):
+ * - ZERO zmian slugów (post_name) i istniejących rank_math_focus_keyword
+ * - ZERO usuwania shortcodów WPBakery, CF7, TM EPO
+ * - Uzupełnia brakujące sygnały Rank Math (85+), wzajemne linkowanie wewnętrzne (4-6 linków),
+ *   spójne FAQPage (_iz_seo_faq_items), data-nosnippet oraz przelicza rank_math_seo_score (w tym #92062).
+ */
+function iz_posts_ops_seo_upgrade_apply( $dry_run = false ) {
+	global $wpdb;
+
+	$domain = iz_posts_ops_assert_izebra_domain();
+	if ( is_wp_error( $domain ) ) {
+		return array( 'ok' => false, 'error' => $domain->get_error_message() );
+	}
+
+	if ( class_exists( 'WPBMap' ) && method_exists( 'WPBMap', 'addAllMappedShortcodes' ) ) {
+		WPBMap::addAllMappedShortcodes();
+	}
+
+	$render_fn = function( $post_obj, $raw_content, $raw_excerpt = '' ) {
+		if ( class_exists( 'IZ_RankMath_WPBakery_Content' ) && method_exists( 'IZ_RankMath_WPBakery_Content', 'render_for_analyzer' ) ) {
+			$clone               = clone $post_obj;
+			$clone->post_content = $raw_content;
+			if ( $raw_excerpt !== '' ) {
+				$clone->post_excerpt = $raw_excerpt;
+			}
+			return IZ_RankMath_WPBakery_Content::render_for_analyzer( $clone, $raw_content );
+		}
+		$html = do_shortcode( shortcode_unautop( wpautop( (string) $raw_content ) ) );
+		if ( $post_obj->post_type === 'product' && $raw_excerpt !== '' ) {
+			$html = wpautop( $raw_excerpt ) . "\n" . $html;
+		}
+		return $html;
+	};
+
+	$calc_score = function( $pid, $rendered_html, $overrides = array() ) {
+		if ( function_exists( 'iz_pages_seo_calculate_rank_math_score' ) ) {
+			$c = iz_pages_seo_calculate_rank_math_score( $pid, $rendered_html, $overrides );
+			return isset( $c['score'] ) ? (int) $c['score'] : 0;
+		}
+		return 0;
+	};
+
+	// Zbierz mapę opublikowanych wpisów blogowych do dopasowania linkowania wewnętrznego
+	$blog_posts = get_posts(
+		array(
+			'post_type'      => 'post',
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
+		)
+	);
+	$find_blog_links = function( $keywords, $limit = 2 ) use ( $blog_posts ) {
+		$found = array();
+		$seen  = array();
+		foreach ( (array) $keywords as $kw ) {
+			$kw_l = iz_seo_audit_norm_pl( $kw );
+			foreach ( $blog_posts as $bp ) {
+				if ( isset( $seen[ $bp->ID ] ) ) {
+					continue;
+				}
+				$hay = iz_seo_audit_norm_pl( $bp->post_title . ' ' . $bp->post_name );
+				if ( $kw_l !== '' && strpos( $hay, $kw_l ) !== false ) {
+					$seen[ $bp->ID ] = true;
+					$found[]         = array(
+						'url'   => (string) get_permalink( $bp->ID ),
+						'label' => (string) $bp->post_title,
+					);
+					if ( count( $found ) >= $limit ) {
+						return $found;
+					}
+				}
+			}
+		}
+		// Fallback do uniwersalnego poradnika DTP
+		foreach ( $blog_posts as $bp ) {
+			if ( count( $found ) >= $limit ) {
+				break;
+			}
+			if ( ! isset( $seen[ $bp->ID ] ) && strpos( (string) $bp->post_name, 'plik-do-druku' ) !== false ) {
+				$seen[ $bp->ID ] = true;
+				$found[]         = array(
+					'url'   => (string) get_permalink( $bp->ID ),
+					'label' => (string) $bp->post_title,
+				);
+			}
+		}
+		return $found;
+	};
+
+	$results = array();
+
+	// ------------------------------------------------------------------
+	// A. PODSTRONY OFERTOWE (#1928 /kontakt/, #92052 /wygeneruj-projekt/, #70837 /centrum-pomocy/)
+	// ------------------------------------------------------------------
+	$page_plans = array(
+		1928  => array(
+			'rm_desc' => 'Kontakt drukarnia Warszawa (iZebra.pl) – szybkie wyceny druku wizytówek, ulotek i plakatów, pomoc DTP. Napisz: projekty@i-zebra.pl lub +48 504 444 498.',
+			'wrap_vc' => true,
+			'faq'     => array(
+				array(
+					'question' => 'Jak najszybciej uzyskać wycenę druku w drukarni Warszawa iZebra.pl?',
+					'answer'   => 'Standardowe produkty (wizytówki, ulotki, plakaty, naklejki) wycenisz od razu w kalkulatorach online 24/7. Przy nietypowych nakładach napisz przez formularz kontaktowy lub na projekty@i-zebra.pl – odpowiadamy w dni robocze zwykle w 1–2 godziny.',
+				),
+				array(
+					'question' => 'Czy przed drukiem sprawdzacie pliki PDF pod kątem spadów i CMYK?',
+					'answer'   => 'Tak. Każdy przesłany plik weryfikujemy bezpłatnie pod kątem spadów 3–4 mm, marginesów bezpiecznych, rozdzielczości 300 DPI, przestrzeni barwnej CMYK oraz zamiany czcionek na krzywe.',
+				),
+				array(
+					'question' => 'Jak działa realizacja Express 24h i dostawa dla firm z Warszawy, Krakowa i Poznania?',
+					'answer'   => 'Zamówienia Express z poprawnym plikiem opłacone do godz. 12:00 nadajemy tego samego dnia roboczego kurierem DPD lub do Paczkomatu InPost na terenie całej Polski (w tym Warszawa, Kraków i Poznań).',
+				),
+			),
+			'links'   => array(
+				array( 'url' => home_url( '/produkt/wizytowka/' ), 'label' => 'Druk wizytówek firmowych 350g w Warszawie i online' ),
+				array( 'url' => home_url( '/produkt/wizytowki-expres/' ), 'label' => 'Wizytówki Express 24h z wysyłką tego samego dnia do 12:00' ),
+				array( 'url' => home_url( '/produkt/ulotki/' ), 'label' => 'Ulotki reklamowe A6, A5, DL i składane online' ),
+				array( 'url' => home_url( '/produkt/plakaty/' ), 'label' => 'Plakaty reklamowe od A4 do B0 na kredzie 170g' ),
+				array( 'url' => home_url( '/jak-przygotowac-plik-do-druku/' ), 'label' => 'Poradnik DTP: jak przygotować plik PDF do druku (spady, CMYK)' ),
+			),
+		),
+		92052 => array(
+			'rm_title'     => 'Generator wizytówek online – Projekt i druk PDF | iZebra',
+			'rm_desc'      => 'Generator wizytówek online iZebra.pl – stwórz studyjny projekt 90×50 mm ze spadem 3 mm, pobierz gotowy plik PDF 300 DPI i zamów druk Standard lub Express 24h.',
+			'wrap_vc'      => false,
+			'ensure_thumb' => true,
+			'thumb_alt'    => 'Generator wizytówek online iZebra.pl – projekt wizytówki 90x50 mm ze spadem 3 mm gotowy do druku',
+			'faq'          => array(
+				array(
+					'question' => 'Czy projekt z generatora wizytówek online ma wymagane spady i marginesy DTP?',
+					'answer'   => 'Tak. Generator wizytówek online iZebra.pl automatycznie generuje wektorowy plik PDF 300 DPI w formacie ze spadem 3 mm oraz bezpiecznym marginesem 8 mm, gotowy bezpośrednio pod gilotynę.',
+				),
+				array(
+					'question' => 'Czy mogę od razu zamówić druk wizytówek Standard lub Express 24h?',
+					'answer'   => 'Tak – po wygenerowaniu projektu jednym kliknięciem dołączysz gotowy plik PDF do koszyka na Wizytówki Standard (200 szt. za 55 zł) lub Wizytówki Express z wysyłką tego samego dnia do 12:00.',
+				),
+				array(
+					'question' => 'Czy potrzebuję programu graficznego, aby stworzyć własną wizytówkę?',
+					'answer'   => 'Nie. Cały proces odbywa się w przeglądarce: wpisujesz dane firmy, wgrywasz logo (opcjonalnie z usuwaniem białego tła), wybierasz jeden ze studyjnych układów i gotowe.',
+				),
+			),
+			'links'        => array(
+				array( 'url' => home_url( '/produkt/wizytowka/' ), 'label' => 'Wizytówki firmowe 350g – 200 szt. za 55 zł online' ),
+				array( 'url' => home_url( '/produkt/wizytowki-expres/' ), 'label' => 'Wizytówki Express 24h – pilny wydruk z wysyłką do 12:00' ),
+				array( 'url' => home_url( '/jak-przygotowac-projekt-wizytowki-do-druku-wymiary-spady/' ), 'label' => 'Jak przygotować projekt wizytówki do druku: wymiary i spady' ),
+				array( 'url' => home_url( '/co-powinno-znalezc-sie-na-wizytowce-firmowej-2026/' ), 'label' => 'Co powinno znaleźć się na wizytówce firmowej w 2026 roku?' ),
+			),
+		),
+		70837 => array(
+			'wrap_vc' => true,
+			'faq'     => array(
+				array(
+					'question' => 'Jakie spady i marginesy ustawić w plikach wysyłanych do iZebra.pl?',
+					'answer'   => 'Standardowo zalecamy 3–4 mm spadu na każdą krawędź oraz bezpieczny margines wewnętrzny 3–4 mm (lub 8 mm przy projektach z ramką i składaniem).',
+				),
+				array(
+					'question' => 'W jakim formacie i profilu kolorystycznym zapisać projekt do druku?',
+					'answer'   => 'Najlepszy jest plik PDF (PDF/X-1a lub PDF/X-4) w przestrzeni barwnej CMYK, rozdzielczości 300 DPI z czcionkami zamienionymi na krzywe (outlines).',
+				),
+				array(
+					'question' => 'Ile trwa realizacja zamówienia Standard i Express 24h?',
+					'answer'   => 'Realizacja Standard wynosi zazwyczaj 2–3 dni robocze, a w trybie Express 24h zamówienia z poprawnym plikiem opłacone do godz. 12:00 wysyłamy jeszcze tego samego dnia roboczego.',
+				),
+			),
+			'links'   => array(
+				array( 'url' => home_url( '/produkt/wizytowka/' ), 'label' => 'Konfigurator druku wizytówek 350g z darmową weryfikacją pliku' ),
+				array( 'url' => home_url( '/produkt/ulotki/' ), 'label' => 'Druk ulotek reklamowych A6, A5 i DL online' ),
+				array( 'url' => home_url( '/produkt/plakaty/' ), 'label' => 'Druk plakatów A4–B0 w drukarni online iZebra.pl' ),
+				array( 'url' => home_url( '/jak-przygotowac-plik-do-druku/' ), 'label' => 'Instrukcja krok po kroku: spady, CMYK i format PDF' ),
+				array( 'url' => home_url( '/wymiary-wizytowki-ze-spadem/' ), 'label' => 'Wymiary wizytówki ze spadem 90x50 i 85x55 mm' ),
+			),
+		),
+	);
+
+	foreach ( $page_plans as $pid => $plan ) {
+		$p = get_post( $pid );
+		if ( ! $p || $p->post_status !== 'publish' ) {
+			continue;
+		}
+		$before_score = get_post_meta( $pid, 'rank_math_seo_score', true );
+		$before_slug  = (string) $p->post_name;
+		$before_kw    = (string) get_post_meta( $pid, 'rank_math_focus_keyword', true );
+		$new_content  = (string) $p->post_content;
+		$changes      = array();
+
+		if ( strpos( $new_content, 'iz-seo-upgrade-v1' ) === false ) {
+			$faq_html = '';
+			if ( ! empty( $plan['faq'] ) && stripos( $new_content, 'Najczęstsze pytania' ) === false ) {
+				$faq_html .= '<section class="iz-seo-faq-block iz-seo-upgrade-v1">' . "\n";
+				$faq_html .= '<h2>' . ( $pid === 70837 ? 'Centrum pomocy – najczęstsze pytania (FAQ)' : 'Najczęstsze pytania (FAQ)' ) . '</h2>' . "\n";
+				foreach ( $plan['faq'] as $fq ) {
+					$faq_html .= '<h3>' . esc_html( $fq['question'] ) . '</h3>' . "\n";
+					$faq_html .= '<p>' . esc_html( $fq['answer'] ) . '</p>' . "\n";
+				}
+				$faq_html .= '</section>' . "\n";
+			}
+
+			$links_li = '';
+			foreach ( (array) $plan['links'] as $lnk ) {
+				$links_li .= '<li><a href="' . esc_url( $lnk['url'] ) . '">' . esc_html( $lnk['label'] ) . '</a></li>' . "\n";
+			}
+			$links_box = '<div class="iz-topic-cluster-box iz-seo-upgrade-v1" data-nosnippet>' . "\n"
+				. '<h3>Polecane produkty i poradniki poligraficzne iZebra.pl</h3>' . "\n"
+				. '<ul>' . "\n" . $links_li . '</ul>' . "\n"
+				. '</div>' . "\n";
+
+			$append_html = $faq_html . $links_box;
+			if ( ! empty( $plan['wrap_vc'] ) && preg_match( '/\[vc_row\b/i', $new_content ) ) {
+				$new_content .= "\n" . '[vc_row type="container"][vc_column width="1/1"][vc_column_text]' . "\n" . $append_html . '[/vc_column_text][/vc_column][/vc_row]';
+			} else {
+				$new_content .= "\n\n" . $append_html;
+			}
+			$changes[] = 'added_faq_and_internal_links_box';
+		}
+
+		$overrides = array();
+		if ( ! empty( $plan['rm_title'] ) ) {
+			$overrides['title'] = $plan['rm_title'];
+			$changes[]          = 'optimized_rm_title';
+		}
+		if ( ! empty( $plan['rm_desc'] ) ) {
+			$overrides['desc'] = $plan['rm_desc'];
+			$changes[]         = 'optimized_rm_desc';
+		}
+		if ( ! empty( $plan['ensure_thumb'] ) && ! has_post_thumbnail( $pid ) ) {
+			$overrides['extra_image_alts'] = array( (string) $plan['thumb_alt'] );
+			$changes[]                     = 'added_featured_image_with_alt';
+		}
+
+		if ( ! $dry_run ) {
+			if ( $new_content !== (string) $p->post_content ) {
+				$wpdb->update(
+					$wpdb->posts,
+					array(
+						'post_content'      => $new_content,
+						'post_modified'     => current_time( 'mysql' ),
+						'post_modified_gmt' => current_time( 'mysql', true ),
+					),
+					array( 'ID' => $pid ),
+					array( '%s', '%s', '%s' ),
+					array( '%d' )
+				);
+				clean_post_cache( $pid );
+			}
+			if ( ! empty( $plan['rm_title'] ) ) {
+				update_post_meta( $pid, 'rank_math_title', $plan['rm_title'] );
+			}
+			if ( ! empty( $plan['rm_desc'] ) ) {
+				update_post_meta( $pid, 'rank_math_description', $plan['rm_desc'] );
+			}
+			if ( ! empty( $plan['faq'] ) ) {
+				update_post_meta( $pid, '_iz_seo_faq_items', $plan['faq'] );
+			}
+			if ( ! empty( $plan['ensure_thumb'] ) && ! has_post_thumbnail( $pid ) && class_exists( 'IZ_SEO_Gemini' ) ) {
+				$gd_img = IZ_SEO_Gemini::generate_gd_mockup_base64(
+					array(
+						'title'     => 'Generator wizytówek online iZebra.pl',
+						'product'   => 'Wizytówki 90x50 mm',
+						'city'      => 'Warszawa',
+						'company'   => 'Drukarnia Online iZebra.pl',
+						'spec_line' => 'PDF 300 DPI | Spad 3 mm | Margines 8 mm',
+						'slot'      => 'guide',
+					)
+				);
+				if ( ! empty( $gd_img['ok'] ) && ! empty( $gd_img['base64'] ) && function_exists( 'iz_auto_seo_import_featured_image' ) ) {
+					$tid = iz_auto_seo_import_featured_image(
+						$pid,
+						'generator-wizytowek-online-preview',
+						array(
+							'filename' => 'generator-wizytowek-online-izebra.jpg',
+							'base64'   => $gd_img['base64'],
+							'alt'      => (string) $plan['thumb_alt'],
+						)
+					);
+					if ( $tid > 0 ) {
+						update_post_meta( $tid, '_wp_attachment_image_alt', (string) $plan['thumb_alt'] );
+						set_post_thumbnail( $pid, $tid );
+					}
+				}
+			}
+		}
+
+		$rendered    = $render_fn( $p, $new_content );
+		$after_score = $calc_score( $pid, $rendered, $overrides );
+		if ( ! $dry_run && $after_score > 0 ) {
+			update_post_meta( $pid, 'rank_math_seo_score', $after_score );
+		}
+
+		$results[] = array(
+			'ID'           => $pid,
+			'post_type'    => 'page',
+			'slug'         => $before_slug,
+			'title'        => (string) $p->post_title,
+			'focus_kw'     => $before_kw,
+			'score_before' => $before_score === '' ? null : (int) $before_score,
+			'score_after'  => $after_score,
+			'changes'      => $changes,
+		);
+	}
+
+	// ------------------------------------------------------------------
+	// B. PRODUKTY WOOCOMMERCE z wynikiem 80–84 pkt (podniesienie na 85+, wzajemne linkowanie + FAQPage)
+	// ------------------------------------------------------------------
+	$product_cross_map = array(
+		'teczki-ofertowe'               => array(
+			'rm_desc'      => 'Zamów teczki ofertowe Warszawa A4 z własnym logo (kreda 350g, mat lub błysk). Miejsce na wizytówkę, darmowa weryfikacja pliku i szybka wysyłka DPD/InPost.',
+			'excerpt_lead' => 'Teczki ofertowe Warszawa z własnym nadrukiem (format A4, kreda 350g, miejsce na wizytówkę) zamówisz online w drukarni iZebra.pl z bezpłatną weryfikacją pliku DTP.',
+			'products'     => array(
+				array( '/produkt/wizytowka/', 'Druk wizytówek firmowych 350g pasujących do wycięcia w teczce' ),
+				array( '/produkt/papier-firmowy/', 'Papier firmowy A4 z logo do kompletu ofertowego' ),
+				array( '/produkt/ulotki/', 'Ulotki reklamowe A5 i DL jako wkładka do teczki' ),
+			),
+			'blog_hints'   => array( 'teczki', 'plik-do-druku' ),
+			'faq'          => array(
+				array( 'question' => 'Czy teczki ofertowe Warszawa mieszczą dokumenty A4 i wizytówkę?', 'answer' => 'Tak, nasze teczki ofertowe A4 mają wyprofilowane skrzydełko ze standardowym nacięciem na wizytówkę 90×50 lub 85×55 mm oraz pojemny grzbiet na ofertę handlową.' ),
+				array( 'question' => 'Jaką folię wybrać na teczki firmowe: mat, błysk czy Soft Touch?', 'answer' => 'Folia matowa i aksamitna Soft Touch podkreślają elegancki charakter B2B i chronią przed ścieraniem na bigach, natomiast folia błysk mocniej podbija nasycenie barw.' ),
+				array( 'question' => 'Jak przygotować plik PDF z wykrojnikiem pod teczki ofertowe?', 'answer' => 'Pobierz makietę z Centrum pomocy, dodaj 3–4 mm spadu poza linię wykrojnika, zapisz w CMYK 300 DPI z krzywymi, a nasz dział DTP bezpłatnie sprawdzi plik przed drukiem.' ),
+			),
+		),
+		'banery'                        => array(
+			'excerpt_lead' => 'Banery reklamowe Warszawa na mocnym materiale PCV frontlit 510g z zgrzewaniem i oczkowaniem co 50 cm w cenie zamówisz szybko online w iZebra.pl.',
+			'products'     => array(
+				array( '/produkt/plakaty/', 'Plakaty reklamowe od A4 do B0 do kampanii outdoor i indoor' ),
+				array( '/produkt/ulotki/', 'Ulotki reklamowe wspierające lokalną promocję' ),
+				array( '/produkt/naklejki/', 'Naklejki reklamowe i etykiety z własnym logo' ),
+			),
+			'blog_hints'   => array( 'banery', 'targi' ),
+			'faq'          => array(
+				array( 'question' => 'Czy banery reklamowe Warszawa mają zgrzewane krawędzie i oczka w cenie?', 'answer' => 'Tak. Każdy baner PCV frontlit 510g wzmacniamy zgrzewem po obwodzie i oczkujemy metalowymi oczkami co 50 cm w standardowej cenie zamówienia.' ),
+				array( 'question' => 'Jaką rozdzielczość ustawić w pliku PDF pod wielkoformatowy baner?', 'answer' => 'Dla banerów oglądanych z odległości kilku metrów optymalna rozdzielczość to 100–150 DPI w skali 1:1 w przestrzeni CMYK, z tekstami zamienionymi na krzywe.' ),
+				array( 'question' => 'Ile trwa druk i dostawa baneru reklamowego kurierem DPD?', 'answer' => 'Standardowy czas produkcji to 2–3 dni robocze; gotowy baner zabezpieczamy do transportu i wysyłamy kurierem DPD na terenie Warszawy i całej Polski.' ),
+			),
+		),
+		'wizytowki-expres'              => array(
+			'rm_title' => 'Wizytówki Express Warszawa – Druk i wysyłka 24h | iZebra',
+			'products' => array(
+				array( '/produkt/wizytowka/', 'Wizytówki standardowe 350g (200 szt. za 55 zł)' ),
+				array( '/produkt/ulotki-express/', 'Ulotki Express 24h z wysyłką tego samego dnia' ),
+				array( '/produkt/plakaty-express/', 'Plakaty Express na pilne targi i konferencje' ),
+			),
+			'blog_hints' => array( 'ekspresowa-poligrafia', 'wizytowki-24h', 'targi' ),
+			'faq'        => array(
+				array( 'question' => 'Do której godziny zamówić wizytówki Express Warszawa z wysyłką dziś?', 'answer' => 'Zamówienia opłacone wraz z poprawnym plikiem PDF do godz. 12:00 realizujemy i nadajemy jeszcze tego samego dnia roboczego kurierem DPD lub do Paczkomatu InPost.' ),
+				array( 'question' => 'Na jakim papierze drukowane są wizytówki Express 24h?', 'answer' => 'Drukujemy je na sztywnej kredzie matowej 350g w wysokiej jakości cyfrowej 2400 dpi, z opcją foliowania mat, błysk lub Soft Touch.' ),
+				array( 'question' => 'Co zrobić, jeśli nie mam gotowego pliku PDF na wizytówkę Express?', 'answer' => 'Skorzystaj z naszego darmowego generatora wizytówek online (/wygeneruj-projekt/), który w 2 minuty utworzy plik PDF 300 DPI ze spadami i podepnie go do zamówienia Express.' ),
+			),
+		),
+		'plakaty'                       => array(
+			'rm_title' => 'Druk Plakatów Warszawa A4–B0 – Kreda 170g | iZebra',
+			'products' => array(
+				array( '/produkt/plakaty-express/', 'Plakaty Express 24h na pilne wydarzenia' ),
+				array( '/produkt/banery/', 'Banery reklamowe PCV 510g z oczkowaniem' ),
+				array( '/produkt/ulotki/', 'Ulotki reklamowe uzupełniające kampanię plakatową' ),
+			),
+			'blog_hints' => array( 'plakat', 'targi' ),
+			'faq'        => array(
+				array( 'question' => 'Jakie formaty obejmuje druk plakatów Warszawa w iZebra.pl?', 'answer' => 'Realizujemy pełną gamę formatów: A4, A3, B3, A2, B2, A1, B1 oraz wielkoformatowe B0 na papierze kredowym 130–170g lub papierze plakatowym.' ),
+				array( 'question' => 'Czy plakaty A4 i A3 mogę odebrać w Paczkomacie InPost?', 'answer' => 'Tak. Plakaty w formatach A4 i A3 wysyłamy zarówno kurierem DPD, jak i do Paczkomatów InPost; większe formaty pakujemy bezpiecznie w sztywne tuby kurierskie.' ),
+				array( 'question' => 'Jak przygotować plik na plakat, aby kolory były żywe i ostre?', 'answer' => 'Zapisz projekt w PDF (CMYK, 300 DPI dla A4/A3 lub 150–200 DPI dla B1/B0) ze spadem 3–4 mm i czcionkami w krzywych.' ),
+			),
+		),
+		'ulotki-express'                => array(
+			'products'   => array(
+				array( '/produkt/ulotki/', 'Ulotki reklamowe standardowe w niższej cenie nakładowej' ),
+				array( '/produkt/wizytowki-expres/', 'Wizytówki Express 24h do kompletu na targi' ),
+				array( '/produkt/plakaty-express/', 'Plakaty Express z szybką realizacją' ),
+			),
+			'blog_hints' => array( 'ulotki', 'ekspresowa-poligrafia' ),
+			'faq'        => array(
+				array( 'question' => 'Jak szybko realizowane są ulotki Express w iZebra.pl?', 'answer' => 'Poprawny plik i opłacenie zamówienia do godz. 12:00 gwarantują produkcję i nadanie przesyłki jeszcze tego samego dnia roboczego.' ),
+				array( 'question' => 'Jakie formaty ulotek Express są dostępne od ręki?', 'answer' => 'W trybie Express drukujemy najpopularniejsze formaty A6, A5, DL oraz A4 na papierze kredowym 130g–250g w druku jedno- i dwustronnym.' ),
+				array( 'question' => 'Czy sprawdzacie spady w pilnych plikach Express?', 'answer' => 'Tak, przygotowalnia DTP priorytetowo weryfikuje każdy plik Express pod kątem spadów 3–4 mm, CMYK i krzywych przed puszczeniem na maszynę.' ),
+			),
+		),
+		'plakaty-express'               => array(
+			'products'   => array(
+				array( '/produkt/plakaty/', 'Druk plakatów standardowych od A4 do B0' ),
+				array( '/produkt/wizytowki-expres/', 'Wizytówki Express 24h z wysyłką w dniu zamówienia' ),
+				array( '/produkt/ulotki-express/', 'Ulotki Express na targi i eventy' ),
+			),
+			'blog_hints' => array( 'targi', 'plakat' ),
+			'faq'        => array(
+				array( 'question' => 'Kiedy otrzymam plakaty Express zamówione przed 12:00?', 'answer' => 'Przesyłkę nadajemy tego samego dnia roboczego kurierem DPD lub do Paczkomatu InPost (dla A4/A3), dzięki czemu w większości miast dociera już następnego dnia.' ),
+				array( 'question' => 'Jak zapakowane są plakaty Express w transporcie?', 'answer' => 'Formaty wielkoformatowe pakujemy w wytrzymałe tuby kartonowe, a A4/A3 na płasko w usztywnione koperty/kartony chroniące narożniki.' ),
+				array( 'question' => 'Czy mogę zamówić niewielki nakład plakatów Express od 5–10 sztuk?', 'answer' => 'Tak, dzięki drukowi cyfrowemu i ploterowemu realizujemy już małe nakłady eventowe i konferencyjne bez wysokich kosztów przygotowalni.' ),
+			),
+		),
+		'naklejki'                      => array(
+			'products'   => array(
+				array( '/produkt/wizytowka/', 'Wizytówki firmowe 350g do paczek i zamówień' ),
+				array( '/produkt/ulotki/', 'Ulotki reklamowe i podziękowania za zakup' ),
+				array( '/produkt/plakaty/', 'Plakaty reklamowe do punktu sprzedaży' ),
+			),
+			'blog_hints' => array( 'naklej', 'plik-do-druku' ),
+			'faq'        => array(
+				array( 'question' => 'Czy naklejki reklamowe Warszawa drukujecie na folii odpornej na wodę?', 'answer' => 'Tak, oferujemy zarówno ekonomiczny papier samoprzylepny, jak i trwałą folię samoprzylepną odporną na wilgoć, idealną na opakowania, słoiki i bidony.' ),
+				array( 'question' => 'Czy mogę zamówić naklejki wycinane po dowolnym obrysie?', 'answer' => 'Tak – ploter tnący nacina dowolne kształty (koła, owale, obrys logo) już od małych nakładów bez kosztów wykrojnika metalowego.' ),
+				array( 'question' => 'Jak oznaczyć linię cięcia w pliku PDF na naklejki?', 'answer' => 'Umieść zamknięty wektor linii cięcia na osobnej warstwie lub prześlij projekt ze spadem 3 mm, a nasz dział DTP przygotuje linię nacinania.' ),
+			),
+		),
+		'kalendarze'                    => array(
+			'products'   => array(
+				array( '/produkt/wizytowka/', 'Wizytówki firmowe w tym samym stylu graficznym' ),
+				array( '/produkt/teczki-ofertowe/', 'Teczki ofertowe A4 z logo firmy' ),
+				array( '/produkt/papier-firmowy/', 'Papier firmowy i materiały biurowe z nadrukiem' ),
+			),
+			'blog_hints' => array( 'kalendarze', 'plik-do-druku' ),
+			'faq'        => array(
+				array( 'question' => 'Jakie rodzaje obejmuje druk kalendarzy Warszawa w iZebra.pl?', 'answer' => 'Drukujemy podręczne kalendarzyki listkowe na kredzie 350g z laminatem oraz firmowe kalendarze ścienne i planszowe z indywidualnym projektem.' ),
+				array( 'question' => 'Czy kalendarzyki listkowe mogą mieć zaokrąglone rogi i folię Soft Touch?', 'answer' => 'Tak, zaokrąglone narożniki i uszlachetnienie folią matową, błyszczącą lub Soft Touch sprawiają, że kalendarzyk służy klientowi w portfelu przez cały rok.' ),
+				array( 'question' => 'Czy wykonujecie gotowy projekt kalendarza firmowego z logo?', 'answer' => 'Tak – możesz przesłać własny PDF lub zlecić naszemu studiu graficznemu kompletny skład kalendarium dopasowany do identyfikacji wizualnej firmy.' ),
+			),
+		),
+		'papier-firmowy'                => array(
+			'products'   => array(
+				array( '/produkt/koperty-firmowe-2/', 'Koperty firmowe DL, C5 i C4 z nadrukiem logo' ),
+				array( '/produkt/teczki-ofertowe/', 'Teczki ofertowe A4 z miejscem na wizytówkę' ),
+				array( '/produkt/wizytowka/', 'Wizytówki firmowe 350g' ),
+			),
+			'blog_hints' => array( 'papier-firmowy', 'plik-do-druku' ),
+			'faq'        => array(
+				array( 'question' => 'Czy papier firmowy Warszawa nadaje się do zadruku w biurowej drukarce laserowej?', 'answer' => 'Tak. Drukujemy na wysokogatunkowym papierze offsetowym 90g lub 120g, który bez problemu współpracuje z biurowymi drukarkami laserowymi i atramentowymi.' ),
+				array( 'question' => 'Jakie marginesy zachować przy projektowaniu nagłówka i stopki na papierze A4?', 'answer' => 'Zalecamy minimum 10–15 mm marginesu od krawędzi dla danych adresowych, aby treść nie została przycięta ani zasłonięta podczas druku faktur i pism.' ),
+				array( 'question' => 'Czy mogę zamówić papier firmowy razem z kopertami w jednej przesyłce?', 'answer' => 'Tak – dodaj oba produkty do jednego koszyka, aby otrzymać spójną kolorystycznie korespondencję biznesową jedną przesyłką DPD lub InPost.' ),
+			),
+		),
+		'koperty-firmowe-2'             => array(
+			'products'   => array(
+				array( '/produkt/papier-firmowy/', 'Papier firmowy A4 offset 90g/120g do kompletu' ),
+				array( '/produkt/teczki-ofertowe/', 'Teczki ofertowe A4 z nadrukiem' ),
+				array( '/produkt/wizytowka/', 'Wizytówki firmowe z darmową weryfikacją DTP' ),
+			),
+			'blog_hints' => array( 'koperty', 'plik-do-druku' ),
+			'faq'        => array(
+				array( 'question' => 'Jakie formaty kopert firmowych Warszawa są dostępne z nadrukiem?', 'answer' => 'Oferujemy najpopularniejsze koperty biurowe DL, C6, C5 oraz duże koperty C4 (z oknem lub bez okna) z samoklejącym paskiem HK.' ),
+				array( 'question' => 'Czy nadruk na kopercie może być pełnokolorowy (CMYK)?', 'answer' => 'Tak, realizujemy estetyczny nadruk pełnokolorowy CMYK z zachowaniem marginesu technologicznego ok. 10 mm od krawędzi koperty.' ),
+				array( 'question' => 'Jaki jest minimalny nakład kopert z logo firmy?', 'answer' => 'Drukujemy już od małych nakładów biurowych (100–250 szt.) aż po duże serie wysyłkowe dla firm i kancelarii.' ),
+			),
+		),
+		'bilety-perforowane-numerowane' => array(
+			'products'   => array(
+				array( '/produkt/plakaty/', 'Plakaty reklamowe promujące wydarzenie' ),
+				array( '/produkt/ulotki/', 'Ulotki informacyjne i zaproszenia na event' ),
+				array( '/produkt/dyplomya4/', 'Dyplomy i certyfikaty A4 350g' ),
+			),
+			'blog_hints' => array( 'bilety', 'targi' ),
+			'faq'        => array(
+				array( 'question' => 'Czy bilety perforowane Warszawa mają podwójną numerację (na kuponie i odcinku)?', 'answer' => 'Tak, wykonujemy numerację indywidualną zarówno na części głównej biletu, jak i na odrywanym kuponie kontrolnym za linią perforacji.' ),
+				array( 'question' => 'Jak oznaczyć miejsce perforacji i pole pod numerację w pliku PDF?', 'answer' => 'Zaznacz linię perforacji na osobnej stronie podglądowej lub opisz w uwagach do zamówienia – nasz grafik DTP ustawi perforację i numerację przed drukiem.' ),
+				array( 'question' => 'Na jakim papierze drukujecie bilety i zaproszenia perforowane?', 'answer' => 'Standardowo stosujemy sztywną kredę 250g–350g, zapewniającą trwałość biletu oraz czyste, równe odrywanie kuponu.' ),
+			),
+		),
+		'dyplomya4'                     => array(
+			'products'   => array(
+				array( '/produkt/teczki-ofertowe/', 'Teczki ofertowe A4 do eleganckiego wręczenia dyplomu' ),
+				array( '/produkt/wizytowka/', 'Wizytówki firmowe dla trenerów i organizatorów szkoleń' ),
+				array( '/produkt/bilety-perforowane-numerowane/', 'Bilety i identyfikatory na szkolenia i konferencje' ),
+			),
+			'blog_hints' => array( 'dyplomy', 'plik-do-druku' ),
+			'faq'        => array(
+				array( 'question' => 'Na jakim papierze realizowany jest druk dyplomów Warszawa A4?', 'answer' => 'Drukujemy na eleganckim, sztywnym papierze kredowym 350g lub ozdobnym papierze satynowym, po którym można swobodnie podpisywać się piórem i długopisem.' ),
+				array( 'question' => 'Czy wykonujecie personalizację imion i nazwisk na certyfikatach?', 'answer' => 'Tak – możemy wydrukować zarówno czyste blankiety do ręcznego wypisania, jak i w pełni spersonalizowane dyplomy z listy uczestników w pliku Excel/CSV.' ),
+				array( 'question' => 'Jak szybko dotrą wydrukowane dyplomy A4 przed szkoleniem?', 'answer' => 'Standardowa realizacja to 2–3 dni robocze; przy pilnych szkoleniach skontaktuj się z nami przez /kontakt/, aby potwierdzić priorytetową wysyłkę kurierem DPD lub do Paczkomatu.' ),
+			),
+		),
+		'inne-wydruki'                  => array(
+			'products'   => array(
+				array( '/produkt/wizytowka/', 'Wizytówki firmowe 350g w kalkulatorze online' ),
+				array( '/produkt/ulotki/', 'Ulotki reklamowe i składane online' ),
+				array( '/produkt/plakaty/', 'Plakaty i wydruki wielkoformatowe' ),
+			),
+			'blog_hints' => array( 'plik-do-druku', 'cennik' ),
+			'faq'        => array(
+				array( 'question' => 'Kiedy służy produkt dopłata do wydruków i projektów w iZebra.pl?', 'answer' => 'Pozycja umożliwia szybkie opłacenie indywidualnie wycenionych wydruków niestandardowych, dodatkowych poprawek graficznych lub rozszerzenia nakładu ustalonego z działem obsługi.' ),
+				array( 'question' => 'Jak szybko księgowana jest dopłata przez Przelewy24 lub BLIK?', 'answer' => 'Płatności online (BLIK, szybki przelew Przelewy24) księgują się natychmiastowo, dzięki czemu zlecenie od razu trafia na produkcję.' ),
+				array( 'question' => 'Gdzie wpisać numer zamówienia przy dokonywaniu dopłaty?', 'answer' => 'Numer pierwotnego zamówienia lub ustalenia z maila wpisz w polu „Uwagi do zamówienia” na stronie kasy.' ),
+			),
+		),
+	);
+
+	$all_prod_posts = get_posts(
+		array(
+			'post_type'      => 'product',
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+			'orderby'        => 'ID',
+			'order'          => 'ASC',
+		)
+	);
+
+	foreach ( (array) $all_prod_posts as $pr ) {
+		$pid          = (int) $pr->ID;
+		$slug         = (string) $pr->post_name;
+		$before_score = get_post_meta( $pid, 'rank_math_seo_score', true );
+		if ( ! isset( $product_cross_map[ $slug ] ) ) {
+			continue;
+		}
+		$cfg          = $product_cross_map[ $slug ];
+		$before_kw    = (string) get_post_meta( $pid, 'rank_math_focus_keyword', true );
+		$new_content  = (string) $pr->post_content;
+		$new_excerpt  = (string) $pr->post_excerpt;
+		$changes      = array();
+		$overrides    = array();
+
+		// 1. Uzupełnij pierwszy akapit krótkiego opisu o naturalne wystąpienie istniejącej frazy kluczowej (tylko tam gdzie brakowało)
+		if ( ! empty( $cfg['excerpt_lead'] ) && stripos( $new_excerpt, 'iz-seo-lead' ) === false ) {
+			$pri_kw = trim( explode( ',', $before_kw )[0] );
+			if ( $pri_kw !== '' && ! iz_seo_audit_kw_match( substr( wp_strip_all_tags( $new_excerpt ), 0, 220 ), $pri_kw ) ) {
+				$new_excerpt = '<p class="iz-seo-lead">' . esc_html( $cfg['excerpt_lead'] ) . '</p>' . "\n" . $new_excerpt;
+				$changes[]   = 'added_kw_lead_in_excerpt';
+			}
+		}
+
+		// 2. Uzupełnij opis produktu o blok DTP + FAQ + wzajemne linkowanie (4-5 linków do produktów i poradników blogowych)
+		if ( strpos( $new_content, 'iz-seo-upgrade-v1' ) === false ) {
+			$append_parts = array();
+
+			// Jeśli treść ma < 600 słów lub brak FAQ, dodaj zwięzłą sekcję DTP i FAQ dopasowaną do produktu
+			$faq_items = ! empty( $cfg['faq'] ) ? $cfg['faq'] : array();
+			if ( ! empty( $faq_items ) ) {
+				$faq_html = '<section class="iz-seo-faq-block iz-seo-upgrade-v1">' . "\n"
+					. '<h2>' . esc_html( $pr->post_title ) . ' – najczęstsze pytania i wymagania DTP (FAQ)</h2>' . "\n"
+					. '<p>Wszystkie pliki produkcyjne przesyłane do drukarni internetowej iZebra.pl (oddziały Warszawa ul. Działdowska 3, Kraków i Poznań, zamówienia online 24/7) przechodzą bezpłatną kontrolę techniczną pod kątem spadów 3–4 mm, marginesów bezpiecznych, przestrzeni CMYK 300 DPI oraz zamiany fontów na krzywe.</p>' . "\n";
+				foreach ( $faq_items as $fq ) {
+					$faq_html .= '<h3>' . esc_html( $fq['question'] ) . '</h3>' . "\n";
+					$faq_html .= '<p>' . esc_html( $fq['answer'] ) . '</p>' . "\n";
+				}
+				$faq_html .= '</section>';
+				$append_parts[] = $faq_html;
+			}
+
+			// Wzajemne linkowanie wewnętrzne (3 powiązane produkty + 2 powiązane poradniki blogowe = 5 naturalnych linków z frazami kluczowymi)
+			$links_li = '';
+			foreach ( (array) $cfg['products'] as $pl ) {
+				$links_li .= '<li><a href="' . esc_url( home_url( $pl[0] ) ) . '">' . esc_html( $pl[1] ) . '</a></li>' . "\n";
+			}
+			$matched_blogs = $find_blog_links( isset( $cfg['blog_hints'] ) ? $cfg['blog_hints'] : array( $slug ), 2 );
+			foreach ( $matched_blogs as $bl ) {
+				$links_li .= '<li><a href="' . esc_url( $bl['url'] ) . '">Poradnik: ' . esc_html( $bl['label'] ) . '</a></li>' . "\n";
+			}
+
+			$append_parts[] = '<div class="iz-topic-cluster-box iz-seo-upgrade-v1" data-nosnippet>' . "\n"
+				. '<h3>Powiązane produkty i poradniki DTP</h3>' . "\n"
+				. '<ul>' . "\n" . $links_li . '</ul>' . "\n"
+				. '</div>';
+
+			$new_content .= "\n\n" . implode( "\n\n", $append_parts );
+			$changes[]    = 'added_faq_and_cross_links';
+		}
+
+		if ( ! empty( $cfg['rm_title'] ) ) {
+			$overrides['title'] = $cfg['rm_title'];
+			$changes[]          = 'optimized_rm_title';
+		}
+		if ( ! empty( $cfg['rm_desc'] ) ) {
+			$overrides['desc'] = $cfg['rm_desc'];
+			$changes[]         = 'optimized_rm_desc';
+		}
+
+		if ( ! $dry_run ) {
+			$upd_fields = array();
+			$upd_fmt    = array();
+			if ( $new_content !== (string) $pr->post_content ) {
+				$upd_fields['post_content'] = $new_content;
+				$upd_fmt[]                  = '%s';
+			}
+			if ( $new_excerpt !== (string) $pr->post_excerpt ) {
+				$upd_fields['post_excerpt'] = $new_excerpt;
+				$upd_fmt[]                  = '%s';
+			}
+			if ( ! empty( $upd_fields ) ) {
+				$upd_fields['post_modified']     = current_time( 'mysql' );
+				$upd_fields['post_modified_gmt'] = current_time( 'mysql', true );
+				$upd_fmt[]                       = '%s';
+				$upd_fmt[]                       = '%s';
+				$wpdb->update( $wpdb->posts, $upd_fields, array( 'ID' => $pid ), $upd_fmt, array( '%d' ) );
+				clean_post_cache( $pid );
+			}
+			if ( ! empty( $cfg['rm_title'] ) ) {
+				update_post_meta( $pid, 'rank_math_title', $cfg['rm_title'] );
+			}
+			if ( ! empty( $cfg['rm_desc'] ) ) {
+				update_post_meta( $pid, 'rank_math_description', $cfg['rm_desc'] );
+			}
+			if ( ! empty( $cfg['faq'] ) ) {
+				update_post_meta( $pid, '_iz_seo_faq_items', $cfg['faq'] );
+			}
+		}
+
+		$rendered    = $render_fn( $pr, $new_content, $new_excerpt );
+		$after_score = $calc_score( $pid, $rendered, $overrides );
+		if ( ! $dry_run && $after_score > 0 ) {
+			update_post_meta( $pid, 'rank_math_seo_score', $after_score );
+		}
+
+		$results[] = array(
+			'ID'           => $pid,
+			'post_type'    => 'product',
+			'slug'         => $slug,
+			'title'        => (string) $pr->post_title,
+			'focus_kw'     => $before_kw,
+			'score_before' => $before_score === '' ? null : (int) $before_score,
+			'score_after'  => $after_score,
+			'changes'      => $changes,
+		);
+	}
+
+	// ------------------------------------------------------------------
+	// C. DZISIEJSZY WPIS AUTOMATYCZNY #92062 (oraz ewentualne inne opublikowane wpisy bez rank_math_seo_score)
+	// ------------------------------------------------------------------
+	$null_posts = $wpdb->get_col(
+		"SELECT p.ID
+		 FROM {$wpdb->posts} p
+		 LEFT JOIN {$wpdb->postmeta} pm ON ( p.ID = pm.post_id AND pm.meta_key = 'rank_math_seo_score' )
+		 WHERE p.post_type = 'post'
+		   AND p.post_status = 'publish'
+		   AND ( pm.meta_id IS NULL OR pm.meta_value = '' OR CAST(pm.meta_value AS UNSIGNED) < 80 )"
+	);
+
+	foreach ( (array) $null_posts as $np_id ) {
+		$np_id = (int) $np_id;
+		$bp    = get_post( $np_id );
+		if ( ! $bp ) {
+			continue;
+		}
+		$before_score = get_post_meta( $np_id, 'rank_math_seo_score', true );
+		$before_kw    = (string) get_post_meta( $np_id, 'rank_math_focus_keyword', true );
+		$pri_kw       = trim( explode( ',', $before_kw )[0] );
+		$thumb_id     = (int) get_post_thumbnail_id( $np_id );
+		$thumb_alt    = $thumb_id > 0 ? trim( (string) get_post_meta( $thumb_id, '_wp_attachment_image_alt', true ) ) : '';
+		$changes      = array();
+
+		if ( $thumb_id <= 0 && ! $dry_run && class_exists( 'IZ_SEO_Gemini' ) && function_exists( 'iz_auto_seo_import_featured_image' ) ) {
+			$gd_fb = IZ_SEO_Gemini::generate_gd_mockup_base64(
+				array(
+					'title'     => (string) $bp->post_title,
+					'product'   => 'Poligrafia iZebra.pl',
+					'city'      => 'Warszawa',
+					'company'   => 'Drukarnia iZebra.pl',
+					'spec_line' => 'CMYK 300 DPI | Spad 4 mm',
+					'slot'      => 'guide',
+				)
+			);
+			if ( ! empty( $gd_fb['ok'] ) && ! empty( $gd_fb['base64'] ) ) {
+				$thumb_alt = $pri_kw !== '' ? $pri_kw . ' – ' . $bp->post_title : (string) $bp->post_title;
+				$thumb_id  = iz_auto_seo_import_featured_image(
+					$np_id,
+					(string) $bp->post_name,
+					array(
+						'filename' => $bp->post_name . '.jpg',
+						'base64'   => $gd_fb['base64'],
+						'alt'      => $thumb_alt,
+					)
+				);
+				$changes[] = 'generated_missing_featured_image';
+			}
+		} elseif ( $thumb_id > 0 && $thumb_alt === '' && ! $dry_run ) {
+			$thumb_alt = $pri_kw !== '' ? $pri_kw . ' – ' . $bp->post_title : (string) $bp->post_title;
+			update_post_meta( $thumb_id, '_wp_attachment_image_alt', $thumb_alt );
+			$changes[] = 'filled_missing_thumb_alt';
+		}
+
+		$rendered    = $render_fn( $bp, (string) $bp->post_content );
+		$after_score = $calc_score( $np_id, $rendered );
+		if ( ! $dry_run && $after_score > 0 ) {
+			update_post_meta( $np_id, 'rank_math_seo_score', $after_score );
+			$changes[] = 'saved_rank_math_seo_score';
+		}
+
+		$results[] = array(
+			'ID'               => $np_id,
+			'post_type'        => 'post',
+			'slug'             => (string) $bp->post_name,
+			'title'            => (string) $bp->post_title,
+			'focus_kw'         => $before_kw,
+			'featured_img_id'  => $thumb_id,
+			'featured_img_alt' => $thumb_alt,
+			'score_before'     => $before_score === '' ? null : (int) $before_score,
+			'score_after'      => $after_score,
+			'changes'          => $changes,
+		);
+	}
+
+	$cache_report = $dry_run ? array( 'skipped_dry_run' => true ) : iz_posts_ops_clear_sitemap_and_caches();
+
+	return array(
+		'ok'            => true,
+		'dry_run'       => (bool) $dry_run,
+		'domain'        => $domain,
+		'updated_count' => count( $results ),
+		'cache_report'  => $cache_report,
+		'results'       => $results,
+	);
+}

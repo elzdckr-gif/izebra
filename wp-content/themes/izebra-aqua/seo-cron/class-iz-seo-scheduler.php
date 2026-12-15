@@ -965,6 +965,40 @@ class IZ_SEO_Scheduler {
                 );
             }
 
+            $img_alt_final = ! empty( $article['image_alt'] ) ? sanitize_text_field( (string) $article['image_alt'] ) : ( $focus_kw !== '' ? $focus_kw . ' – ' . sanitize_text_field( (string) $article['post_title'] ) : sanitize_text_field( (string) $article['post_title'] ) );
+            if ( $focus_kw !== '' && stripos( self::normalize_polish_text( $img_alt_final ), self::normalize_polish_text( $focus_kw ) ) === false ) {
+                $img_alt_final = $focus_kw . ' – ' . $img_alt_final;
+            }
+            // Gwarancja obrazka wyróżniającego (Featured Image): jeśli główny generator zawiódł, wymuś fallback PHP GD
+            if ( $attach_id <= 0 && class_exists( 'IZ_SEO_Gemini' ) && method_exists( 'IZ_SEO_Gemini', 'generate_gd_mockup_base64' ) ) {
+                $gd_fb = IZ_SEO_Gemini::generate_gd_mockup_base64(
+                    array(
+                        'title'     => (string) $article['post_title'],
+                        'product'   => (string) $assignment['product']['name'],
+                        'city'      => $assignment['city'] !== '' ? $assignment['city'] : 'Warszawa',
+                        'company'   => ! empty( $article['image_company'] ) ? (string) $article['image_company'] : 'Studio Projektowe Nova',
+                        'spec_line' => ! empty( $article['image_spec_line'] ) ? (string) $article['image_spec_line'] : 'Spad 4 mm | CMYK 300 DPI',
+                        'slot'      => $slot,
+                    )
+                );
+                if ( ! empty( $gd_fb['ok'] ) && ! empty( $gd_fb['base64'] ) ) {
+                    $attach_id = iz_auto_seo_import_featured_image(
+                        $post_id,
+                        $slug,
+                        array(
+                            'filename'  => $slug . '.jpg',
+                            'base64'    => $gd_fb['base64'],
+                            'alt'       => $img_alt_final,
+                            'force_new' => true,
+                        )
+                    );
+                }
+            }
+            if ( $attach_id > 0 ) {
+                update_post_meta( $attach_id, '_wp_attachment_image_alt', $img_alt_final );
+                set_post_thumbnail( $post_id, $attach_id );
+            }
+
             $all_kws = $focus_kw;
             if ( ! empty( $article['additional_keywords'] ) && is_array( $article['additional_keywords'] ) ) {
                 $safe_additional = array();
@@ -990,6 +1024,14 @@ class IZ_SEO_Scheduler {
             update_post_meta( $post_id, 'rank_math_robots', array( 'index' ) );
             update_post_meta( $post_id, 'rank_math_rich_snippet', 'article' );
             update_post_meta( $post_id, 'rank_math_snippet_article_type', 'BlogPosting' );
+
+            // Automatyczne przeliczenie i zapis rank_math_seo_score przy publikacji
+            if ( function_exists( 'iz_pages_seo_calculate_rank_math_score' ) ) {
+                $rm_calc = iz_pages_seo_calculate_rank_math_score( (int) $post_id, $final_content );
+                if ( ! empty( $rm_calc['score'] ) ) {
+                    update_post_meta( $post_id, 'rank_math_seo_score', (int) $rm_calc['score'] );
+                }
+            }
 
             $created_posts = array(
                 array(
@@ -2036,24 +2078,37 @@ class IZ_SEO_Scheduler {
     }
 
     /**
-     * Buduje rozbudowany graf Schema.org JSON-LD:
-     * Organization/LocalBusiness (oddziały Warszawa ul. Działdowska 3, Kraków, Poznań) + Article + FAQPage (1:1 z treścią).
+     * Zwraca kanoniczną definicję węzła Organization / LocalBusiness / ProfessionalService
+     * z WYŁĄCZNIE 3 oficjalnymi oddziałami marki iZebra (Warszawa ul. Działdowska 3, Kraków Bonarka, Poznań ul. Szwedzka 10A).
      */
-    public static function build_post_schema_graph( $post_id = 0, $override = null ) {
+    public static function get_official_organization_node() {
         $home_url = home_url( '/' );
         $org_id   = $home_url . '#iz-organization';
-        $same_as  = function_exists( 'iz_get_official_organization_sameas' ) ? iz_get_official_organization_sameas() : array();
-        $org_desc = function_exists( 'iz_get_official_organization_description' )
-            ? iz_get_official_organization_description()
-            : 'Drukarnia internetowa iZebra.pl – druk wizytówek, ulotek, plakatów i naklejek online 24/7 z wysyłką w 24h.';
+        $org_desc = 'Drukarnia Internetowa iZebra (izebra.pl) – zamówienia druku online 24/7 z dostawą kurierem DPD i do Paczkomatów InPost w całej Polsce (oddziały: Warszawa ul. Działdowska 3, Kraków Bonarka, Poznań ul. Szwedzka 10A). Wizytówki 200 szt. za 55 zł, Wizytówki Express 24h, ulotki, plakaty, banery, naklejki i teczki ofertowe.';
 
-        $org_node = array(
-            '@type'       => array( 'Organization', 'LocalBusiness' ),
+        $map_waw = 'https://www.google.com/maps/place/Drukarnia+internetowa+izebra.pl/@52.2340151,20.9674188,17z/data=!4m8!3m7!1s0x471ecae3eb4a6165:0xdfbbf2c696919463!8m2!3d52.2340151!4d20.9674188!9m1!1b1!16s%2Fg%2F11c6v50x0q';
+        $map_krk = 'https://www.google.com/maps/search/iZebra+Bonarka,+30-962+Krak%C3%B3w';
+        $map_poz = 'https://www.google.com/maps/search/iZebra+ul.+Szwedzka+10A,+61-001+Pozna%C5%84';
+
+        $same_as = array(
+            'https://www.instagram.com/poligrafia_izebra/',
+            'https://www.facebook.com/izebrapl',
+            'https://www.youtube.com/channel/UC186qaNLMf_ZTy4YYvwsBNw',
+            'https://www.orlypoligrafii.pl/profile-698519-poligrafia-internetowa-i-zebra-pl',
+            $map_waw,
+            $map_krk,
+            $map_poz,
+        );
+
+        return array(
+            '@type'       => array( 'Organization', 'LocalBusiness', 'ProfessionalService' ),
             '@id'         => $org_id,
             'name'        => 'Drukarnia internetowa iZebra.pl',
+            'alternateName' => 'iZebra.pl',
             'url'         => $home_url,
             'description' => $org_desc,
             'telephone'   => '+48 504 444 498',
+            'priceRange'  => 'PLN',
             'areaServed'  => array(
                 array( '@type' => 'Country', 'name' => 'Polska' ),
                 array( '@type' => 'City', 'name' => 'Warszawa' ),
@@ -2065,58 +2120,95 @@ class IZ_SEO_Scheduler {
                 'streetAddress'   => 'ul. Działdowska 3',
                 'postalCode'      => '01-184',
                 'addressLocality' => 'Warszawa',
+                'addressRegion'   => 'Mazowieckie',
                 'addressCountry'  => 'PL',
             ),
+            'geo'         => array(
+                '@type'     => 'GeoCoordinates',
+                'latitude'  => 52.2347974,
+                'longitude' => 20.9671114,
+            ),
+            'hasMap'      => $map_waw,
             'department'  => array(
                 array(
-                    '@type'     => 'LocalBusiness',
+                    '@type'     => array( 'LocalBusiness', 'ProfessionalService' ),
                     '@id'       => $home_url . '#iz-branch-warszawa',
                     'name'      => 'Drukarnia internetowa iZebra – Oddział Warszawa',
                     'url'       => $home_url,
                     'telephone' => '+48 504 444 498',
+                    'hasMap'    => $map_waw,
+                    'geo'       => array(
+                        '@type'     => 'GeoCoordinates',
+                        'latitude'  => 52.2347974,
+                        'longitude' => 20.9671114,
+                    ),
                     'address'   => array(
                         '@type'           => 'PostalAddress',
                         'streetAddress'   => 'ul. Działdowska 3',
                         'postalCode'      => '01-184',
                         'addressLocality' => 'Warszawa',
+                        'addressRegion'   => 'Mazowieckie',
                         'addressCountry'  => 'PL',
                     ),
                 ),
                 array(
-                    '@type'     => 'LocalBusiness',
+                    '@type'     => array( 'LocalBusiness', 'ProfessionalService' ),
                     '@id'       => $home_url . '#iz-branch-krakow',
                     'name'      => 'Drukarnia internetowa iZebra – Oddział Kraków',
                     'url'       => $home_url,
                     'telephone' => '+48 504 444 498',
+                    'hasMap'    => $map_krk,
+                    'geo'       => array(
+                        '@type'     => 'GeoCoordinates',
+                        'latitude'  => 50.0279769,
+                        'longitude' => 19.9507208,
+                    ),
                     'address'   => array(
                         '@type'           => 'PostalAddress',
                         'streetAddress'   => 'Bonarka',
                         'postalCode'      => '30-962',
                         'addressLocality' => 'Kraków',
+                        'addressRegion'   => 'Małopolskie',
                         'addressCountry'  => 'PL',
                     ),
                 ),
                 array(
-                    '@type'     => 'LocalBusiness',
+                    '@type'     => array( 'LocalBusiness', 'ProfessionalService' ),
                     '@id'       => $home_url . '#iz-branch-poznan',
                     'name'      => 'Drukarnia internetowa iZebra – Oddział Poznań',
                     'url'       => $home_url,
                     'telephone' => '+48 504 444 498',
+                    'hasMap'    => $map_poz,
+                    'geo'       => array(
+                        '@type'     => 'GeoCoordinates',
+                        'latitude'  => 52.3806700,
+                        'longitude' => 16.9867717,
+                    ),
                     'address'   => array(
                         '@type'           => 'PostalAddress',
                         'streetAddress'   => 'ul. Szwedzka 10A',
                         'postalCode'      => '61-001',
                         'addressLocality' => 'Poznań',
+                        'addressRegion'   => 'Wielkopolskie',
                         'addressCountry'  => 'PL',
                     ),
                 ),
             ),
+            'sameAs'      => $same_as,
         );
-        if ( ! empty( $same_as ) ) {
-            $org_node['sameAs'] = array_values( $same_as );
-        }
+    }
+
+    /**
+     * Buduje rozbudowany graf Schema.org JSON-LD:
+     * Organization/LocalBusiness/ProfessionalService (3 oficjalne oddziały) + Article (dla wpisów) + FAQPage (1:1 z treścią).
+     */
+    public static function build_post_schema_graph( $post_id = 0, $override = null ) {
+        $home_url = home_url( '/' );
+        $org_id   = $home_url . '#iz-organization';
+        $org_node = self::get_official_organization_node();
 
         $p         = $post_id > 0 ? get_post( $post_id ) : null;
+        $ptype     = $p ? (string) $p->post_type : 'post';
         $title     = is_array( $override ) && ! empty( $override['title'] ) ? (string) $override['title'] : ( $p ? (string) $p->post_title : '' );
         $url       = is_array( $override ) && ! empty( $override['url'] ) ? (string) $override['url'] : ( $p ? (string) get_permalink( $p->ID ) : $home_url );
         $desc      = is_array( $override ) && isset( $override['description'] ) ? (string) $override['description'] : ( $p ? (string) get_post_meta( $p->ID, 'rank_math_description', true ) : '' );
@@ -2128,32 +2220,35 @@ class IZ_SEO_Scheduler {
         $mod_iso   = $p ? get_post_modified_time( 'c', true, $p ) : gmdate( 'c' );
         $img_url   = $p ? (string) get_the_post_thumbnail_url( $p->ID, 'full' ) : '';
 
-        $article_node = array(
-            '@type'            => array( 'Article', 'BlogPosting' ),
-            '@id'              => $url . '#iz-article',
-            'headline'         => wp_strip_all_tags( $title ),
-            'description'      => wp_strip_all_tags( $desc ),
-            'url'              => $url,
-            'mainEntityOfPage' => array(
-                '@type' => 'WebPage',
-                '@id'   => $url,
-            ),
-            'inLanguage'       => 'pl-PL',
-            'datePublished'    => $pub_iso,
-            'dateModified'     => $mod_iso,
-            'author'           => array( '@id' => $org_id ),
-            'publisher'        => array( '@id' => $org_id ),
-        );
-        if ( $keywords !== '' ) {
-            $article_node['keywords'] = $keywords;
-        }
-        if ( $img_url !== '' ) {
-            $article_node['image'] = $img_url;
+        $graph = array( $org_node );
+
+        if ( $ptype === 'post' || is_array( $override ) ) {
+            $article_node = array(
+                '@type'            => array( 'Article', 'BlogPosting' ),
+                '@id'              => $url . '#iz-article',
+                'headline'         => wp_strip_all_tags( $title ),
+                'description'      => wp_strip_all_tags( $desc ),
+                'url'              => $url,
+                'mainEntityOfPage' => array(
+                    '@type' => 'WebPage',
+                    '@id'   => $url,
+                ),
+                'inLanguage'       => 'pl-PL',
+                'datePublished'    => $pub_iso,
+                'dateModified'     => $mod_iso,
+                'author'           => array( '@id' => $org_id ),
+                'publisher'        => array( '@id' => $org_id ),
+            );
+            if ( $keywords !== '' ) {
+                $article_node['keywords'] = $keywords;
+            }
+            if ( $img_url !== '' ) {
+                $article_node['image'] = $img_url;
+            }
+            $graph[] = $article_node;
         }
 
-        $graph = array( $org_node, $article_node );
-
-        // FAQPage spójne 1:1 z treścią sekcji FAQ
+        // FAQPage spójne 1:1 z treścią sekcji FAQ (wpisy blogowe, produkty WooCommerce i podstrony ofertowe)
         $faq_items = array();
         if ( is_array( $override ) && ! empty( $override['faq_items'] ) && is_array( $override['faq_items'] ) ) {
             $faq_items = $override['faq_items'];
@@ -2195,10 +2290,13 @@ class IZ_SEO_Scheduler {
     }
 
     /**
-     * Wstrzykuje pełny graf JSON-LD (Organization/LocalBusiness + Article + FAQPage) w <head> wpisu blogowego.
+     * Wstrzykuje pełny graf JSON-LD (Organization/LocalBusiness/ProfessionalService + Article/FAQPage)
+     * w <head> wpisów blogowych, kart produktów WooCommerce oraz podstron ofertowych.
      */
     public static function output_faq_json_ld() {
-        if ( ! is_singular( 'post' ) ) {
+        $is_offer_page = is_page( array( 'kontakt', 'wygeneruj-projekt', 'centrum-pomocy', 'drukujemy', 'oferta-poligraficzna-warszawa', 'projekty', 'zebra' ) );
+        $is_prod       = function_exists( 'is_product' ) && is_product();
+        if ( ! is_singular( 'post' ) && ! $is_prod && ! $is_offer_page ) {
             return;
         }
         $post_id = get_queried_object_id();
