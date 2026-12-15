@@ -2809,13 +2809,10 @@ function iz_card_transform_epo_upload_item( $epo_item ) {
 				),
 				admin_url( 'admin-post.php' )
 			);
-			$epo_item['display'] = "Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)\nZałączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)";
+			$epo_item['display'] = iz_card_get_preview_thumb_html( $token, 'front' ) . ' ' . iz_card_get_preview_thumb_html( $token, 'back' );
 			$epo_item['value']   = "Przód: " . $admin_dl . "\nTył: " . $admin_dl_back;
 		} else {
-			$label = ( $side === 'back' )
-				? 'Załączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)'
-				: 'Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)';
-			$epo_item['display'] = $label;
+			$epo_item['display'] = iz_card_get_preview_thumb_html( $token, $side );
 			$epo_item['value']   = $admin_dl;
 		}
 	}
@@ -2841,6 +2838,32 @@ add_filter( 'woocommerce_add_cart_item_data', function( $cart_item_data, $produc
 
 	$cart_item_data['iz_card_design_token'] = $token;
 	$cart_item_data['iz_card_design_sides'] = $meta['sides'];
+
+	if ( ! empty( $cart_item_data['tmcartepo'] ) && is_array( $cart_item_data['tmcartepo'] ) ) {
+		$has_front_epo = false;
+		foreach ( $cart_item_data['tmcartepo'] as $epo ) {
+			$val = isset( $epo['value'] ) ? (string) $epo['value'] : '';
+			if ( strpos( $val, 'iz_download_card_design' ) !== false && strpos( $val, 'side=front' ) !== false ) {
+				$has_front_epo = true;
+				break;
+			}
+		}
+		if ( $has_front_epo ) {
+			$cart_item_data['tmcartepo'] = array_values(
+				array_filter(
+					$cart_item_data['tmcartepo'],
+					function( $epo ) {
+						$name = isset( $epo['name'] ) ? trim( (string) $epo['name'] ) : '';
+						$val  = isset( $epo['value'] ) ? (string) $epo['value'] : '';
+						if ( $name === '' && strpos( $val, 'iz_download_card_design' ) !== false && strpos( $val, 'side=back' ) !== false && strpos( $val, 'side=front' ) === false ) {
+							return false;
+						}
+						return true;
+					}
+				)
+			);
+		}
+	}
 
 	if ( function_exists( 'WC' ) && WC()->session ) {
 		WC()->session->set( 'iz_active_card_design', '' );
