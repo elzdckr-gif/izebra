@@ -743,7 +743,6 @@ add_shortcode( 'iz_card_generator', function() {
 						<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-bg-center">Wycentruj</button>
 						<button type="button" class="iz-cg-btn iz-cg-btn--danger-soft" id="iz-cg-bg-clear">Usuń tło graficzne</button>
 					</div>
-				</div>
 			</div>
 
 			<!-- Prawa kolumna (45%, sticky): Podgląd Konva.js Retina + Korekta + Zamówienie -->
