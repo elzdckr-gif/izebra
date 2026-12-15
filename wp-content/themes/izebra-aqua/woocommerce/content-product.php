@@ -15,8 +15,39 @@ $express_slugs = array( 'wizytowki-expres', 'ulotki-express', 'plakaty-express' 
 $is_express    = in_array( $slug, $express_slugs, true );
 $is_variable   = $product->is_type( 'variable' );
 $min_price     = $is_variable ? (float) $product->get_variation_price( 'min', true ) : (float) $product->get_price();
+$cat_map       = array(
+	'wizytowka'                     => 'wizytowki',
+	'wizytowki-expres'              => 'wizytowki',
+	'ulotki'                        => 'ulotki-plakaty',
+	'ulotki-express'                => 'ulotki-plakaty',
+	'plakaty'                       => 'ulotki-plakaty',
+	'plakaty-express'               => 'ulotki-plakaty',
+	'papier-firmowy'                => 'materialy-firmowe',
+	'dyplomya4'                     => 'materialy-firmowe',
+	'koperty-firmowe-2'             => 'materialy-firmowe',
+	'teczki-ofertowe'               => 'materialy-firmowe',
+	'inne-wydruki'                  => 'materialy-firmowe',
+	'naklejki'                      => 'reklama-banery',
+	'banery'                        => 'reklama-banery',
+	'bilety-perforowane-numerowane' => 'reklama-banery',
+	'kalendarze'                    => 'kalendarze',
+);
+$data_category = isset( $cat_map[ $slug ] ) ? $cat_map[ $slug ] : '';
+if ( '' === $data_category ) {
+	if ( false !== strpos( $slug, 'wizytowk' ) ) {
+		$data_category = 'wizytowki';
+	} elseif ( false !== strpos( $slug, 'ulotk' ) || false !== strpos( $slug, 'plakat' ) ) {
+		$data_category = 'ulotki-plakaty';
+	} elseif ( false !== strpos( $slug, 'kalendarz' ) ) {
+		$data_category = 'kalendarze';
+	} elseif ( false !== strpos( $slug, 'baner' ) || false !== strpos( $slug, 'naklejk' ) || false !== strpos( $slug, 'bilet' ) ) {
+		$data_category = 'reklama-banery';
+	} else {
+		$data_category = 'materialy-firmowe';
+	}
+}
 ?>
-<li <?php wc_product_class( 'iz-pw-item cg-product-wrap', $product ); ?>>
+<li <?php wc_product_class( 'iz-pw-item cg-product-wrap', $product ); ?> data-category="<?php echo esc_attr( $data_category ); ?>">
 	<a href="<?php echo esc_url( $product->get_permalink() ); ?>" class="iz-pw-tile" aria-label="<?php echo esc_attr( $product->get_name() ); ?>">
 		<div class="iz-pw-tile__top">
 			<?php if ( $is_express ) : ?>

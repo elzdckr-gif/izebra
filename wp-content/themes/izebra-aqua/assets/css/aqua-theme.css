@@ -4427,9 +4427,9 @@ html body.iz-aqua-site.page-id-66191 ul.products > li.product {
   background: #FFFFFF !important;
   background-color: #FFFFFF !important;
   background-image: none !important;
-  border: 1px solid #CBD5E1 !important;
+  border: 1px solid #E5ECEF !important;
   border-radius: 14px !important;
-  box-shadow: 0 10px 24px -4px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.10) !important;
+  box-shadow: 0 4px 16px rgba(15, 35, 45, 0.05) !important;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease !important;
 }
 
@@ -4444,9 +4444,9 @@ html body.iz-aqua-site.tax-product_cat ul.products > li.product:hover,
 html body.iz-aqua-site.woocommerce-page ul.products > li.product:hover,
 html body.iz-aqua-site.page-id-66191 ul.products > li.product:hover {
   transform: translateY(-5px) !important;
-  border-color: #00A8B5 !important;
+  border-color: #00A9B7 !important;
   background-color: #FFFFFF !important;
-  box-shadow: 0 18px 32px -6px rgba(0, 168, 181, 0.26), 0 8px 16px -4px rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 14px 30px rgba(0, 169, 183, 0.14) !important;
 }
 
 /* Interactive 100-pc sets stepper (- / +) in Wizytowki price matrix: clean 3-line stack */
@@ -7052,6 +7052,7 @@ html body.iz-aqua-site.post-type-archive-product #cg-page-wrap > .container,
 html body.iz-aqua-site.tax-product_cat #cg-page-wrap > .container,
 html body.iz-aqua-site.home .content-area > .container,
 html body.iz-aqua-site.home .content-area > .vc_row,
+html body.iz-aqua-site.home .content-area .wpb-content-wrapper > .vc_row.cart-button-home,
 html body.iz-aqua-site.home .content-area > .woocommerce {
   width: 100% !important;
   max-width: 1240px !important;
@@ -7059,6 +7060,9 @@ html body.iz-aqua-site.home .content-area > .woocommerce {
   margin-right: auto !important;
   padding-left: 16px !important;
   padding-right: 16px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
   box-sizing: border-box !important;
 }
 
@@ -7068,14 +7072,21 @@ html body.iz-aqua-site .iz-shop-container .product-wrap,
 html body.iz-aqua-site .iz-shop-container .product-wrap > .row,
 html body.iz-aqua-site.home .content-area > .vc_row .wpb_column,
 html body.iz-aqua-site.home .content-area > .vc_row .vc_column-inner,
+html body.iz-aqua-site.home .content-area .wpb-content-wrapper > .vc_row.cart-button-home .wpb_column,
+html body.iz-aqua-site.home .content-area .wpb-content-wrapper > .vc_row.cart-button-home .vc_column-inner,
+html body.iz-aqua-site.home .content-area .wpb-content-wrapper > .vc_row.cart-button-home .wpb_wrapper,
 html body.iz-aqua-site.home .content-area > .container .woocommerce,
 html body.iz-aqua-site.home .content-area > .vc_row .woocommerce,
+html body.iz-aqua-site.home .content-area .wpb-content-wrapper > .vc_row.cart-button-home .woocommerce,
 html body.iz-aqua-site.home .product-wrap,
 html body.iz-aqua-site.home .product-wrap > .row {
   margin-left: 0 !important;
   margin-right: 0 !important;
   padding-left: 0 !important;
   padding-right: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
   box-sizing: border-box !important;
 }
 
@@ -7119,9 +7130,9 @@ html body.iz-aqua-site.tax-product_cat ul.products > li.product {
   margin: 0 !important;
   padding: 0 !important;
   background: #FFFFFF !important;
-  border: 1px solid #CBD5E1 !important;
+  border: 1px solid #E5ECEF !important;
   border-radius: 14px !important;
-  box-shadow: 0 10px 24px -4px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.10) !important;
+  box-shadow: 0 4px 16px rgba(15, 35, 45, 0.05) !important;
   overflow: hidden !important;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease !important;
 }
@@ -7132,9 +7143,9 @@ html body.iz-aqua-site.woocommerce-shop ul.products > li.product:hover,
 html body.iz-aqua-site.post-type-archive-product ul.products > li.product:hover,
 html body.iz-aqua-site.tax-product_cat ul.products > li.product:hover {
   transform: translateY(-5px) !important;
-  border-color: #00A8B5 !important;
+  border-color: #00A9B7 !important;
   background-color: #FFFFFF !important;
-  box-shadow: 0 18px 32px -6px rgba(0, 168, 181, 0.26), 0 8px 16px -4px rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 14px 30px rgba(0, 169, 183, 0.14) !important;
 }
 
 html body.iz-aqua-site.single-product .related.products {
@@ -7169,8 +7180,8 @@ html body.iz-aqua-site ul.products > li.product > a.iz-pw-tile:hover {
 
 html body.iz-aqua-site ul.products > li.product .iz-pw-tile__top {
   position: absolute !important;
-  top: 10px !important;
-  right: 10px !important;
+  top: 12px !important;
+  right: 12px !important;
   left: auto !important;
   margin: 0 !important;
   min-height: 0 !important;
@@ -7183,10 +7194,53 @@ html body.iz-aqua-site ul.products > li.product .iz-pw-badge--spacer {
 }
 
 html body.iz-aqua-site ul.products > li.product .iz-pw-badge--express {
-  background: #00A8B5 !important;
+  background: #00A9B7 !important;
   color: #FFFFFF !important;
-  border-color: #00A8B5 !important;
-  box-shadow: 0 2px 6px rgba(0, 168, 181, 0.24) !important;
+  border-color: #00A9B7 !important;
+  box-shadow: 0 2px 6px rgba(0, 169, 183, 0.24) !important;
+}
+
+/* Category filter pills above product grid */
+html body.iz-aqua-site .iz-cat-filter {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 4px 0 14px !important;
+  padding: 0 !important;
+}
+
+html body.iz-aqua-site .iz-cat-filter__pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 7px 15px !important;
+  border-radius: 999px !important;
+  border: 1px solid #E5ECEF !important;
+  background: #FFFFFF !important;
+  color: #1F2937 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  cursor: pointer !important;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+html body.iz-aqua-site .iz-cat-filter__pill:hover {
+  border-color: #00A9B7 !important;
+  color: #008B99 !important;
+  background: #F0FAFB !important;
+}
+
+html body.iz-aqua-site .iz-cat-filter__pill.is-active {
+  background: #00A9B7 !important;
+  border-color: #00A9B7 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(0, 169, 183, 0.22) !important;
+}
+
+html body.iz-aqua-site ul.products > li.product.iz-pw-item.is-filtered-out {
+  display: none !important;
 }
 
 @media (max-width: 991px) {

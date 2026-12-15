@@ -2516,6 +2516,38 @@
     });
   }
 
+  function initCategoryFilter() {
+    var bars = document.querySelectorAll('.iz-cat-filter');
+    if (!bars.length) return;
+
+    bars.forEach(function(bar) {
+      var scope = bar.parentElement || document;
+      var grid = scope.querySelector('ul.products');
+      if (!grid) return;
+
+      var pills = bar.querySelectorAll('.iz-cat-filter__pill');
+      var items = grid.querySelectorAll('li.product');
+
+      pills.forEach(function(pill) {
+        pill.addEventListener('click', function() {
+          var filter = pill.getAttribute('data-filter') || 'all';
+
+          pills.forEach(function(p) {
+            var active = p === pill;
+            p.classList.toggle('is-active', active);
+            p.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+
+          items.forEach(function(item) {
+            var cat = item.getAttribute('data-category') || '';
+            var match = filter === 'all' || cat.split(/\s+/).indexOf(filter) !== -1;
+            item.classList.toggle('is-filtered-out', !match);
+          });
+        });
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
     initLiveSearch();
     initMobileDrawer();
@@ -2528,6 +2560,7 @@
     initUnifiedHero();
     initTrustCard();
     initProductCarousel();
+    initCategoryFilter();
     initFrontendTranslations();
     initBreakPopup();
   });
