@@ -757,19 +757,24 @@ add_shortcode( 'iz_card_generator', function() {
 
 			<!-- Prawa kolumna (45%, sticky): Podgląd Konva.js Retina + Korekta + Zamówienie -->
 			<div class="iz-cg-panel iz-cg-panel--preview iz-cg-preview-col">
-
-				<div class="iz-cg-preview-topbar">
-					<div class="iz-cg-side-tabs" role="tablist" aria-label="Strona wizytówki">
-						<button type="button" class="iz-cg-side-tab is-active" data-side="front">Przód (Awers)</button>
-						<button type="button" class="iz-cg-side-tab" data-side="back" id="iz-cg-tab-back" hidden>Tył (Rewers)</button>
-					</div>
-					<div class="iz-cg-view-controls">
-						<div class="iz-cg-zoom-group" role="group" aria-label="Powiększenie podglądu">
-							<button type="button" class="iz-cg-zoom-btn is-active" data-zoom="1">100%</button>
-							<button type="button" class="iz-cg-zoom-btn" data-zoom="1.5">150%</button>
-							<button type="button" class="iz-cg-zoom-btn" data-zoom="2">200%</button>
+				<div class="iz-cg-mobile-sticky-head">
+					<div class="iz-cg-preview-topbar">
+						<div class="iz-cg-side-tabs" role="tablist" aria-label="Strona wizytówki">
+							<button type="button" class="iz-cg-side-tab is-active" data-side="front">Przód (Awers)</button>
+							<button type="button" class="iz-cg-side-tab" data-side="back" id="iz-cg-tab-back" hidden>Tył (Rewers)</button>
 						</div>
-						<button type="button" class="iz-cg-btn iz-cg-btn--reset" id="iz-cg-reset-pos">&#8634; Resetuj układ</button>
+						<div class="iz-cg-view-controls">
+							<div class="iz-cg-zoom-group" role="group" aria-label="Powiększenie podglądu">
+								<button type="button" class="iz-cg-zoom-btn is-active" data-zoom="1">100%</button>
+								<button type="button" class="iz-cg-zoom-btn" data-zoom="1.5">150%</button>
+								<button type="button" class="iz-cg-zoom-btn" data-zoom="2">200%</button>
+							</div>
+							<button type="button" class="iz-cg-btn iz-cg-btn--reset" id="iz-cg-reset-pos">&#8634; Resetuj układ</button>
+						</div>
+					</div>
+
+					<div class="iz-cg-stage-scroll" id="iz-cg-stage-scroll" oncontextmenu="return false;">
+						<div class="iz-cg-konva-mount" id="iz-cg-konva-mount"></div>
 					</div>
 				</div>
 
@@ -782,10 +787,6 @@ add_shortcode( 'iz_card_generator', function() {
 						<button type="button" class="iz-cg-edit-mode-btn is-active" data-edit-mode="text">&#9998; Edytuj elementy</button>
 						<button type="button" class="iz-cg-edit-mode-btn" data-edit-mode="bg">&#128444; Kadruj tło</button>
 					</div>
-				</div>
-
-				<div class="iz-cg-stage-scroll" id="iz-cg-stage-scroll" oncontextmenu="return false;">
-					<div class="iz-cg-konva-mount" id="iz-cg-konva-mount"></div>
 				</div>
 
 				<div class="iz-cg-legend" id="iz-cg-legend">

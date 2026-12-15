@@ -1015,16 +1015,20 @@
 	// =========================================================================
 	// RENDEROWANIE PŁÓTNA KONVA.JS (1:1 Z PDF)
 	// =========================================================================
-	function renderStage() {
+	function renderStage(forceDesktopScale) {
 		if (!el.konvaMount) return;
 		const d = getFormatDims();
-		const pxPerMm = getPxPerMm();
 		const isWork = (state.viewMode === 'work');
 		const isBgMode = (state.editMode === 'bg');
 		const oxMm = isWork ? BLEED_MM : 0;
 		const oyMm = isWork ? BLEED_MM : 0;
 		const stageWMm = isWork ? d.bleedW : d.trimW;
 		const stageHMm = isWork ? d.bleedH : d.trimH;
+		let pxPerMm = getPxPerMm();
+		if (!forceDesktopScale && window.innerWidth <= 960) {
+			const availW = Math.max(220, Math.min(390, (el.konvaMount.parentElement ? el.konvaMount.parentElement.clientWidth : window.innerWidth - 40) - 10));
+			pxPerMm = Math.min(availW / stageWMm, 168 / stageHMm);
+		}
 		const stageW = Math.round(stageWMm * pxPerMm);
 		const stageH = Math.round(stageHMm * pxPerMm);
 
@@ -1829,7 +1833,7 @@
 	function exportTrimPreviewPng(side) {
 		const prevSide = state.activeSide, prevView = state.viewMode, prevSel = state.selectedId, prevZoom = state.zoom;
 		state.activeSide = side; state.viewMode = 'trimmed'; state.selectedId = null; state.zoom = 1;
-		renderStage();
+		renderStage(true);
 		let dataUrl = '';
 		try { if (stage) dataUrl = stage.toDataURL({ mimeType: 'image/png', pixelRatio: 2 }); } catch (e) { dataUrl = ''; }
 		state.activeSide = prevSide; state.viewMode = prevView; state.selectedId = prevSel; state.zoom = prevZoom;
@@ -2142,9 +2146,17 @@
 
 	function initStickyPreviewSync() {
 		// Natywny CSS position:sticky wewnątrz .iz-cg-workspace zatrzymuje podgląd dokładnie na dolnej krawędzi formularza,
-		// bez nachodzenia na dolną sekcję SEO/FAQ.
+		// bez nachodzenia na dolną sekcję SEO/FAQ. Na mobile (<= 960px) przelicza kompaktową skalę po resize.
 		const previewCol = root.querySelector('.iz-cg-panel--preview');
 		if (previewCol) previewCol.style.transform = '';
+		let wasMobile = window.innerWidth <= 960;
+		window.addEventListener('resize', function () {
+			const isMobile = window.innerWidth <= 960;
+			if (isMobile || wasMobile !== isMobile) {
+				wasMobile = isMobile;
+				renderStage();
+			}
+		}, { passive: true });
 	}
 
 	window.IZ_CARD_VALIDATOR = validateAndFixCardLayout;
