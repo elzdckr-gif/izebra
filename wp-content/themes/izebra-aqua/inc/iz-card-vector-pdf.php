@@ -485,7 +485,7 @@ class IZ_TTF_Outliner {
 
 		$cur_x = $centered ? ( $x_pt - ( $total_w / 2.0 ) ) : $x_pt;
 		$scale = $pt / $this->units_per_em;
-		$out   = sprintf( "%.4F %.4F %.4F rg\n", $rgb[0] / 255.0, $rgb[1] / 255.0, $rgb[2] / 255.0 );
+		$out   = IZ_Vector_Card_PDF_Builder::pdf_fill_color( $rgb );
 		$paths = '';
 
 		foreach ( $cps as $cp ) {
@@ -596,24 +596,121 @@ class IZ_TTF_Outliner {
 }
 
 /**
- * Pomocnicze generatory prymitywów wektorowych PDF na siatce 1134 x 661 -> 272.126 x 158.740 pt (96x56 mm).
+ * Pomocnicze generatory prymitywów wektorowych PDF (Prepress Ready):
+ * - Obsługa formatów 90x50 mm (BleedBox 96x56 mm, MediaBox 106x66 mm) oraz 85x55 mm (BleedBox 91x61 mm, MediaBox 101x71 mm)
+ * - Jawne MediaBox, BleedBox, TrimBox
+ * - Znaczniki cięcia 0.25 pt, 100% K (CMYK) poza spadem 3 mm
+ * - Kolory CMYK (czarny tekst jako czyste K, zero żywych fontów, zero kompresji JPEG)
  */
 class IZ_Vector_Card_PDF_Builder {
 
-	const PT_W = 272.126; // 96 mm
-	const PT_H = 158.740; // 56 mm
-	const K    = 0.2399700176; // 272.126 / 1134
+	const MM_TO_PT = 2.8346456692913385; // 72 / 25.4
+	const GRID_W   = 1134.0;
+	const GRID_H   = 661.0;
+
+	/** @var array<string, float> */
+	private static $geom = array();
+
+	public static function get_format_spec( $format = '90x50' ) {
+		$is_85x55  = ( $format === '85x55' );
+		$trim_w_mm = $is_85x55 ? 85.0 : 90.0;
+		$trim_h_mm = $is_85x55 ? 55.0 : 50.0;
+		$bleed_mm  = 3.0;
+		$margin_mm = 5.0; // +5 mm poza BleedBox na znaczniki cięcia
+
+		$bleed_w_mm = $trim_w_mm + ( 2.0 * $bleed_mm );   // 96 mm lub 91 mm
+		$bleed_h_mm = $trim_h_mm + ( 2.0 * $bleed_mm );   // 56 mm lub 61 mm
+		$media_w_mm = $bleed_w_mm + ( 2.0 * $margin_mm ); // 106 mm lub 101 mm
+		$media_h_mm = $bleed_h_mm + ( 2.0 * $margin_mm ); // 66 mm lub 71 mm
+
+		$bleed_x0 = $margin_mm * self::MM_TO_PT;
+		$bleed_y0 = $margin_mm * self::MM_TO_PT;
+		$bleed_w  = $bleed_w_mm * self::MM_TO_PT;
+		$bleed_h  = $bleed_h_mm * self::MM_TO_PT;
+
+		$trim_x0 = ( $margin_mm + $bleed_mm ) * self::MM_TO_PT;
+		$trim_y0 = ( $margin_mm + $bleed_mm ) * self::MM_TO_PT;
+		$trim_w  = $trim_w_mm * self::MM_TO_PT;
+		$trim_h  = $trim_h_mm * self::MM_TO_PT;
+
+		return array(
+			'format'   => $is_85x55 ? '85x55' : '90x50',
+			'media_w'  => $media_w_mm * self::MM_TO_PT,
+			'media_h'  => $media_h_mm * self::MM_TO_PT,
+			'bleed_x0' => $bleed_x0,
+			'bleed_y0' => $bleed_y0,
+			'bleed_x1' => $bleed_x0 + $bleed_w,
+			'bleed_y1' => $bleed_y0 + $bleed_h,
+			'bleed_w'  => $bleed_w,
+			'bleed_h'  => $bleed_h,
+			'trim_x0'  => $trim_x0,
+			'trim_y0'  => $trim_y0,
+			'trim_x1'  => $trim_x0 + $trim_w,
+			'trim_y1'  => $trim_y0 + $trim_h,
+			'trim_w'   => $trim_w,
+			'trim_h'   => $trim_h,
+			'kx'       => $bleed_w / self::GRID_W,
+			'ky'       => $bleed_h / self::GRID_H,
+			'k_uni'    => min( $bleed_w / self::GRID_W, $bleed_h / self::GRID_H ),
+		);
+	}
+
+	/**
+	 * Konwersja RGB [0..255] -> CMYK [0..1]; neutralne ciemne odcienie mapowane na czysty kanał K (100% K dla czerni).
+	 */
+	public static function rgb_to_cmyk( $rgb ) {
+		$r = max( 0, min( 255, (int) $rgb[0] ) );
+		$g = max( 0, min( 255, (int) $rgb[1] ) );
+		$b = max( 0, min( 255, (int) $rgb[2] ) );
+
+		// Czysta czerń i bardzo ciemne neutralne szarości -> czysty kanał K (bez składowych CMY)
+		if ( max( $r, $g, $b ) - min( $r, $g, $b ) <= 14 && max( $r, $g, $b ) <= 38 ) {
+			$lum = ( 0.299 * $r + 0.587 * $g + 0.114 * $b ) / 255.0;
+			$k   = ( $r <= 10 && $g <= 10 && $b <= 10 ) ? 1.0 : max( 0.85, min( 1.0, 1.0 - $lum ) );
+			return array( 0.0, 0.0, 0.0, $k );
+		}
+
+		$rf = $r / 255.0;
+		$gf = $g / 255.0;
+		$bf = $b / 255.0;
+		$k  = 1.0 - max( $rf, $gf, $bf );
+		if ( $k >= 0.999 ) {
+			return array( 0.0, 0.0, 0.0, 1.0 );
+		}
+		$c = ( 1.0 - $rf - $k ) / ( 1.0 - $k );
+		$m = ( 1.0 - $gf - $k ) / ( 1.0 - $k );
+		$y = ( 1.0 - $bf - $k ) / ( 1.0 - $k );
+		return array( max( 0.0, $c ), max( 0.0, $m ), max( 0.0, $y ), max( 0.0, $k ) );
+	}
+
+	public static function pdf_fill_color( $rgb ) {
+		list( $c, $m, $y, $k ) = self::rgb_to_cmyk( $rgb );
+		return sprintf( "%.4F %.4F %.4F %.4F k\n", $c, $m, $y, $k );
+	}
+
+	public static function pdf_stroke_color_vals( $rgb ) {
+		list( $c, $m, $y, $k ) = self::rgb_to_cmyk( $rgb );
+		return sprintf( '%.4F %.4F %.4F %.4F', $c, $m, $y, $k );
+	}
 
 	public static function px( $x300 ) {
-		return $x300 * self::K;
+		return self::$geom['bleed_x0'] + ( $x300 * self::$geom['kx'] );
 	}
 
 	public static function py( $y300 ) {
-		return self::PT_H - ( $y300 * self::K );
+		return self::$geom['bleed_y1'] - ( $y300 * self::$geom['ky'] );
 	}
 
 	public static function ps( $v300 ) {
-		return $v300 * self::K;
+		return $v300 * self::$geom['k_uni'];
+	}
+
+	public static function psx( $v300 ) {
+		return $v300 * self::$geom['kx'];
+	}
+
+	public static function psy( $v300 ) {
+		return $v300 * self::$geom['ky'];
 	}
 
 	public static function fill_rect( $x300, $y300, $w300, $h300, $rgb, $alpha_blend_bg = null, $alpha = 1.0 ) {
@@ -625,19 +722,10 @@ class IZ_Vector_Card_PDF_Builder {
 			);
 		}
 		$x = self::px( $x300 );
-		$w = self::ps( $w300 );
-		$h = self::ps( $h300 );
+		$w = self::psx( $w300 );
+		$h = self::psy( $h300 );
 		$y = self::py( $y300 + $h300 );
-		return sprintf(
-			"%.4F %.4F %.4F rg\n%.3F %.3F %.3F %.3F re f\n",
-			$rgb[0] / 255.0,
-			$rgb[1] / 255.0,
-			$rgb[2] / 255.0,
-			$x,
-			$y,
-			$w,
-			$h
-		);
+		return self::pdf_fill_color( $rgb ) . sprintf( "%.3F %.3F %.3F %.3F re f\n", $x, $y, $w, $h );
 	}
 
 	public static function ellipse_path_pt( $cx, $cy, $rx, $ry ) {
@@ -655,20 +743,20 @@ class IZ_Vector_Card_PDF_Builder {
 	}
 
 	public static function fill_ellipse( $cx300, $cy300, $rx300, $ry300, $rgb ) {
-		return sprintf( "%.4F %.4F %.4F rg\n", $rgb[0] / 255.0, $rgb[1] / 255.0, $rgb[2] / 255.0 )
-			. self::ellipse_path_pt( self::px( $cx300 ), self::py( $cy300 ), self::ps( $rx300 ), self::ps( $ry300 ) )
+		return self::pdf_fill_color( $rgb )
+			. self::ellipse_path_pt( self::px( $cx300 ), self::py( $cy300 ), self::psx( $rx300 ), self::psy( $ry300 ) )
 			. "f\n";
 	}
 
 	/**
-	 * Wektorowe ikonki kontaktowe (słuchawka, koperta, globus, pinezka) w czystych krzywych PDF.
+	 * Wektorowe ikonki kontaktowe (słuchawka, koperta, globus, pinezka) w czystych krzywych CMYK PDF.
 	 */
 	public static function contact_icon( $type, $cx300, $cy300, $rgb, $bg_rgb ) {
 		$cx  = self::px( $cx300 );
 		$cy  = self::py( $cy300 );
-		$col = sprintf( '%.4F %.4F %.4F', $rgb[0] / 255.0, $rgb[1] / 255.0, $rgb[2] / 255.0 );
-		$bg  = sprintf( '%.4F %.4F %.4F', $bg_rgb[0] / 255.0, $bg_rgb[1] / 255.0, $bg_rgb[2] / 255.0 );
-		$out = "q\n{$col} RG {$col} rg 0.85 w 1 J 1 j\n";
+		$col = self::pdf_stroke_color_vals( $rgb );
+		$bg  = self::pdf_stroke_color_vals( $bg_rgb );
+		$out = "q\n{$col} K {$col} k 0.85 w 1 J 1 j\n";
 
 		if ( $type === 'phone' ) {
 			$out .= self::ellipse_path_pt( $cx - 1.5, $cy + 1.8, 0.9, 0.9 ) . "f\n";
@@ -690,7 +778,7 @@ class IZ_Vector_Card_PDF_Builder {
 		} elseif ( $type === 'address' ) {
 			$out .= self::ellipse_path_pt( $cx, $cy + 0.9, 1.85, 1.85 ) . "f\n";
 			$out .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l h f\n", $cx - 1.6, $cy + 0.2, $cx + 1.6, $cy + 0.2, $cx, $cy - 2.7 );
-			$out .= "{$bg} rg\n" . self::ellipse_path_pt( $cx, $cy + 0.9, 0.7, 0.7 ) . "f\n";
+			$out .= "{$bg} k\n" . self::ellipse_path_pt( $cx, $cy + 0.9, 0.7, 0.7 ) . "f\n";
 		}
 
 		$out .= "Q\n";
@@ -698,14 +786,49 @@ class IZ_Vector_Card_PDF_Builder {
 	}
 
 	/**
-	 * Bezstratna ekstrakcja strumieni RGB + 8-bit Alpha (/FlateDecode + /SMask) z zasobu GD logo.
+	 * Rysuje cienkie znaczniki cięcia (0.25 pt, 100% K CMYK) w 4 narożnikach wskazujących TrimBox,
+	 * odsunięte na zewnątrz poza obszar spadu 3 mm (BleedBox), aby nigdy nie wchodziły w spad.
 	 */
-	public static function encode_lossless_png_xobjects( $logo_gd ) {
-		if ( ! $logo_gd ) {
+	public static function draw_trim_marks( $g ) {
+		$gap = 0.5 * self::MM_TO_PT; // 0.5 mm odstępu od krawędzi BleedBox
+		$len = 4.0 * self::MM_TO_PT; // 4.0 mm długości znacznika w strefie 5 mm MediaBox
+
+		$tx0 = $g['trim_x0'];
+		$ty0 = $g['trim_y0'];
+		$tx1 = $g['trim_x1'];
+		$ty1 = $g['trim_y1'];
+
+		$bx0 = $g['bleed_x0'];
+		$by0 = $g['bleed_y0'];
+		$bx1 = $g['bleed_x1'];
+		$by1 = $g['bleed_y1'];
+
+		$out  = "q\n0.25 w\n0 0 0 1 K\n0 J\n";
+		// Lewy dolny narożnik
+		$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $tx0, $by0 - $gap, $tx0, $by0 - $gap - $len );
+		$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $bx0 - $gap, $ty0, $bx0 - $gap - $len, $ty0 );
+		// Prawy dolny narożnik
+		$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $tx1, $by0 - $gap, $tx1, $by0 - $gap - $len );
+		$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $bx1 + $gap, $ty0, $bx1 + $gap + $len, $ty0 );
+		// Lewy górny narożnik
+		$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $tx0, $by1 + $gap, $tx0, $by1 + $gap + $len );
+		$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $bx0 - $gap, $ty1, $bx0 - $gap - $len, $ty1 );
+		// Prawy górny narożnik
+		$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $tx1, $by1 + $gap, $tx1, $by1 + $gap + $len );
+		$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $bx1 + $gap, $ty1, $bx1 + $gap + $len, $ty1 );
+		$out .= "Q\n";
+		return $out;
+	}
+
+	/**
+	 * Bezstratna ekstrakcja strumieni RGB + 8-bit Alpha (/FlateDecode + /SMask) z zasobu GD.
+	 */
+	public static function encode_lossless_png_xobjects( $gd_img ) {
+		if ( ! $gd_img ) {
 			return null;
 		}
-		$w       = imagesx( $logo_gd );
-		$h       = imagesy( $logo_gd );
+		$w       = imagesx( $gd_img );
+		$h       = imagesy( $gd_img );
 		$rgb_raw = '';
 		$alp_raw = '';
 		$has_alp = false;
@@ -714,12 +837,12 @@ class IZ_Vector_Card_PDF_Builder {
 			$row_rgb = '';
 			$row_alp = '';
 			for ( $x = 0; $x < $w; $x++ ) {
-				$rgba     = imagecolorat( $logo_gd, $x, $y );
-				$gd_a     = ( $rgba >> 24 ) & 0x7F;
-				$r        = ( $rgba >> 16 ) & 0xFF;
-				$g        = ( $rgba >> 8 ) & 0xFF;
-				$b        = $rgba & 0xFF;
-				$a8       = (int) round( ( 127 - $gd_a ) * 255 / 127 );
+				$rgba = imagecolorat( $gd_img, $x, $y );
+				$gd_a = ( $rgba >> 24 ) & 0x7F;
+				$r    = ( $rgba >> 16 ) & 0xFF;
+				$g    = ( $rgba >> 8 ) & 0xFF;
+				$b    = $rgba & 0xFF;
+				$a8   = (int) round( ( 127 - $gd_a ) * 255 / 127 );
 				if ( $a8 < 255 ) {
 					$has_alp = true;
 				}
@@ -739,13 +862,17 @@ class IZ_Vector_Card_PDF_Builder {
 	}
 
 	/**
-	 * Buduje 1-stronicowy, czysto wektorowy plik PDF 1.4 (96x56 mm, TrimBox 90x50 mm) dla wybranej strony ('front' lub 'back'),
-	 * ze wszystkimi tekstami zamienionymi na krzywe i bezstratnym logo PNG.
+	 * Buduje 1-stronicowy, produkcyjny plik PDF 1.4 gotowy pod impozycję (MediaBox, BleedBox, TrimBox,
+	 * znaczniki cięcia 0.25 pt 100% K, bezstratne logo/tło PNG, teksty w krzywych wektorowych).
 	 */
-	public static function build_single_side_vector_pdf( $data, $side = 'front', $logo_gd = null ) {
-		$w    = 1134.0;
-		$h    = 661.0;
-		$safe = 130.0; // Twardy margines bezpieczeństwa: 3 mm spad + 8 mm od linii cięcia = 11 mm (130 px @ 300 DPI)
+	public static function build_single_side_vector_pdf( $data, $side = 'front', $logo_gd = null, $bg_gd = null ) {
+		$format     = isset( $data['format'] ) ? (string) $data['format'] : '90x50';
+		self::$geom = self::get_format_spec( $format );
+		$g          = self::$geom;
+
+		$w    = self::GRID_W;
+		$h    = self::GRID_H;
+		$safe = 130.0; // Bezpieczny margines 8 mm od linii cięcia (11 mm od krawędzi BleedBox)
 
 		$layout     = iz_card_normalize_layout( $data['layout'] );
 		$bg_hex     = ( $side === 'back' ) ? $data['bgBack'] : $data['bgFront'];
@@ -792,42 +919,52 @@ class IZ_Vector_Card_PDF_Builder {
 			$contacts[] = array( 'type' => 'address', 'text' => trim( (string) $data['address'] ) );
 		}
 
-		// Przesunięcia Drag & Drop (w jednostkach siatki 1134x661), przycinane do bezpiecznego obszaru 8 mm od linii cięcia
 		$logo_ox = (float) ( $side === 'back' ? ( $data['backLogoOffsetX'] ?? 0 ) : ( $data['logoOffsetX'] ?? 0 ) );
 		$logo_oy = (float) ( $side === 'back' ? ( $data['backLogoOffsetY'] ?? 0 ) : ( $data['logoOffsetY'] ?? 0 ) );
 		$text_ox = (float) ( $side === 'back' ? ( $data['backTextOffsetX'] ?? 0 ) : ( $data['textOffsetX'] ?? 0 ) );
 		$text_oy = (float) ( $side === 'back' ? ( $data['backTextOffsetY'] ?? 0 ) : ( $data['textOffsetY'] ?? 0 ) );
 
-		$stream       = '';
+		// Otwórz strumień zawartości z przycięciem (clip) dokładnie do BleedBox (spady 3 mm)
+		$stream       = sprintf( "q\n%.3F %.3F %.3F %.3F re W n\n", $g['bleed_x0'], $g['bleed_y0'], $g['bleed_w'], $g['bleed_h'] );
 		$use_shading  = false;
-		$shading_c0   = array( 0, 0, 0 );
-		$shading_c1   = array( 0, 0, 0 );
+		$shading_c0   = array( 0, 0, 0, 1 );
+		$shading_c1   = array( 0, 0, 0, 1 );
 		$logo_xobj    = null;
+		$bg_xobj      = null;
 		$logo_draw_op = '';
 
-		// 1. Wektorowe tło
-		if ( $layout === 'dark-executive' ) {
+		// 1. Tło wypełniające cały BleedBox (grafika 2D, gradient CMYK lub jednolity kolor CMYK)
+		if ( $bg_gd ) {
+			$bg_xobj = self::encode_lossless_png_xobjects( $bg_gd );
+			if ( is_array( $bg_xobj ) && ! empty( $bg_xobj['rgb_zlib'] ) ) {
+				$stream .= sprintf( "q %.3F 0 0 %.3F %.3F %.3F cm /ImBg Do Q\n", $g['bleed_w'], $g['bleed_h'], $g['bleed_x0'], $g['bleed_y0'] );
+			} else {
+				$stream .= self::fill_rect( 0, 0, $w, $h, $rgb_bg );
+			}
+		} elseif ( $layout === 'dark-executive' ) {
 			$use_shading = true;
-			$shading_c0  = array( max( 0, $rgb_bg[0] - 8 ) / 255.0, max( 0, $rgb_bg[1] - 8 ) / 255.0, max( 0, $rgb_bg[2] - 6 ) / 255.0 );
-			$shading_c1  = array( min( 255, $rgb_bg[0] + 14 ) / 255.0, min( 255, $rgb_bg[1] + 14 ) / 255.0, min( 255, $rgb_bg[2] + 18 ) / 255.0 );
+			$top_rgb     = array( max( 0, $rgb_bg[0] - 8 ), max( 0, $rgb_bg[1] - 8 ), max( 0, $rgb_bg[2] - 6 ) );
+			$bot_rgb     = array( min( 255, $rgb_bg[0] + 14 ), min( 255, $rgb_bg[1] + 14 ), min( 255, $rgb_bg[2] + 18 ) );
+			$shading_c0  = self::rgb_to_cmyk( $top_rgb );
+			$shading_c1  = self::rgb_to_cmyk( $bot_rgb );
 			$stream     .= "q /Sh1 sh Q\n";
 		} else {
 			$stream .= self::fill_rect( 0, 0, $w, $h, $rgb_bg );
 		}
 
-		// Pomocnicze funkcje rysowania tekstów w krzywych (skala fizyczna 1:1 z canvasem 272x159 px = 272.126x158.740 pt)
+		// Pomocnicze funkcje rysowania tekstów w krzywych (proporcjonalnie bez zniekształceń glifów)
 		$draw_text = function( $txt, $x300, $y300, $max_w300, $size300, $rgb, $is_bold = false, $centered = false, $tracking = 0.0 ) use ( $out_bold, $out_reg ) {
 			$outliner = $is_bold ? $out_bold : $out_reg;
 			if ( ! $outliner ) {
 				return '';
 			}
-			$font_pt = $size300 * self::K * 1.18;
+			$font_pt = $size300 * self::$geom['k_uni'] * 1.18;
 			return $outliner->render_outlined_text(
 				$txt,
 				self::px( $x300 ),
 				self::py( $y300 ),
 				$font_pt,
-				self::ps( $max_w300 ),
+				self::psx( $max_w300 ),
 				$rgb,
 				$centered,
 				$tracking
@@ -1275,23 +1412,33 @@ class IZ_Vector_Card_PDF_Builder {
 			}
 		}
 
-		// Złożenie obiektów PDF 1.4 (MediaBox 96x56 mm, TrimBox 90x50 mm, kompresja Flate strumienia wektorowego)
-		$pt_w  = self::PT_W;
-		$pt_h  = self::PT_H;
-		$bleed = 8.504; // 3 mm
-		$media = sprintf( '0 0 %.3F %.3F', $pt_w, $pt_h );
-		$trim  = sprintf( '%.3F %.3F %.3F %.3F', $bleed, $bleed, $pt_w - $bleed, $pt_h - $bleed );
+		// Zamknij przycięcie do BleedBox i narysuj zewnętrzne linie cięcia (0.25 pt, 100% K)
+		$stream .= "Q\n";
+		$stream .= self::draw_trim_marks( $g );
+
+		// Złożenie obiektów PDF 1.4 (MediaBox, BleedBox, TrimBox, FlateDecode, zero osadzonych fontów)
+		$media = sprintf( '0 0 %.3F %.3F', $g['media_w'], $g['media_h'] );
+		$bleed = sprintf( '%.3F %.3F %.3F %.3F', $g['bleed_x0'], $g['bleed_y0'], $g['bleed_x1'], $g['bleed_y1'] );
+		$trim  = sprintf( '%.3F %.3F %.3F %.3F', $g['trim_x0'], $g['trim_y0'], $g['trim_x1'], $g['trim_y1'] );
 
 		$objects   = array();
 		$next_id   = 4; // 1 = Catalog, 2 = Pages, 3 = Page
 		$res_parts = array();
+		$xobj_refs = array();
 
 		if ( $use_shading ) {
-			$sh_id       = $next_id++;
-			$c0_str      = sprintf( '%.4F %.4F %.4F', $shading_c0[0], $shading_c0[1], $shading_c0[2] );
-			$c1_str      = sprintf( '%.4F %.4F %.4F', $shading_c1[0], $shading_c1[1], $shading_c1[2] );
-			$objects[ $sh_id ] = "<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 {$pt_h} 0 0] /Extend [true true] /Function << /FunctionType 2 /Domain [0 1] /C0 [{$c0_str}] /C1 [{$c1_str}] /N 1 >> >>";
-			$res_parts[] = "/Shading << /Sh1 {$sh_id} 0 R >>";
+			$sh_id             = $next_id++;
+			$c0_str            = sprintf( '%.4F %.4F %.4F %.4F', $shading_c0[0], $shading_c0[1], $shading_c0[2], $shading_c0[3] );
+			$c1_str            = sprintf( '%.4F %.4F %.4F %.4F', $shading_c1[0], $shading_c1[1], $shading_c1[2], $shading_c1[3] );
+			$objects[ $sh_id ] = "<< /ShadingType 2 /ColorSpace /DeviceCMYK /Coords [{$g['bleed_x0']} {$g['bleed_y1']} {$g['bleed_x0']} {$g['bleed_y0']}] /Extend [true true] /Function << /FunctionType 2 /Domain [0 1] /C0 [{$c0_str}] /C1 [{$c1_str}] /N 1 >> >>";
+			$res_parts[]       = "/Shading << /Sh1 {$sh_id} 0 R >>";
+		}
+
+		if ( is_array( $bg_xobj ) && ! empty( $bg_xobj['rgb_zlib'] ) ) {
+			$bg_id             = $next_id++;
+			$bg_bin            = $bg_xobj['rgb_zlib'];
+			$objects[ $bg_id ] = "<< /Type /XObject /Subtype /Image /Width {$bg_xobj['w']} /Height {$bg_xobj['h']} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length " . strlen( $bg_bin ) . " >>\nstream\n" . $bg_bin . "\nendstream";
+			$xobj_refs[]       = "/ImBg {$bg_id} 0 R";
 		}
 
 		if ( is_array( $logo_xobj ) && ! empty( $logo_xobj['rgb_zlib'] ) ) {
@@ -1305,16 +1452,20 @@ class IZ_Vector_Card_PDF_Builder {
 			$im_id             = $next_id++;
 			$rgb_bin           = $logo_xobj['rgb_zlib'];
 			$objects[ $im_id ] = "<< /Type /XObject /Subtype /Image /Width {$logo_xobj['w']} /Height {$logo_xobj['h']} /ColorSpace /DeviceRGB /BitsPerComponent 8{$smask_ref} /Filter /FlateDecode /Length " . strlen( $rgb_bin ) . " >>\nstream\n" . $rgb_bin . "\nendstream";
-			$res_parts[]       = "/XObject << /ImLogo {$im_id} 0 R >>";
+			$xobj_refs[]       = "/ImLogo {$im_id} 0 R";
 		}
 
-		$content_id            = $next_id++;
-		$stream_zlib           = gzcompress( $stream, 6 );
+		if ( ! empty( $xobj_refs ) ) {
+			$res_parts[] = '/XObject << ' . implode( ' ', $xobj_refs ) . ' >>';
+		}
+
+		$content_id             = $next_id++;
+		$stream_zlib            = gzcompress( $stream, 6 );
 		$objects[ $content_id ] = "<< /Filter /FlateDecode /Length " . strlen( $stream_zlib ) . " >>\nstream\n" . $stream_zlib . "\nendstream";
 
 		$objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
 		$objects[2] = '<< /Type /Pages /Kids [3 0 R] /Count 1 >>';
-		$objects[3] = "<< /Type /Page /Parent 2 0 R /MediaBox [{$media}] /TrimBox [{$trim}] /BleedBox [{$media}] /Resources << " . implode( ' ', $res_parts ) . " >> /Contents {$content_id} 0 R >>";
+		$objects[3] = "<< /Type /Page /Parent 2 0 R /MediaBox [{$media}] /BleedBox [{$bleed}] /TrimBox [{$trim}] /Resources << " . implode( ' ', $res_parts ) . " >> /Contents {$content_id} 0 R >>";
 		ksort( $objects );
 
 		$pdf     = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";

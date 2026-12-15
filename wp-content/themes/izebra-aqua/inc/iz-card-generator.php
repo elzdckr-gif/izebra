@@ -1261,8 +1261,8 @@ function iz_card_ajax_ai_propose() {
 	$api_key   = iz_card_get_gemini_api_key();
 
 	if ( $api_key !== '' ) {
-		$sys_instruction = 'Jesteś senior art directorem studia brandingu i drukarni iZebra.pl (standard Behance / MOO). Na podstawie opisu branży i stylu klienta zaproponuj dokładnie 3 zróżnicowane, studyjne projekty wizytówki 90x50 mm (format brutto ze spadami 96x56 mm, bezpieczny margines tekstów min. 8 mm od linii cięcia). '
-			. 'ZASADY ESTETYKI I DTP: '
+		$sys_instruction = 'Jesteś senior art directorem studia brandingu i drukarni iZebra.pl (standard Behance / MOO). Na podstawie opisu branży i stylu klienta zaproponuj dokładnie 3 zróżnicowane, studyjne projekty wizytówki 90x50 mm / 85x55 mm (ze spadami 3 mm, bezpieczny margines tekstów min. 8 mm od linii cięcia). '
+			. 'ZASADY ESTETYKI I DTP (flat 2D background design, top-down view, NO text, NO words, NO 3D mockup): '
 			. '1. Używaj wyłącznie szlachetnych, stonowanych palet studyjnych o wysokim kontraście tekstu względem tła (np. kość słoniowa #FAF8F4, głęboki grafit #161A22, granat #112036, szampańskie złoto #B9975B, szałwia #3B6350, petrol #0F766E, terakota #A8573B) — unikaj jaskrawych, krzykliwych kolorów podstawowych RGB. '
 			. '2. ZASADA CIĘCIA NA GILOTYNIE: projekt NIE MOŻE zawierać ramek obwodowych wokół 4 krawędzi — korzystaj wyłącznie z 6 dostępnych układów: '
 			. 'studio-editorial (jasny minimalizm B2B), split-left (lewy panel 34% w kolorze akcentu + jasna prawa strona), dark-executive (głębokie ciemne matowe tło + cienki dolny pasek akcentu), soft-organic (pastelowe tło + organiczny łuk przy prawej krawędzi), bold-brand (górny blok marki w kolorze akcentu + jasny dół), tech-clean (czysty układ z lewym paskiem akcentu). '
@@ -1449,6 +1449,7 @@ function iz_card_ajax_prepare_files() {
 	};
 
 	$data = array(
+		'format'          => ( isset( $decoded['format'] ) && $decoded['format'] === '85x55' ) ? '85x55' : '90x50',
 		'company'         => sanitize_text_field( mb_substr( (string) ( $decoded['company'] ?? '' ), 0, 60, 'UTF-8' ) ),
 		'fullname'        => sanitize_text_field( mb_substr( (string) ( $decoded['fullname'] ?? '' ), 0, 60, 'UTF-8' ) ),
 		'role'            => sanitize_text_field( mb_substr( (string) ( $decoded['role'] ?? '' ), 0, 60, 'UTF-8' ) ),
@@ -1482,42 +1483,66 @@ function iz_card_ajax_prepare_files() {
 		wp_send_json_error( array( 'message' => 'Podaj przynajmniej nazwę firmy na wizytówce.' ), 400 );
 	}
 
-	// Bezstratne dekodowanie logo PNG (z zachowaniem przezroczystości)
-	$logo_gd = null;
-	if ( ! empty( $_POST['logo_png'] ) ) {
-		$raw_logo = (string) wp_unslash( $_POST['logo_png'] );
-		if ( preg_match( '/^data:image\/(?:png|jpeg);base64,([A-Za-z0-9+\/=]+)$/', $raw_logo, $m ) ) {
+	$decode_gd = function( $raw_uri, $max_bytes = 3500000 ) {
+		if ( ! is_string( $raw_uri ) || $raw_uri === '' ) {
+			return null;
+		}
+		if ( preg_match( '/^data:image\/(?:png|jpeg);base64,([A-Za-z0-9+\/=]+)$/', $raw_uri, $m ) ) {
 			$bin = base64_decode( $m[1], true );
-			if ( is_string( $bin ) && strlen( $bin ) > 0 && strlen( $bin ) <= 3000000 ) {
+			if ( is_string( $bin ) && strlen( $bin ) > 0 && strlen( $bin ) <= $max_bytes ) {
 				$info = @getimagesizefromstring( $bin );
 				if ( is_array( $info ) && in_array( $info[2], array( IMAGETYPE_PNG, IMAGETYPE_JPEG ), true ) ) {
-					$logo_gd = @imagecreatefromstring( $bin );
-					if ( $logo_gd ) {
-						imagesavealpha( $logo_gd, true );
-						if ( $data['removeLogoBg'] ) {
-							$logo_gd = iz_card_strip_white_bg_gd( $logo_gd );
-						}
+					$gd = @imagecreatefromstring( $bin );
+					if ( $gd ) {
+						imagesavealpha( $gd, true );
+						return $gd;
 					}
 				}
 			}
 		}
+		return null;
+	};
+
+	// Bezstratne dekodowanie logo PNG (z zachowaniem przezroczystości) oraz opcjonalnego tła 2D
+	$logo_gd = ! empty( $_POST['logo_png'] ) ? $decode_gd( (string) wp_unslash( $_POST['logo_png'] ), 3000000 ) : null;
+	if ( $logo_gd && $data['removeLogoBg'] ) {
+		$logo_gd = iz_card_strip_white_bg_gd( $logo_gd );
 	}
 
-	// Generowanie czysto wektorowych plików PDF w krzywych (projekt-przod.pdf oraz opcjonalnie projekt-tyl.pdf)
-	$front_pdf_bin = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $data, 'front', $logo_gd );
+	$bg_front_gd = ! empty( $_POST['bg_front_png'] )
+		? $decode_gd( (string) wp_unslash( $_POST['bg_front_png'] ), 5000000 )
+		: ( ! empty( $decoded['bgImageFront'] ) ? $decode_gd( (string) $decoded['bgImageFront'], 5000000 ) : null );
+	$bg_back_gd  = ! empty( $_POST['bg_back_png'] )
+		? $decode_gd( (string) wp_unslash( $_POST['bg_back_png'] ), 5000000 )
+		: ( ! empty( $decoded['bgImageBack'] ) ? $decode_gd( (string) $decoded['bgImageBack'], 5000000 ) : null );
+
+	// Generowanie produkcyjnych plików PDF w krzywych (projekt-przod.pdf oraz opcjonalnie projekt-tyl.pdf)
+	$front_pdf_bin = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $data, 'front', $logo_gd, $bg_front_gd );
 	if ( $front_pdf_bin === '' ) {
 		if ( $logo_gd ) {
 			imagedestroy( $logo_gd );
+		}
+		if ( $bg_front_gd ) {
+			imagedestroy( $bg_front_gd );
+		}
+		if ( $bg_back_gd ) {
+			imagedestroy( $bg_back_gd );
 		}
 		wp_send_json_error( array( 'message' => 'Nie udało się wygenerować wektorowego pliku PDF przodu.' ), 500 );
 	}
 
 	$back_pdf_bin = '';
 	if ( $data['sides'] === 'double' ) {
-		$back_pdf_bin = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $data, 'back', $logo_gd );
+		$back_pdf_bin = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $data, 'back', $logo_gd, $bg_back_gd );
 		if ( $back_pdf_bin === '' ) {
 			if ( $logo_gd ) {
 				imagedestroy( $logo_gd );
+			}
+			if ( $bg_front_gd ) {
+				imagedestroy( $bg_front_gd );
+			}
+			if ( $bg_back_gd ) {
+				imagedestroy( $bg_back_gd );
 			}
 			wp_send_json_error( array( 'message' => 'Nie udało się wygenerować wektorowego pliku PDF tyłu.' ), 500 );
 		}
@@ -1525,6 +1550,12 @@ function iz_card_ajax_prepare_files() {
 
 	if ( $logo_gd ) {
 		imagedestroy( $logo_gd );
+	}
+	if ( $bg_front_gd ) {
+		imagedestroy( $bg_front_gd );
+	}
+	if ( $bg_back_gd ) {
+		imagedestroy( $bg_back_gd );
 	}
 
 	$protected_dir = iz_card_get_protected_dir();
@@ -1552,6 +1583,7 @@ function iz_card_ajax_prepare_files() {
 
 	$meta_payload = array(
 		'token'      => $token,
+		'format'     => $data['format'],
 		'sides'      => $data['sides'],
 		'layout'     => $data['layout'],
 		'company'    => $data['company'],
