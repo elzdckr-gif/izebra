@@ -42,54 +42,12 @@ jobs:
                 echo "$CUR_CRON" | sed -E 's#themes/suave(-child)?/seo-cron/cron-runner\.php#themes/izebra-aqua/seo-cron/cron-runner.php#g' | crontab - || true
               fi
             fi
-            # Pełny backup bazy MySQL przez WP-CLI (wp db export) lub mysqldump (poza public_html, chmod 600)
+            # Pełny backup bazy MySQL przez WP-CLI (wp db export) / fallback mysqldump (poza public_html, chmod 600)
             export PATH="$HOME/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
-            BACKUP_DIR="$HOME/backups/izebra-seo-audit"
-            BACKUP_SQL="$BACKUP_DIR/izebra-pre-seo-audit-2026-12-15.sql"
-            BACKUP_GZ="${BACKUP_SQL}.gz"
-            RECEIPT_FILE="wp-content/themes/izebra-aqua/seo-cron/backup-receipt.json"
             WP_BIN="$(command -v wp || true)"
-            MYSQLDUMP_BIN="$(command -v mysqldump || true)"
             PHP_BIN="$(command -v php82 || command -v php || true)"
-            # Usuń ewentualny pusty plik nagłówkowy gzip (<1000 bajtów)
-            if [ -f "$BACKUP_GZ" ] && [ "$(wc -c < "$BACKUP_GZ" | tr -d ' ')" -lt 1000 ]; then
-              rm -f "$BACKUP_GZ"
-            fi
-            BACKUP_METHOD="existing_verified_backup"
-            BACKUP_ERR=""
-            if [ ! -s "$BACKUP_GZ" ]; then
-              mkdir -p "$BACKUP_DIR"
-              chmod 700 "$BACKUP_DIR" || true
-              rm -f "$BACKUP_SQL"
-              if [ -n "$WP_BIN" ]; then
-                if "$WP_BIN" db export "$BACKUP_SQL" --add-drop-table >/dev/null 2>/tmp/iz_bak.err && [ -s "$BACKUP_SQL" ]; then
-                  gzip -9 -f "$BACKUP_SQL"
-                  BACKUP_METHOD="wp db export"
-                else
-                  BACKUP_ERR="$(cat /tmp/iz_bak.err 2>/dev/null | tr '\n\"' '  ' | head -c 240 || true)"
-                  rm -f "$BACKUP_SQL" "$BACKUP_GZ"
-                fi
-              fi
-              if [ ! -s "$BACKUP_GZ" ] && [ -n "$PHP_BIN" ] && [ -n "$MYSQLDUMP_BIN" ]; then
-                eval "$("$PHP_BIN" -r '$c=file_get_contents("wp-config.php"); foreach(["DB_NAME","DB_USER","DB_PASSWORD","DB_HOST"] as $k){ if(preg_match("/define\(\s*[\x27\"]".$k."[\x27\"]\s*,\s*[\x27\"]([^\x27\"]*)[\x27\"]/",$c,$m)) echo $k."=".escapeshellarg($m[1])."; "; }')"
-                if MYSQL_PWD="$DB_PASSWORD" "$MYSQLDUMP_BIN" --single-transaction --add-drop-table -h "$DB_HOST" -u "$DB_USER" "$DB_NAME" > "$BACKUP_SQL" 2>/tmp/iz_bak.err && [ -s "$BACKUP_SQL" ]; then
-                  gzip -9 -f "$BACKUP_SQL"
-                  BACKUP_METHOD="mysqldump"
-                else
-                  BACKUP_ERR="$(cat /tmp/iz_bak.err 2>/dev/null | tr '\n\"' '  ' | head -c 240 || true)"
-                  rm -f "$BACKUP_SQL" "$BACKUP_GZ"
-                fi
-              fi
-            fi
-            BTS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            if [ -s "$BACKUP_GZ" ]; then
-              chmod 600 "$BACKUP_GZ" || true
-              BSIZE="$(wc -c < "$BACKUP_GZ" | tr -d ' ')"
-              printf '{"ok":true,"path":"%s","bytes":%s,"verified_at_utc":"%s","method":"%s","wp_bin":"%s","mysqldump_bin":"%s"}\n' "$BACKUP_GZ" "$BSIZE" "$BTS" "$BACKUP_METHOD" "${WP_BIN:-none}" "${MYSQLDUMP_BIN:-none}" > "$RECEIPT_FILE"
-              chmod 600 "$RECEIPT_FILE" || true
-            else
-              printf '{"ok":false,"error":"%s","verified_at_utc":"%s","wp_bin":"%s","mysqldump_bin":"%s"}\n' "${BACKUP_ERR:-no_tool}" "$BTS" "${WP_BIN:-none}" "${MYSQLDUMP_BIN:-none}" > "$RECEIPT_FILE"
-              chmod 600 "$RECEIPT_FILE" || true
+            if [ -n "$PHP_BIN" ] && [ -f "wp-content/themes/izebra-aqua/seo-cron/db-backup-cli.php" ]; then
+              "$PHP_BIN" wp-content/themes/izebra-aqua/seo-cron/db-backup-cli.php || true
             fi
             if [ -n "$WP_BIN" ]; then
               "$WP_BIN" autoptimize clear || true
