@@ -201,8 +201,8 @@ class IZ_SEO_Gemini {
                 return $res;
             }
             $last_err = $res;
-            // Jeśli klucz odrzucony (401/403), przerwanie pętli zamiast zbędnych zapytań.
-            if ( isset( $res['http_code'] ) && in_array( (int) $res['http_code'], array( 401, 403 ), true ) ) {
+            // Jeśli klucz odrzucony (401/403) lub brak środków / wyczerpane kredyty (402), przerwanie pętli.
+            if ( isset( $res['http_code'] ) && in_array( (int) $res['http_code'], array( 401, 402, 403 ), true ) ) {
                 break;
             }
         }
@@ -747,12 +747,12 @@ PROMPT;
             '/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf',
         );
         foreach ( $candidates as $path ) {
-            if ( file_exists( $path ) && is_readable( $path ) ) {
+            if ( @file_exists( $path ) && @is_readable( $path ) ) {
                 return $path;
             }
         }
-        foreach ( array( '/usr/local/share/fonts', '/usr/share/fonts' ) as $root ) {
-            if ( is_dir( $root ) ) {
+        foreach ( array( '/usr/share/fonts', '/usr/local/share/fonts' ) as $root ) {
+            if ( @is_dir( $root ) ) {
                 try {
                     $it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $root, RecursiveDirectoryIterator::SKIP_DOTS ) );
                     foreach ( $it as $file ) {

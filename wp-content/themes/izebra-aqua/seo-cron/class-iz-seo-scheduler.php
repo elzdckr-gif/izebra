@@ -802,7 +802,9 @@ class IZ_SEO_Scheduler {
                     'gemini_configured_models'      => IZ_SEO_Gemini::get_text_models(),
                     'gemini_note'                   => $live_gen_ok
                         ? 'Wygenerowano pełny szkic przez Gemini Flash API (bez zapisu do bazy).'
-                        : ( $key_ready ? ( 'Błąd generowania Gemini: ' . $live_gen_err ) : 'Brak klucza GEMINI_API_KEY na serwerze — zweryfikowano pełny pipeline strukturalny, kontekst WooCommerce, linkowanie wsteczne i Schema.org na realnych danych WP.' ),
+                        : ( $key_ready
+                            ? ( 'Gemini API odrzuciło wywołanie (HTTP ' . (int) ( $diag['text_api']['http_code'] ?? 0 ) . '): ' . ( $live_gen_err !== '' ? $live_gen_err : (string) ( $diag['text_api']['error'] ?? 'Unknown' ) ) )
+                            : 'Brak klucza GEMINI_API_KEY na serwerze — zweryfikowano pełny pipeline strukturalny, kontekst WooCommerce, linkowanie wsteczne i Schema.org na realnych danych WP.' ),
                     'slot'                          => $slot,
                     'today'                         => $today,
                     'assignment'                    => array(
