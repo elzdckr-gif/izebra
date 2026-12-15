@@ -1072,3 +1072,63 @@ html body.iz-aqua-site .entry-content {
 	margin-bottom: 4px;
 	color: #1e293b;
 }
+
+/* Galeria 10 gotowych szablonów w stylu Canva */
+.iz-cg-templates-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+	margin-top: 6px;
+}
+.iz-cg-tpl-card {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	padding: 7px 9px;
+	border: 1.5px solid #e2e8f0;
+	border-radius: 10px;
+	background: #ffffff;
+	text-align: left;
+	cursor: pointer;
+	transition: all 0.15s ease;
+}
+.iz-cg-tpl-card:hover {
+	border-color: #94a3b8;
+	background: #f8fafc;
+}
+.iz-cg-tpl-card.is-active {
+	border-color: #00a8b5;
+	background: #e6f7f9;
+	box-shadow: 0 2px 8px rgba(0, 168, 181, 0.18);
+}
+.iz-cg-tpl-svg {
+	width: 54px;
+	height: 30px;
+	border-radius: 4px;
+	border: 1px solid rgba(15, 23, 42, 0.14);
+	flex-shrink: 0;
+	overflow: hidden;
+	display: block;
+}
+.iz-cg-tpl-meta {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.iz-cg-tpl-meta strong {
+	font-size: 12px;
+	color: #0f172a;
+	line-height: 1.2;
+}
+.iz-cg-tpl-meta span {
+	font-size: 10.5px;
+	color: #475569;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+@media (max-width: 640px) {
+	.iz-cg-templates-grid {
+		grid-template-columns: 1fr;
+	}
+}

@@ -518,26 +518,25 @@ function iz_card_normalize_layout( $layout ) {
  */
 add_shortcode( 'iz_card_generator', function() {
 	iz_card_enqueue_assets();
-	$remaining = iz_card_get_ai_remaining_quota();
 
 	ob_start();
 	?>
 	<div class="iz-cg-app" id="iz-cg-app" data-nosnippet>
 		<div class="iz-cg-hero">
-			<div class="iz-cg-hero__badge">Kreator AI + Wektorowy PDF w Krzywych</div>
+			<div class="iz-cg-hero__badge">10 Szablonów Dwustronnych + Wektorowy PDF w Krzywych</div>
 			<h1 class="iz-cg-hero__title">Generator wizytówek online</h1>
-			<p class="iz-cg-hero__subtitle">Wpisz swoje dane, opisz styl wizytówki i wygeneruj gotowy projekt z logo oraz kodem QR — a następnie zamów druk z plikiem produkcyjnym ze spadami 3 mm.</p>
+			<p class="iz-cg-hero__subtitle">Wybierz jeden z 10 profesjonalnych szablonów wizytówek, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
 		</div>
 
 		<div class="iz-cg-workspace">
-			<!-- Lewa kolumna (55%): Prosty formularz 4 kroków -->
+			<!-- Lewa kolumna (55%): Formularz 3 kroków + galeria 10 szablonów -->
 			<div class="iz-cg-panel iz-cg-panel--form">
 
-				<!-- Krok 1: Format i wariant zadruku -->
+				<!-- Krok 1: Format, wariant zadruku i galeria 10 szablonów -->
 				<div class="iz-cg-section">
 					<div class="iz-cg-section__head">
 						<span class="iz-cg-step-num">1</span>
-						<h2>Format i wariant zadruku</h2>
+						<h2>Format, zadruk i wybór szablonu (10 układów)</h2>
 					</div>
 					<div class="iz-cg-grid-2">
 						<div class="iz-cg-field">
@@ -566,6 +565,10 @@ add_shortcode( 'iz_card_generator', function() {
 								</label>
 							</div>
 						</div>
+					</div>
+					<div class="iz-cg-field" style="margin-top:12px;">
+						<span class="iz-cg-label">Wybierz szablon wizytówki (dane zostaną zachowane)</span>
+						<div class="iz-cg-templates-grid" id="iz-cg-templates-grid" role="listbox" aria-label="Galeria 10 szablonów wizytówek"></div>
 					</div>
 				</div>
 
@@ -656,36 +659,10 @@ add_shortcode( 'iz_card_generator', function() {
 					</div>
 
 					<div class="iz-cg-field iz-cg-logo-box">
-						<label class="iz-cg-label" for="iz-cg-logo">Wgraj własne logo, tło lub gotowy projekt (do przygotowania pod druk)</label>
+						<label class="iz-cg-label" for="iz-cg-logo">Własne logo (PNG / JPG / SVG, opcjonalne)</label>
 						<div class="iz-cg-upload-row">
-							<input type="file" id="iz-cg-logo" class="iz-cg-file-input" accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jpeg,image/webp,image/svg+xml,application/pdf">
-							<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-logo-clear" hidden>Usuń plik</button>
-						</div>
-
-						<div class="iz-cg-upload-role-box" id="iz-cg-upload-role-box" hidden>
-							<span class="iz-cg-label">Czym jest wgrany plik?</span>
-							<div class="iz-cg-upload-roles">
-								<label><input type="radio" name="iz_cg_upload_role" value="logo" checked> Logo firmy (z usuwaniem tła)</label>
-								<label><input type="radio" name="iz_cg_upload_role" value="bg"> Tło / zdjęcie pod teksty (spad 3 mm)</label>
-								<label><input type="radio" name="iz_cg_upload_role" value="reconstruct"> Gotowy projekt / wzór wizytówki do odtworzenia pod druk (AI Prepress)</label>
-							</div>
-						</div>
-
-						<div class="iz-cg-reconstruct-panel" id="iz-cg-reconstruct-panel" hidden>
-							<label class="iz-cg-label" for="iz-cg-reconstruct-notes">Uwagi do odtworzenia (opcjonalnie)</label>
-							<input type="text" id="iz-cg-reconstruct-notes" class="iz-cg-input" maxlength="240" placeholder="np. zmień tylko numer telefonu na 500 600 700, resztę zostaw tak samo">
-							<button type="button" class="iz-cg-btn iz-cg-btn--ai" id="iz-cg-reconstruct-btn" style="margin-top:8px;width:100%;justify-content:center;">
-								<span aria-hidden="true">&#10024;</span>
-								<span>Odtwórz projekt pod druk (AI Vision)</span>
-							</button>
-							<div class="iz-cg-clarify-box" id="iz-cg-clarify-box" hidden>
-								<strong>AI potrzebuje doprecyzowania przed przygotowaniem pliku do druku:</strong>
-								<div id="iz-cg-clarify-list"></div>
-								<button type="button" class="iz-cg-btn iz-cg-btn--add-line" id="iz-cg-clarify-apply" style="margin-top:8px;">
-									Zastosuj odpowiedzi i wygeneruj projekt
-								</button>
-							</div>
-							<div class="iz-cg-ai-status" id="iz-cg-reconstruct-status" aria-live="polite"></div>
+							<input type="file" id="iz-cg-logo" class="iz-cg-file-input" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml">
+							<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-logo-clear" hidden>Usuń logo</button>
 						</div>
 
 						<div class="iz-cg-logo-bg-tools" id="iz-cg-logo-bg-tools" hidden>
@@ -699,7 +676,7 @@ add_shortcode( 'iz_card_generator', function() {
 								<input type="range" id="iz-cg-logo-tol" min="10" max="120" value="38">
 							</label>
 						</div>
-						<span class="iz-cg-hint" id="iz-cg-logo-hint">Obsługa JPG, PNG, WebP, SVG i PDF (maks. 6 MB).</span>
+						<span class="iz-cg-hint" id="iz-cg-logo-hint">Maks. 6 MB. Logo dopasuje się proporcjonalnie, a teksty automatycznie zawiną się z zachowaniem 4 mm odstępu.</span>
 						<div class="iz-cg-logo-back-wrap" id="iz-cg-logo-back-wrap" hidden>
 							<span class="iz-cg-label">Logo na drugiej stronie (Rewers)</span>
 							<div class="iz-cg-logo-back-modes">
@@ -746,39 +723,13 @@ add_shortcode( 'iz_card_generator', function() {
 					</div>
 				</div>
 
-				<!-- Krok 4: Opis wyglądu wizytówki dla AI + Szybkie inspiracje -->
-				<div class="iz-cg-section">
-					<div class="iz-cg-section__head">
-						<span class="iz-cg-step-num">4</span>
-						<h2>Opisz wizytówkę — AI wygeneruje Twój projekt</h2>
-					</div>
-					<label class="iz-cg-label" for="iz-cg-ai-prompt">Opisz dokładnie, jak ma wyglądać wizytówka (branża, kolory, styl, ew. poprawki)</label>
-					<textarea id="iz-cg-ai-prompt" class="iz-cg-textarea" rows="3" maxlength="360" placeholder="np. salon kosmetyczny, jasny pastel i złoty akcent, styl minimalistyczny i elegancki"></textarea>
-
-					<div class="iz-cg-chips" id="iz-cg-ai-chips" aria-label="Szybkie inspiracje">
-						<button type="button" class="iz-cg-chip" data-prompt="Minimalizm: biel, czerń i dużo światła">Minimalizm: biel, czerń i dużo światła</button>
-						<button type="button" class="iz-cg-chip" data-prompt="Elegancja: ciemny granat ze złotym akcentem">Elegancja: ciemny granat ze złotym akcentem</button>
-						<button type="button" class="iz-cg-chip" data-prompt="Medycyna / Beauty: jasny pastel i delikatna grafika">Medycyna / Beauty: jasny pastel i delikatna grafika</button>
-						<button type="button" class="iz-cg-chip" data-prompt="Budowlanka / Architektura: grafit, pomarańcz i techniczny styl">Budowlanka / Architektura: grafit, pomarańcz i techniczny styl</button>
-						<button type="button" class="iz-cg-chip" data-prompt="IT / Finanse: nowoczesny błękit i czysta typografia">IT / Finanse: nowoczesny błękit i czysta typografia</button>
-						<button type="button" class="iz-cg-chip" data-prompt="Eko / Rzemiosło: ciepły beż, zieleń i tekstura papieru">Eko / Rzemiosło: ciepły beż, zieleń i tekstura papieru</button>
-					</div>
-
-					<div class="iz-cg-ai-bar">
-						<button type="button" class="iz-cg-btn iz-cg-btn--ai iz-cg-btn--ai-main" id="iz-cg-ai-btn">
-							<span class="iz-cg-btn__icon" aria-hidden="true">&#10024;</span>
-							<span id="iz-cg-ai-btn-label">Wygeneruj projekt wizytówki (AI)</span>
-						</button>
-						<span class="iz-cg-ai-quota" id="iz-cg-ai-quota">Pozostało prób AI dziś: <strong><?php echo ( function_exists( 'current_user_can' ) && current_user_can( 'manage_options' ) ) ? '&infin; (Admin)' : esc_html( (string) $remaining . '/' . (string) IZ_CARD_AI_DAILY_LIMIT ); ?></strong></span>
-					</div>
-
-					<div class="iz-cg-bg-extra-row">
+					<div class="iz-cg-bg-extra-row" style="margin-top:12px;">
 						<label class="iz-cg-btn iz-cg-btn--upload" for="iz-cg-bg-upload">
 							<span>&#128247; Wgraj własne tło / zdjęcie</span>
 							<input type="file" id="iz-cg-bg-upload" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
 						</label>
 						<label class="iz-cg-color-inline">
-							<span>Kolor tła:</span>
+							<span>Kolor tła aktywnej strony:</span>
 							<input type="color" id="iz-cg-bg-color" value="#FFFFFF">
 						</label>
 					</div>
@@ -787,7 +738,6 @@ add_shortcode( 'iz_card_generator', function() {
 						<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-bg-center">Wycentruj</button>
 						<button type="button" class="iz-cg-btn iz-cg-btn--danger-soft" id="iz-cg-bg-clear">Usuń tło graficzne</button>
 					</div>
-					<div class="iz-cg-ai-status" id="iz-cg-ai-status" aria-live="polite"></div>
 				</div>
 			</div>
 
@@ -2314,6 +2264,12 @@ function iz_card_ajax_prepare_files() {
 		'bgFront'         => iz_card_sanitize_hex( $decoded['bgFront'] ?? '#FAF9F6', '#FAF9F6' ),
 		'bgBack'          => iz_card_sanitize_hex( $decoded['bgBack'] ?? '#14171F', '#14171F' ),
 		'accent'          => iz_card_sanitize_hex( $decoded['accent'] ?? '#0F766E', '#0F766E' ),
+		'accentBack'      => iz_card_sanitize_hex( $decoded['accentBack'] ?? ( $decoded['accent'] ?? '#0F766E' ), '#0F766E' ),
+		'bgShapeFront'    => sanitize_key( (string) ( $decoded['bgShapeFront'] ?? 'solid' ) ),
+		'bgShapeBack'     => sanitize_key( (string) ( $decoded['bgShapeBack'] ?? 'solid' ) ),
+		'frameInsetMm'    => isset( $decoded['frameInsetMm'] ) ? max( 0.0, min( 10.0, (float) $decoded['frameInsetMm'] ) ) : 0.0,
+		'vDividerXFront'  => isset( $decoded['vDividerXFront'] ) ? max( 0.0, min( 80.0, (float) $decoded['vDividerXFront'] ) ) : 0.0,
+		'doubleDivider'   => ! empty( $decoded['doubleDividerFront'] ),
 		'accentBarFront'  => ( isset( $decoded['accentBarFront'] ) && in_array( $decoded['accentBarFront'], array( 'none', 'left-strip', 'bottom-strip', 'top-strip' ), true ) ) ? $decoded['accentBarFront'] : 'none',
 		'accentBarBack'   => ( isset( $decoded['accentBarBack'] ) && in_array( $decoded['accentBarBack'], array( 'none', 'left-strip', 'bottom-strip', 'top-strip' ), true ) ) ? $decoded['accentBarBack'] : 'none',
 		'dividerYFront'   => isset( $decoded['dividerYFront'] ) ? max( 0.0, min( 50.0, (float) $decoded['dividerYFront'] ) ) : 0.0,
@@ -2453,8 +2409,12 @@ function iz_card_ajax_prepare_files() {
 	$front_data['elements']  = $elements_front;
 	$front_data['logoBox']   = $logo_box_front;
 	$front_data['qrBox']     = $qr_box_front;
-	$front_data['accentBar'] = $data['accentBarFront'];
-	$front_data['dividerY']  = $data['dividerYFront'];
+	$front_data['accentBar']     = $data['accentBarFront'];
+	$front_data['dividerY']      = $data['dividerYFront'];
+	$front_data['bgShape']       = $data['bgShapeFront'];
+	$front_data['frameInsetMm']  = $data['frameInsetMm'];
+	$front_data['vDividerX']     = $data['vDividerXFront'];
+	$front_data['doubleDivider'] = $data['doubleDivider'];
 
 	$front_pdf_bin = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $front_data, 'front', $logo_gd, $bg_front_gd );
 	if ( $front_pdf_bin === '' ) {
@@ -2476,8 +2436,11 @@ function iz_card_ajax_prepare_files() {
 		$back_data['elements']  = $elements_back;
 		$back_data['logoBox']   = $logo_box_back;
 		$back_data['qrBox']     = $qr_box_back;
-		$back_data['accentBar'] = $data['accentBarBack'];
-		$back_data['dividerY']  = $data['dividerYBack'];
+		$back_data['accent']       = $data['accentBack'];
+		$back_data['accentBar']    = $data['accentBarBack'];
+		$back_data['dividerY']     = $data['dividerYBack'];
+		$back_data['bgShape']      = $data['bgShapeBack'];
+		$back_data['frameInsetMm'] = $data['frameInsetMm'];
 		$effective_back_logo   = null;
 		if ( $data['logoBackMode'] === 'custom' ) {
 			$effective_back_logo = $logo_back_gd;

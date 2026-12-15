@@ -988,26 +988,75 @@ class IZ_Vector_Card_PDF_Builder {
 			$stream .= self::fill_rect( 0, 0, $w, $h, $rgb_bg );
 		}
 
-		// Opcjonalny wektorowy pasek akcentu (pełny spad 3 mm przy jednej krawędzi, brak ramki 4-stronnej)
+		// Kompozycje wektorowe 10 szablonów Canva (pełny spad 3 mm)
+		$bg_shape   = isset( $data['bgShape'] ) ? (string) $data['bgShape'] : 'solid';
 		$accent_bar = isset( $data['accentBar'] ) ? (string) $data['accentBar'] : 'none';
-		if ( ! $bg_gd && $accent_bar === 'left-strip' ) {
-			$strip_w = $g['trim_x0'] + ( 4.2 * self::MM_TO_PT );
-			$stream .= self::fill_rect( 0, 0, $strip_w, $h, $rgb_accent );
-		} elseif ( ! $bg_gd && $accent_bar === 'bottom-strip' ) {
-			$strip_h = $g['trim_y0'] + ( 3.8 * self::MM_TO_PT );
-			$stream .= self::fill_rect( 0, 0, $w, $strip_h, $rgb_accent );
-		} elseif ( ! $bg_gd && $accent_bar === 'top-strip' ) {
-			$strip_h = ( $g['media_h'] - $g['trim_y1'] ) + ( 11.0 * self::MM_TO_PT );
-			$stream .= self::fill_rect( 0, $h - $strip_h, $w, $strip_h, $rgb_accent );
+		if ( ! $bg_gd ) {
+			if ( $bg_shape === 'split-left-42' ) {
+				$split_w = $g['trim_x0'] + ( $g['trim_w'] * 0.42 );
+				$stream .= self::fill_rect( 0, 0, $split_w, $h, $rgb_accent );
+			} elseif ( $bg_shape === 'split-top-38' ) {
+				$top_h   = ( $g['media_h'] - $g['trim_y1'] ) + ( $g['trim_h'] * 0.38 );
+				$stream .= self::fill_rect( 0, $h - $top_h, $w, $top_h, $rgb_accent );
+			} elseif ( $bg_shape === 'geo-corner' ) {
+				$gx0     = $g['trim_x0'] + ( $g['trim_w'] * 0.68 );
+				$gy_bot  = $g['trim_y1'] - ( $g['trim_h'] * 0.38 );
+				$stream .= self::rgb_to_cmyk( $rgb_accent );
+				$stream .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l %.3F %.3F l h f\n", $gx0, $h, $w, $h, $w, $gy_bot, $gx0 + ( 10.0 * self::MM_TO_PT ), $gy_bot );
+			} elseif ( $bg_shape === 'diagonal-split' ) {
+				$dx0     = $g['trim_x0'] + ( $g['trim_w'] * 0.72 );
+				$dx1     = $g['trim_x0'] + ( $g['trim_w'] * 0.48 );
+				$stream .= self::rgb_to_cmyk( $rgb_accent );
+				$stream .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F 0 l %.3F 0 l h f\n", $dx0, $h, $w, $h, $w, $dx1 );
+			} elseif ( $bg_shape === 'soft-pill' ) {
+				$soft_rgb = iz_card_mix_rgb( $bg_hex, $accent_hex, 0.16 );
+				$px0      = $g['trim_x0'] + ( $g['trim_w'] * 0.62 );
+				$py_top   = $g['trim_y1'] - ( $g['trim_h'] * 0.25 );
+				$stream  .= self::fill_rect( $px0, 0, $w - $px0, $py_top, $soft_rgb );
+			} elseif ( $bg_shape === 'left-pillar' || $accent_bar === 'left-strip' ) {
+				$strip_w = $g['trim_x0'] + ( ( $bg_shape === 'left-pillar' ? 10.0 : 4.2 ) * self::MM_TO_PT );
+				$stream .= self::fill_rect( 0, 0, $strip_w, $h, $rgb_accent );
+			} elseif ( $bg_shape === 'bottom-strip' || $accent_bar === 'bottom-strip' ) {
+				$strip_h = $g['trim_y0'] + ( 3.8 * self::MM_TO_PT );
+				$stream .= self::fill_rect( 0, 0, $w, $strip_h, $rgb_accent );
+			} elseif ( $accent_bar === 'top-strip' ) {
+				$strip_h = ( $g['media_h'] - $g['trim_y1'] ) + ( 11.0 * self::MM_TO_PT );
+				$stream .= self::fill_rect( 0, $h - $strip_h, $w, $strip_h, $rgb_accent );
+			}
 		}
 
-		// Opcjonalna cienka pozioma linia oddzielająca stopkę
-		$divider_y_mm = isset( $data['dividerY'] ) ? (float) $data['dividerY'] : 0.0;
+		// Cienka ramka wewnętrzna (np. Royal Frame 4 mm wewnątrz TrimBox)
+		$frame_inset = isset( $data['frameInsetMm'] ) ? (float) $data['frameInsetMm'] : 0.0;
+		if ( $frame_inset >= 2.0 && $frame_inset <= 10.0 ) {
+			$fi_pt   = $frame_inset * self::MM_TO_PT;
+			$fx      = $g['trim_x0'] + $fi_pt;
+			$fy      = $g['trim_y0'] + $fi_pt;
+			$fw      = $g['trim_w'] - ( 2.0 * $fi_pt );
+			$fh      = $g['trim_h'] - ( 2.0 * $fi_pt );
+			$stream .= self::pdf_stroke_color_vals( $rgb_accent ) . " K 0.60 w " . sprintf( "%.3F %.3F %.3F %.3F re S\n", $fx, $fy, $fw, $fh );
+		}
+
+		// Pionowy separator (np. Soft Editorial)
+		$v_div_x = isset( $data['vDividerX'] ) ? (float) $data['vDividerX'] : 0.0;
+		if ( $v_div_x > 0.0 ) {
+			$vx_pt   = $g['trim_x0'] + ( $v_div_x * self::MM_TO_PT );
+			$vy0     = $g['trim_y0'] + ( 6.0 * self::MM_TO_PT );
+			$vy1     = $g['trim_y1'] - ( 6.0 * self::MM_TO_PT );
+			$stream .= self::pdf_stroke_color_vals( $rgb_accent ) . " K 0.50 w " . sprintf( "%.3F %.3F m %.3F %.3F l S\n", $vx_pt, $vy0, $vx_pt, $vy1 );
+		}
+
+		// Pozioma linia podziału (opcjonalnie podwójna dla Botanical & Kraft)
+		$divider_y_mm   = isset( $data['dividerY'] ) ? (float) $data['dividerY'] : 0.0;
+		$double_divider = ! empty( $data['doubleDivider'] );
 		if ( $divider_y_mm > 0.0 ) {
 			$div_y_pt = $g['trim_y1'] - ( $divider_y_mm * self::MM_TO_PT );
 			$div_x0   = $g['trim_x0'] + ( 6.0 * self::MM_TO_PT );
 			$div_x1   = $g['trim_x0'] + $g['trim_w'] - ( 6.0 * self::MM_TO_PT );
-			$stream  .= self::pdf_stroke_color_vals( $rgb_ts ) . " K 0.45 w " . sprintf( "%.3F %.3F m %.3F %.3F l S\n", $div_x0, $div_y_pt, $div_x1, $div_y_pt );
+			$stream  .= self::pdf_stroke_color_vals( $rgb_accent ) . " K 0.45 w " . sprintf( "%.3F %.3F m %.3F %.3F l S\n", $div_x0, $div_y_pt, $div_x1, $div_y_pt );
+			if ( $double_divider ) {
+				$div_y2  = $div_y_pt - ( 1.0 * self::MM_TO_PT );
+				$stream .= self::pdf_stroke_color_vals( $rgb_accent ) . " K 0.35 w " . sprintf( "%.3F %.3F m %.3F %.3F l S\n", $div_x0, $div_y2, $div_x1, $div_y2 );
+			}
 		}
 
 		// Tryb 2 (Etap 2): Renderowanie 1:1 dowolnych niezależnych linijek, ikon SVG i logo z edytora Konva.js (w mm względem TrimBox)
