@@ -2588,7 +2588,7 @@ function iz_card_is_wizytowki_product( $product_id = 0 ) {
 		return true;
 	}
 	$post = get_post( $pid );
-	return ( $post && $post->post_type === 'product' && in_array( $post->post_name, array( 'wizytowka', 'wizytowki-expres' ), true ) );
+	return ( $post && $post->post_type === 'product' && in_array( $post->post_name, array( 'wizytowka', 'wizytowki', 'wizytowki-expres' ), true ) );
 }
 
 /**
@@ -2765,7 +2765,7 @@ add_filter( 'woocommerce_add_to_cart_validation', function( $passed, $product_id
 	}
 
 	$has_manual_2 = ( ! empty( $_FILES['tmcp_upload_2'] ) && ! empty( $_FILES['tmcp_upload_2']['name'] ) );
-	if ( ! $has_manual_2 && $meta['sides'] === 'double' && ! empty( $meta['back_pdf'] ) ) {
+	if ( ! $has_manual_2 && ( $meta['sides'] === 'double' || ! empty( $meta['back_pdf'] ) ) && ! empty( $meta['back_pdf'] ) ) {
 		$_POST['tmcp_upload_2']    = $meta['back_pdf'];
 		$_REQUEST['tmcp_upload_2'] = $meta['back_pdf'];
 	}
@@ -2783,12 +2783,11 @@ function iz_card_transform_epo_upload_item( $epo_item ) {
 	}
 	$norm_val = str_replace( '\\', '/', $epo_item['value'] );
 	if ( preg_match( '#/izebra-generated-designs/(IZ-\d{8}-[a-z0-9]{10,16})/(projekt-(?:przod|tyl)\.pdf)$#', $norm_val, $m ) ) {
-		$token = $m[1];
-		$fname = $m[2];
-		$side  = ( $fname === 'projekt-tyl.pdf' ) ? 'back' : 'front';
-		$label = ( $side === 'back' )
-			? 'Załączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)'
-			: 'Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)';
+		$token     = $m[1];
+		$fname     = $m[2];
+		$side      = ( $fname === 'projekt-tyl.pdf' ) ? 'back' : 'front';
+		$meta      = iz_card_load_design_token_meta( $token );
+		$is_double = ( $meta && ( $meta['sides'] === 'double' || ! empty( $meta['back_pdf'] ) ) && ! empty( $meta['back_pdf'] ) );
 
 		$admin_dl = add_query_arg(
 			array(
@@ -2800,8 +2799,25 @@ function iz_card_transform_epo_upload_item( $epo_item ) {
 			admin_url( 'admin-post.php' )
 		);
 
-		$epo_item['display'] = $label;
-		$epo_item['value']   = $admin_dl;
+		if ( $side === 'front' && $is_double ) {
+			$admin_dl_back = add_query_arg(
+				array(
+					'action' => 'iz_download_card_design',
+					'token'  => $token,
+					'side'   => 'back',
+					'fn'     => '/projekt-tyl.pdf',
+				),
+				admin_url( 'admin-post.php' )
+			);
+			$epo_item['display'] = "Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)\nZałączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)";
+			$epo_item['value']   = "Przód: " . $admin_dl . "\nTył: " . $admin_dl_back;
+		} else {
+			$label = ( $side === 'back' )
+				? 'Załączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)'
+				: 'Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)';
+			$epo_item['display'] = $label;
+			$epo_item['value']   = $admin_dl;
+		}
 	}
 	return $epo_item;
 }
@@ -2924,15 +2940,33 @@ add_filter( 'woocommerce_get_item_data', function( $item_data, $cart_item ) {
 		return $item_data;
 	}
 	$token        = (string) $cart_item['iz_card_design_token'];
+	$design_meta  = iz_card_load_design_token_meta( $token );
+	$is_double    = ( ! empty( $cart_item['iz_card_design_sides'] ) && $cart_item['iz_card_design_sides'] === 'double' )
+		|| ( $design_meta && ! empty( $design_meta['back_pdf'] ) );
 	$replaced_epo = false;
+	$shown_back   = false;
 	if ( is_array( $item_data ) ) {
 		foreach ( $item_data as $idx => $entry ) {
 			$raw_val = isset( $entry['value'] ) ? (string) $entry['value'] : '';
 			$tm_val  = isset( $entry['tm_value'] ) ? (string) $entry['tm_value'] : '';
 			$check   = $raw_val . ' ' . $tm_val;
 			if ( strpos( $check, 'iz_download_card_design' ) !== false ) {
-				$is_back    = ( strpos( $check, 'projekt-tyl.pdf' ) !== false || strpos( $check, 'side=back' ) !== false );
-				$thumb_html = iz_card_get_preview_thumb_html( $token, $is_back ? 'back' : 'front' );
+				$has_front = ( strpos( $check, 'side=front' ) !== false || strpos( $check, 'projekt-przod.pdf' ) !== false );
+				$has_back  = ( strpos( $check, 'side=back' ) !== false || strpos( $check, 'projekt-tyl.pdf' ) !== false );
+				if ( ! $has_front && $has_back && $shown_back ) {
+					unset( $item_data[ $idx ] );
+					continue;
+				}
+				if ( $has_front && $is_double ) {
+					$thumb_html = iz_card_get_preview_thumb_html( $token, 'front' ) . ' ' . iz_card_get_preview_thumb_html( $token, 'back' );
+					$shown_back = true;
+				} else {
+					$is_back    = ( ! $has_front && $has_back );
+					$thumb_html = iz_card_get_preview_thumb_html( $token, $is_back ? 'back' : 'front' );
+					if ( $is_back ) {
+						$shown_back = true;
+					}
+				}
 				$item_data[ $idx ]['value'] = $thumb_html;
 				if ( isset( $item_data[ $idx ]['tm_value'] ) ) {
 					$item_data[ $idx ]['tm_value'] = $thumb_html;
@@ -3034,33 +3068,98 @@ add_action( 'woocommerce_email_after_order_table', function() {
  * W widoku klienta (podziękowanie za zamówienie / Moje konto / mail klienta) zamienia link admin-post
  * na czysty tekst potwierdzenia; w WP Admin i mailu administratora pozostawia klikalny link do PDF.
  */
-add_filter( 'woocommerce_order_item_get_formatted_meta_data', function( $formatted_meta ) {
+add_filter( 'woocommerce_order_item_get_formatted_meta_data', function( $formatted_meta, $order_item = null ) {
 	if ( empty( $formatted_meta ) || ! is_array( $formatted_meta ) ) {
 		return $formatted_meta;
 	}
 	$is_admin_context = ( ! empty( $GLOBALS['iz_card_email_to_admin'] ) )
 		|| ( is_admin() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'manage_options' ) ) );
 
-	if ( $is_admin_context ) {
-		return $formatted_meta;
-	}
-
 	foreach ( $formatted_meta as $meta_id => $meta ) {
-		$disp = isset( $meta->display_value ) ? (string) $meta->display_value : '';
-		if ( strpos( $disp, 'iz_download_card_design' ) !== false ) {
-			$is_back = ( strpos( $disp, 'projekt-tyl.pdf' ) !== false || strpos( $disp, 'side=back' ) !== false );
-			if ( preg_match( '/token=(IZ-\d{8}-[a-z0-9]{10,16})/i', $disp, $tm ) ) {
-				$meta->display_value = iz_card_get_preview_thumb_html( $tm[1], $is_back ? 'back' : 'front' );
-			} else {
-				$meta->display_value = $is_back
-					? '<p>Załączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)</p>'
-					: '<p>Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)</p>';
+		$disp     = isset( $meta->display_value ) ? (string) $meta->display_value : '';
+		$raw      = isset( $meta->value ) ? (string) $meta->value : '';
+		$combined = $disp . ' ' . $raw;
+		if ( strpos( $combined, 'iz_download_card_design' ) === false ) {
+			continue;
+		}
+
+		$token = '';
+		if ( preg_match( '/token=(IZ-\d{8}-[a-z0-9]{10,16})/i', $combined, $tm ) ) {
+			$token = $tm[1];
+		} elseif ( is_object( $order_item ) && method_exists( $order_item, 'get_meta' ) ) {
+			$token = (string) $order_item->get_meta( '_iz_card_design_token', true );
+		}
+
+		$design_meta = ( $token !== '' ) ? iz_card_load_design_token_meta( $token ) : null;
+		$is_double   = ( $design_meta && ( $design_meta['sides'] === 'double' || ! empty( $design_meta['back_pdf'] ) ) && ! empty( $design_meta['back_pdf'] ) );
+		$has_front   = ( strpos( $combined, 'side=front' ) !== false || strpos( $combined, 'projekt-przod.pdf' ) !== false );
+		$has_back    = ( strpos( $combined, 'side=back' ) !== false || strpos( $combined, 'projekt-tyl.pdf' ) !== false );
+		$label_plain = isset( $meta->display_key ) ? trim( wp_strip_all_tags( (string) $meta->display_key ) ) : '';
+
+		// Jeśli tmcp_upload_2 ma pustą etykietę i dotyczy wyłącznie tyłu, nie duplikujemy go przy już połączonym polu przód+tył
+		if ( $label_plain === '' && ! $has_front && $has_back ) {
+			unset( $formatted_meta[ $meta_id ] );
+			continue;
+		}
+
+		if ( $is_admin_context ) {
+			if ( $token !== '' ) {
+				$dl_front = add_query_arg(
+					array(
+						'action' => 'iz_download_card_design',
+						'token'  => $token,
+						'side'   => 'front',
+						'fn'     => '/projekt-przod.pdf',
+					),
+					admin_url( 'admin-post.php' )
+				);
+				if ( $is_double && ( $has_front || ! $has_back ) ) {
+					$dl_back = add_query_arg(
+						array(
+							'action' => 'iz_download_card_design',
+							'token'  => $token,
+							'side'   => 'back',
+							'fn'     => '/projekt-tyl.pdf',
+						),
+						admin_url( 'admin-post.php' )
+					);
+					$meta->display_value = '<p>Przód: <a href="' . esc_url( $dl_front ) . '" target="_blank" rel="noopener">' . esc_html( $dl_front ) . '</a><br>'
+						. 'Tył: <a href="' . esc_url( $dl_back ) . '" target="_blank" rel="noopener">' . esc_html( $dl_back ) . '</a></p>';
+				} elseif ( ! $has_front && $has_back ) {
+					$dl_back = add_query_arg(
+						array(
+							'action' => 'iz_download_card_design',
+							'token'  => $token,
+							'side'   => 'back',
+							'fn'     => '/projekt-tyl.pdf',
+						),
+						admin_url( 'admin-post.php' )
+					);
+					$meta->display_value = '<p><a href="' . esc_url( $dl_back ) . '" target="_blank" rel="noopener">' . esc_html( $dl_back ) . '</a></p>';
+				} else {
+					$meta->display_value = '<p><a href="' . esc_url( $dl_front ) . '" target="_blank" rel="noopener">' . esc_html( $dl_front ) . '</a></p>';
+				}
 			}
+			continue;
+		}
+
+		if ( $token !== '' ) {
+			if ( $is_double && ( $has_front || ! $has_back ) ) {
+				$meta->display_value = iz_card_get_preview_thumb_html( $token, 'front' ) . ' ' . iz_card_get_preview_thumb_html( $token, 'back' );
+			} else {
+				$is_back             = ( ! $has_front && $has_back );
+				$meta->display_value = iz_card_get_preview_thumb_html( $token, $is_back ? 'back' : 'front' );
+			}
+		} else {
+			$is_back             = ( ! $has_front && $has_back );
+			$meta->display_value = $is_back
+				? '<p>Załączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)</p>'
+				: '<p>Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)</p>';
 		}
 	}
 
 	return $formatted_meta;
-}, 30 );
+}, 30, 2 );
 
 /**
  * Dodatkowy wygodny boks pobierania Pliku nr 1 i Pliku nr 2 w panelu zamówienia WooCommerce dla administratora.

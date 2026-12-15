@@ -104,7 +104,7 @@ add_filter( 'woocommerce_order_item_get_formatted_meta_data', function( $formatt
 		if ( preg_match( '/załącz|zalacz|plik/iu', $label ) ) {
 			if ( $val === '' || $val === '-' || $val === ':' ) {
 				unset( $formatted_meta[ $meta_id ] );
-			} elseif ( preg_match( '/https?:\/\/[^\s"<]+\/([^\/\s"<]+)$/i', (string) $meta->display_value, $m ) ) {
+			} elseif ( strpos( (string) $meta->display_value, 'iz_download_card_design' ) === false && preg_match( '/https?:\/\/[^\s"<]+\/([^\/\s"<]+)$/i', (string) $meta->display_value, $m ) ) {
 				$url  = esc_url( $m[0] );
 				$name = esc_html( rawurldecode( $m[1] ) );
 				$meta->display_value = '<p><a href="' . $url . '" target="_blank" rel="noopener">' . $name . '</a></p>';
