@@ -1828,11 +1828,11 @@ function iz_card_ajax_reconstruct_design() {
 	$instructions     = mb_substr( trim( $instructions ), 0, 500, 'UTF-8' );
 	$raw_file         = isset( $_POST['file_data'] ) ? (string) wp_unslash( $_POST['file_data'] ) : '';
 
-	if ( ! preg_match( '/^data:(image\/(?:png|jpeg|webp)|application\/pdf);base64,([A-Za-z0-9+\/=]+)$/', $raw_file, $m ) ) {
+	if ( ! preg_match( '/^data:(image\/(?:png|jpeg|webp)|application\/pdf);base64,([A-Za-z0-9+\/=\s]+)$/', $raw_file, $m ) ) {
 		wp_send_json_error( array( 'message' => 'Wgraj plik JPG, PNG, WebP lub PDF do rekonstrukcji.' ), 400 );
 	}
 	$mime_type = $m[1];
-	$b64_data  = $m[2];
+	$b64_data  = preg_replace( '/\s+/', '', $m[2] );
 	if ( strlen( $b64_data ) > 8500000 ) {
 		wp_send_json_error( array( 'message' => 'Plik jest za duży do analizy (maks. 6 MB).' ), 400 );
 	}
@@ -1899,6 +1899,7 @@ function iz_card_ajax_reconstruct_design() {
 		'generationConfig' => array(
 			'responseMimeType' => 'application/json',
 			'temperature'      => 0.2,
+			'thinkingConfig'   => array( 'thinkingBudget' => 0 ),
 		),
 	);
 
@@ -1920,8 +1921,12 @@ function iz_card_ajax_reconstruct_design() {
 			continue;
 		}
 		$body = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
-		$raw  = $body['candidates'][0]['content']['parts'][0]['text'] ?? '';
-		$json = json_decode( (string) $raw, true );
+		$raw  = (string) ( $body['candidates'][0]['content']['parts'][0]['text'] ?? '' );
+		$raw  = preg_replace( '/^\s*```(?:json)?\s*|\s*```\s*$/i', '', trim( $raw ) );
+		$json = json_decode( $raw, true );
+		if ( is_array( $json ) && isset( $json[0] ) && is_array( $json[0] ) ) {
+			$json = $json[0];
+		}
 		if ( is_array( $json ) && ( ! empty( $json['fields'] ) || ! empty( $json['design'] ) ) ) {
 			$parsed = $json;
 			$source = $vision_model;
@@ -1930,7 +1935,37 @@ function iz_card_ajax_reconstruct_design() {
 	}
 
 	if ( ! is_array( $parsed ) ) {
-		wp_send_json_error( array( 'message' => 'Nie udało się przeanalizować pliku przez Gemini Vision. Spróbuj wyraźniejszego zdjęcia lub JPG/PNG.' ), 500 );
+		wp_send_json_success(
+			array(
+				'source'              => 'local_fallback',
+				'remaining'           => $remaining_before,
+				'fields'              => array(),
+				'clarifyingQuestions' => array(
+					'Nie udało się automatycznie odczytać wszystkich napisów z przesłanego pliku — wpisz lub popraw dane w Kroku 2 oraz podaj preferowane kolory.',
+				),
+				'design'              => array(
+					'name'         => 'Rekonstrukcja Prepress',
+					'layoutType'   => 'left-classic',
+					'logoPosition' => 'top-right',
+					'front'        => array(
+						'bgColorHex'       => '#FFFFFF',
+						'accentColorHex'   => '#0F766E',
+						'primaryTextHex'   => '#0F172A',
+						'secondaryTextHex' => '#334155',
+						'fontFamily'       => 'Montserrat',
+						'accentBar'        => 'left-strip',
+						'bgDataUrl'        => '',
+					),
+					'back'         => array(
+						'bgColorHex'       => '#14171F',
+						'accentColorHex'   => '#0F766E',
+						'primaryTextHex'   => '#FFFFFF',
+						'secondaryTextHex' => '#E2E8F0',
+						'centerLogoAndQr'  => true,
+					),
+				),
+			)
+		);
 	}
 
 	$raw_fields = isset( $parsed['fields'] ) && is_array( $parsed['fields'] ) ? $parsed['fields'] : array();
