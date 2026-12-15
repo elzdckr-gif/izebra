@@ -7115,6 +7115,7 @@ html body.iz-aqua-site ul.products.woogrid {
   list-style: none !important;
 }
 
+html body.iz-aqua-site .product-wrap ul.products li.product.iz-pw-item,
 html body.iz-aqua-site ul.products > li.product.iz-pw-item,
 html body.iz-aqua-site.home ul.products > li.product,
 html body.iz-aqua-site.woocommerce-shop ul.products > li.product,
@@ -7129,23 +7130,26 @@ html body.iz-aqua-site.tax-product_cat ul.products > li.product {
   height: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
-  background: #FFFFFF !important;
-  border: 1px solid #E5ECEF !important;
-  border-radius: 14px !important;
-  box-shadow: 0 4px 16px rgba(15, 35, 45, 0.05) !important;
-  overflow: hidden !important;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  overflow: visible !important;
 }
 
+html body.iz-aqua-site .product-wrap ul.products li.product.iz-pw-item:hover,
 html body.iz-aqua-site ul.products > li.product.iz-pw-item:hover,
 html body.iz-aqua-site.home ul.products > li.product:hover,
 html body.iz-aqua-site.woocommerce-shop ul.products > li.product:hover,
 html body.iz-aqua-site.post-type-archive-product ul.products > li.product:hover,
 html body.iz-aqua-site.tax-product_cat ul.products > li.product:hover {
-  transform: translateY(-5px) !important;
-  border-color: #00A9B7 !important;
-  background-color: #FFFFFF !important;
-  box-shadow: 0 14px 30px rgba(0, 169, 183, 0.14) !important;
+  transform: none !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
 }
 
 html body.iz-aqua-site.single-product .related.products {
@@ -7165,8 +7169,8 @@ html body.iz-aqua-site.single-product .related.products ul.products {
   gap: 18px !important;
 }
 
-html body.iz-aqua-site ul.products > li.product > a.iz-pw-tile,
-html body.iz-aqua-site ul.products > li.product > a.iz-pw-tile:hover {
+html body.iz-aqua-site .product-wrap ul.products li.iz-pw-item .iz-pw-tile,
+html body.iz-aqua-site .product-wrap ul.products > li.product > a.iz-pw-tile {
   position: relative !important;
   display: flex !important;
   flex-direction: column !important;
@@ -7176,8 +7180,27 @@ html body.iz-aqua-site ul.products > li.product > a.iz-pw-tile:hover {
   height: 100% !important;
   padding: 36px 12px 16px !important;
   box-sizing: border-box !important;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  border: 1px solid #e2eaee !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 20px rgba(15, 35, 45, 0.06) !important;
+  overflow: hidden !important;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease !important;
 }
 
+html body.iz-aqua-site .product-wrap ul.products li.iz-pw-item .iz-pw-tile:hover,
+html body.iz-aqua-site .product-wrap ul.products li.iz-pw-item:hover .iz-pw-tile,
+html body.iz-aqua-site .product-wrap ul.products > li.product > a.iz-pw-tile:hover {
+  transform: translateY(-5px) !important;
+  border: 1px solid #00a9b7 !important;
+  border-color: #00a9b7 !important;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 14px 30px rgba(0, 169, 183, 0.14) !important;
+}
+
+html body.iz-aqua-site .product-wrap ul.products li.iz-pw-item .iz-pw-tile .iz-pw-tile__top,
 html body.iz-aqua-site ul.products > li.product .iz-pw-tile__top {
   position: absolute !important;
   top: 12px !important;
@@ -7185,18 +7208,22 @@ html body.iz-aqua-site ul.products > li.product .iz-pw-tile__top {
   left: auto !important;
   margin: 0 !important;
   min-height: 0 !important;
-  z-index: 3 !important;
+  z-index: 2 !important;
   pointer-events: none !important;
 }
 
+html body.iz-aqua-site .product-wrap ul.products li.iz-pw-item .iz-pw-tile .iz-pw-badge--spacer,
 html body.iz-aqua-site ul.products > li.product .iz-pw-badge--spacer {
   display: none !important;
 }
 
+html body.iz-aqua-site .product-wrap ul.products li.iz-pw-item .iz-pw-tile .iz-pw-badge--express,
 html body.iz-aqua-site ul.products > li.product .iz-pw-badge--express {
-  background: #00A9B7 !important;
-  color: #FFFFFF !important;
-  border-color: #00A9B7 !important;
+  position: static !important;
+  margin: 0 !important;
+  background: #00a9b7 !important;
+  color: #ffffff !important;
+  border-color: #00a9b7 !important;
   box-shadow: 0 2px 6px rgba(0, 169, 183, 0.24) !important;
 }
 
