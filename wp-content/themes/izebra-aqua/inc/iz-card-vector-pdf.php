@@ -1061,7 +1061,7 @@ class IZ_Vector_Card_PDF_Builder {
 					);
 				}
 				$gap_mm     = 3.5;
-				$est_line_h = max( 4.5, $font_pt * self::PT_TO_MM * 2.2 );
+				$est_line_h = max( 4.5, ( $font_pt / self::MM_TO_PT ) * 2.2 );
 				foreach ( $obstacles as $ob ) {
 					if ( $ob['yMm'] < ( $y_mm + $est_line_h ) && ( $ob['yMm'] + $ob['hMm'] + $gap_mm ) > $y_mm ) {
 						if ( $align === 'right' ) {
