@@ -26,8 +26,8 @@
 		fullname: 'Anna Kowalska',
 		role: 'Kosmetolog & Właścicielka',
 		phone: '+48 504 444 498',
-		email: 'kontakt@lumina-studio.pl',
-		website: 'www.lumina-studio.pl',
+		email: 'kontakt@twoja-firma.pl',
+		website: 'www.twoja-firma.pl',
 		address: 'ul. Mokotowska 42, 00-543 Warszawa',
 		extra: ''
 	};

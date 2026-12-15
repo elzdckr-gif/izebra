@@ -8184,3 +8184,35 @@ html body.iz-aqua-site .iz-fullwidth-page > .entry-content > .iz-seo-dtp-note:la
   font-weight: 700;
   color: #0f172a;
 }
+
+/* Spójny kontener szerokości i marginesy boczne dla podstron (body.page:not(.home)) */
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .iz-fullwidth-page .entry-content > .vc_row.vc_row-fluid,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .iz-fullwidth-page .entry-content > .wpb-content-wrapper > .vc_row.vc_row-fluid,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .iz-fullwidth-page .entry-content > .iz-faq-block,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .iz-fullwidth-page .entry-content > .iz-topic-cluster-box,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .iz-fullwidth-page .entry-content > .iz-seo-upgrade-v1,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .entry-content > .iz-faq-block,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .entry-content > .iz-topic-cluster-box,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .entry-content > .iz-seo-upgrade-v1 {
+  width: 100%;
+  max-width: 1240px;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 767px) {
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .iz-fullwidth-page .entry-content > .vc_row.vc_row-fluid,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .iz-fullwidth-page .entry-content > .wpb-content-wrapper > .vc_row.vc_row-fluid,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .iz-fullwidth-page .entry-content > .iz-faq-block,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .iz-fullwidth-page .entry-content > .iz-topic-cluster-box,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .iz-fullwidth-page .entry-content > .iz-seo-upgrade-v1,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .entry-content > .iz-faq-block,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .entry-content > .iz-topic-cluster-box,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .entry-content > .iz-seo-upgrade-v1 {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+}

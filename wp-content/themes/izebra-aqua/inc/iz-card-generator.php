@@ -609,11 +609,11 @@ add_shortcode( 'iz_card_generator', function() {
 					<div class="iz-cg-grid-2">
 						<div class="iz-cg-field">
 							<label class="iz-cg-label" for="iz-cg-email">Adres e-mail</label>
-							<input type="email" id="iz-cg-email" class="iz-cg-input" data-field="email" maxlength="70" value="kontakt@lumina-studio.pl" placeholder="biuro@twojafirma.pl">
+							<input type="email" id="iz-cg-email" class="iz-cg-input" data-field="email" maxlength="70" value="kontakt@twoja-firma.pl" placeholder="biuro@twojafirma.pl">
 						</div>
 						<div class="iz-cg-field">
 							<label class="iz-cg-label" for="iz-cg-website">Strona WWW</label>
-							<input type="text" id="iz-cg-website" class="iz-cg-input" data-field="website" maxlength="70" value="www.lumina-studio.pl" placeholder="www.twojafirma.pl">
+							<input type="text" id="iz-cg-website" class="iz-cg-input" data-field="website" maxlength="70" value="www.twoja-firma.pl" placeholder="www.twojafirma.pl">
 						</div>
 					</div>
 
