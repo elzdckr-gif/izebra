@@ -996,6 +996,18 @@ class IZ_Vector_Card_PDF_Builder {
 		} elseif ( ! $bg_gd && $accent_bar === 'bottom-strip' ) {
 			$strip_h = $g['trim_y0'] + ( 3.8 * self::MM_TO_PT );
 			$stream .= self::fill_rect( 0, 0, $w, $strip_h, $rgb_accent );
+		} elseif ( ! $bg_gd && $accent_bar === 'top-strip' ) {
+			$strip_h = ( $g['media_h'] - $g['trim_y1'] ) + ( 11.0 * self::MM_TO_PT );
+			$stream .= self::fill_rect( 0, $h - $strip_h, $w, $strip_h, $rgb_accent );
+		}
+
+		// Opcjonalna cienka pozioma linia oddzielająca stopkę
+		$divider_y_mm = isset( $data['dividerY'] ) ? (float) $data['dividerY'] : 0.0;
+		if ( $divider_y_mm > 0.0 ) {
+			$div_y_pt = $g['trim_y1'] - ( $divider_y_mm * self::MM_TO_PT );
+			$div_x0   = $g['trim_x0'] + ( 6.0 * self::MM_TO_PT );
+			$div_x1   = $g['trim_x0'] + $g['trim_w'] - ( 6.0 * self::MM_TO_PT );
+			$stream  .= self::cmyk_stroke( $rgb_ts ) . " 0.45 w " . sprintf( "%.3F %.3F m %.3F %.3F l S\n", $div_x0, $div_y_pt, $div_x1, $div_y_pt );
 		}
 
 		// Tryb 2 (Etap 2): Renderowanie 1:1 dowolnych niezależnych linijek, ikon SVG i logo z edytora Konva.js (w mm względem TrimBox)

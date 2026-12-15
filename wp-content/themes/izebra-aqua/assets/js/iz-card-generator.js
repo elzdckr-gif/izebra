@@ -59,6 +59,8 @@
 		accentBack: '#0F766E',
 		accentBarFront: 'none',
 		accentBarBack: 'none',
+		dividerYFront: 0,
+		dividerYBack: 0,
 		bgImageFrontData: '',
 		bgImageBackData: '',
 		bgImageFrontObj: null,
@@ -520,17 +522,39 @@
 		}
 
 		// Krok 4 & 5: Dynamiczny stacking + Auto-dopasowanie wysokości do SafeBox
+		const startY = (!isBack && accentBar === 'top-strip') ? 13.5 : safeY;
+		if (!isBack && accentBar === 'top-strip' && logoBox && logoBox.yMm < 13.5) {
+			logoBox.yMm = 13.5;
+		}
 		function runStack(gapY, sectionGap, fontScale) {
-			let curY = safeY;
+			let curY = startY;
 			let prevWasHeader = true;
 			const placed = [];
+			if (!isBack && accentBar === 'top-strip' && proposal.topHeaderText && proposal.topHeaderText.trim()) {
+				const stripTextCol = hexLuminance(accentHex) < 0.50 ? '#FFFFFF' : '#0F172A';
+				placed.push({
+					id: 'line_' + (uidSeq++),
+					key: '',
+					text: proposal.topHeaderText.trim(),
+					xMm: safeX,
+					yMm: 3.6,
+					maxWMm: safeW,
+					fontFamily: fontFam,
+					fontSizePt: 11.0,
+					bold: true,
+					align: 'left',
+					color: stripTextCol,
+					iconType: 'none',
+					iconStyle: 'none'
+				});
+			}
 			for (let i = 0; i < specs.length; i++) {
 				const sp = specs[i];
 				if (i > 0) {
 					curY += (!sp.isHeader && prevWasHeader) ? sectionGap : gapY;
 				}
 				const pt = +(sp.sizePt * fontScale).toFixed(2);
-				const useW = (sp.isHeader || (hasLogo && curY < safeY + 17)) ? headerMaxW : contactMaxW;
+				const useW = (sp.isHeader || (hasLogo && curY < startY + 17)) ? headerMaxW : contactMaxW;
 				const iconPad = (sp.iconType !== 'none') ? pt * PT_TO_MM * 1.45 : 0;
 				const hMm = measureWrappedHeightMm(sp.text, fontFam, pt, sp.bold, useW - iconPad);
 				placed.push({
@@ -563,6 +587,13 @@
 			res = runStack(0.8, 1.6, scale);
 			scale -= 0.05;
 		}
+		let dividerY = 0;
+		if (!isBack && proposal.hasDividerLine) {
+			const footerEl = res.placed.find(function (elItem) { return elItem.key === 'address' || elItem.key === 'extra'; });
+			if (footerEl && footerEl.yMm > startY + 8) {
+				dividerY = +(footerEl.yMm - 1.6).toFixed(2);
+			}
+		}
 
 		return {
 			bgColor: bgHex,
@@ -571,7 +602,8 @@
 			secondaryHex: secondaryHex,
 			elements: res.placed,
 			logoBox: logoBox,
-			qrBox: qrBox
+			qrBox: qrBox,
+			dividerY: dividerY
 		};
 	}
 
@@ -607,6 +639,7 @@
 		state.bgColorFront = frontRes.bgColor;
 		state.accentFront = frontRes.accent;
 		state.accentBarFront = (prop.front && prop.front.accentBar) ? prop.front.accentBar : 'none';
+		state.dividerYFront = frontRes.dividerY || 0;
 		state.elementsFront = frontRes.elements;
 		if (frontRes.logoBox) state.logoBoxFront = frontRes.logoBox;
 		state.qrBoxFront = frontRes.qrBox;
@@ -614,6 +647,7 @@
 		state.bgColorBack = backRes.bgColor;
 		state.accentBack = backRes.accent;
 		state.accentBarBack = 'none';
+		state.dividerYBack = backRes.dividerY || 0;
 		state.elementsBack = backRes.elements;
 		if (backRes.logoBox) state.logoBoxBack = backRes.logoBox;
 		state.qrBoxBack = backRes.qrBox;
@@ -791,6 +825,25 @@
 				width: stageW,
 				height: (oyMm + 3.8) * pxPerMm,
 				fill: accentColor,
+				listening: false
+			}));
+		} else if (!bgImgObj && accentBar === 'top-strip') {
+			bgLayer.add(new Konva.Rect({
+				x: 0,
+				y: 0,
+				width: stageW,
+				height: (oyMm + 11.0) * pxPerMm,
+				fill: accentColor,
+				listening: false
+			}));
+		}
+
+		const dividerY = state.activeSide === 'back' ? state.dividerYBack : state.dividerYFront;
+		if (dividerY > 0) {
+			bgLayer.add(new Konva.Line({
+				points: [(oxMm + SAFE_MARGIN_MM) * pxPerMm, (oyMm + dividerY) * pxPerMm, stageW - (oxMm + SAFE_MARGIN_MM) * pxPerMm, (oyMm + dividerY) * pxPerMm],
+				stroke: '#CBD5E1',
+				strokeWidth: 1,
 				listening: false
 			}));
 		}
@@ -1221,6 +1274,36 @@
 	}
 
 	// Wgrywanie pliku: Logo / Tło / Gotowy projekt do odtworzenia pod druk (AI Vision)
+	function cropLogoFromUploadedDataUrl(dataUrl, cropBox, onDone) {
+		if (!dataUrl || !cropBox || cropBox.wPct < 3 || cropBox.hPct < 3) {
+			if (onDone) onDone(null);
+			return;
+		}
+		const srcImg = new Image();
+		srcImg.onload = function () {
+			const sx = Math.max(0, Math.round((cropBox.xPct / 100) * srcImg.width));
+			const sy = Math.max(0, Math.round((cropBox.yPct / 100) * srcImg.height));
+			const sw = Math.max(12, Math.round((cropBox.wPct / 100) * srcImg.width));
+			const sh = Math.max(12, Math.round((cropBox.hPct / 100) * srcImg.height));
+			const off = document.createElement('canvas');
+			off.width = sw;
+			off.height = sh;
+			off.getContext('2d').drawImage(srcImg, sx, sy, sw, sh, 0, 0, sw, sh);
+			const croppedUrl = off.toDataURL('image/png');
+			const croppedImg = new Image();
+			croppedImg.onload = function () {
+				state.logoBgMode = cropBox.bgToRemove === 'dark' ? 'black' : (cropBox.bgToRemove === 'light' ? 'white' : 'none');
+				state.logoOrigImg = croppedImg;
+				if (el.logoBgTools) el.logoBgTools.hidden = false;
+				rebuildProcessedLogo();
+				if (onDone) onDone(croppedImg);
+			};
+			croppedImg.src = croppedUrl;
+		};
+		srcImg.onerror = function () { if (onDone) onDone(null); };
+		srcImg.src = dataUrl;
+	}
+
 	function applyUploadRole(role) {
 		state.uploadRole = role || 'logo';
 		root.querySelectorAll('input[name="iz_cg_upload_role"]').forEach(function (r) {
@@ -1232,7 +1315,15 @@
 		const isPdf = (state.uploadedFileType === 'application/pdf' || /\.pdf$/i.test(state.uploadedFileName));
 
 		if (state.uploadRole === 'reconstruct') {
+			// NIGDY nie wklejaj całego przesłanego zdjęcia wizytówki jako logo ani tło!
+			state.logoOrigImg = null;
+			state.logoImg = null;
+			state.logoPngData = '';
+			state.bgImageFrontObj = null;
+			state.bgImageFrontData = '';
+			state.bgBoxFront = null;
 			if (el.logoBgTools) el.logoBgTools.hidden = true;
+			applyActiveProposal(true);
 			return;
 		}
 		if (isPdf) {
@@ -1303,17 +1394,44 @@
 							fieldsData[k] = res.data.fields[k];
 						}
 					});
-					syncInputsFromState();
-					saveFormToStorage();
+					if (typeof res.data.fields.backHeadline === 'string' && res.data.fields.backHeadline !== '') {
+						state.backHeadline = res.data.fields.backHeadline;
+					}
+					if (typeof res.data.fields.backText === 'string' && res.data.fields.backText !== '') {
+						state.backOffer = res.data.fields.backText;
+					}
 				}
+				if (res.data.isDoubleSided) {
+					state.sides = 'double';
+					state.backMode = (state.backHeadline || state.backOffer) && res.data.fields && (res.data.fields.backHeadline || res.data.fields.backText) ? 'offer' : 'center-brand';
+				}
+				if (res.data.qr && (res.data.qr.detected || res.data.qr.content)) {
+					state.qrEnabled = true;
+					state.qrText = res.data.qr.content || (fieldsData.website ? ('https://' + fieldsData.website.replace(/^https?:\/\//i, '')) : '');
+					state.qrPlacement = res.data.qr.placement || 'front';
+				}
+				syncInputsFromState();
+				saveFormToStorage();
+
+				// Wyczyść cały wzór i wytnij wyłącznie logoCropBox (jeśli AI wykryło wyraźny znak)
+				state.logoOrigImg = null;
+				state.logoImg = null;
+				state.logoPngData = '';
+				state.bgImageFrontObj = null;
+				state.bgImageFrontData = '';
+				state.bgBoxFront = null;
+
 				if (res.data.design) {
 					state.design = res.data.design;
-					state.bgImageFrontObj = null;
-					state.bgImageFrontData = '';
-					state.bgBoxFront = null;
 					const fontToLoad = (state.design.front && state.design.front.fontFamily) ? state.design.front.fontFamily : 'Montserrat';
 					loadFontFamily(fontToLoad).then(function () {
-						applyActiveProposal(false);
+						if (res.data.logoCropBox && state.uploadedFileType !== 'application/pdf') {
+							cropLogoFromUploadedDataUrl(state.uploadedRawDataUrl, res.data.logoCropBox, function () {
+								applyActiveProposal(false);
+							});
+						} else {
+							applyActiveProposal(false);
+						}
 					});
 				}
 				const qs = Array.isArray(res.data.clarifyingQuestions) ? res.data.clarifyingQuestions : [];
@@ -1772,6 +1890,8 @@
 			accent: state.accentFront,
 			accentBarFront: state.accentBarFront,
 			accentBarBack: state.accentBarBack,
+			dividerYFront: state.dividerYFront,
+			dividerYBack: state.dividerYBack,
 			removeLogoBg: false,
 			logoBackMode: state.logoBackMode,
 			elementsFront: state.elementsFront,

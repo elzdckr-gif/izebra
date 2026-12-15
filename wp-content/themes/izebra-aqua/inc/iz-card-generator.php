@@ -1872,15 +1872,22 @@ function iz_card_ajax_reconstruct_design() {
 		);
 	}
 
-	$sys_prompt = 'Jesteś ekspertem DTP Prepress i OCR. Przeanalizuj przesłany obraz/PDF wizytówki klienta i odtwórz go jako czysty projekt wektorowy pod druk (format ' . $format . ' mm, bez ramek 4-stronnych, min. 6 mm marginesu bezpieczeństwa). '
+	$sys_prompt = 'Jesteś ekspertem DTP Prepress i OCR. Przeanalizuj przesłany obraz/PDF wizytówki klienta. '
+		. 'UWAGA: Obraz może zawierać DWIE strony wizytówki na jednym arkuszu (np. Rewers u góry i Awers na dole, lub obok siebie). '
+		. 'Jeśli widzisz dwie strony (albo klient opisuje obie), ustaw isDoubleSided=true i rozdziel dane na przód (awers) i tył (rewers). '
+		. 'Odtwórz projekt jako czysty układ wektorowy pod druk (format ' . $format . ' mm, bez ramek 4-stronnych, bezpieczny margines min. 6 mm). '
 		. 'Zwróć wyłącznie JSON: {'
-		. '"fields": {"company":"","fullname":"","role":"","phone":"","email":"","website":"","address":"","extra":""}, '
-		. '"design": {"name":"krótka nazwa","layoutType":"left-classic"|"split-accent"|"center-modern","logoPosition":"top-right"|"top-center","front":{"bgColorHex":"#...","accentColorHex":"#...","primaryTextHex":"#...","secondaryTextHex":"#...","fontFamily":"Montserrat"|"Roboto"|"Lato"|"Open Sans"|"Inter"|"Playfair Display","accentBar":"none"|"left-strip"|"bottom-strip"},"back":{"bgColorHex":"#...","accentColorHex":"#...","primaryTextHex":"#...","secondaryTextHex":"#...","centerLogoAndQr":true}}, '
-		. '"clarifyingQuestions": ["opcjonalnie 1-3 krótkie pytania po polsku TYLKO jeśli jakiś tekst na zdjęciu jest rozmazany/nieczytelny, brakuje kluczowej danej albo nie wiadomo czy zachować pasek/element graficzny; jeśli wszystko jest czytelne zwróć []"]'
+		. '"isDoubleSided": true|false, '
+		. '"fields": {"company":"","fullname":"","role":"","phone":"","email":"","website":"","address":"","extra":"","topHeaderText":"","backHeadline":"","backText":""}, '
+		. '"qr": {"detected": true|false, "content": "URL lub dane z QR albo adres WWW", "placement": "front"|"back"|"both"}, '
+		. '"logoCropBox": {"xPct":0-100,"yPct":0-100,"wPct":0-100,"hPct":0-100,"bgToRemove":"dark"|"light"|"none"} | null, '
+		. '"design": {"name":"krótka nazwa","layoutType":"left-classic"|"split-accent"|"center-modern","logoPosition":"top-right"|"top-center","hasDividerLine":true|false,"front":{"bgColorHex":"#...","accentColorHex":"#...","primaryTextHex":"#...","secondaryTextHex":"#...","fontFamily":"Montserrat"|"Roboto"|"Lato"|"Open Sans"|"Inter"|"Playfair Display","accentBar":"none"|"left-strip"|"bottom-strip"|"top-strip"},"back":{"bgColorHex":"#...","accentColorHex":"#...","primaryTextHex":"#...","secondaryTextHex":"#...","centerLogoAndQr":true}}, '
+		. '"clarifyingQuestions": ["opcjonalnie 1-3 krótkie pytania po polsku TYLKO jeśli jakiś tekst jest nieczytelny lub niejasny; jeśli wszystko jest czytelne zwróć []"]'
 		. '}. '
-		. 'Jeśli klient podał dodatkowe uwagi/poprawki poniżej, zastosuj je z najwyższym priorytetem (np. zmiana numeru telefonu lub koloru).';
+		. 'WAŻNE: logoCropBox podaj TYLKO dla samego znaku/logo (np. sygnet + nazwa na rewersie), NIGDY dla całej wizytówki! Jeśli na górze awersu jest kolorowy pasek z napisem (np. PRODUKCJA), użyj accentBar="top-strip" i wpisz napis w topHeaderText. '
+		. 'Jeśli klient podał uwagi/poprawki poniżej, zastosuj je z najwyższym priorytetem.';
 
-	$user_text = 'Odtwórz tę wizytówkę pod druk.' . ( $instructions !== '' ? ( "\nUwagi klienta: " . $instructions ) : '' );
+	$user_text = 'Odtwórz tę wizytówkę wektorowo pod druk.' . ( $instructions !== '' ? ( "\nUwagi klienta: " . $instructions ) : '' );
 	$payload   = array(
 		'contents'         => array(
 			array(
@@ -1899,12 +1906,12 @@ function iz_card_ajax_reconstruct_design() {
 		'generationConfig' => array(
 			'responseMimeType' => 'application/json',
 			'temperature'      => 0.2,
-			'thinkingConfig'   => array( 'thinkingBudget' => 0 ),
 		),
 	);
 
-	$parsed = null;
-	$source = 'local_fallback';
+	$parsed     = null;
+	$source     = 'local_fallback';
+	$last_error = '';
 	foreach ( array( 'gemini-2.5-flash', 'gemini-2.5-flash-lite' ) as $vision_model ) {
 		$resp = wp_remote_post(
 			'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $vision_model ) . ':generateContent',
@@ -1917,7 +1924,13 @@ function iz_card_ajax_reconstruct_design() {
 				'body'    => wp_json_encode( $payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
 			)
 		);
-		if ( is_wp_error( $resp ) || (int) wp_remote_retrieve_response_code( $resp ) < 200 || (int) wp_remote_retrieve_response_code( $resp ) >= 300 ) {
+		if ( is_wp_error( $resp ) ) {
+			$last_error = $resp->get_error_message();
+			continue;
+		}
+		$code = (int) wp_remote_retrieve_response_code( $resp );
+		if ( $code < 200 || $code >= 300 ) {
+			$last_error = 'HTTP ' . $code;
 			continue;
 		}
 		$body = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
@@ -1938,16 +1951,21 @@ function iz_card_ajax_reconstruct_design() {
 		wp_send_json_success(
 			array(
 				'source'              => 'local_fallback',
+				'debugError'          => $last_error,
 				'remaining'           => $remaining_before,
+				'isDoubleSided'       => false,
 				'fields'              => array(),
+				'qr'                  => array( 'detected' => false, 'content' => '', 'placement' => 'front' ),
+				'logoCropBox'         => null,
 				'clarifyingQuestions' => array(
 					'Nie udało się automatycznie odczytać wszystkich napisów z przesłanego pliku — wpisz lub popraw dane w Kroku 2 oraz podaj preferowane kolory.',
 				),
 				'design'              => array(
-					'name'         => 'Rekonstrukcja Prepress',
-					'layoutType'   => 'left-classic',
-					'logoPosition' => 'top-right',
-					'front'        => array(
+					'name'           => 'Rekonstrukcja Prepress',
+					'layoutType'     => 'left-classic',
+					'logoPosition'   => 'top-right',
+					'hasDividerLine' => false,
+					'front'          => array(
 						'bgColorHex'       => '#FFFFFF',
 						'accentColorHex'   => '#0F766E',
 						'primaryTextHex'   => '#0F172A',
@@ -1956,7 +1974,7 @@ function iz_card_ajax_reconstruct_design() {
 						'accentBar'        => 'left-strip',
 						'bgDataUrl'        => '',
 					),
-					'back'         => array(
+					'back'           => array(
 						'bgColorHex'       => '#14171F',
 						'accentColorHex'   => '#0F766E',
 						'primaryTextHex'   => '#FFFFFF',
@@ -1970,28 +1988,33 @@ function iz_card_ajax_reconstruct_design() {
 
 	$raw_fields = isset( $parsed['fields'] ) && is_array( $parsed['fields'] ) ? $parsed['fields'] : array();
 	$fields     = array(
-		'company'  => sanitize_text_field( (string) ( $raw_fields['company'] ?? '' ) ),
-		'fullname' => sanitize_text_field( (string) ( $raw_fields['fullname'] ?? '' ) ),
-		'role'     => sanitize_text_field( (string) ( $raw_fields['role'] ?? '' ) ),
-		'phone'    => sanitize_text_field( (string) ( $raw_fields['phone'] ?? '' ) ),
-		'email'    => sanitize_text_field( (string) ( $raw_fields['email'] ?? '' ) ),
-		'website'  => sanitize_text_field( (string) ( $raw_fields['website'] ?? '' ) ),
-		'address'  => sanitize_text_field( (string) ( $raw_fields['address'] ?? '' ) ),
-		'extra'    => sanitize_text_field( (string) ( $raw_fields['extra'] ?? '' ) ),
+		'company'       => sanitize_text_field( (string) ( $raw_fields['company'] ?? '' ) ),
+		'fullname'      => sanitize_text_field( (string) ( $raw_fields['fullname'] ?? '' ) ),
+		'role'          => sanitize_text_field( (string) ( $raw_fields['role'] ?? '' ) ),
+		'phone'         => sanitize_text_field( (string) ( $raw_fields['phone'] ?? '' ) ),
+		'email'         => sanitize_text_field( (string) ( $raw_fields['email'] ?? '' ) ),
+		'website'       => sanitize_text_field( (string) ( $raw_fields['website'] ?? '' ) ),
+		'address'       => sanitize_text_field( (string) ( $raw_fields['address'] ?? '' ) ),
+		'extra'         => sanitize_text_field( (string) ( $raw_fields['extra'] ?? '' ) ),
+		'topHeaderText' => sanitize_text_field( (string) ( $raw_fields['topHeaderText'] ?? '' ) ),
+		'backHeadline'  => sanitize_text_field( (string) ( $raw_fields['backHeadline'] ?? '' ) ),
+		'backText'      => sanitize_textarea_field( (string) ( $raw_fields['backText'] ?? '' ) ),
 	);
 
 	$allowed_fonts   = array( 'Montserrat', 'Roboto', 'Lato', 'Open Sans', 'Inter', 'Playfair Display' );
 	$allowed_layouts = array( 'left-classic', 'split-accent', 'center-modern' );
-	$allowed_bars    = array( 'none', 'left-strip', 'bottom-strip' );
+	$allowed_bars    = array( 'none', 'left-strip', 'bottom-strip', 'top-strip' );
 	$raw_d           = isset( $parsed['design'] ) && is_array( $parsed['design'] ) ? $parsed['design'] : array();
 	$f               = isset( $raw_d['front'] ) && is_array( $raw_d['front'] ) ? $raw_d['front'] : array();
 	$b               = isset( $raw_d['back'] ) && is_array( $raw_d['back'] ) ? $raw_d['back'] : array();
 
 	$design = array(
-		'name'         => sanitize_text_field( (string) ( $raw_d['name'] ?? 'Projekt odtworzony pod druk' ) ),
-		'layoutType'   => in_array( (string) ( $raw_d['layoutType'] ?? '' ), $allowed_layouts, true ) ? (string) $raw_d['layoutType'] : 'left-classic',
-		'logoPosition' => ( isset( $raw_d['logoPosition'] ) && $raw_d['logoPosition'] === 'top-center' ) ? 'top-center' : 'top-right',
-		'front'        => array(
+		'name'           => sanitize_text_field( (string) ( $raw_d['name'] ?? 'Projekt odtworzony pod druk' ) ),
+		'layoutType'     => in_array( (string) ( $raw_d['layoutType'] ?? '' ), $allowed_layouts, true ) ? (string) $raw_d['layoutType'] : 'left-classic',
+		'logoPosition'   => ( isset( $raw_d['logoPosition'] ) && $raw_d['logoPosition'] === 'top-center' ) ? 'top-center' : 'top-right',
+		'hasDividerLine' => ! empty( $raw_d['hasDividerLine'] ),
+		'topHeaderText'  => $fields['topHeaderText'],
+		'front'          => array(
 			'bgColorHex'       => iz_card_sanitize_hex( $f['bgColorHex'] ?? '#FFFFFF', '#FFFFFF' ),
 			'accentColorHex'   => iz_card_sanitize_hex( $f['accentColorHex'] ?? '#0F766E', '#0F766E' ),
 			'primaryTextHex'   => iz_card_sanitize_hex( $f['primaryTextHex'] ?? '#0F172A', '#0F172A' ),
@@ -2000,7 +2023,7 @@ function iz_card_ajax_reconstruct_design() {
 			'accentBar'        => in_array( (string) ( $f['accentBar'] ?? '' ), $allowed_bars, true ) ? (string) $f['accentBar'] : 'none',
 			'bgDataUrl'        => '',
 		),
-		'back'         => array(
+		'back'           => array(
 			'bgColorHex'       => iz_card_sanitize_hex( $b['bgColorHex'] ?? '#14171F', '#14171F' ),
 			'accentColorHex'   => iz_card_sanitize_hex( $b['accentColorHex'] ?? '#0F766E', '#0F766E' ),
 			'primaryTextHex'   => iz_card_sanitize_hex( $b['primaryTextHex'] ?? '#FFFFFF', '#FFFFFF' ),
@@ -2008,6 +2031,29 @@ function iz_card_ajax_reconstruct_design() {
 			'centerLogoAndQr'  => ! isset( $b['centerLogoAndQr'] ) || ! empty( $b['centerLogoAndQr'] ),
 		),
 	);
+
+	$raw_qr = isset( $parsed['qr'] ) && is_array( $parsed['qr'] ) ? $parsed['qr'] : array();
+	$qr_out = array(
+		'detected'  => ! empty( $raw_qr['detected'] ),
+		'content'   => sanitize_text_field( (string) ( $raw_qr['content'] ?? '' ) ),
+		'placement' => ( isset( $raw_qr['placement'] ) && in_array( $raw_qr['placement'], array( 'front', 'back', 'both' ), true ) ) ? (string) $raw_qr['placement'] : 'front',
+	);
+
+	$crop_out = null;
+	if ( ! empty( $parsed['logoCropBox'] ) && is_array( $parsed['logoCropBox'] ) ) {
+		$lc = $parsed['logoCropBox'];
+		$wp = (float) ( $lc['wPct'] ?? 0 );
+		$hp = (float) ( $lc['hPct'] ?? 0 );
+		if ( $wp >= 3.0 && $wp <= 65.0 && $hp >= 3.0 && $hp <= 55.0 ) {
+			$crop_out = array(
+				'xPct'       => max( 0.0, min( 95.0, (float) ( $lc['xPct'] ?? 0 ) ) ),
+				'yPct'       => max( 0.0, min( 95.0, (float) ( $lc['yPct'] ?? 0 ) ) ),
+				'wPct'       => $wp,
+				'hPct'       => $hp,
+				'bgToRemove' => ( isset( $lc['bgToRemove'] ) && in_array( $lc['bgToRemove'], array( 'dark', 'light', 'none' ), true ) ) ? (string) $lc['bgToRemove'] : 'none',
+			);
+		}
+	}
 
 	$clarify = array();
 	if ( ! empty( $parsed['clarifyingQuestions'] ) && is_array( $parsed['clarifyingQuestions'] ) ) {
@@ -2024,7 +2070,10 @@ function iz_card_ajax_reconstruct_design() {
 		array(
 			'source'              => $source,
 			'remaining'           => $remaining_after,
+			'isDoubleSided'       => ! empty( $parsed['isDoubleSided'] ),
 			'fields'              => $fields,
+			'qr'                  => $qr_out,
+			'logoCropBox'         => $crop_out,
 			'design'              => $design,
 			'clarifyingQuestions' => $clarify,
 		)
@@ -2265,8 +2314,10 @@ function iz_card_ajax_prepare_files() {
 		'bgFront'         => iz_card_sanitize_hex( $decoded['bgFront'] ?? '#FAF9F6', '#FAF9F6' ),
 		'bgBack'          => iz_card_sanitize_hex( $decoded['bgBack'] ?? '#14171F', '#14171F' ),
 		'accent'          => iz_card_sanitize_hex( $decoded['accent'] ?? '#0F766E', '#0F766E' ),
-		'accentBarFront'  => ( isset( $decoded['accentBarFront'] ) && in_array( $decoded['accentBarFront'], array( 'none', 'left-strip', 'bottom-strip' ), true ) ) ? $decoded['accentBarFront'] : 'none',
-		'accentBarBack'   => ( isset( $decoded['accentBarBack'] ) && in_array( $decoded['accentBarBack'], array( 'none', 'left-strip', 'bottom-strip' ), true ) ) ? $decoded['accentBarBack'] : 'none',
+		'accentBarFront'  => ( isset( $decoded['accentBarFront'] ) && in_array( $decoded['accentBarFront'], array( 'none', 'left-strip', 'bottom-strip', 'top-strip' ), true ) ) ? $decoded['accentBarFront'] : 'none',
+		'accentBarBack'   => ( isset( $decoded['accentBarBack'] ) && in_array( $decoded['accentBarBack'], array( 'none', 'left-strip', 'bottom-strip', 'top-strip' ), true ) ) ? $decoded['accentBarBack'] : 'none',
+		'dividerYFront'   => isset( $decoded['dividerYFront'] ) ? max( 0.0, min( 50.0, (float) $decoded['dividerYFront'] ) ) : 0.0,
+		'dividerYBack'    => isset( $decoded['dividerYBack'] ) ? max( 0.0, min( 50.0, (float) $decoded['dividerYBack'] ) ) : 0.0,
 		'textPrimary'     => iz_card_sanitize_hex( $decoded['textPrimary'] ?? '#14171F', '#14171F' ),
 		'textSecondary'   => iz_card_sanitize_hex( $decoded['textSecondary'] ?? '#5C6675', '#5C6675' ),
 		'textBack'        => iz_card_sanitize_hex( $decoded['textBack'] ?? '#F8FAFC', '#F8FAFC' ),
@@ -2403,6 +2454,7 @@ function iz_card_ajax_prepare_files() {
 	$front_data['logoBox']   = $logo_box_front;
 	$front_data['qrBox']     = $qr_box_front;
 	$front_data['accentBar'] = $data['accentBarFront'];
+	$front_data['dividerY']  = $data['dividerYFront'];
 
 	$front_pdf_bin = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $front_data, 'front', $logo_gd, $bg_front_gd );
 	if ( $front_pdf_bin === '' ) {
@@ -2425,6 +2477,7 @@ function iz_card_ajax_prepare_files() {
 		$back_data['logoBox']   = $logo_box_back;
 		$back_data['qrBox']     = $qr_box_back;
 		$back_data['accentBar'] = $data['accentBarBack'];
+		$back_data['dividerY']  = $data['dividerYBack'];
 		$effective_back_logo   = null;
 		if ( $data['logoBackMode'] === 'custom' ) {
 			$effective_back_logo = $logo_back_gd;
