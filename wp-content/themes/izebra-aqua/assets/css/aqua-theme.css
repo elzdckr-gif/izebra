@@ -2862,6 +2862,28 @@ html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-option
   font-size: 13.5px !important;
 }
 
+/* Zabezpieczenie boksu załączonego projektu z kreatora i pól uploadu przed rozpychaniem lewej kolumny */
+html body.iz-aqua-site.single-product .iz-vp-config-box form.cart,
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-attached-design-box,
+html body.iz-aqua-site.single-product .iz-vp-config-box #iz-epo-badge-1,
+html body.iz-aqua-site.single-product .iz-vp-config-box #iz-epo-badge-2 {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-attached-design-box ul,
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-attached-design-box li,
+html body.iz-aqua-site.single-product .iz-vp-config-box .iz-attached-design-box code {
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  white-space: normal !important;
+}
+
 html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload.izebra-has-file::after,
 html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload.izebra-has-file .tmcp-field-wrap-inner::after,
 html body.iz-aqua-site.single-product .iz-vp-config-box .tm-extra-product-options .cpf-type-upload:has(.tm-filename:not(:empty)) .tmcp-field-wrap-inner::after {

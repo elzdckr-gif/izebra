@@ -2200,7 +2200,7 @@ function iz_card_load_design_token_meta( $token ) {
 		}
 	}
 
-	$back_path = $design_dir . '/projekt-tyl.pdf';
+	$back_pdf = $design_dir . '/projekt-tyl.pdf';
 	if ( file_exists( $back_pdf ) && is_readable( $back_pdf ) ) {
 		$meta['back_pdf'] = $back_pdf;
 	}
@@ -2212,9 +2212,6 @@ function iz_card_load_design_token_meta( $token ) {
 	$back_prev = $design_dir . '/preview-tyl.png';
 	if ( file_exists( $back_prev ) && is_readable( $back_prev ) ) {
 		$meta['back_preview'] = $back_prev;
-	}
-	if ( $meta['sides'] === 'double' && file_exists( $back_pdf ) && is_readable( $back_pdf ) ) {
-		$meta['back_pdf'] = $back_pdf;
 	}
 
 	return $meta;
@@ -2664,16 +2661,16 @@ add_action( 'woocommerce_before_add_to_cart_button', function() {
 	$is_double  = ( $meta['sides'] === 'double' && $meta['back_pdf'] !== '' );
 	$detach_url = add_query_arg( 'iz_detach_design', '1', remove_query_arg( 'iz_design' ) );
 	?>
-	<div class="iz-attached-design-box" id="iz-attached-design-box" style="margin:14px 0 16px;padding:14px 16px;border:1.5px solid #00a8b5;border-radius:10px;background:#f0fafb;color:#0f172a;font-size:13.5px;line-height:1.5;">
+	<div class="iz-attached-design-box" id="iz-attached-design-box" style="width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;margin:12px 0 14px;padding:12px 14px;border:1.5px solid #00a8b5;border-radius:10px;background:#f0fafb;color:#0f172a;font-size:13px;line-height:1.45;">
 		<input type="hidden" name="iz_design_token" id="iz-design-token-input" value="<?php echo esc_attr( $meta['token'] ); ?>">
-		<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+		<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;max-width:100%;">
 			<strong style="color:#007d88;">&#10003; Załączono wektorowy projekt PDF w krzywych z kreatora iZebra:</strong>
 			<a href="<?php echo esc_url( $detach_url ); ?>" style="font-size:12px;color:#64748b;text-decoration:underline;">Odłącz i wgraj własne pliki</a>
 		</div>
-		<ul style="margin:8px 0 0;padding-left:18px;">
-			<li><strong>Załączono projekt z kreatora iZebra: Plik nr 1 (przód)</strong> — <code>projekt-przod.pdf</code></li>
+		<ul style="margin:8px 0 0;padding-left:16px;max-width:100%;">
+			<li style="word-break:break-word;"><strong>Plik nr 1 (przód):</strong> <code>projekt-przod.pdf</code></li>
 			<?php if ( $is_double ) : ?>
-				<li><strong>Załączono projekt z kreatora iZebra: Plik nr 2 (tył)</strong> — <code>projekt-tyl.pdf</code></li>
+				<li style="word-break:break-word;"><strong>Plik nr 2 (tył):</strong> <code>projekt-tyl.pdf</code></li>
 			<?php endif; ?>
 		</ul>
 	</div>
@@ -2685,7 +2682,7 @@ add_action( 'woocommerce_before_add_to_cart_button', function() {
 			if (f1 && !document.getElementById('iz-epo-badge-1')) {
 				var b1 = document.createElement('div');
 				b1.id = 'iz-epo-badge-1';
-				b1.style.cssText = 'margin-top:6px;padding:7px 10px;border-radius:7px;background:#e6f7f9;border:1px solid #00a8b5;color:#006973;font-size:12.5px;font-weight:600;';
+				b1.style.cssText = 'width:100%;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word;margin-top:6px;padding:7px 10px;border-radius:7px;background:#e6f7f9;border:1px solid #00a8b5;color:#006973;font-size:12px;font-weight:600;';
 				b1.textContent = '✓ Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)';
 				var wrap1 = f1.closest('.tmcp-field-wrap-inner') || f1.parentElement;
 				if (wrap1) wrap1.appendChild(b1);
@@ -2701,7 +2698,7 @@ add_action( 'woocommerce_before_add_to_cart_button', function() {
 				if (f2 && !document.getElementById('iz-epo-badge-2')) {
 					var b2 = document.createElement('div');
 					b2.id = 'iz-epo-badge-2';
-					b2.style.cssText = 'margin-top:6px;padding:7px 10px;border-radius:7px;background:#e6f7f9;border:1px solid #00a8b5;color:#006973;font-size:12.5px;font-weight:600;';
+					b2.style.cssText = 'width:100%;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word;margin-top:6px;padding:7px 10px;border-radius:7px;background:#e6f7f9;border:1px solid #00a8b5;color:#006973;font-size:12px;font-weight:600;';
 					b2.textContent = '✓ Załączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)';
 					var wrap2 = f2.closest('.tmcp-field-wrap-inner') || f2.parentElement;
 					if (wrap2) wrap2.appendChild(b2);
