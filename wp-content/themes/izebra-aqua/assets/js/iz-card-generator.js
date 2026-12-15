@@ -53,6 +53,10 @@
 		logoOrigImg: null,
 		logoImg: null,
 		logoPngData: '',
+		logoBackMode: 'same', // 'same' | 'custom' | 'none'
+		logoBackOrigImg: null,
+		logoBackImg: null,
+		logoBackPngData: '',
 		logoBoxFront: { xMm: 63, yMm: 7.5, wMm: 20, hMm: 12 },
 		logoBoxBack: { xMm: 33, yMm: 8.5, wMm: 24, hMm: 12 },
 		qrBoxFront: null, // { text, xMm, yMm, sizeMm, color, bgType, modules }
@@ -81,6 +85,11 @@
 		logoBgTools: document.getElementById('iz-cg-logo-bg-tools'),
 		logoTol: document.getElementById('iz-cg-logo-tol'),
 		logoTolVal: document.getElementById('iz-cg-logo-tol-val'),
+		logoBackWrap: document.getElementById('iz-cg-logo-back-wrap'),
+		logoBackUploadRow: document.getElementById('iz-cg-logo-back-upload-row'),
+		logoBackInput: document.getElementById('iz-cg-logo-back'),
+		logoBackClear: document.getElementById('iz-cg-logo-back-clear'),
+		qrSideBadge: document.getElementById('iz-cg-qr-side-badge'),
 		qrText: document.getElementById('iz-cg-qr-text'),
 		qrColor: document.getElementById('iz-cg-qr-color'),
 		qrBg: document.getElementById('iz-cg-qr-bg'),
@@ -167,6 +176,32 @@
 		};
 	}
 
+	function fitLogoBoxToAspect(box, img) {
+		if (!box || !img) return box;
+		const nw = img.naturalWidth || img.width || 0;
+		const nh = img.naturalHeight || img.height || 0;
+		if (!nw || !nh) return box;
+		const maxW = Math.max(4, box.wMm);
+		const maxH = Math.max(4, box.hMm);
+		const scale = Math.min(maxW / nw, maxH / nh);
+		const fitW = +(nw * scale).toFixed(2);
+		const fitH = +(nh * scale).toFixed(2);
+		return {
+			xMm: +(box.xMm + (maxW - fitW) / 2).toFixed(2),
+			yMm: +(box.yMm + (maxH - fitH) / 2).toFixed(2),
+			wMm: fitW,
+			hMm: fitH
+		};
+	}
+
+	function getActiveLogoImg() {
+		if (state.activeSide === 'back') {
+			if (state.logoBackMode === 'none') return null;
+			if (state.logoBackMode === 'custom') return state.logoBackImg;
+		}
+		return state.logoImg;
+	}
+
 	function applyPreset(preset, preserveBgImage) {
 		if (!preset) return;
 		state.activePresetId = preset.id;
@@ -190,24 +225,29 @@
 		state.elementsBack = (preset.back || []).map(function (t) { return clonePresetLine(t, sx, sy); });
 
 		if (preset.logo) {
-			state.logoBoxFront = {
+			const boxF = {
 				xMm: +(preset.logo.xMm * sx).toFixed(2),
 				yMm: +(preset.logo.yMm * sy).toFixed(2),
 				wMm: +(preset.logo.wMm * sx).toFixed(2),
 				hMm: +(preset.logo.hMm * sy).toFixed(2)
 			};
+			state.logoBoxFront = fitLogoBoxToAspect(boxF, state.logoImg || state.logoOrigImg);
 		}
 		if (preset.backLogo) {
-			state.logoBoxBack = {
+			const boxB = {
 				xMm: +(preset.backLogo.xMm * sx).toFixed(2),
 				yMm: +(preset.backLogo.yMm * sy).toFixed(2),
 				wMm: +(preset.backLogo.wMm * sx).toFixed(2),
 				hMm: +(preset.backLogo.hMm * sy).toFixed(2)
 			};
+			const backImg = state.logoBackMode === 'custom' ? (state.logoBackImg || state.logoBackOrigImg) : (state.logoImg || state.logoOrigImg);
+			state.logoBoxBack = fitLogoBoxToAspect(boxB, backImg);
 		}
 
 		state.selectedId = state.elementsFront[0] ? state.elementsFront[0].id : null;
 		syncBgColorControl();
+		syncBackLogoControls();
+		syncQrControls();
 		updateLineEditorPanel();
 		renderPresetCards();
 		renderStage();
@@ -313,10 +353,13 @@
 	}
 
 	function syncQrControls() {
+		if (el.qrSideBadge) {
+			el.qrSideBadge.textContent = state.activeSide === 'back' ? 'Tył' : 'Przód';
+		}
 		const qb = getActiveQrBox();
 		if (el.qrRemove) el.qrRemove.hidden = !qb;
+		if (el.qrText) el.qrText.value = qb ? (qb.text || '') : '';
 		if (qb) {
-			if (el.qrText) el.qrText.value = qb.text || '';
 			if (el.qrColor) el.qrColor.value = qb.color || '#000000';
 			if (el.qrBg) el.qrBg.value = qb.bgType || 'white';
 		}
@@ -587,24 +630,33 @@
 		});
 
 		// 2. Logo (swobodne przesuwanie + proporcjonalne skalowanie za 4 narożne uchwyty)
-		if (state.logoImg) {
+		const activeLogoImg = getActiveLogoImg();
+		if (activeLogoImg) {
 			const lb = state.activeSide === 'back' ? state.logoBoxBack : state.logoBoxFront;
 			const logoNode = new Konva.Image({
 				x: (oxMm + lb.xMm) * pxPerMm,
 				y: (oyMm + lb.yMm) * pxPerMm,
 				width: lb.wMm * pxPerMm,
 				height: lb.hMm * pxPerMm,
-				image: state.logoImg,
+				image: activeLogoImg,
 				draggable: !isBgMode
 			});
 			logoNode.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
 			logoNode.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
-			logoNode.on('click tap dragstart', function (e) {
+			logoNode.on('click tap', function (e) {
 				e.cancelBubble = true;
 				if (!isBgMode && state.selectedId !== '__logo__') {
 					state.selectedId = '__logo__';
 					updateLineEditorPanel();
 					renderStage();
+				}
+			});
+			logoNode.on('dragstart', function (e) {
+				e.cancelBubble = true;
+				if (!isBgMode) {
+					state.selectedId = '__logo__';
+					updateLineEditorPanel();
+					logoNode.moveToTop();
 				}
 			});
 			const syncLogoBox = function () {
@@ -619,8 +671,13 @@
 				logoNode.scaleX(1);
 				logoNode.scaleY(1);
 			};
+			logoNode.on('dragmove', function () {
+				lb.xMm = +((logoNode.x() / pxPerMm) - oxMm).toFixed(2);
+				lb.yMm = +((logoNode.y() / pxPerMm) - oyMm).toFixed(2);
+			});
 			logoNode.on('dragend', function () {
 				syncLogoBox();
+				renderStage();
 			});
 			logoNode.on('transformend', function () {
 				syncLogoBox();
@@ -691,7 +748,7 @@
 
 			qrGrp.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
 			qrGrp.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
-			qrGrp.on('click tap dragstart', function (e) {
+			qrGrp.on('click tap', function (e) {
 				e.cancelBubble = true;
 				if (!isBgMode && state.selectedId !== '__qr__') {
 					state.selectedId = '__qr__';
@@ -699,9 +756,22 @@
 					renderStage();
 				}
 			});
+			qrGrp.on('dragstart', function (e) {
+				e.cancelBubble = true;
+				if (!isBgMode) {
+					state.selectedId = '__qr__';
+					updateLineEditorPanel();
+					qrGrp.moveToTop();
+				}
+			});
+			qrGrp.on('dragmove', function () {
+				qb.xMm = +((qrGrp.x() / pxPerMm) - oxMm).toFixed(2);
+				qb.yMm = +((qrGrp.y() / pxPerMm) - oyMm).toFixed(2);
+			});
 			qrGrp.on('dragend', function () {
 				qb.xMm = +((qrGrp.x() / pxPerMm) - oxMm).toFixed(2);
 				qb.yMm = +((qrGrp.y() / pxPerMm) - oyMm).toFixed(2);
+				renderStage();
 			});
 			qrGrp.on('transformend', function () {
 				const avgScale = (qrGrp.scaleX() + qrGrp.scaleY()) / 2;
@@ -779,6 +849,17 @@
 			textMeasureNode.x(textX);
 			textMeasureNode.y(0);
 
+			const hitLeft = hasIcon ? Math.min(textX - iconGap, iconCx - drawFontPx * 0.5) : textX;
+			const hitW = Math.max(24, (textX + measuredW) - hitLeft + 6);
+			const hitH = Math.max(14, drawFontPx * 1.25 + 4);
+			grp.add(new Konva.Rect({
+				x: hitLeft - 3,
+				y: -2,
+				width: hitW,
+				height: hitH,
+				fill: 'rgba(0,0,0,0.001)'
+			}));
+
 			if (hasIcon) {
 				grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, iconCx, drawFontPx * 0.52, drawFontPx * 0.36, item.color || '#14171F', bgColor));
 			}
@@ -786,10 +867,10 @@
 
 			if (isSelected) {
 				grp.add(new Konva.Rect({
-					x: -3,
+					x: hitLeft - 3,
 					y: -2,
-					width: boxW + 6,
-					height: drawFontPx * 1.22 + 4,
+					width: hitW,
+					height: hitH,
 					stroke: '#00A8B5',
 					strokeWidth: 1.1,
 					dash: [4, 3],
@@ -799,12 +880,21 @@
 
 			grp.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
 			grp.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
-			grp.on('click tap dragstart', function (e) {
+			grp.on('click tap', function (e) {
+				e.cancelBubble = true;
+				if (state.selectedId !== item.id) {
+					state.selectedId = item.id;
+					updateLineEditorPanel();
+					renderStage();
+				}
+			});
+			grp.on('dragstart', function (e) {
 				e.cancelBubble = true;
 				if (state.selectedId !== item.id) {
 					state.selectedId = item.id;
 					updateLineEditorPanel();
 				}
+				grp.moveToTop();
 			});
 			grp.on('dragmove', function () {
 				item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
@@ -876,6 +966,18 @@
 	function syncBgColorControl() {
 		if (!el.bgColorInput) return;
 		el.bgColorInput.value = state.activeSide === 'back' ? state.bgColorBack : state.bgColorFront;
+	}
+
+	function syncBackLogoControls() {
+		if (el.logoBackWrap) {
+			el.logoBackWrap.hidden = !(state.sides === 'double' && state.activeSide === 'back');
+		}
+		if (el.logoBackUploadRow) {
+			el.logoBackUploadRow.hidden = (state.logoBackMode !== 'custom');
+		}
+		if (el.logoBackClear) {
+			el.logoBackClear.hidden = !state.logoBackImg;
+		}
 	}
 
 	function updateLineEditorPanel() {
@@ -1077,6 +1179,8 @@
 			}
 			state.selectedId = null;
 			syncBgColorControl();
+			syncBgColorControl();
+			syncBackLogoControls();
 			syncQrControls();
 			updateLineEditorPanel();
 			renderStage();
@@ -1091,6 +1195,7 @@
 			});
 			state.selectedId = null;
 			syncBgColorControl();
+			syncBackLogoControls();
 			syncQrControls();
 			updateLineEditorPanel();
 			renderStage();
@@ -1262,14 +1367,9 @@
 				const img = new Image();
 				img.onload = function () {
 					state.logoOrigImg = img;
-					const d = getFormatDims();
-					const aspect = (img.width || 1) / (img.height || 1);
-					const lb = state.activeSide === 'back' ? state.logoBoxBack : state.logoBoxFront;
-					lb.wMm = Math.min(26, lb.wMm || 22);
-					lb.hMm = +(lb.wMm / aspect).toFixed(2);
-					if (lb.hMm > d.trimH - 14) {
-						lb.hMm = +(d.trimH - 14).toFixed(2);
-						lb.wMm = +(lb.hMm * aspect).toFixed(2);
+					state.logoBoxFront = fitLogoBoxToAspect(state.logoBoxFront, img);
+					if (state.logoBackMode === 'same') {
+						state.logoBoxBack = fitLogoBoxToAspect(state.logoBoxBack, img);
 					}
 					rebuildProcessedLogo();
 					el.logoHint.textContent = 'Wgrano logo: ' + file.name;
@@ -1294,6 +1394,63 @@
 			el.logoClear.hidden = true;
 			if (el.logoBgTools) el.logoBgTools.hidden = true;
 			el.logoHint.textContent = 'Maks. 2 MB. Logo możesz przesuwać i proporcjonalnie skalować na podglądzie.';
+			renderStage();
+		});
+	}
+
+	root.querySelectorAll('input[name="iz_cg_logo_back_mode"]').forEach(function (radio) {
+		radio.addEventListener('change', function () {
+			state.logoBackMode = radio.value || 'same';
+			syncBackLogoControls();
+			renderStage();
+		});
+	});
+
+	if (el.logoBackInput) {
+		el.logoBackInput.addEventListener('change', function () {
+			const file = el.logoBackInput.files && el.logoBackInput.files[0];
+			if (!file) return;
+			if (file.size > 2 * 1024 * 1024) {
+				el.logoBackInput.value = '';
+				return;
+			}
+			const reader = new FileReader();
+			reader.onload = function (ev) {
+				const img = new Image();
+				img.onload = function () {
+					state.logoBackOrigImg = img;
+					const maxDim = 750;
+					const ratio = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+					const off = document.createElement('canvas');
+					off.width = Math.max(1, Math.round((img.width || 300) * ratio));
+					off.height = Math.max(1, Math.round((img.height || 300) * ratio));
+					const ctx = off.getContext('2d');
+					ctx.drawImage(img, 0, 0, off.width, off.height);
+					const dataUrl = off.toDataURL('image/png');
+					const processed = new Image();
+					processed.onload = function () {
+						state.logoBackImg = processed;
+						state.logoBackPngData = dataUrl;
+						state.logoBoxBack = fitLogoBoxToAspect(state.logoBoxBack, processed);
+						syncBackLogoControls();
+						state.selectedId = '__logo__';
+						renderStage();
+					};
+					processed.src = dataUrl;
+				};
+				img.src = ev.target.result;
+			};
+			reader.readAsDataURL(file);
+		});
+	}
+
+	if (el.logoBackClear) {
+		el.logoBackClear.addEventListener('click', function () {
+			state.logoBackOrigImg = null;
+			state.logoBackImg = null;
+			state.logoBackPngData = '';
+			if (el.logoBackInput) el.logoBackInput.value = '';
+			syncBackLogoControls();
 			renderStage();
 		});
 	}
@@ -1440,6 +1597,7 @@
 			bgFront: state.bgColorFront,
 			bgBack: state.bgColorBack,
 			removeLogoBg: false,
+			logoBackMode: state.logoBackMode,
 			elementsFront: state.elementsFront,
 			elementsBack: state.elementsBack,
 			logoBoxFront: state.logoBoxFront,
@@ -1454,6 +1612,7 @@
 		fd.append('target_mode', targetMode);
 		fd.append('design', JSON.stringify(designPayload));
 		if (state.logoPngData) fd.append('logo_png', state.logoPngData);
+		if (state.logoBackMode === 'custom' && state.logoBackPngData) fd.append('logo_back_png', state.logoBackPngData);
 		const expBgFront = renderCroppedBackgroundPng300('front') || state.bgImageFrontData;
 		const expBgBack = renderCroppedBackgroundPng300('back') || state.bgImageBackData;
 		if (expBgFront) fd.append('bg_front_png', expBgFront);

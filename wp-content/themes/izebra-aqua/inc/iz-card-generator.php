@@ -160,7 +160,7 @@ function iz_card_render_admin_settings_page() {
  * metadanych Rank Math (80+ pkt) oraz pozycji "Wygeneruj projekt" w menu głównym izebra.pl.
  */
 add_action( 'init', function() {
-	if ( get_option( 'iz_card_generator_setup_v2', '' ) === '1' ) {
+	if ( get_option( 'iz_card_generator_setup_v3', '' ) === '1' ) {
 		return;
 	}
 
@@ -178,15 +178,15 @@ add_action( 'init', function() {
 		. '<section class="iz-cg-seo-section" aria-label="Informacje o generatorze wizytówek online">'
 		. '<div class="iz-cg-seo-container">'
 		. '<h2>Generator wizytówek online – zaprojektuj wektorowo i wydrukuj w drukarni iZebra.pl</h2>'
-		. '<p>Nasz <strong>generator wizytówek online</strong> pozwala w kilka minut przygotować nowoczesny, studyjny projekt wizytówki firmowej 90×50 mm i płynnie przejść do wyboru papieru, uszlachetnienia oraz nakładu (Standard lub Express 24h) w drukarni iZebra.pl. Nie potrzebujesz programów DTP — wpisz dane, dopasuj ułożenie myszką w bezpiecznej strefie druku i zatwierdź projekt.</p>'
+		. '<p>Nasz <strong>generator wizytówek online</strong> pozwala w kilka minut przygotować nowoczesny projekt wizytówki firmowej 90×50 mm lub 85×55 mm i płynnie przejść do wyboru papieru, uszlachetnienia oraz nakładu (Standard lub Express 24h) w drukarni iZebra.pl. Nie potrzebujesz programów DTP — wpisz dane, dopasuj ułożenie myszką i zatwierdź projekt.</p>'
 		. '<div class="iz-cg-seo-grid">'
 		. '<div class="iz-cg-seo-card">'
-		. '<h3>1. Sztuczna inteligencja + 6 studyjnych układów DTP</h3>'
-		. '<p>Opisz swoją branżę (np. salon kosmetyczny, kancelaria prawna, architektura, IT), a nasz <strong>generator wizytówek online</strong> dobierze szlachetną paletę barw i układ. Wgraj własne logo (PNG, JPG, SVG z automatycznym usuwaniem białego tła) i przesuń elementy metodą Drag &amp; Drop.</p>'
+		. '<h3>1. Baza 30 czystych układów + opcjonalne tło AI 2D</h3>'
+		. '<p>Wybierz jeden z 30 gotowych układów typograficznych i dowolnie przesuwaj każdą linijkę tekstu, kod QR oraz własne logo (PNG, JPG, SVG z usuwaniem białego i czarnego tła). Możesz także wygenerować płaskie tło AI lub wgrać własne zdjęcie.</p>'
 		. '</div>'
 		. '<div class="iz-cg-seo-card">'
-		. '<h3>2. Wektorowy plik produkcyjny PDF w krzywych (96×56 mm)</h3>'
-		. '<p>Po zatwierdzeniu projektu serwer generuje prawdziwy wektorowy plik PDF (format brutto 96×56 mm ze spadami 3 mm, TrimBox 90×50 mm, bezpieczny margines min. 8 mm od linii cięcia), z tekstami zamienionymi na krzywe wektorowe i bezstratnie osadzonym logo.</p>'
+		. '<h3>2. Wektorowy plik produkcyjny PDF w krzywych (Prepress)</h3>'
+		. '<p>Po zatwierdzeniu projektu serwer generuje prawdziwy wektorowy plik PDF (format brutto ze spadami 3 mm, TrimBox, MediaBox, znaczniki cięcia 0,25 pt 100% K), ze wszystkimi tekstami, ikonami i kodem QR zamienionymi na krzywe wektorowe.</p>'
 		. '</div>'
 		. '<div class="iz-cg-seo-card">'
 		. '<h3>3. Pełny wybór papieru i nakładu — Standard lub Express 24h</h3>'
@@ -195,15 +195,15 @@ add_action( 'init', function() {
 		. '</div>'
 		. '<h2>Jak działa generator wizytówek online w iZebra.pl?</h2>'
 		. '<ol class="iz-cg-seo-steps">'
-		. '<li><strong>Uzupełnij dane i logo:</strong> wpisz nazwę firmy, opcjonalnie imię i nazwisko, stanowisko oraz dane kontaktowe. Wgraj własne logo i zdecyduj, czy chcesz wyświetlać wektorowe ikonki kontaktowe.</li>'
-		. '<li><strong>Wybierz styl AI i dopasuj układ myszką:</strong> kliknij <em>„Generuj propozycje AI”</em> lub wybierz jeden z 6 układów studyjnych. Możesz chwycić myszką logo lub blok tekstu na podglądzie i przesunąć je w obrębie bezpiecznego marginesu 8 mm od linii cięcia.</li>'
+		. '<li><strong>Uzupełnij dane, logo i kod QR:</strong> wpisz nazwę firmy, opcjonalnie imię i nazwisko, stanowisko oraz dane kontaktowe. Wgraj własne logo, oczyść jego tło i dodaj wektorowy kod QR na przód lub tył wizytówki.</li>'
+		. '<li><strong>Dopasuj układ na podglądzie:</strong> wybierz jeden z 30 układów typograficznych i chwyć myszką dowolną linijkę tekstu, logo lub kod QR, aby ustawić je według własnych potrzeb.</li>'
 		. '<li><strong>Przejdź do wyboru papieru i nakładu:</strong> kliknij <em>Wizytówki Standard</em> lub <em>Wizytówki Express 24h</em> — gotowe pliki wektorowe PDF w krzywych zostaną automatycznie załączone jako Plik nr 1 (oraz Plik nr 2 przy wizytówkach dwustronnych).</li>'
 		. '</ol>'
 		. '<h3>Najczęściej zadawane pytania (FAQ) – generator wizytówek online</h3>'
 		. '<div class="iz-cg-faq-list">'
-		. '<details class="iz-cg-faq-item" open><summary>W jakim formacie generowany jest plik produkcyjny do druku?</summary><p>System generuje osobne, czysto wektorowe pliki PDF (<code>projekt-przod.pdf</code> oraz <code>projekt-tyl.pdf</code> dla wizytówek dwustronnych) w formacie 96×56 mm ze spadami 3 mm, polem cięcia TrimBox 90×50 mm, bez kompresji JPEG i ze wszystkimi tekstami zamienionymi na krzywe wektorowe.</p></details>'
+		. '<details class="iz-cg-faq-item" open><summary>W jakim formacie generowany jest plik produkcyjny do druku?</summary><p>System generuje osobne, czysto wektorowe pliki PDF (<code>projekt-przod.pdf</code> oraz <code>projekt-tyl.pdf</code> dla wizytówek dwustronnych) ze spadami 3 mm, polem cięcia TrimBox, znacznikami cięcia i wszystkimi tekstami oraz kodami QR zamienionymi na krzywe wektorowe.</p></details>'
 		. '<details class="iz-cg-faq-item"><summary>Czy po wygenerowaniu projektu mogę wybrać dowolny papier, laminat i nakład?</summary><p>Tak! Po zatwierdzeniu projektu przechodzisz bezpośrednio na kartę produktu Wizytówki Standard lub Wizytówki Express 24h, gdzie Twój projekt jest już podpięty, a Ty swobodnie wybierasz papier (np. kreda mat 350 g, kraft, perłowy), laminat (mat, błysk, Soft-Touch) oraz nakład. W razie pytań odwiedź <a href="' . esc_url( home_url( '/centrum-pomocy/' ) ) . '">Centrum pomocy</a> lub stronę <a href="' . esc_url( home_url( '/kontakt/' ) ) . '">Kontakt</a>.</p></details>'
-		. '<details class="iz-cg-faq-item"><summary>Czy mogę wgrać własne logo z białym tłem (JPG) i przesunąć je na wizytówce?</summary><p>Tak. Kreator obsługuje pliki PNG, JPG oraz SVG, automatycznie usuwa białe tło z logo i pozwala przesuwać logo oraz blok tekstów myszką lub dotykiem w bezpiecznym polu druku (min. 8 mm od krawędzi cięcia).</p></details>'
+		. '<details class="iz-cg-faq-item"><summary>Czy mogę wgrać własne logo z tłem (PNG/JPG/SVG) i przesunąć je na wizytówce?</summary><p>Tak. Kreator obsługuje pliki PNG, JPG oraz SVG, pozwala jednym kliknięciem usunąć białe lub czarne tło z logo oraz swobodnie przesuwać i proporcjonalnie skalować logo na przodzie i tyle wizytówki.</p></details>'
 		. '<details class="iz-cg-faq-item"><summary>Potrzebuję indywidualnego projektu od grafika — gdzie go zamówić?</summary><p>Oprócz generatora online realizujemy dedykowane projekty DTP — szczegóły znajdziesz w zakładce <a href="' . esc_url( home_url( '/projekty/' ) ) . '">Projekty graficzne</a>.</p></details>'
 		. '</div>'
 		. '</div>'
@@ -286,7 +286,7 @@ add_action( 'init', function() {
 	}
 
 	flush_rewrite_rules( false );
-	update_option( 'iz_card_generator_setup_v2', '1', false );
+	update_option( 'iz_card_generator_setup_v3', '1', false );
 
 	if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
 		autoptimizeCache::clearall();
@@ -300,6 +300,15 @@ add_action( 'init', function() {
 		wp_cache_flush();
 	}
 }, 25 );
+
+// Usuń ewentualne zdublowane bloki FAQ / topic-cluster wstrzyknięte do treści strony /wygeneruj-projekt/
+add_filter( 'the_content', function( $content ) {
+	if ( is_page( 'wygeneruj-projekt' ) && is_string( $content ) ) {
+		$content = preg_replace( '#<section[^>]*class="[^"]*iz-seo-faq-block[^"]*"[^>]*>.*?</section>#is', '', $content );
+		$content = preg_replace( '#<div[^>]*class="[^"]*iz-topic-cluster-box[^"]*"[^>]*>.*?</div>#is', '', $content );
+	}
+	return $content;
+}, 99 );
 
 /**
  * Kolejkowanie stylów i skryptów generatora na podstronie z kreatorem.
@@ -666,10 +675,22 @@ add_shortcode( 'iz_card_generator', function() {
 							</label>
 						</div>
 						<span class="iz-cg-hint" id="iz-cg-logo-hint">Maks. 2 MB. Logo możesz przesuwać i proporcjonalnie skalować na podglądzie.</span>
+						<div class="iz-cg-logo-back-wrap" id="iz-cg-logo-back-wrap" hidden>
+							<span class="iz-cg-label">Logo na drugiej stronie (Tył / Rewers)</span>
+							<div class="iz-cg-logo-back-modes">
+								<label><input type="radio" name="iz_cg_logo_back_mode" value="same" checked> Pokaż to samo logo na tyle</label>
+								<label><input type="radio" name="iz_cg_logo_back_mode" value="custom"> Wgraj inne logo na tył</label>
+								<label><input type="radio" name="iz_cg_logo_back_mode" value="none"> Ukryj logo na tyle</label>
+							</div>
+							<div class="iz-cg-upload-row" id="iz-cg-logo-back-upload-row" hidden>
+								<input type="file" id="iz-cg-logo-back" class="iz-cg-file-input" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml">
+								<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-logo-back-clear" hidden>Usuń logo tyłu</button>
+							</div>
+						</div>
 					</div>
 
 					<div class="iz-cg-field iz-cg-qr-box">
-						<label class="iz-cg-label" for="iz-cg-qr-text">Kod QR na wizytówce (dla aktywnej strony – wektorowy w PDF)</label>
+						<label class="iz-cg-label" for="iz-cg-qr-text">Kod QR na wizytówce (<span id="iz-cg-qr-side-badge">Przód</span> – wektorowy w PDF)</label>
 						<input type="text" id="iz-cg-qr-text" class="iz-cg-input" maxlength="240" placeholder="https://twojastrona.pl lub tel:+48500000000">
 						<div class="iz-cg-qr-options">
 							<label class="iz-cg-color-chip">
@@ -1713,6 +1734,7 @@ function iz_card_ajax_prepare_files() {
 		'textBack'        => iz_card_sanitize_hex( $decoded['textBack'] ?? '#F8FAFC', '#F8FAFC' ),
 		'showIcons'       => ! isset( $decoded['showIcons'] ) || ! empty( $decoded['showIcons'] ),
 		'removeLogoBg'    => ! isset( $decoded['removeLogoBg'] ) || ! empty( $decoded['removeLogoBg'] ),
+		'logoBackMode'    => ( isset( $decoded['logoBackMode'] ) && in_array( $decoded['logoBackMode'], array( 'same', 'custom', 'none' ), true ) ) ? $decoded['logoBackMode'] : 'same',
 		'logoOffsetX'     => $clamp_off( $decoded['logoOffsetX'] ?? 0 ),
 		'logoOffsetY'     => $clamp_off( $decoded['logoOffsetY'] ?? 0 ),
 		'textOffsetX'     => $clamp_off( $decoded['textOffsetX'] ?? 0 ),
@@ -1825,6 +1847,10 @@ function iz_card_ajax_prepare_files() {
 	if ( $logo_gd && $data['removeLogoBg'] ) {
 		$logo_gd = iz_card_strip_white_bg_gd( $logo_gd );
 	}
+	$logo_back_gd = ! empty( $_POST['logo_back_png'] ) ? $decode_gd( (string) wp_unslash( $_POST['logo_back_png'] ), 3000000 ) : null;
+	if ( $logo_back_gd && $data['removeLogoBg'] ) {
+		$logo_back_gd = iz_card_strip_white_bg_gd( $logo_back_gd );
+	}
 
 	$bg_front_gd = ! empty( $_POST['bg_front_png'] )
 		? $decode_gd( (string) wp_unslash( $_POST['bg_front_png'] ), 5000000 )
@@ -1859,10 +1885,21 @@ function iz_card_ajax_prepare_files() {
 		$back_data['elements'] = $elements_back;
 		$back_data['logoBox']  = $logo_box_back;
 		$back_data['qrBox']    = $qr_box_back;
-		$back_pdf_bin          = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $back_data, 'back', $logo_gd, $bg_back_gd );
+		$effective_back_logo   = null;
+		if ( $data['logoBackMode'] === 'custom' ) {
+			$effective_back_logo = $logo_back_gd;
+		} elseif ( $data['logoBackMode'] === 'same' ) {
+			$effective_back_logo = $logo_gd;
+		} else {
+			$back_data['logoBox'] = null;
+		}
+		$back_pdf_bin = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $back_data, 'back', $effective_back_logo, $bg_back_gd );
 		if ( $back_pdf_bin === '' ) {
 			if ( $logo_gd ) {
 				imagedestroy( $logo_gd );
+			}
+			if ( $logo_back_gd ) {
+				imagedestroy( $logo_back_gd );
 			}
 			if ( $bg_front_gd ) {
 				imagedestroy( $bg_front_gd );
@@ -1876,6 +1913,9 @@ function iz_card_ajax_prepare_files() {
 
 	if ( $logo_gd ) {
 		imagedestroy( $logo_gd );
+	}
+	if ( $logo_back_gd ) {
+		imagedestroy( $logo_back_gd );
 	}
 	if ( $bg_front_gd ) {
 		imagedestroy( $bg_front_gd );
