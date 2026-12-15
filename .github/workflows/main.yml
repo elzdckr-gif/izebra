@@ -71,18 +71,15 @@ jobs:
                   rm -f "$BACKUP_FILE"
                 fi
               fi
-              if [ -s "$BACKUP_FILE" ]; then
-                chmod 600 "$BACKUP_FILE" || true
-                BSIZE="$(wc -c < "$BACKUP_FILE" | tr -d ' ')"
-                BTS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-                if [ -n "$PHP_BIN" ]; then
-                  "$PHP_BIN" -r 'require "wp-load.php"; global $wpdb; $tables = count((array)$wpdb->get_col("SHOW TABLES")); update_option("iz_last_db_backup_receipt", wp_json_encode(array("ok"=>true,"path"=>$argv[1],"bytes"=>(int)$argv[2],"tables"=>$tables,"created_at_utc"=>$argv[3],"method"=>$argv[4],"wp_bin"=>$argv[5],"mysqldump_bin"=>$argv[6])), false);' "$BACKUP_FILE" "$BSIZE" "$BTS" "$BACKUP_METHOD" "${WP_BIN:-none}" "${MYSQLDUMP_BIN:-none}" || true
-                fi
-              else
-                if [ -n "$PHP_BIN" ]; then
-                  "$PHP_BIN" -r 'require "wp-load.php"; update_option("iz_last_db_backup_receipt", wp_json_encode(array("ok"=>false,"error"=>$argv[1],"wp_bin"=>$argv[2],"mysqldump_bin"=>$argv[3])), false);' "${BACKUP_ERR:-no_tool}" "${WP_BIN:-none}" "${MYSQLDUMP_BIN:-none}" || true
-                fi
+              if [ ! -s "$BACKUP_FILE" ] && [ -n "$PHP_BIN" ]; then
+                "$PHP_BIN" -r 'require "wp-load.php"; update_option("iz_last_db_backup_receipt", wp_json_encode(array("ok"=>false,"error"=>$argv[1],"wp_bin"=>$argv[2],"mysqldump_bin"=>$argv[3])), false);' "${BACKUP_ERR:-no_tool}" "${WP_BIN:-none}" "${MYSQLDUMP_BIN:-none}" || true
               fi
+            fi
+            if [ -s "$BACKUP_FILE" ] && [ -n "$PHP_BIN" ]; then
+              chmod 600 "$BACKUP_FILE" || true
+              BSIZE="$(wc -c < "$BACKUP_FILE" | tr -d ' ')"
+              BTS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              "$PHP_BIN" -r 'require "wp-load.php"; global $wpdb; $tables = count((array)$wpdb->get_col("SHOW TABLES")); update_option("iz_last_db_backup_receipt", wp_json_encode(array("ok"=>true,"path"=>$argv[1],"bytes"=>(int)$argv[2],"tables"=>$tables,"verified_at_utc"=>$argv[3],"method"=>$argv[4],"wp_bin"=>$argv[5],"mysqldump_bin"=>$argv[6])), false);' "$BACKUP_FILE" "$BSIZE" "$BTS" "${BACKUP_METHOD:-existing_wp_db_export_gzip}" "${WP_BIN:-none}" "${MYSQLDUMP_BIN:-none}" || true
             fi
             if [ -n "$WP_BIN" ]; then
               "$WP_BIN" autoptimize clear || true
