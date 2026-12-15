@@ -536,7 +536,7 @@ add_shortcode( 'iz_card_generator', function() {
 				<div class="iz-cg-section">
 					<div class="iz-cg-section__head">
 						<span class="iz-cg-step-num">1</span>
-						<h2>Format, zadruk i galeria 40 szablonów</h2>
+						<h2>Format, zadruk i galeria 100 szablonów</h2>
 					</div>
 					<div class="iz-cg-grid-2">
 						<div class="iz-cg-field">
@@ -737,8 +737,8 @@ add_shortcode( 'iz_card_generator', function() {
 							<span>Kolor tła aktywnej strony:</span>
 							<input type="color" id="iz-cg-bg-color" value="#FFFFFF">
 						</label>
-						<label class="iz-cg-color-inline" id="iz-cg-accent-color-wrap" hidden>
-							<span>Kolor paska / akcentu:</span>
+						<div class="iz-cg-color-inline" id="iz-cg-accent-color-wrap" hidden>
+							<label for="iz-cg-accent-color">Kolor paska / akcentu:</label>
 							<input type="color" id="iz-cg-accent-color" value="#00A8B5">
 							<span class="iz-cg-color-dots iz-cg-color-dots--accent" id="iz-cg-accent-dots">
 								<button type="button" class="iz-cg-color-dot" data-accent="#000000" title="Czerń drukarska 100% K" style="background:#000000"></button>
@@ -746,7 +746,7 @@ add_shortcode( 'iz_card_generator', function() {
 								<button type="button" class="iz-cg-color-dot" data-accent="#0F3460" title="Granat CMYK" style="background:#0F3460"></button>
 								<button type="button" class="iz-cg-color-dot" data-accent="#B89347" title="Złoto CMYK" style="background:#B89347"></button>
 							</span>
-						</label>
+						</div>
 					</div>
 					<div class="iz-cg-bg-tools" id="iz-cg-bg-tools" hidden>
 						<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-bg-fit">Dopasuj do całego spadu</button>
