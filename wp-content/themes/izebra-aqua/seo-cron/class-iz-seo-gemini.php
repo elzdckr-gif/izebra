@@ -212,7 +212,7 @@ class IZ_SEO_Gemini {
     /**
      * Weryfikuje połączenie i dostępność modeli tekstowego/graficznego oraz bibliotek GD/Imagick/czcionek.
      */
-    public static function run_diagnostics_test() {
+    public static function run_diagnostics_test( $include_image_probe = true ) {
         $key = self::get_api_key();
         $out = array(
             'env_file_exists' => file_exists( __DIR__ . '/.env' ),
@@ -243,7 +243,7 @@ class IZ_SEO_Gemini {
                         'maxOutputTokens'  => 64,
                     ),
                 ),
-                30
+                20
             );
 
             $text_reply = '';
@@ -263,38 +263,46 @@ class IZ_SEO_Gemini {
                 'error'     => isset( $text_res['error'] ) ? $text_res['error'] : '',
             );
 
-            $img_res = self::call_generate_content_with_fallback(
-                self::get_image_models(),
-                array(
-                    'contents'         => array(
-                        array(
-                            'parts' => array(
-                                array( 'text' => 'Minimal photorealistic white business card mockup on wooden desk, Polish text Biuro Horizon Warszawa' ),
+            if ( $include_image_probe ) {
+                $img_res = self::call_generate_content_with_fallback(
+                    self::get_image_models(),
+                    array(
+                        'contents'         => array(
+                            array(
+                                'parts' => array(
+                                    array( 'text' => 'Minimal photorealistic white business card mockup on wooden desk, Polish text Biuro Horizon Warszawa' ),
+                                ),
                             ),
                         ),
+                        'generationConfig' => array(
+                            'responseModalities' => array( 'TEXT', 'IMAGE' ),
+                        ),
                     ),
-                    'generationConfig' => array(
-                        'responseModalities' => array( 'TEXT', 'IMAGE' ),
-                    ),
-                ),
-                40
-            );
+                    18
+                );
 
-            $has_img = false;
-            if ( $img_res['ok'] && ! empty( $img_res['data']['candidates'][0]['content']['parts'] ) ) {
-                foreach ( $img_res['data']['candidates'][0]['content']['parts'] as $part ) {
-                    if ( ! empty( $part['inlineData']['data'] ) ) {
-                        $has_img = true;
-                        break;
+                $has_img = false;
+                if ( $img_res['ok'] && ! empty( $img_res['data']['candidates'][0]['content']['parts'] ) ) {
+                    foreach ( $img_res['data']['candidates'][0]['content']['parts'] as $part ) {
+                        if ( ! empty( $part['inlineData']['data'] ) ) {
+                            $has_img = true;
+                            break;
+                        }
                     }
                 }
+                $out['image_api'] = array(
+                    'ok'        => $has_img,
+                    'model'     => ! empty( $img_res['model'] ) ? $img_res['model'] : self::IMAGE_MODEL,
+                    'http_code' => $img_res['http_code'],
+                    'error'     => $has_img ? '' : ( isset( $img_res['error'] ) ? $img_res['error'] : 'No inlineData image returned' ),
+                );
+            } else {
+                $out['image_api'] = array(
+                    'ok'      => false,
+                    'skipped' => true,
+                    'note'    => 'Pominięto sondę Image API w trybie --dry-run (aktywny fallback PHP GD).',
+                );
             }
-            $out['image_api'] = array(
-                'ok'        => $has_img,
-                'model'     => ! empty( $img_res['model'] ) ? $img_res['model'] : self::IMAGE_MODEL,
-                'http_code' => $img_res['http_code'],
-                'error'     => $has_img ? '' : ( isset( $img_res['error'] ) ? $img_res['error'] : 'No inlineData image returned' ),
-            );
         }
 
         // Test generatora fallback GD/Imagick w pamięci (bez zapisu do Mediów)

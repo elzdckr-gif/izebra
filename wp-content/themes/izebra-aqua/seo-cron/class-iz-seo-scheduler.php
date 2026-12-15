@@ -694,7 +694,7 @@ class IZ_SEO_Scheduler {
             $ac_ideas      = self::get_filtered_autocomplete_ideas( $assignment['product'], $assignment['city'], $audit, $products );
 
             if ( $dry_run ) {
-                $diag         = IZ_SEO_Gemini::run_diagnostics_test();
+                $diag         = IZ_SEO_Gemini::run_diagnostics_test( false );
                 $key_ready    = ! empty( $diag['key_configured'] );
                 $preview_art  = null;
                 $live_gen_ok  = false;
