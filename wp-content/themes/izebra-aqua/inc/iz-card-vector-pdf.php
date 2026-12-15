@@ -764,14 +764,26 @@ class IZ_Vector_Card_PDF_Builder {
 				$out .= self::ellipse_path_pt( $cx, $cy, $r * 1.15, $r * 1.15 ) . "f\n";
 				$out .= "{$bg} K {$bg} k\n";
 			}
-			$out .= self::ellipse_path_pt( $cx - $r * 0.45, $cy + $r * 0.52, $r * 0.30, $r * 0.30 ) . "f\n";
-			$out .= self::ellipse_path_pt( $cx + $r * 0.50, $cy - $r * 0.45, $r * 0.30, $r * 0.30 ) . "f\n";
+			$s = $is_filled ? ( $r * 0.78 ) : ( $r * 0.96 );
+			$out .= "1 J 1 j\n";
 			$out .= sprintf(
-				"%.3F %.3F m %.3F %.3F %.3F %.3F %.3F %.3F c S\n",
-				$cx - $r * 0.45, $cy + $r * 0.42,
-				$cx - $r * 0.50, $cy - $r * 0.18,
-				$cx - $r * 0.06, $cy - $r * 0.52,
-				$cx + $r * 0.45, $cy - $r * 0.45
+				"%.3F w\n%.3F %.3F m %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F l %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F l %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F l %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F l %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F l %.3F %.3F %.3F %.3F %.3F %.3F c h %s\n",
+				max( 0.85, $r * 0.24 ),
+				$cx - 0.45 * $s, $cy + 0.78 * $s,
+				$cx - 0.66 * $s, $cy + 0.78 * $s, $cx - 0.82 * $s, $cy + 0.58 * $s, $cx - 0.82 * $s, $cy + 0.34 * $s,
+				$cx - 0.82 * $s, $cy - 0.24 * $s, $cx - 0.24 * $s, $cy - 0.82 * $s, $cx + 0.34 * $s, $cy - 0.82 * $s,
+				$cx + 0.58 * $s, $cy - 0.82 * $s, $cx + 0.78 * $s, $cy - 0.66 * $s, $cx + 0.78 * $s, $cy - 0.45 * $s,
+				$cx + 0.78 * $s, $cy - 0.24 * $s,
+				$cx + 0.78 * $s, $cy - 0.15 * $s, $cx + 0.70 * $s, $cy - 0.08 * $s, $cx + 0.61 * $s, $cy - 0.08 * $s,
+				$cx + 0.33 * $s, $cy - 0.08 * $s,
+				$cx + 0.24 * $s, $cy - 0.08 * $s, $cx + 0.17 * $s, $cy - 0.15 * $s, $cx + 0.15 * $s, $cy - 0.24 * $s,
+				$cx + 0.11 * $s, $cy - 0.37 * $s,
+				$cx - 0.12 * $s, $cy - 0.27 * $s, $cx - 0.27 * $s, $cy - 0.12 * $s, $cx - 0.37 * $s, $cy + 0.11 * $s,
+				$cx - 0.24 * $s, $cy + 0.15 * $s,
+				$cx - 0.15 * $s, $cy + 0.17 * $s, $cx - 0.08 * $s, $cy + 0.24 * $s, $cx - 0.08 * $s, $cy + 0.33 * $s,
+				$cx - 0.08 * $s, $cy + 0.61 * $s,
+				$cx - 0.08 * $s, $cy + 0.70 * $s, $cx - 0.15 * $s, $cy + 0.78 * $s, $cx - 0.24 * $s, $cy + 0.78 * $s,
+				$is_filled ? 'f' : 'S'
 			);
 		} elseif ( $type === 'email' ) {
 			$w = $r * 1.9;

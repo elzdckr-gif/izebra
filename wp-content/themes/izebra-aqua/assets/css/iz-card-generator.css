@@ -1211,17 +1211,24 @@ html body.iz-aqua-site .vc_row {
 	}
 }
 
-/* Kompaktowe narzędzia koloru i ikony bezpośrednio przy każdym polu */
+/* Kompaktowe narzędzia koloru i ikony — widoczne wyłącznie dla aktywnej rubryki */
 .iz-cg-field-tools {
-	display: flex;
+	display: none;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px;
 	margin-top: 5px;
 	padding: 4px 6px;
 	background: #f8fafc;
-	border: 1px solid #e2e8f0;
+	border: 1px solid #cbd5e1;
 	border-radius: 8px;
+}
+.iz-cg-field.is-field-active .iz-cg-field-tools,
+.iz-cg-field:focus-within .iz-cg-field-tools {
+	display: flex;
+}
+.iz-cg-color-dot--last {
+	box-shadow: 0 0 0 1px #ffffff, 0 0 0 2.5px #94a3b8;
 }
 .iz-cg-color-mini {
 	width: 24px;

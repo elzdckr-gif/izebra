@@ -86,6 +86,7 @@
 		customLogoBack: false,
 		customQrFront: false,
 		customQrBack: false,
+		lastUsedTextColor: '#00A8B5',
 		fieldOverrides: { front: {}, back: {} },
 		qrBoxFront: null,
 		qrBoxBack: null,
@@ -913,12 +914,12 @@
 		const grp = new Konva.Group({ x: cx, y: cy, listening: false });
 		const r = Math.max(3, halfPx), lw = Math.max(0.9, r * 0.28), filled = (style === 'filled');
 		if (type === 'phone') {
+			const handsetData = 'M -0.45 -0.78 C -0.66 -0.78 -0.82 -0.58 -0.82 -0.34 C -0.82 0.24 -0.24 0.82 0.34 0.82 C 0.58 0.82 0.78 0.66 0.78 0.45 L 0.78 0.24 C 0.78 0.15 0.70 0.08 0.61 0.08 L 0.33 0.08 C 0.24 0.08 0.17 0.15 0.15 0.24 L 0.11 0.37 C -0.12 0.27 -0.27 0.12 -0.37 -0.11 L -0.24 -0.15 C -0.15 -0.17 -0.08 -0.24 -0.08 -0.33 L -0.08 -0.61 C -0.08 -0.70 -0.15 -0.78 -0.24 -0.78 Z';
 			if (filled) {
-				grp.add(new Konva.Circle({ x: 0, y: 0, radius: r, fill: color }));
-				grp.add(new Konva.Rect({ x: -r * 0.34, y: -r * 0.56, width: r * 0.68, height: r * 1.12, cornerRadius: 1.5, fill: bgHex }));
+				grp.add(new Konva.Circle({ x: 0, y: 0, radius: r * 1.15, fill: color }));
+				grp.add(new Konva.Path({ data: handsetData, scaleX: r * 0.78, scaleY: r * 0.78, fill: bgHex }));
 			} else {
-				grp.add(new Konva.Rect({ x: -r * 0.48, y: -r * 0.78, width: r * 0.96, height: r * 1.56, cornerRadius: 1.5, stroke: color, strokeWidth: lw }));
-				grp.add(new Konva.Circle({ x: 0, y: r * 0.48, radius: r * 0.14, fill: color }));
+				grp.add(new Konva.Path({ data: handsetData, scaleX: r * 0.96, scaleY: r * 0.96, stroke: color, strokeWidth: Math.max(1.1, r * 0.24) / (r * 0.96), lineJoin: 'round', lineCap: 'round' }));
 			}
 		} else if (type === 'email') {
 			grp.add(new Konva.Rect({ x: -r, y: -r * 0.68, width: r * 2, height: r * 1.36, fill: filled ? color : undefined, stroke: filled ? undefined : color, strokeWidth: lw }));
@@ -1597,10 +1598,11 @@
 		if (it) {
 			it.color = el.elColor.value;
 			it.customColor = true;
+			setLastUsedColor(it.color);
 			if (it.key) {
 				state.fieldOverrides[state.activeSide][it.key] = Object.assign({}, state.fieldOverrides[state.activeSide][it.key] || {}, { customColor: true, color: it.color });
-				refreshFieldInlineControls();
 			}
+			refreshFieldInlineControls();
 			renderStage();
 		}
 	});
@@ -1752,9 +1754,31 @@
 	if (el.goExpressBtn) el.goExpressBtn.addEventListener('click', function () { prepareAndGoToProduct('express'); });
 
 	const fieldToolWidgets = [];
+	const LAST_COLOR_KEY = 'iz_cg_last_color_v1';
+
+	try {
+		const savedLastColor = window.localStorage.getItem(LAST_COLOR_KEY);
+		if (savedLastColor && /^#[0-9a-fA-F]{6}$/.test(savedLastColor)) {
+			state.lastUsedTextColor = savedLastColor.toUpperCase();
+		}
+	} catch (e) {}
+
+	function setLastUsedColor(hex) {
+		if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+		state.lastUsedTextColor = hex.toUpperCase();
+		try { window.localStorage.setItem(LAST_COLOR_KEY, state.lastUsedTextColor); } catch (e) {}
+	}
+
+	function setActiveFieldBox(box) {
+		root.querySelectorAll('.iz-cg-field.is-field-active').forEach(function (elBox) {
+			if (elBox !== box) elBox.classList.remove('is-field-active');
+		});
+		if (box) box.classList.add('is-field-active');
+	}
 
 	function applyInlineFieldColor(side, fieldKey, hex) {
 		switchActiveSide(side);
+		setLastUsedColor(hex);
 		state.fieldOverrides[side][fieldKey] = Object.assign({}, state.fieldOverrides[side][fieldKey] || {}, {
 			customColor: true, color: hex
 		});
@@ -1798,7 +1822,7 @@
 		const tpl = getActiveTemplate();
 		const tplPrimary = (tpl && tpl.primary) ? tpl.primary : '#0F172A';
 		const tplAccent = (tpl && tpl.accent) ? tpl.accent : '#00A8B5';
-		const palette = ['#000000', '#FFFFFF', tplPrimary, tplAccent];
+		const palette = [state.lastUsedTextColor || '#00A8B5', '#000000', '#FFFFFF', tplPrimary, tplAccent];
 
 		fieldToolWidgets.forEach(function (w) {
 			const list = w.side === 'back' ? state.elementsBack : state.elementsFront;
@@ -1839,6 +1863,8 @@
 
 			const bar = document.createElement('div');
 			bar.className = 'iz-cg-field-tools';
+			t.el.addEventListener('focus', function () { setActiveFieldBox(fieldBox); });
+			fieldBox.addEventListener('mousedown', function () { setActiveFieldBox(fieldBox); });
 
 			const colorInput = document.createElement('input');
 			colorInput.type = 'color';
@@ -1852,12 +1878,12 @@
 
 			const dotsWrap = document.createElement('div');
 			dotsWrap.className = 'iz-cg-color-dots';
-			const dotLabels = ['Czerń drukarska 100% K', 'Biel', 'Kolor główny szablonu', 'Kolor akcentu'];
+			const dotLabels = ['Ostatnio użyty kolor tekstu', 'Czerń drukarska 100% K', 'Biel', 'Kolor główny szablonu', 'Kolor akcentu'];
 			const dots = [];
-			for (let i = 0; i < 4; i++) {
+			for (let i = 0; i < 5; i++) {
 				const d = document.createElement('button');
 				d.type = 'button';
-				d.className = 'iz-cg-color-dot';
+				d.className = 'iz-cg-color-dot' + (i === 0 ? ' iz-cg-color-dot--last' : '');
 				d.title = dotLabels[i];
 				d.addEventListener('click', function () {
 					applyInlineFieldColor(t.side, t.key, d.getAttribute('data-color') || '#000000');
@@ -1908,44 +1934,17 @@
 			fieldBox.appendChild(bar);
 			fieldToolWidgets.push({ side: t.side, key: t.key, colorInput: colorInput, dots: dots, iconSelect: iconSelect, styleBtns: styleBtns });
 		});
+		document.addEventListener('click', function (ev) {
+			const targetField = ev.target && ev.target.closest ? ev.target.closest('.iz-cg-field') : null;
+			if (!targetField || !root.contains(targetField)) setActiveFieldBox(null);
+		});
 	}
 
 	function initStickyPreviewSync() {
-		const workspace = root.querySelector('.iz-cg-workspace');
-		const formCol = root.querySelector('.iz-cg-panel--form');
+		// Natywny CSS position:sticky wewnątrz .iz-cg-workspace zatrzymuje podgląd dokładnie na dolnej krawędzi formularza,
+		// bez nachodzenia na dolną sekcję SEO/FAQ.
 		const previewCol = root.querySelector('.iz-cg-panel--preview');
-		if (!workspace || !formCol || !previewCol) return;
-
-		let rafId = 0;
-		const sync = function () {
-			rafId = 0;
-			if (window.innerWidth <= 960) {
-				previewCol.style.transform = '';
-				return;
-			}
-			const wRect = workspace.getBoundingClientRect();
-			const pRect = previewCol.getBoundingClientRect();
-			const formH = formCol.offsetHeight;
-			const prevH = previewCol.offsetHeight;
-			if (formH <= prevH + 20) {
-				previewCol.style.transform = '';
-				return;
-			}
-			// Jeśli CSS position:sticky działa poprawnie, top pozostaje >= 20px przy wRect.top < 24
-			if (wRect.top < 24 && pRect.top < 20) {
-				const maxShift = Math.max(0, formH - prevH);
-				const shift = Math.max(0, Math.min(maxShift, 24 - wRect.top));
-				previewCol.style.transform = 'translateY(' + Math.round(shift) + 'px)';
-			} else if (wRect.top >= 24) {
-				previewCol.style.transform = '';
-			}
-		};
-
-		const onScrollOrResize = function () {
-			if (!rafId) rafId = window.requestAnimationFrame(sync);
-		};
-		window.addEventListener('scroll', onScrollOrResize, { passive: true });
-		window.addEventListener('resize', onScrollOrResize, { passive: true });
+		if (previewCol) previewCol.style.transform = '';
 	}
 
 	window.IZ_CARD_VALIDATOR = validateAndFixCardLayout;
