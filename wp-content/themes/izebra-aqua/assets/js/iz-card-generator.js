@@ -30,26 +30,13 @@
 		extra: ''
 	};
 
-	const DEFAULT_PROPOSALS = [
-		{
-			name: 'Studio Minimal',
-			layoutType: 'left-classic',
-			front: { bgColorHex: '#FFFFFF', accentColorHex: '#0F766E', primaryTextHex: '#0F172A', secondaryTextHex: '#475569', fontFamily: 'Montserrat', accentBar: 'none', bgDataUrl: '' },
-			back: { bgColorHex: '#14171F', accentColorHex: '#0F766E', primaryTextHex: '#FFFFFF', secondaryTextHex: '#E2E8F0', centerLogoAndQr: true }
-		},
-		{
-			name: 'Akcent Boczny',
-			layoutType: 'split-accent',
-			front: { bgColorHex: '#FAF9F6', accentColorHex: '#00A8B5', primaryTextHex: '#0F172A', secondaryTextHex: '#475569', fontFamily: 'Roboto', accentBar: 'left-strip', bgDataUrl: '' },
-			back: { bgColorHex: '#0F172A', accentColorHex: '#00A8B5', primaryTextHex: '#FFFFFF', secondaryTextHex: '#E2E8F0', centerLogoAndQr: true }
-		},
-		{
-			name: 'Nowoczesny Contrast',
-			layoutType: 'center-modern',
-			front: { bgColorHex: '#14171F', accentColorHex: '#26C6DA', primaryTextHex: '#FFFFFF', secondaryTextHex: '#E2E8F0', fontFamily: 'Montserrat', accentBar: 'bottom-strip', bgDataUrl: '' },
-			back: { bgColorHex: '#FFFFFF', accentColorHex: '#0F766E', primaryTextHex: '#0F172A', secondaryTextHex: '#475569', centerLogoAndQr: true }
-		}
-	];
+	const DEFAULT_DESIGN = {
+		name: 'Studio Minimal',
+		layoutType: 'left-classic',
+		logoPosition: 'top-right',
+		front: { bgColorHex: '#FFFFFF', accentColorHex: '#0F766E', primaryTextHex: '#0F172A', secondaryTextHex: '#334155', fontFamily: 'Montserrat', accentBar: 'none', bgDataUrl: '' },
+		back: { bgColorHex: '#14171F', accentColorHex: '#0F766E', primaryTextHex: '#FFFFFF', secondaryTextHex: '#E2E8F0', centerLogoAndQr: true }
+	};
 
 	const fieldsData = Object.assign({}, SAMPLE_FIELDS);
 
@@ -63,8 +50,8 @@
 		backMode: 'center-brand',
 		backHeadline: 'Nasza oferta',
 		backOffer: '• Zabiegi pielęgnacyjne twarzy\n• Stylizacja brwi i rzęs\n• Konsultacje kosmetologiczne',
-		proposals: JSON.parse(JSON.stringify(DEFAULT_PROPOSALS)),
-		activeProposalIdx: 0,
+		design: JSON.parse(JSON.stringify(DEFAULT_DESIGN)),
+		hasGeneratedOnce: false,
 		selectedId: null,
 		bgColorFront: '#FFFFFF',
 		bgColorBack: '#14171F',
@@ -125,6 +112,7 @@
 		aiPrompt: document.getElementById('iz-cg-ai-prompt'),
 		aiChips: document.getElementById('iz-cg-ai-chips'),
 		aiBtn: document.getElementById('iz-cg-ai-btn'),
+		aiBtnLabel: document.getElementById('iz-cg-ai-btn-label'),
 		aiQuota: document.getElementById('iz-cg-ai-quota'),
 		aiStatus: document.getElementById('iz-cg-ai-status'),
 		bgUpload: document.getElementById('iz-cg-bg-upload'),
@@ -133,7 +121,6 @@
 		bgFitBtn: document.getElementById('iz-cg-bg-fit'),
 		bgCenterBtn: document.getElementById('iz-cg-bg-center'),
 		bgClearBtn: document.getElementById('iz-cg-bg-clear'),
-		proposalsBar: document.getElementById('iz-cg-proposals-bar'),
 		tabBack: document.getElementById('iz-cg-tab-back'),
 		resetPosBtn: document.getElementById('iz-cg-reset-pos'),
 		konvaMount: document.getElementById('iz-cg-konva-mount'),
@@ -327,19 +314,62 @@
 		return hexLuminance(bgHex) < 0.45 ? '#FFFFFF' : '#0F172A';
 	}
 
+	function measureImageSafeBoxLuminance(img, dims, bgBox) {
+		if (!img || !img.width || !img.height) return null;
+		try {
+			const scale = 2; // 2 px / mm
+			const w = Math.round(dims.bleedW * scale);
+			const h = Math.round(dims.bleedH * scale);
+			const off = document.createElement('canvas');
+			off.width = w;
+			off.height = h;
+			const ctx = off.getContext('2d');
+			ctx.fillStyle = '#FFFFFF';
+			ctx.fillRect(0, 0, w, h);
+			if (bgBox) {
+				ctx.drawImage(img, bgBox.xMm * scale, bgBox.yMm * scale, bgBox.wMm * scale, bgBox.hMm * scale);
+			} else {
+				ctx.drawImage(img, 0, 0, w, h);
+			}
+			const sx = Math.round((BLEED_MM + SAFE_MARGIN_MM) * scale);
+			const sy = Math.round((BLEED_MM + SAFE_MARGIN_MM) * scale);
+			const sw = Math.max(8, Math.round((dims.trimW - SAFE_MARGIN_MM * 2) * scale));
+			const sh = Math.max(8, Math.round((dims.trimH - SAFE_MARGIN_MM * 2) * scale));
+			const px = ctx.getImageData(sx, sy, sw, sh).data;
+			let sum = 0;
+			let cnt = 0;
+			for (let i = 0; i < px.length; i += 16) {
+				sum += (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
+				cnt++;
+			}
+			return cnt > 0 ? (sum / cnt) : null;
+		} catch (e) {
+			return null;
+		}
+	}
+
 	// =========================================================================
-	// MATEMATYCZNY WALIDATOR UKŁADU (6 kroków: SafeBox 6 mm + strefy Logo/QR + stacking + auto-fit + kontrast)
+	// MATEMATYCZNY WALIDATOR UKŁADU (SafeBox 6 mm + pomiar pikseli tła AI + strefy Logo/QR)
 	// =========================================================================
 	function validateAndFixCardLayout(proposal, side, dims) {
 		const isBack = (side === 'back');
 		const cfg = isBack ? (proposal.back || {}) : (proposal.front || {});
 		const bgHex = cfg.bgColorHex || (isBack ? '#14171F' : '#FFFFFF');
-		const accentHex = cfg.accentColorHex || '#0F766E';
-		const isDark = hexLuminance(bgHex) < 0.45;
+		const activeBgImg = isBack ? state.bgImageBackObj : state.bgImageFrontObj;
+		const activeBgBox = isBack ? state.bgBoxBack : state.bgBoxFront;
+		const pxLum = activeBgImg ? measureImageSafeBoxLuminance(activeBgImg, dims, activeBgBox) : null;
+		const effectiveLum = (pxLum !== null) ? pxLum : hexLuminance(bgHex);
+		const isDark = effectiveLum < 0.45;
 
-		// Krok 6: Gwarancja kontrastu tekst-tło
+		// Twarda kontrola kontrastu: ciemny tekst na jasnym tle (luminance >= 0.45), biały tylko na ciemnym tle
 		const primaryHex = isDark ? '#FFFFFF' : '#0F172A';
-		const secondaryHex = isDark ? '#E2E8F0' : '#475569';
+		const secondaryHex = isDark ? '#E2E8F0' : '#334155';
+		let accentHex = cfg.accentColorHex || '#0F766E';
+		if (!isDark && hexLuminance(accentHex) > 0.55) {
+			accentHex = '#0F766E';
+		} else if (isDark && hexLuminance(accentHex) < 0.35) {
+			accentHex = '#38BDF8';
+		}
 		const fontFam = (!isBack && cfg.fontFamily) ? cfg.fontFamily : (proposal.front && proposal.front.fontFamily ? proposal.front.fontFamily : 'Montserrat');
 
 		// Krok 1: Bezpieczny prostokąt SafeBox (margines 6 mm)
@@ -422,7 +452,8 @@
 		let contactMaxW = safeW - leftShift;
 
 		if (hasLogo && hasQr) {
-			logoBox = fitLogoBoxToAspect({ xMm: safeX + safeW - 22, yMm: safeY, wMm: 22, hMm: 13 }, logoImgRef);
+			const logoX = proposal.logoPosition === 'top-center' ? (safeX + (safeW - 22) / 2) : (safeX + safeW - 22);
+			logoBox = fitLogoBoxToAspect({ xMm: logoX, yMm: safeY, wMm: 22, hMm: 13 }, logoImgRef);
 			const qrSize = dims.trimW === 85 ? 17 : 16;
 			qrBox = {
 				text: state.qrText.trim(),
@@ -436,7 +467,8 @@
 			headerMaxW = safeW - leftShift - 22 - 4;
 			contactMaxW = headerMaxW; // 52 mm (90x50) | 47 mm (85x55) — zawsze >= 42 mm!
 		} else if (hasLogo) {
-			logoBox = fitLogoBoxToAspect({ xMm: safeX + safeW - 24, yMm: safeY, wMm: 24, hMm: 15 }, logoImgRef);
+			const logoX = proposal.logoPosition === 'top-center' ? (safeX + (safeW - 24) / 2) : (safeX + safeW - 24);
+			logoBox = fitLogoBoxToAspect({ xMm: logoX, yMm: safeY, wMm: 24, hMm: 15 }, logoImgRef);
 			headerMaxW = safeW - leftShift - 24 - 4; // 50 mm | 45 mm
 			contactMaxW = safeW - leftShift; // Poniżej logo może iść na pełną szerokość 78/73 mm
 		} else if (hasQr) {
@@ -532,9 +564,30 @@
 	}
 
 	function applyActiveProposal(preserveManualBg) {
-		const prop = state.proposals[state.activeProposalIdx] || state.proposals[0];
-		if (!prop) return;
+		const prop = state.design || DEFAULT_DESIGN;
 		const dims = getFormatDims();
+
+		if (!preserveManualBg) {
+			const bgUrl = (prop.front && prop.front.bgDataUrl) ? prop.front.bgDataUrl : '';
+			if (bgUrl) {
+				const img = new Image();
+				img.onload = function () {
+					state.bgImageFrontObj = img;
+					state.bgImageFrontData = bgUrl;
+					state.bgBoxFront = fitBgBoxCover(img);
+					if (el.bgTools) el.bgTools.hidden = false;
+					// Przelicz układ ponownie po załadowaniu obrazka tła, aby zmierzyć rzeczywistą luminancję pikseli!
+					applyActiveProposal(true);
+				};
+				img.src = bgUrl;
+				return;
+			} else {
+				state.bgImageFrontObj = null;
+				state.bgImageFrontData = '';
+				state.bgBoxFront = null;
+				if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
+			}
+		}
 
 		const frontRes = validateAndFixCardLayout(prop, 'front', dims);
 		const backRes = validateAndFixCardLayout(prop, 'back', dims);
@@ -553,52 +606,12 @@
 		if (backRes.logoBox) state.logoBoxBack = backRes.logoBox;
 		state.qrBoxBack = backRes.qrBox;
 
-		if (!preserveManualBg) {
-			const bgUrl = (prop.front && prop.front.bgDataUrl) ? prop.front.bgDataUrl : '';
-			if (bgUrl) {
-				const img = new Image();
-				img.onload = function () {
-					state.bgImageFrontObj = img;
-					state.bgImageFrontData = bgUrl;
-					state.bgBoxFront = fitBgBoxCover(img);
-					if (el.bgTools) el.bgTools.hidden = false;
-					renderStage();
-				};
-				img.src = bgUrl;
-			} else {
-				state.bgImageFrontObj = null;
-				state.bgImageFrontData = '';
-				state.bgBoxFront = null;
-				if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
-			}
-		}
-
 		if (el.bgColorInput) {
 			el.bgColorInput.value = state.activeSide === 'back' ? state.bgColorBack : state.bgColorFront;
 		}
 		state.selectedId = null;
-		renderProposalCards();
 		updateLineEditorPanel();
 		renderStage();
-	}
-
-	function renderProposalCards() {
-		if (!el.proposalsBar) return;
-		const cards = el.proposalsBar.querySelectorAll('.iz-cg-prop-card');
-		cards.forEach(function (card) {
-			const idx = parseInt(card.getAttribute('data-prop-idx'), 10);
-			const p = state.proposals[idx];
-			card.classList.toggle('is-active', idx === state.activeProposalIdx);
-			if (!p) return;
-			const sw = document.getElementById('iz-cg-prop-swatch-' + idx);
-			const nm = document.getElementById('iz-cg-prop-name-' + idx);
-			if (nm) nm.textContent = p.name || ('Propozycja ' + (idx + 1));
-			if (sw && p.front) {
-				sw.style.background = p.front.bgDataUrl ? ('url(' + p.front.bgDataUrl + ') center/cover no-repeat') : (p.front.bgColorHex || '#FFFFFF');
-				sw.style.borderLeft = (p.front.accentBar === 'left-strip') ? ('6px solid ' + (p.front.accentColorHex || '#0F766E')) : '';
-				sw.style.borderBottom = (p.front.accentBar === 'bottom-strip') ? ('5px solid ' + (p.front.accentColorHex || '#0F766E')) : '';
-			}
-		});
 	}
 
 	// =========================================================================
@@ -1354,7 +1367,7 @@
 			}
 
 			const fd = new FormData();
-			fd.append('action', 'iz_card_ai_generate_3');
+			fd.append('action', 'iz_card_ai_generate_one');
 			fd.append('nonce', CFG.nonce);
 			fd.append('format', state.format);
 			fd.append('sides', state.sides);
@@ -1366,47 +1379,33 @@
 			fetch(CFG.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd })
 				.then(function (r) { return r.json(); })
 				.then(function (res) {
-					if (res && res.success && res.data && Array.isArray(res.data.proposals)) {
+					const single = (res && res.success && res.data) ? (res.data.design || (Array.isArray(res.data.proposals) ? res.data.proposals[0] : null)) : null;
+					if (single) {
 						if (el.aiQuota && typeof res.data.remaining !== 'undefined') {
-							el.aiQuota.innerHTML = 'Pozostało zapytań AI dziś: <strong>' + (res.data.remaining >= 99 ? '&infin; (Admin)' : (res.data.remaining + '/5')) + '</strong>';
+							el.aiQuota.innerHTML = 'Pozostało prób AI dziś: <strong>' + (res.data.remaining >= 99 ? '&infin; (Admin)' : (res.data.remaining + '/5')) + '</strong>';
 						}
-						state.proposals = res.data.proposals;
-						state.activeProposalIdx = 0;
-						const fontsToLoad = [];
-						state.proposals.forEach(function (p) {
-							if (p.front && p.front.fontFamily) fontsToLoad.push(loadFontFamily(p.front.fontFamily));
-						});
-						Promise.all(fontsToLoad).then(function () {
+						state.design = single;
+						state.hasGeneratedOnce = true;
+						if (el.aiBtnLabel) el.aiBtnLabel.textContent = 'Generuj ponownie / Zastosuj poprawki';
+						const fontToLoad = (single.front && single.front.fontFamily) ? single.front.fontFamily : 'Montserrat';
+						loadFontFamily(fontToLoad).then(function () {
 							applyActiveProposal(false);
 						});
 						if (el.aiStatus) {
-							el.aiStatus.textContent = 'Gotowe! Wybierz jedną z 3 propozycji nad podglądem.';
+							el.aiStatus.textContent = 'Gotowe! Projekt wygenerowany na podstawie Twojego opisu. Możesz go poprawić opisem lub przesunąć elementy myszką.';
 							el.aiStatus.className = 'iz-cg-ai-status is-success';
 						}
 					}
 				})
 				.catch(function () {
 					if (el.aiStatus) {
-						el.aiStatus.textContent = 'Błąd połączenia podczas generowania propozycji.';
+						el.aiStatus.textContent = 'Błąd połączenia podczas generowania projektu.';
 						el.aiStatus.className = 'iz-cg-ai-status is-error';
 					}
 				})
 				.finally(function () {
 					el.aiBtn.disabled = false;
 				});
-		});
-	}
-
-	// Wybór jednej z 3 kart propozycji
-	if (el.proposalsBar) {
-		el.proposalsBar.querySelectorAll('.iz-cg-prop-card').forEach(function (card) {
-			card.addEventListener('click', function () {
-				const idx = parseInt(card.getAttribute('data-prop-idx'), 10);
-				if (!isNaN(idx) && state.proposals[idx]) {
-					state.activeProposalIdx = idx;
-					applyActiveProposal(false);
-				}
-			});
 		});
 	}
 
@@ -1467,7 +1466,7 @@
 					}
 					if (el.bgTools) el.bgTools.hidden = false;
 					el.bgUpload.value = '';
-					renderStage();
+					applyActiveProposal(true);
 				};
 				img.src = ev.target.result;
 			};

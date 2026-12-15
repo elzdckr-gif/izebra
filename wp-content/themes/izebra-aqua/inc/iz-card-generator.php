@@ -157,7 +157,7 @@ function iz_card_render_admin_settings_page() {
 
 // Jednorazowe wyzerowanie starych transientów limitu AI w bazie danych
 add_action( 'init', function() {
-	if ( get_option( 'iz_card_ai_quota_reset_v1', '' ) === '1' ) {
+	if ( get_option( 'iz_card_ai_quota_reset_v2', '' ) === '1' ) {
 		return;
 	}
 	global $wpdb;
@@ -167,7 +167,7 @@ add_action( 'init', function() {
 			wp_cache_flush();
 		}
 	}
-	update_option( 'iz_card_ai_quota_reset_v1', '1', false );
+	update_option( 'iz_card_ai_quota_reset_v2', '1', false );
 }, 30 );
 
 /**
@@ -524,9 +524,9 @@ add_shortcode( 'iz_card_generator', function() {
 	?>
 	<div class="iz-cg-app" id="iz-cg-app" data-nosnippet>
 		<div class="iz-cg-hero">
-			<div class="iz-cg-hero__badge">Edytor Prepress + Wektorowy PDF w Krzywych</div>
+			<div class="iz-cg-hero__badge">Kreator AI + Wektorowy PDF w Krzywych</div>
 			<h1 class="iz-cg-hero__title">Generator wizytówek online</h1>
-			<p class="iz-cg-hero__subtitle">Wybierz jeden z 30 czystych układów typograficznych, edytuj i przesuwaj każdą linijkę niezależnie na ostrym płótnie Retina, opcjonalnie wygeneruj płaskie tło AI i przejdź do druku z gotowym plikiem ze spadami 3 mm.</p>
+			<p class="iz-cg-hero__subtitle">Wpisz swoje dane, opisz styl wizytówki i wygeneruj gotowy projekt z logo oraz kodem QR — a następnie zamów druk z plikiem produkcyjnym ze spadami 3 mm.</p>
 		</div>
 
 		<div class="iz-cg-workspace">
@@ -723,9 +723,9 @@ add_shortcode( 'iz_card_generator', function() {
 				<div class="iz-cg-section">
 					<div class="iz-cg-section__head">
 						<span class="iz-cg-step-num">4</span>
-						<h2>Opisz wizytówkę — AI wygeneruje 3 propozycje</h2>
+						<h2>Opisz wizytówkę — AI wygeneruje Twój projekt</h2>
 					</div>
-					<label class="iz-cg-label" for="iz-cg-ai-prompt">Opisz dokładnie, jak ma wyglądać wizytówka (branża, kolory, styl)</label>
+					<label class="iz-cg-label" for="iz-cg-ai-prompt">Opisz dokładnie, jak ma wyglądać wizytówka (branża, kolory, styl, ew. poprawki)</label>
 					<textarea id="iz-cg-ai-prompt" class="iz-cg-textarea" rows="3" maxlength="360" placeholder="np. salon kosmetyczny, jasny pastel i złoty akcent, styl minimalistyczny i elegancki"></textarea>
 
 					<div class="iz-cg-chips" id="iz-cg-ai-chips" aria-label="Szybkie inspiracje">
@@ -740,9 +740,9 @@ add_shortcode( 'iz_card_generator', function() {
 					<div class="iz-cg-ai-bar">
 						<button type="button" class="iz-cg-btn iz-cg-btn--ai iz-cg-btn--ai-main" id="iz-cg-ai-btn">
 							<span class="iz-cg-btn__icon" aria-hidden="true">&#10024;</span>
-							<span>Wygeneruj 3 propozycje wizytówki (AI)</span>
+							<span id="iz-cg-ai-btn-label">Wygeneruj projekt wizytówki (AI)</span>
 						</button>
-						<span class="iz-cg-ai-quota" id="iz-cg-ai-quota">Pozostało zapytań AI dziś: <strong><?php echo ( function_exists( 'current_user_can' ) && current_user_can( 'manage_options' ) ) ? '&infin; (Admin)' : esc_html( (string) $remaining . '/' . (string) IZ_CARD_AI_DAILY_LIMIT ); ?></strong></span>
+						<span class="iz-cg-ai-quota" id="iz-cg-ai-quota">Pozostało prób AI dziś: <strong><?php echo ( function_exists( 'current_user_can' ) && current_user_can( 'manage_options' ) ) ? '&infin; (Admin)' : esc_html( (string) $remaining . '/' . (string) IZ_CARD_AI_DAILY_LIMIT ); ?></strong></span>
 					</div>
 
 					<div class="iz-cg-bg-extra-row">
@@ -764,31 +764,8 @@ add_shortcode( 'iz_card_generator', function() {
 				</div>
 			</div>
 
-			<!-- Prawa kolumna (45%, sticky): 3 karty propozycji + Podgląd Konva.js Retina + Korekta + Zamówienie -->
+			<!-- Prawa kolumna (45%, sticky): Podgląd Konva.js Retina + Korekta + Zamówienie -->
 			<div class="iz-cg-panel iz-cg-panel--preview">
-				<div class="iz-cg-proposals-bar" id="iz-cg-proposals-bar" role="listbox" aria-label="3 propozycje wizytówki">
-					<button type="button" class="iz-cg-prop-card is-active" data-prop-idx="0">
-						<span class="iz-cg-prop-swatch" id="iz-cg-prop-swatch-0"></span>
-						<span class="iz-cg-prop-meta">
-							<strong>Propozycja 1</strong>
-							<span id="iz-cg-prop-name-0">Studio Minimal</span>
-						</span>
-					</button>
-					<button type="button" class="iz-cg-prop-card" data-prop-idx="1">
-						<span class="iz-cg-prop-swatch" id="iz-cg-prop-swatch-1"></span>
-						<span class="iz-cg-prop-meta">
-							<strong>Propozycja 2</strong>
-							<span id="iz-cg-prop-name-1">Akcent Boczny</span>
-						</span>
-					</button>
-					<button type="button" class="iz-cg-prop-card" data-prop-idx="2">
-						<span class="iz-cg-prop-swatch" id="iz-cg-prop-swatch-2"></span>
-						<span class="iz-cg-prop-meta">
-							<strong>Propozycja 3</strong>
-							<span id="iz-cg-prop-name-2">Nowoczesny Contrast</span>
-						</span>
-					</button>
-				</div>
 
 				<div class="iz-cg-preview-topbar">
 					<div class="iz-cg-side-tabs" role="tablist" aria-label="Strona wizytówki">
@@ -1588,6 +1565,8 @@ function iz_card_generate_procedural_bg_2d( $prompt, $format = '90x50' ) {
 	);
 }
 
+add_action( 'wp_ajax_iz_card_ai_generate_one', 'iz_card_ajax_ai_generate_3' );
+add_action( 'wp_ajax_nopriv_iz_card_ai_generate_one', 'iz_card_ajax_ai_generate_3' );
 add_action( 'wp_ajax_iz_card_ai_generate_3', 'iz_card_ajax_ai_generate_3' );
 add_action( 'wp_ajax_nopriv_iz_card_ai_generate_3', 'iz_card_ajax_ai_generate_3' );
 
@@ -1598,75 +1577,76 @@ function iz_card_ajax_ai_generate_3() {
 	$format           = ( isset( $_POST['format'] ) && $_POST['format'] === '85x55' ) ? '85x55' : '90x50';
 	$description      = isset( $_POST['description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['description'] ) ) : '';
 	$description      = mb_substr( trim( $description ), 0, 360, 'UTF-8' );
+	$wants_center     = (bool) preg_match( '/środek|środku|wyśrodk|center/iu', $description );
+	$wants_bg_tex     = (bool) preg_match( '/tekstur|grafik|tło|pastel|marmur|kwiat|akwarel|złot|papier|kraft|beton|geometrycz/iu', $description );
 
-	// Lokalny fallback 3 propozycji (0 zł kosztu API)
+	// Lokalny fallback 1 spójnego projektu (0 zł kosztu API)
 	$local_props_raw = iz_card_intelligent_fallback_proposals( $description !== '' ? $description : 'nowoczesny minimalizm biznesowy' );
-	$build_local_3   = function() use ( $local_props_raw, $description, $format ) {
-		$layouts = array( 'left-classic', 'split-accent', 'center-modern' );
-		$bars    = array( 'none', 'left-strip', 'bottom-strip' );
-		$fonts   = array( 'Montserrat', 'Roboto', 'Lato' );
-		$out     = array();
-		for ( $i = 0; $i < 3; $i++ ) {
-			$src   = isset( $local_props_raw[ $i ] ) ? $local_props_raw[ $i ] : $local_props_raw[0];
-			$bg_f  = iz_card_sanitize_hex( $src['bgFront'] ?? '#FFFFFF', '#FFFFFF' );
-			$bg_b  = iz_card_sanitize_hex( $src['bgBack'] ?? '#14171F', '#14171F' );
-			$acc   = iz_card_sanitize_hex( $src['accent'] ?? '#0F766E', '#0F766E' );
-			$tp    = iz_card_sanitize_hex( $src['textPrimary'] ?? '#0F172A', '#0F172A' );
-			$ts    = iz_card_sanitize_hex( $src['textSecondary'] ?? '#475569', '#475569' );
-			$tb    = iz_card_sanitize_hex( $src['textBack'] ?? '#FFFFFF', '#FFFFFF' );
-			$bg_2d = '';
-			if ( $i === 2 ) {
-				$proc  = iz_card_generate_procedural_bg_2d( $description !== '' ? $description : ( $src['title'] ?? 'minimalizm' ), $format );
-				$bg_2d = ! empty( $proc['bgDataUrl'] ) ? $proc['bgDataUrl'] : '';
-			}
-			$out[] = array(
-				'name'            => (string) ( $src['title'] ?? ( 'Propozycja ' . ( $i + 1 ) ) ),
-				'layoutType'      => $layouts[ $i ],
-				'front'           => array(
-					'bgColorHex'       => $bg_f,
-					'accentColorHex'   => $acc,
-					'primaryTextHex'   => $tp,
-					'secondaryTextHex' => $ts,
-					'fontFamily'       => $fonts[ $i ],
-					'accentBar'        => $bars[ $i ],
-					'bgDataUrl'        => $bg_2d,
-				),
-				'back'            => array(
-					'bgColorHex'       => $bg_b,
-					'accentColorHex'   => $acc,
-					'primaryTextHex'   => $tb,
-					'secondaryTextHex' => '#CBD5E1',
-					'centerLogoAndQr'  => true,
-				),
-				'bgImagePromptEn' => '',
-			);
+	$build_local_one = function() use ( $local_props_raw, $description, $format, $wants_center, $wants_bg_tex ) {
+		$src   = $local_props_raw[0];
+		$bg_f  = iz_card_sanitize_hex( $src['bgFront'] ?? '#FFFFFF', '#FFFFFF' );
+		$bg_b  = iz_card_sanitize_hex( $src['bgBack'] ?? '#14171F', '#14171F' );
+		$acc   = iz_card_sanitize_hex( $src['accent'] ?? '#0F766E', '#0F766E' );
+		$tp    = iz_card_sanitize_hex( $src['textPrimary'] ?? '#0F172A', '#0F172A' );
+		$ts    = iz_card_sanitize_hex( $src['textSecondary'] ?? '#334155', '#334155' );
+		$tb    = iz_card_sanitize_hex( $src['textBack'] ?? '#FFFFFF', '#FFFFFF' );
+		$bg_2d = '';
+		if ( $wants_bg_tex ) {
+			$proc  = iz_card_generate_procedural_bg_2d( $description !== '' ? $description : ( $src['title'] ?? 'minimalizm' ), $format );
+			$bg_2d = ! empty( $proc['bgDataUrl'] ) ? $proc['bgDataUrl'] : '';
 		}
-		return $out;
+		return array(
+			'name'            => (string) ( $src['title'] ?? 'Projekt AI' ),
+			'layoutType'      => $wants_center ? 'center-modern' : 'left-classic',
+			'logoPosition'    => $wants_center ? 'top-center' : 'top-right',
+			'generateBgImage' => $wants_bg_tex,
+			'front'           => array(
+				'bgColorHex'       => $bg_f,
+				'accentColorHex'   => $acc,
+				'primaryTextHex'   => $tp,
+				'secondaryTextHex' => $ts,
+				'fontFamily'       => 'Montserrat',
+				'accentBar'        => $wants_bg_tex ? 'none' : 'left-strip',
+				'bgDataUrl'        => $bg_2d,
+			),
+			'back'            => array(
+				'bgColorHex'       => $bg_b,
+				'accentColorHex'   => $acc,
+				'primaryTextHex'   => $tb,
+				'secondaryTextHex' => '#E2E8F0',
+				'centerLogoAndQr'  => true,
+			),
+			'bgImagePromptEn' => '',
+		);
 	};
 
 	$api_key = iz_card_get_gemini_api_key();
 	if ( $description === '' || $remaining_before <= 0 || $api_key === '' ) {
+		$one = $build_local_one();
 		wp_send_json_success(
 			array(
 				'source'    => 'local_fallback',
 				'remaining' => $remaining_before,
-				'proposals' => $build_local_3(),
+				'design'    => $one,
+				'proposals' => array( $one ),
 			)
 		);
 	}
 
-	// Wywołanie 1 (Tekstowe JSON ~0.003 USD): gemini-2.5-flash-lite z fallbackiem na gemini-2.5-flash
-	$sys_prompt = 'Jesteś dyrektorem kreatywnym DTP. Na podstawie opisu klienta wygeneruj dokładnie 3 różne koncepcje wizytówki w formacie JSON {"proposals":[...]}. '
-		. 'Każda propozycja musi mieć pola: '
+	// Wywołanie 1 (Tekstowe JSON): gemini-2.5-flash-lite z fallbackiem na gemini-2.5-flash — 1 konkretny projekt
+	$sys_prompt = 'Jesteś dyrektorem kreatywnym DTP. Na podstawie opisu klienta zaprojektuj JEDEN spójny projekt wizytówki w formacie JSON {"design":{...}}. '
+		. 'Obiekt design musi mieć pola: '
 		. 'name (krótka nazwa stylu po polsku), '
 		. 'layoutType ("left-classic" | "split-accent" | "center-modern"), '
+		. 'logoPosition ("top-right" | "top-center"), '
+		. 'generateBgImage (boolean: true tylko jeśli klient opisuje grafikę/teksturę/tło/pastel/marmur, false dla czystego minimalizmu), '
 		. 'front: { bgColorHex, accentColorHex, primaryTextHex, secondaryTextHex, fontFamily ("Montserrat"|"Roboto"|"Lato"|"Inter"), accentBar ("none"|"left-strip"|"bottom-strip") }, '
 		. 'back: { bgColorHex, accentColorHex, primaryTextHex, secondaryTextHex, centerLogoAndQr (boolean) }, '
-		. 'bgImagePromptEn (krótki prompt po angielsku wyłącznie dla Propozycji 3: "flat 2D top-down subtle background texture for business card, <styl>, NO text, NO letters, NO words, NO logos, NO 3D mockup"). '
-		. 'Zadbaj o wysoki kontrast tekst-tło. Propozycja 1 powinna mieć accentBar "none", Propozycja 2 "left-strip" lub "bottom-strip".';
+		. 'bgImagePromptEn (krótki prompt po angielsku jeśli generateBgImage=true: "flat 2D top-down subtle background texture for business card, <styl>, NO text, NO letters, NO words, NO logos, NO 3D mockup"). '
+		. 'Zadbaj o wysoki kontrast tekst-tło (ciemny tekst na jasnym tle, biały tekst wyłącznie na ciemnym tle).';
 
-	$proposals = null;
-	$source    = 'local_fallback';
+	$design = null;
+	$source = 'local_fallback';
 	foreach ( array( 'gemini-2.5-flash-lite', 'gemini-2.5-flash' ) as $txt_model ) {
 		$url     = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $txt_model ) . ':generateContent';
 		$payload = array(
@@ -1680,7 +1660,7 @@ function iz_card_ajax_ai_generate_3() {
 			),
 			'generationConfig' => array(
 				'responseMimeType' => 'application/json',
-				'temperature'      => 0.7,
+				'temperature'      => 0.65,
 			),
 		);
 		$resp    = wp_remote_post(
@@ -1700,104 +1680,107 @@ function iz_card_ajax_ai_generate_3() {
 		$body = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
 		$raw  = $body['candidates'][0]['content']['parts'][0]['text'] ?? '';
 		$json = json_decode( (string) $raw, true );
-		if ( is_array( $json ) && ! empty( $json['proposals'] ) && is_array( $json['proposals'] ) && count( $json['proposals'] ) >= 3 ) {
-			$proposals = array_slice( $json['proposals'], 0, 3 );
-			$source    = $txt_model;
+		if ( is_array( $json ) && ! empty( $json['design'] ) && is_array( $json['design'] ) ) {
+			$design = $json['design'];
+			$source = $txt_model;
 			break;
 		}
 	}
 
-	if ( ! is_array( $proposals ) ) {
-		$proposals = $build_local_3();
+	if ( ! is_array( $design ) ) {
+		$design = $build_local_one();
 	} else {
 		$allowed_fonts   = array( 'Montserrat', 'Roboto', 'Lato', 'Inter' );
 		$allowed_layouts = array( 'left-classic', 'split-accent', 'center-modern' );
 		$allowed_bars    = array( 'none', 'left-strip', 'bottom-strip' );
-		foreach ( $proposals as $idx => $pr ) {
-			$f = isset( $pr['front'] ) && is_array( $pr['front'] ) ? $pr['front'] : array();
-			$b = isset( $pr['back'] ) && is_array( $pr['back'] ) ? $pr['back'] : array();
-			$proposals[ $idx ] = array(
-				'name'            => sanitize_text_field( (string) ( $pr['name'] ?? ( 'Propozycja ' . ( $idx + 1 ) ) ) ),
-				'layoutType'      => in_array( (string) ( $pr['layoutType'] ?? '' ), $allowed_layouts, true ) ? (string) $pr['layoutType'] : $allowed_layouts[ $idx ],
-				'front'           => array(
-					'bgColorHex'       => iz_card_sanitize_hex( $f['bgColorHex'] ?? '#FFFFFF', '#FFFFFF' ),
-					'accentColorHex'   => iz_card_sanitize_hex( $f['accentColorHex'] ?? '#0F766E', '#0F766E' ),
-					'primaryTextHex'   => iz_card_sanitize_hex( $f['primaryTextHex'] ?? '#0F172A', '#0F172A' ),
-					'secondaryTextHex' => iz_card_sanitize_hex( $f['secondaryTextHex'] ?? '#475569', '#475569' ),
-					'fontFamily'       => in_array( (string) ( $f['fontFamily'] ?? '' ), $allowed_fonts, true ) ? (string) $f['fontFamily'] : 'Montserrat',
-					'accentBar'        => ( $idx === 0 ) ? 'none' : ( in_array( (string) ( $f['accentBar'] ?? '' ), $allowed_bars, true ) ? (string) $f['accentBar'] : ( $idx === 1 ? 'left-strip' : 'none' ) ),
-					'bgDataUrl'        => '',
-				),
-				'back'            => array(
-					'bgColorHex'       => iz_card_sanitize_hex( $b['bgColorHex'] ?? '#14171F', '#14171F' ),
-					'accentColorHex'   => iz_card_sanitize_hex( $b['accentColorHex'] ?? '#0F766E', '#0F766E' ),
-					'primaryTextHex'   => iz_card_sanitize_hex( $b['primaryTextHex'] ?? '#FFFFFF', '#FFFFFF' ),
-					'secondaryTextHex' => iz_card_sanitize_hex( $b['secondaryTextHex'] ?? '#E2E8F0', '#E2E8F0' ),
-					'centerLogoAndQr'  => ! isset( $b['centerLogoAndQr'] ) || ! empty( $b['centerLogoAndQr'] ),
-				),
-				'bgImagePromptEn' => sanitize_text_field( (string) ( $pr['bgImagePromptEn'] ?? '' ) ),
-			);
-		}
-	}
-
-	// Wywołanie 2 (Obrazowe — maksymalnie 1 płaskie tło 2D wyłącznie dla Propozycji 3)
-	$img_prompt = ! empty( $proposals[2]['bgImagePromptEn'] )
-		? $proposals[2]['bgImagePromptEn']
-		: ( 'flat 2D top-down subtle background texture for business card, ' . $description . ', NO text, NO letters, NO words, NO logos, NO 3D mockup' );
-	if ( stripos( $img_prompt, 'NO text' ) === false ) {
-		$img_prompt .= ', flat 2D top-down subtle background texture for business card, NO text, NO letters, NO words, NO logos, NO 3D mockup';
-	}
-
-	$bg_2d       = '';
-	$img_models  = class_exists( 'IZ_SEO_Gemini' ) && method_exists( 'IZ_SEO_Gemini', 'get_image_models' )
-		? IZ_SEO_Gemini::get_image_models()
-		: array( 'gemini-2.5-flash-image' );
-	$img_payload = array(
-		'contents'         => array(
-			array(
-				'role'  => 'user',
-				'parts' => array( array( 'text' => $img_prompt ) ),
+		$f               = isset( $design['front'] ) && is_array( $design['front'] ) ? $design['front'] : array();
+		$b               = isset( $design['back'] ) && is_array( $design['back'] ) ? $design['back'] : array();
+		$design          = array(
+			'name'            => sanitize_text_field( (string) ( $design['name'] ?? 'Projekt AI' ) ),
+			'layoutType'      => in_array( (string) ( $design['layoutType'] ?? '' ), $allowed_layouts, true ) ? (string) $design['layoutType'] : 'left-classic',
+			'logoPosition'    => ( isset( $design['logoPosition'] ) && $design['logoPosition'] === 'top-center' ) ? 'top-center' : 'top-right',
+			'generateBgImage' => ! empty( $design['generateBgImage'] ) || $wants_bg_tex,
+			'front'           => array(
+				'bgColorHex'       => iz_card_sanitize_hex( $f['bgColorHex'] ?? '#FFFFFF', '#FFFFFF' ),
+				'accentColorHex'   => iz_card_sanitize_hex( $f['accentColorHex'] ?? '#0F766E', '#0F766E' ),
+				'primaryTextHex'   => iz_card_sanitize_hex( $f['primaryTextHex'] ?? '#0F172A', '#0F172A' ),
+				'secondaryTextHex' => iz_card_sanitize_hex( $f['secondaryTextHex'] ?? '#334155', '#334155' ),
+				'fontFamily'       => in_array( (string) ( $f['fontFamily'] ?? '' ), $allowed_fonts, true ) ? (string) $f['fontFamily'] : 'Montserrat',
+				'accentBar'        => in_array( (string) ( $f['accentBar'] ?? '' ), $allowed_bars, true ) ? (string) $f['accentBar'] : 'none',
+				'bgDataUrl'        => '',
 			),
-		),
-		'generationConfig' => array( 'responseModalities' => array( 'IMAGE' ) ),
-	);
-	foreach ( $img_models as $mdl ) {
-		$resp = wp_remote_post(
-			'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $mdl ) . ':generateContent',
-			array(
-				'timeout' => 25,
-				'headers' => array(
-					'Content-Type'   => 'application/json; charset=utf-8',
-					'X-goog-api-key' => $api_key,
-				),
-				'body'    => wp_json_encode( $img_payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
-			)
+			'back'            => array(
+				'bgColorHex'       => iz_card_sanitize_hex( $b['bgColorHex'] ?? '#14171F', '#14171F' ),
+				'accentColorHex'   => iz_card_sanitize_hex( $b['accentColorHex'] ?? '#0F766E', '#0F766E' ),
+				'primaryTextHex'   => iz_card_sanitize_hex( $b['primaryTextHex'] ?? '#FFFFFF', '#FFFFFF' ),
+				'secondaryTextHex' => iz_card_sanitize_hex( $b['secondaryTextHex'] ?? '#E2E8F0', '#E2E8F0' ),
+				'centerLogoAndQr'  => ! isset( $b['centerLogoAndQr'] ) || ! empty( $b['centerLogoAndQr'] ),
+			),
+			'bgImagePromptEn' => sanitize_text_field( (string) ( $design['bgImagePromptEn'] ?? '' ) ),
 		);
-		if ( is_wp_error( $resp ) || (int) wp_remote_retrieve_response_code( $resp ) < 200 || (int) wp_remote_retrieve_response_code( $resp ) >= 300 ) {
-			continue;
+	}
+
+	// Wywołanie 2 (Opcjonalne 1 płaskie tło 2D jeśli klient opisał grafikę/teksturę)
+	if ( ! empty( $design['generateBgImage'] ) ) {
+		$img_prompt = ! empty( $design['bgImagePromptEn'] )
+			? $design['bgImagePromptEn']
+			: ( 'flat 2D top-down subtle background texture for business card, ' . $description . ', NO text, NO letters, NO words, NO logos, NO 3D mockup' );
+		if ( stripos( $img_prompt, 'NO text' ) === false ) {
+			$img_prompt .= ', flat 2D top-down subtle background texture for business card, NO text, NO letters, NO words, NO logos, NO 3D mockup';
 		}
-		$body  = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
-		$parts = $body['candidates'][0]['content']['parts'] ?? array();
-		foreach ( $parts as $part ) {
-			if ( ! empty( $part['inlineData']['data'] ) ) {
-				$mime  = ! empty( $part['inlineData']['mimeType'] ) ? sanitize_text_field( (string) $part['inlineData']['mimeType'] ) : 'image/png';
-				$bg_2d = 'data:' . $mime . ';base64,' . $part['inlineData']['data'];
-				break 2;
+
+		$bg_2d       = '';
+		$img_models  = class_exists( 'IZ_SEO_Gemini' ) && method_exists( 'IZ_SEO_Gemini', 'get_image_models' )
+			? IZ_SEO_Gemini::get_image_models()
+			: array( 'gemini-2.5-flash-image' );
+		$img_payload = array(
+			'contents'         => array(
+				array(
+					'role'  => 'user',
+					'parts' => array( array( 'text' => $img_prompt ) ),
+				),
+			),
+			'generationConfig' => array( 'responseModalities' => array( 'IMAGE' ) ),
+		);
+		foreach ( $img_models as $mdl ) {
+			$resp = wp_remote_post(
+				'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $mdl ) . ':generateContent',
+				array(
+					'timeout' => 25,
+					'headers' => array(
+						'Content-Type'   => 'application/json; charset=utf-8',
+						'X-goog-api-key' => $api_key,
+					),
+					'body'    => wp_json_encode( $img_payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
+				)
+			);
+			if ( is_wp_error( $resp ) || (int) wp_remote_retrieve_response_code( $resp ) < 200 || (int) wp_remote_retrieve_response_code( $resp ) >= 300 ) {
+				continue;
+			}
+			$body  = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
+			$parts = $body['candidates'][0]['content']['parts'] ?? array();
+			foreach ( $parts as $part ) {
+				if ( ! empty( $part['inlineData']['data'] ) ) {
+					$mime  = ! empty( $part['inlineData']['mimeType'] ) ? sanitize_text_field( (string) $part['inlineData']['mimeType'] ) : 'image/png';
+					$bg_2d = 'data:' . $mime . ';base64,' . $part['inlineData']['data'];
+					break 2;
+				}
 			}
 		}
+		if ( $bg_2d === '' ) {
+			$proc  = iz_card_generate_procedural_bg_2d( $description, $format );
+			$bg_2d = ! empty( $proc['bgDataUrl'] ) ? $proc['bgDataUrl'] : '';
+		}
+		$design['front']['bgDataUrl'] = $bg_2d;
 	}
-	if ( $bg_2d === '' ) {
-		$proc  = iz_card_generate_procedural_bg_2d( $description, $format );
-		$bg_2d = ! empty( $proc['bgDataUrl'] ) ? $proc['bgDataUrl'] : '';
-	}
-	$proposals[2]['front']['bgDataUrl'] = $bg_2d;
 
 	$remaining_after = iz_card_increment_ai_quota();
 	wp_send_json_success(
 		array(
 			'source'    => $source,
 			'remaining' => $remaining_after,
-			'proposals' => $proposals,
+			'design'    => $design,
+			'proposals' => array( $design ),
 		)
 	);
 }
