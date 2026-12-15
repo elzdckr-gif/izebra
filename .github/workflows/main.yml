@@ -23,6 +23,25 @@ jobs:
               git reset --mixed origin/main
             fi
             git reset --hard origin/main
+            # Jeśli istnieje plik z kluczem Gemini nad public_html (poza open_basedir), zaimportuj go bez wyświetlania do bazy WP
+            for ENV_CAND in "$HOME/domains/izebra.pl/.env" "$HOME/domains/izebra.pl/iz-seo-cron.env"; do
+              if [ -r "$ENV_CAND" ]; then
+                GKEY="$(grep -E '^GEMINI_API_KEY=' "$ENV_CAND" | head -n 1 | cut -d= -f2- | tr -d "\"' \r\n" || true)"
+                if [ -n "$GKEY" ] && command -v wp >/dev/null 2>&1; then
+                  CUR_KEY="$(wp option get iz_gemini_api_key 2>/dev/null || true)"
+                  if [ -z "$CUR_KEY" ]; then
+                    wp option update iz_gemini_api_key "$GKEY" --autoload=no >/dev/null 2>&1 || true
+                  fi
+                fi
+              fi
+            done
+            # Jeśli w crontab na MyDevil została stara ścieżka suave/suave-child, zaktualizuj ją na izebra-aqua
+            if command -v crontab >/dev/null 2>&1; then
+              CUR_CRON="$(crontab -l 2>/dev/null || true)"
+              if echo "$CUR_CRON" | grep -qE 'themes/suave(-child)?/seo-cron/cron-runner\.php'; then
+                echo "$CUR_CRON" | sed -E 's#themes/suave(-child)?/seo-cron/cron-runner\.php#themes/izebra-aqua/seo-cron/cron-runner.php#g' | crontab - || true
+              fi
+            fi
             if command -v wp >/dev/null 2>&1; then
               wp autoptimize clear || true
               wp fastest-cache clear all and minified || true

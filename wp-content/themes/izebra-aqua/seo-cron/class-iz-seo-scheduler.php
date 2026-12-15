@@ -187,8 +187,17 @@ class IZ_SEO_Scheduler {
 
     public static function handle_wp_cron_heartbeat() {
         if ( IZ_SEO_Gemini::get_api_key() === '' ) {
+            if ( false === get_transient( 'iz_seo_cron_missing_key_logged' ) ) {
+                set_transient( 'iz_seo_cron_missing_key_logged', time(), 6 * HOUR_IN_SECONDS );
+                self::append_history(
+                    'auto',
+                    'error',
+                    array( 'error' => 'Brak klucza GEMINI_API_KEY — zapisz klucz w WP Admin (Ustawienia -> Kreator wizytówek AI) lub przez save_server_config.' )
+                );
+            }
             return;
         }
+        delete_transient( 'iz_seo_cron_missing_key_logged' );
         $due = self::find_next_due_slot();
         if ( $due !== '' ) {
             self::run_slot( $due, false );

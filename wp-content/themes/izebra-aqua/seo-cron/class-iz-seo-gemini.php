@@ -31,9 +31,21 @@ class IZ_SEO_Gemini {
     }
 
     /**
-     * Odczytuje GEMINI_API_KEY z bezpiecznego pliku seo-cron/.env lub stałej/zmiennej środowiskowej.
+     * Odczytuje GEMINI_API_KEY ze stałej wp-config.php, trwałej opcji WP (iz_gemini_api_key),
+     * pliku seo-cron/.env lub zmiennej środowiskowej.
      */
     public static function get_api_key() {
+        if ( defined( 'IZ_GEMINI_API_KEY' ) && trim( (string) IZ_GEMINI_API_KEY ) !== '' ) {
+            return trim( (string) IZ_GEMINI_API_KEY );
+        }
+
+        if ( function_exists( 'get_option' ) ) {
+            $opt_key = trim( (string) get_option( 'iz_gemini_api_key', '' ) );
+            if ( $opt_key !== '' ) {
+                return $opt_key;
+            }
+        }
+
         $env_file = __DIR__ . '/.env';
         if ( file_exists( $env_file ) && is_readable( $env_file ) ) {
             $lines = @file( $env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES );
@@ -54,31 +66,40 @@ class IZ_SEO_Gemini {
             }
         }
 
-        if ( defined( 'IZ_GEMINI_API_KEY' ) && IZ_GEMINI_API_KEY !== '' ) {
-            return (string) IZ_GEMINI_API_KEY;
-        }
-
         $env_val = getenv( 'GEMINI_API_KEY' );
         return is_string( $env_val ) ? trim( $env_val ) : '';
     }
 
     /**
-     * Zapisuje bezpiecznie GEMINI_API_KEY do pliku seo-cron/.env (poza repozytorium Git).
+     * Zapisuje bezpiecznie GEMINI_API_KEY zarówno w bazie WP (opcja iz_gemini_api_key, odporna na zmianę motywu),
+     * jak i w pliku seo-cron/.env (poza repozytorium Git).
      */
     public static function save_api_key_env( $api_key ) {
         $api_key = trim( (string) $api_key, "\"' \t\r\n" );
         if ( $api_key === '' ) {
             return array( 'ok' => false, 'error' => 'Pusty klucz GEMINI_API_KEY.' );
         }
+
+        $db_saved = false;
+        if ( function_exists( 'update_option' ) ) {
+            update_option( 'iz_gemini_api_key', $api_key, false );
+            $db_saved = ( trim( (string) get_option( 'iz_gemini_api_key', '' ) ) === $api_key );
+        }
+
         $env_file = __DIR__ . '/.env';
         $content  = "# iZebra Server SEO Cron Secrets (outside Git)\nGEMINI_API_KEY=" . $api_key . "\n";
         $written  = @file_put_contents( $env_file, $content, LOCK_EX );
-        if ( false === $written ) {
-            return array( 'ok' => false, 'error' => 'Nie można zapisać pliku .env w seo-cron/.' );
+        if ( false !== $written ) {
+            @chmod( $env_file, 0600 );
         }
-        @chmod( $env_file, 0600 );
+
+        if ( ! $db_saved && false === $written ) {
+            return array( 'ok' => false, 'error' => 'Nie można zapisać klucza GEMINI_API_KEY ani w bazie WP, ani w seo-cron/.env.' );
+        }
+
         return array(
             'ok'         => true,
+            'db_saved'   => $db_saved,
             'env_exists' => file_exists( $env_file ),
             'key_prefix' => substr( $api_key, 0, 8 ) . '...',
         );

@@ -1,0 +1,55 @@
+name: Automatyczna publikacja SEO bloga iZebra.pl (2x dziennie)
+
+on:
+  schedule:
+    # 08:05 i 09:05 UTC -> 10:05 Europe/Warsaw (lato CEST i zima CET) — slot 10:00 (guide)
+    # 13:05 i 14:05 UTC -> 15:05 Europe/Warsaw (lato CEST i zima CET) — slot 15:00 (specialist / local)
+    # IZ_SEO_Scheduler::run_slot('auto') sam sprawdza godzinę w Europe/Warsaw i daily_slots (idempotentny, max 2/dzień).
+    - cron: '5 8,9,13,14 * * *'
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'Slot publikacji (auto, guide, local, specialist)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - guide
+          - local
+          - specialist
+      dry_run:
+        description: 'Tryb testowy bez publikacji (--dry-run)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: izebra-seo-daily-cron
+  cancel-in-progress: false
+
+jobs:
+  publish-seo-slot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Uruchomienie cron-runner.php na serwerze MyDevil (izebra.pl)
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          INPUT_SLOT: ${{ inputs.slot || 'auto' }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run || false }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          envs: INPUT_SLOT,INPUT_DRY_RUN
+          script: |
+            set -e
+            cd ~/domains/izebra.pl/public_html
+            PHP_BIN="$(command -v php82 || command -v php)"
+            SLOT="${INPUT_SLOT:-auto}"
+            FLAGS=""
+            if [ "${INPUT_DRY_RUN}" = "true" ]; then
+              FLAGS="--dry-run"
+            fi
+            "$PHP_BIN" wp-content/themes/izebra-aqua/seo-cron/cron-runner.php "$SLOT" $FLAGS

@@ -588,10 +588,9 @@ function iz_posts_ops_seo_cron_diag() {
 
 	$env_candidates = array(
 		'active_theme_env' => get_stylesheet_directory() . '/seo-cron/.env',
+		'suave_env'        => WP_CONTENT_DIR . '/themes/suave/seo-cron/.env',
 		'suave_child_env'  => WP_CONTENT_DIR . '/themes/suave-child/seo-cron/.env',
-		'wp_content_env'   => WP_CONTENT_DIR . '/iz-seo-cron.env',
 		'abspath_env'      => ABSPATH . '.env',
-		'parent_env'       => dirname( rtrim( ABSPATH, '/\\' ) ) . '/.env',
 	);
 
 	$env_checks = array();

@@ -114,9 +114,12 @@ function iz_card_render_admin_settings_page() {
 	}
 	$notice = '';
 	if ( isset( $_POST['iz_card_save_settings'] ) && check_admin_referer( 'iz_card_settings_nonce' ) ) {
-		$new_key = isset( $_POST['iz_gemini_api_key'] ) ? sanitize_text_field( wp_unslash( $_POST['iz_gemini_api_key'] ) ) : '';
-		update_option( 'iz_gemini_api_key', trim( $new_key ), false );
-		$notice = '<div class="notice notice-success"><p>Zapisano ustawienia kreatora wizytówek AI.</p></div>';
+		$new_key = isset( $_POST['iz_gemini_api_key'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['iz_gemini_api_key'] ) ) ) : '';
+		update_option( 'iz_gemini_api_key', $new_key, false );
+		if ( $new_key !== '' && class_exists( 'IZ_SEO_Gemini' ) && method_exists( 'IZ_SEO_Gemini', 'save_api_key_env' ) ) {
+			IZ_SEO_Gemini::save_api_key_env( $new_key );
+		}
+		$notice = '<div class="notice notice-success"><p>Zapisano klucz Gemini API (aktywny dla kreatora wizytówek AI oraz automatycznej publikacji bloga SEO 2× dziennie).</p></div>';
 	}
 	$saved_key  = (string) get_option( 'iz_gemini_api_key', '' );
 	$active_key = iz_card_get_gemini_api_key();
