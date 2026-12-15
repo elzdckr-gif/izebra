@@ -1007,7 +1007,7 @@ class IZ_Vector_Card_PDF_Builder {
 			$div_y_pt = $g['trim_y1'] - ( $divider_y_mm * self::MM_TO_PT );
 			$div_x0   = $g['trim_x0'] + ( 6.0 * self::MM_TO_PT );
 			$div_x1   = $g['trim_x0'] + $g['trim_w'] - ( 6.0 * self::MM_TO_PT );
-			$stream  .= self::cmyk_stroke( $rgb_ts ) . " 0.45 w " . sprintf( "%.3F %.3F m %.3F %.3F l S\n", $div_x0, $div_y_pt, $div_x1, $div_y_pt );
+			$stream  .= self::pdf_stroke_color_vals( $rgb_ts ) . " K 0.45 w " . sprintf( "%.3F %.3F m %.3F %.3F l S\n", $div_x0, $div_y_pt, $div_x1, $div_y_pt );
 		}
 
 		// Tryb 2 (Etap 2): Renderowanie 1:1 dowolnych niezależnych linijek, ikon SVG i logo z edytora Konva.js (w mm względem TrimBox)
