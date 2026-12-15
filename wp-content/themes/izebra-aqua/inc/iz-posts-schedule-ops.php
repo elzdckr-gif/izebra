@@ -881,8 +881,8 @@ function iz_posts_ops_full_seo_audit() {
 			$all_pages[] = $compact;
 		}
 
-		// Pełna analiza szczegółowa dla wszystkich stron/produktów/wpisów z wynikiem < 80 lub null (oraz wszystkich używających WPBakery)
-		if ( $score !== null && $score >= 80 && ! $has_vc ) {
+		// Pełna analiza szczegółowa dla wszystkich stron/produktów/wpisów z wynikiem < 80 lub null, wszystkich z WPBakery oraz produktów < 85
+		if ( $score !== null && $score >= 80 && ! $has_vc && ! ( $ptype === 'product' && $score < 85 ) ) {
 			continue;
 		}
 
