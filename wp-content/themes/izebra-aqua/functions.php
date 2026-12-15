@@ -130,6 +130,7 @@ add_action( 'init', function() {
 		$dir . '/inc/iz-card-generator.php',
 		$dir . '/inc/iz-card-vector-pdf.php',
 		$dir . '/assets/css/iz-card-generator.css',
+		$dir . '/assets/js/iz-card-presets.js',
 		$dir . '/assets/js/iz-card-generator.js',
 	);
 	$mtimes   = array();

@@ -749,40 +749,76 @@ class IZ_Vector_Card_PDF_Builder {
 	}
 
 	/**
-	 * Wektorowe ikonki kontaktowe (słuchawka, koperta, globus, pinezka) w czystych krzywych CMYK PDF.
+	 * Wektorowe ikonki kontaktowe (phone, email, website, address, social) w stylu 'line' lub 'filled' w krzywych CMYK.
 	 */
-	public static function contact_icon( $type, $cx300, $cy300, $rgb, $bg_rgb ) {
-		$cx  = self::px( $cx300 );
-		$cy  = self::py( $cy300 );
+	public static function contact_icon_pt( $type, $style, $cx, $cy, $half_pt, $rgb, $bg_rgb ) {
 		$col = self::pdf_stroke_color_vals( $rgb );
 		$bg  = self::pdf_stroke_color_vals( $bg_rgb );
-		$out = "q\n{$col} K {$col} k 0.85 w 1 J 1 j\n";
+		$r   = max( 1.8, (float) $half_pt );
+		$lw  = max( 0.45, $r * 0.28 );
+		$is_filled = ( $style === 'filled' );
+		$out = "q\n{$col} K {$col} k " . sprintf( '%.3F', $lw ) . " w 1 J 1 j\n";
 
 		if ( $type === 'phone' ) {
-			$out .= self::ellipse_path_pt( $cx - 1.5, $cy + 1.8, 0.9, 0.9 ) . "f\n";
-			$out .= self::ellipse_path_pt( $cx + 1.7, $cy - 1.5, 0.9, 0.9 ) . "f\n";
+			if ( $is_filled ) {
+				$out .= self::ellipse_path_pt( $cx, $cy, $r * 1.15, $r * 1.15 ) . "f\n";
+				$out .= "{$bg} K {$bg} k\n";
+			}
+			$out .= self::ellipse_path_pt( $cx - $r * 0.45, $cy + $r * 0.52, $r * 0.30, $r * 0.30 ) . "f\n";
+			$out .= self::ellipse_path_pt( $cx + $r * 0.50, $cy - $r * 0.45, $r * 0.30, $r * 0.30 ) . "f\n";
 			$out .= sprintf(
 				"%.3F %.3F m %.3F %.3F %.3F %.3F %.3F %.3F c S\n",
-				$cx - 1.5, $cy + 1.4,
-				$cx - 1.6, $cy - 0.6,
-				$cx - 0.2, $cy - 1.7,
-				$cx + 1.5, $cy - 1.5
+				$cx - $r * 0.45, $cy + $r * 0.42,
+				$cx - $r * 0.50, $cy - $r * 0.18,
+				$cx - $r * 0.06, $cy - $r * 0.52,
+				$cx + $r * 0.45, $cy - $r * 0.45
 			);
 		} elseif ( $type === 'email' ) {
-			$out .= sprintf( "%.3F %.3F %.3F %.3F re S\n", $cx - 2.6, $cy - 1.7, 5.2, 3.4 );
-			$out .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l S\n", $cx - 2.6, $cy + 1.7, $cx, $cy - 0.25, $cx + 2.6, $cy + 1.7 );
+			$w = $r * 1.9;
+			$h = $r * 1.28;
+			if ( $is_filled ) {
+				$out .= sprintf( "%.3F %.3F %.3F %.3F re f\n", $cx - $w / 2, $cy - $h / 2, $w, $h );
+				$out .= "{$bg} K\n";
+			} else {
+				$out .= sprintf( "%.3F %.3F %.3F %.3F re S\n", $cx - $w / 2, $cy - $h / 2, $w, $h );
+			}
+			$out .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l S\n", $cx - $w / 2, $cy + $h / 2, $cx, $cy - $h * 0.08, $cx + $w / 2, $cy + $h / 2 );
 		} elseif ( $type === 'website' ) {
-			$out .= self::ellipse_path_pt( $cx, $cy, 2.4, 2.4 ) . "S\n";
-			$out .= self::ellipse_path_pt( $cx, $cy, 1.1, 2.4 ) . "S\n";
-			$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $cx - 2.4, $cy, $cx + 2.4, $cy );
+			if ( $is_filled ) {
+				$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.95, $r * 0.95 ) . "f\n";
+				$out .= "{$bg} K\n";
+			} else {
+				$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.92, $r * 0.92 ) . "S\n";
+			}
+			$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.42, $r * 0.92 ) . "S\n";
+			$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $cx - $r * 0.92, $cy, $cx + $r * 0.92, $cy );
 		} elseif ( $type === 'address' ) {
-			$out .= self::ellipse_path_pt( $cx, $cy + 0.9, 1.85, 1.85 ) . "f\n";
-			$out .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l h f\n", $cx - 1.6, $cy + 0.2, $cx + 1.6, $cy + 0.2, $cx, $cy - 2.7 );
-			$out .= "{$bg} k\n" . self::ellipse_path_pt( $cx, $cy + 0.9, 0.7, 0.7 ) . "f\n";
+			if ( $is_filled ) {
+				$out .= self::ellipse_path_pt( $cx, $cy + $r * 0.30, $r * 0.72, $r * 0.72 ) . "f\n";
+				$out .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l h f\n", $cx - $r * 0.62, $cy + $r * 0.05, $cx + $r * 0.62, $cy + $r * 0.05, $cx, $cy - $r * 1.02 );
+				$out .= "{$bg} k\n" . self::ellipse_path_pt( $cx, $cy + $r * 0.30, $r * 0.27, $r * 0.27 ) . "f\n";
+			} else {
+				$out .= self::ellipse_path_pt( $cx, $cy + $r * 0.28, $r * 0.68, $r * 0.68 ) . "S\n";
+				$out .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l S\n", $cx - $r * 0.56, $cy - $r * 0.08, $cx, $cy - $r * 0.98, $cx + $r * 0.56, $cy - $r * 0.08 );
+				$out .= self::ellipse_path_pt( $cx, $cy + $r * 0.28, $r * 0.20, $r * 0.20 ) . "f\n";
+			}
+		} elseif ( $type === 'social' ) {
+			if ( $is_filled ) {
+				$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.92, $r * 0.92 ) . "f\n";
+				$out .= "{$bg} K {$bg} k\n";
+			}
+			$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.38, $r * 0.38 ) . ( $is_filled ? "S\n" : "S\n" );
+			if ( ! $is_filled ) {
+				$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.88, $r * 0.88 ) . "S\n";
+			}
 		}
 
 		$out .= "Q\n";
 		return $out;
+	}
+
+	public static function contact_icon( $type, $cx300, $cy300, $rgb, $bg_rgb ) {
+		return self::contact_icon_pt( $type, 'filled', self::px( $cx300 ), self::py( $cy300 ), 2.6, $rgb, $bg_rgb );
 	}
 
 	/**
@@ -941,7 +977,7 @@ class IZ_Vector_Card_PDF_Builder {
 			} else {
 				$stream .= self::fill_rect( 0, 0, $w, $h, $rgb_bg );
 			}
-		} elseif ( $layout === 'dark-executive' ) {
+		} elseif ( $layout === 'dark-executive' && empty( $data['elements'] ) ) {
 			$use_shading = true;
 			$top_rgb     = array( max( 0, $rgb_bg[0] - 8 ), max( 0, $rgb_bg[1] - 8 ), max( 0, $rgb_bg[2] - 6 ) );
 			$bot_rgb     = array( min( 255, $rgb_bg[0] + 14 ), min( 255, $rgb_bg[1] + 14 ), min( 255, $rgb_bg[2] + 18 ) );
@@ -950,6 +986,119 @@ class IZ_Vector_Card_PDF_Builder {
 			$stream     .= "q /Sh1 sh Q\n";
 		} else {
 			$stream .= self::fill_rect( 0, 0, $w, $h, $rgb_bg );
+		}
+
+		// Tryb 2 (Etap 2): Renderowanie 1:1 dowolnych niezależnych linijek, ikon SVG i logo z edytora Konva.js (w mm względem TrimBox)
+		if ( ! empty( $data['elements'] ) && is_array( $data['elements'] ) ) {
+			$trim_x0 = $g['trim_x0'];
+			$trim_y1 = $g['trim_y1']; // Góra TrimBox w układzie PDF (y rośnie w górę)
+
+			// Bezstratne logo w dokładnej pozycji (xMm, yMm, wMm, hMm względem lewego górnego rogu TrimBox)
+			if ( $logo_gd && ! empty( $data['logoBox'] ) && is_array( $data['logoBox'] ) ) {
+				$lb   = $data['logoBox'];
+				$lw_m = max( 2.0, (float) ( $lb['wMm'] ?? 20.0 ) );
+				$lh_m = max( 2.0, (float) ( $lb['hMm'] ?? 12.0 ) );
+				$lx_m = (float) ( $lb['xMm'] ?? 6.0 );
+				$ly_m = (float) ( $lb['yMm'] ?? 6.0 );
+
+				$prep      = iz_card_prepare_logo_for_bg_gd( $logo_gd, $bg_hex );
+				$src       = $prep['img'];
+				$logo_xobj = self::encode_lossless_png_xobjects( $src );
+				if ( ! empty( $prep['owned'] ) && $src ) {
+					imagedestroy( $src );
+				}
+				if ( is_array( $logo_xobj ) && ! empty( $logo_xobj['rgb_zlib'] ) ) {
+					$pt_w    = $lw_m * self::MM_TO_PT;
+					$pt_h    = $lh_m * self::MM_TO_PT;
+					$pt_x    = $trim_x0 + ( $lx_m * self::MM_TO_PT );
+					$pt_y    = $trim_y1 - ( ( $ly_m + $lh_m ) * self::MM_TO_PT );
+					$stream .= sprintf( "q %.3F 0 0 %.3F %.3F %.3F cm /ImLogo Do Q\n", $pt_w, $pt_h, $pt_x, $pt_y );
+				}
+			}
+
+			// Wszystkie niezależne linijki tekstu zamieniane na czyste krzywe wektorowe + ikony wektorowe
+			foreach ( $data['elements'] as $el ) {
+				if ( ! is_array( $el ) ) {
+					continue;
+				}
+				$txt = trim( (string) ( $el['text'] ?? '' ) );
+				if ( $txt === '' ) {
+					continue;
+				}
+				$font_family = (string) ( $el['fontFamily'] ?? 'Lato' );
+				$is_bold     = ! empty( $el['bold'] );
+				$font_pair   = ( stripos( $font_family, 'Playfair' ) !== false ) ? 'serif-luxury' : 'sans-modern';
+				$el_fonts    = iz_card_find_fonts( $font_pair );
+				$outliner    = IZ_TTF_Outliner::load( $is_bold ? $el_fonts['bold'] : $el_fonts['regular'] );
+				if ( ! $outliner ) {
+					$outliner = $is_bold ? $out_bold : $out_reg;
+				}
+				if ( ! $outliner ) {
+					continue;
+				}
+
+				$font_pt  = max( 5.0, min( 42.0, (float) ( $el['fontSizePt'] ?? 9.0 ) ) );
+				$x_mm     = (float) ( $el['xMm'] ?? 6.0 );
+				$y_mm     = (float) ( $el['yMm'] ?? 6.0 );
+				$max_w_mm = max( 10.0, (float) ( $el['maxWMm'] ?? 78.0 ) );
+				$align    = in_array( (string) ( $el['align'] ?? 'left' ), array( 'left', 'center', 'right' ), true ) ? (string) $el['align'] : 'left';
+				$el_rgb   = iz_card_hex_to_rgb( iz_card_sanitize_hex( $el['color'] ?? $tp_hex, $tp_hex ) );
+				$icon_t   = (string) ( $el['iconType'] ?? 'none' );
+				$icon_s   = (string) ( $el['iconStyle'] ?? 'none' );
+				$has_icon = ( $icon_t !== 'none' && $icon_s !== 'none' && in_array( $icon_t, array( 'phone', 'email', 'website', 'address', 'social' ), true ) );
+
+				$base_x_pt = $trim_x0 + ( $x_mm * self::MM_TO_PT );
+				// y_mm oznacza górę linii tekstu w UI; linia bazowa tekstu jest przesunięta o ~0.82 * font_pt w dół
+				$base_y_pt = $trim_y1 - ( $y_mm * self::MM_TO_PT ) - ( $font_pt * 0.82 );
+				$max_w_pt  = $max_w_mm * self::MM_TO_PT;
+				$cps       = IZ_TTF_Outliner::utf8_to_codepoints( $txt );
+				$txt_w_pt  = $outliner->measure_width_pt( $cps, $font_pt, 0.0 );
+
+				$icon_gap_pt = $has_icon ? ( $font_pt * 1.45 ) : 0.0;
+				$text_x_pt   = $base_x_pt;
+				$centered    = false;
+
+				if ( $align === 'center' ) {
+					$center_x_pt = $base_x_pt + ( $max_w_pt / 2.0 );
+					$text_x_pt   = $center_x_pt + ( $icon_gap_pt / 2.0 );
+					$centered    = true;
+					if ( $has_icon ) {
+						$draw_w  = min( $max_w_pt - $icon_gap_pt, $txt_w_pt );
+						$icon_cx = $center_x_pt - ( ( $draw_w + $icon_gap_pt ) / 2.0 ) + ( $font_pt * 0.45 );
+						$stream .= self::contact_icon_pt( $icon_t, $icon_s, $icon_cx, $base_y_pt + ( $font_pt * 0.32 ), $font_pt * 0.36, $el_rgb, $rgb_bg );
+					}
+				} elseif ( $align === 'right' ) {
+					$right_x_pt = $base_x_pt + $max_w_pt;
+					$draw_w     = min( $max_w_pt - $icon_gap_pt, $txt_w_pt );
+					$text_x_pt  = $right_x_pt - $draw_w;
+					if ( $has_icon ) {
+						$icon_cx = $text_x_pt - $icon_gap_pt + ( $font_pt * 0.45 );
+						$stream .= self::contact_icon_pt( $icon_t, $icon_s, $icon_cx, $base_y_pt + ( $font_pt * 0.32 ), $font_pt * 0.36, $el_rgb, $rgb_bg );
+					}
+				} else {
+					if ( $has_icon ) {
+						$icon_cx   = $base_x_pt + ( $font_pt * 0.45 );
+						$stream   .= self::contact_icon_pt( $icon_t, $icon_s, $icon_cx, $base_y_pt + ( $font_pt * 0.32 ), $font_pt * 0.36, $el_rgb, $rgb_bg );
+						$text_x_pt = $base_x_pt + $icon_gap_pt;
+					}
+				}
+
+				$stream .= $outliner->render_outlined_text(
+					$txt,
+					$text_x_pt,
+					$base_y_pt,
+					$font_pt,
+					max( 14.0, $max_w_pt - $icon_gap_pt ),
+					$el_rgb,
+					$centered,
+					0.0
+				);
+			}
+
+			// Zamknij przycięcie do BleedBox, narysuj zewnętrzne znaczniki cięcia 0.25 pt 100% K i złóż PDF
+			$stream .= "Q\n";
+			$stream .= self::draw_trim_marks( $g );
+			return self::assemble_pdf_document( $g, $stream, false, $shading_c0, $shading_c1, $bg_xobj, $logo_xobj );
 		}
 
 		// Pomocnicze funkcje rysowania tekstów w krzywych (proporcjonalnie bez zniekształceń glifów)
@@ -1415,8 +1564,13 @@ class IZ_Vector_Card_PDF_Builder {
 		// Zamknij przycięcie do BleedBox i narysuj zewnętrzne linie cięcia (0.25 pt, 100% K)
 		$stream .= "Q\n";
 		$stream .= self::draw_trim_marks( $g );
+		return self::assemble_pdf_document( $g, $stream, $use_shading, $shading_c0, $shading_c1, $bg_xobj, $logo_xobj );
+	}
 
-		// Złożenie obiektów PDF 1.4 (MediaBox, BleedBox, TrimBox, FlateDecode, zero osadzonych fontów)
+	/**
+	 * Składa końcowy binarny dokument PDF 1.4 z MediaBox, BleedBox, TrimBox i strumieniem FlateDecode.
+	 */
+	public static function assemble_pdf_document( $g, $stream, $use_shading, $shading_c0, $shading_c1, $bg_xobj, $logo_xobj ) {
 		$media = sprintf( '0 0 %.3F %.3F', $g['media_w'], $g['media_h'] );
 		$bleed = sprintf( '%.3F %.3F %.3F %.3F', $g['bleed_x0'], $g['bleed_y0'], $g['bleed_x1'], $g['bleed_y1'] );
 		$trim  = sprintf( '%.3F %.3F %.3F %.3F', $g['trim_x0'], $g['trim_y0'], $g['trim_x1'], $g['trim_y1'] );

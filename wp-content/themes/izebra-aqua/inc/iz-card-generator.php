@@ -314,20 +314,44 @@ function iz_card_enqueue_assets() {
 	$dir = get_stylesheet_directory();
 	$uri = get_stylesheet_directory_uri();
 
-	$css_file = $dir . '/assets/css/iz-card-generator.css';
-	$js_file  = $dir . '/assets/js/iz-card-generator.js';
+	$css_file     = $dir . '/assets/css/iz-card-generator.css';
+	$presets_file = $dir . '/assets/js/iz-card-presets.js';
+	$js_file      = $dir . '/assets/js/iz-card-generator.js';
+
+	wp_enqueue_style(
+		'iz-card-google-fonts',
+		'https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Montserrat:wght@400;700&family=Open+Sans:wght@400;700&family=Playfair+Display:wght@400;700&family=Roboto:wght@400;700&display=swap',
+		array(),
+		null
+	);
 
 	wp_enqueue_style(
 		'iz-card-generator-css',
 		$uri . '/assets/css/iz-card-generator.css',
-		array(),
+		array( 'iz-card-google-fonts' ),
 		file_exists( $css_file ) ? (string) filemtime( $css_file ) : IZ_CHILD_VERSION
+	);
+
+	wp_enqueue_script(
+		'iz-konva-js',
+		'https://unpkg.com/konva@9.3.15/konva.min.js',
+		array(),
+		'9.3.15',
+		true
+	);
+
+	wp_enqueue_script(
+		'iz-card-presets-js',
+		$uri . '/assets/js/iz-card-presets.js',
+		array(),
+		file_exists( $presets_file ) ? (string) filemtime( $presets_file ) : IZ_CHILD_VERSION,
+		true
 	);
 
 	wp_enqueue_script(
 		'iz-card-generator-js',
 		$uri . '/assets/js/iz-card-generator.js',
-		array(),
+		array( 'iz-konva-js', 'iz-card-presets-js' ),
 		file_exists( $js_file ) ? (string) filemtime( $js_file ) : IZ_CHILD_VERSION,
 		true
 	);
@@ -449,7 +473,8 @@ function iz_card_normalize_layout( $layout ) {
 }
 
 /**
- * Shortcode [iz_card_generator] — interfejs kreatora z Drag & Drop i przekierowaniem na Wizytówki Standard / Express 24h.
+ * Shortcode [iz_card_generator] — nowoczesny edytor Konva.js z 30 układami typograficznymi,
+ * niezależnymi linijkami tekstu, ikonami SVG, generatorem tła AI 2D oraz eksportem Prepress PDF.
  */
 add_shortcode( 'iz_card_generator', function() {
 	iz_card_enqueue_assets();
@@ -459,96 +484,35 @@ add_shortcode( 'iz_card_generator', function() {
 	?>
 	<div class="iz-cg-app" id="iz-cg-app" data-nosnippet>
 		<div class="iz-cg-hero">
-			<div class="iz-cg-hero__badge">Kreator AI + Wektorowy PDF w Krzywych</div>
+			<div class="iz-cg-hero__badge">Edytor Prepress + Wektorowy PDF w Krzywych</div>
 			<h1 class="iz-cg-hero__title">Generator wizytówek online</h1>
-			<p class="iz-cg-hero__subtitle">Wpisz dane firmowe, dobierz studyjny szablon lub styl AI, dopasuj położenie logo i tekstów myszką (bezpieczny margines 8 mm) i przejdź do wyboru papieru oraz nakładu.</p>
+			<p class="iz-cg-hero__subtitle">Wybierz jeden z 30 czystych układów typograficznych, edytuj i przesuwaj każdą linijkę niezależnie na ostrym płótnie Retina, opcjonalnie wygeneruj płaskie tło AI i przejdź do druku z gotowym plikiem ze spadami 3 mm.</p>
 		</div>
 
 		<div class="iz-cg-workspace">
-			<!-- Lewa kolumna: formularz -->
+			<!-- Lewa kolumna: konfigurator, 30 układów, tło AI, dane i edytor linijki -->
 			<div class="iz-cg-panel iz-cg-panel--form">
+
+				<!-- Krok 1: Format i zadruk -->
 				<div class="iz-cg-section">
 					<div class="iz-cg-section__head">
 						<span class="iz-cg-step-num">1</span>
-						<h2>Asystent AI – dobierz studyjny styl i paletę</h2>
+						<h2>Format i wariant zadruku</h2>
 					</div>
-					<label class="iz-cg-label" for="iz-cg-ai-prompt">Opisz swoją branżę i styl (np. salon kosmetyczny, złoto i beż, styl minimalistyczny)</label>
-					<textarea id="iz-cg-ai-prompt" class="iz-cg-textarea" rows="2" maxlength="320" placeholder="Opisz swoją branżę i styl (np. salon kosmetyczny, złoto i beż, styl minimalistyczny)"></textarea>
-					<span class="iz-cg-hint">Bezpieczeństwo cięcia na gilotynie: bez ramek wokół 4 krawędzi — wyłącznie nowoczesne panele/paski przy jednej krawędzi (ze spadem 3 mm) oraz bezpieczny margines min. 8 mm od linii cięcia.</span>
-					<div class="iz-cg-ai-bar">
-						<button type="button" class="iz-cg-btn iz-cg-btn--ai" id="iz-cg-ai-btn">
-							<span class="iz-cg-btn__icon" aria-hidden="true">&#10024;</span>
-							<span>Generuj propozycje AI</span>
-						</button>
-						<span class="iz-cg-ai-quota" id="iz-cg-ai-quota">Pozostało dzisiaj: <strong><?php echo esc_html( (string) $remaining ); ?>/<?php echo esc_html( (string) IZ_CARD_AI_DAILY_LIMIT ); ?></strong></span>
-					</div>
-					<div class="iz-cg-ai-status" id="iz-cg-ai-status" aria-live="polite"></div>
-					<div class="iz-cg-proposals" id="iz-cg-proposals" hidden></div>
-				</div>
-
-				<div class="iz-cg-section">
-					<div class="iz-cg-section__head">
-						<span class="iz-cg-step-num">2</span>
-						<h2>Dane na wizytówce</h2>
-					</div>
-
 					<div class="iz-cg-grid-2">
 						<div class="iz-cg-field">
-							<label class="iz-cg-label" for="iz-cg-company">Nazwa firmy *</label>
-							<input type="text" id="iz-cg-company" class="iz-cg-input" maxlength="60" value="Studio Urody Lumina" placeholder="np. Studio Urody Lumina">
-						</div>
-						<div class="iz-cg-field">
-							<label class="iz-cg-label" for="iz-cg-fullname">Imię i nazwisko (opcjonalne)</label>
-							<input type="text" id="iz-cg-fullname" class="iz-cg-input" maxlength="60" value="Anna Kowalska" placeholder="np. Anna Kowalska (możesz zostawić puste)">
-						</div>
-					</div>
-
-					<div class="iz-cg-grid-2">
-						<div class="iz-cg-field">
-							<label class="iz-cg-label" for="iz-cg-role">Stanowisko / specjalizacja</label>
-							<input type="text" id="iz-cg-role" class="iz-cg-input" maxlength="60" value="Kosmetolog &amp; Właścicielka" placeholder="np. Dyrektor Handlowy">
-						</div>
-						<div class="iz-cg-field">
-							<label class="iz-cg-label" for="iz-cg-phone">Telefon</label>
-							<input type="text" id="iz-cg-phone" class="iz-cg-input" maxlength="32" value="+48 504 444 498" placeholder="+48 500 000 000">
-						</div>
-					</div>
-
-					<div class="iz-cg-grid-2">
-						<div class="iz-cg-field">
-							<label class="iz-cg-label" for="iz-cg-email">Adres e-mail</label>
-							<input type="email" id="iz-cg-email" class="iz-cg-input" maxlength="70" value="kontakt@lumina-studio.pl" placeholder="biuro@twojafirma.pl">
-						</div>
-						<div class="iz-cg-field">
-							<label class="iz-cg-label" for="iz-cg-website">Strona WWW</label>
-							<input type="text" id="iz-cg-website" class="iz-cg-input" maxlength="70" value="www.lumina-studio.pl" placeholder="www.twojafirma.pl">
-						</div>
-					</div>
-
-					<div class="iz-cg-field">
-						<label class="iz-cg-label" for="iz-cg-address">Adres / miasto</label>
-						<input type="text" id="iz-cg-address" class="iz-cg-input" maxlength="90" value="ul. Mokotowska 42, 00-543 Warszawa" placeholder="ul. Przykładowa 10, Warszawa">
-					</div>
-
-					<label class="iz-cg-checkbox-row iz-cg-checkbox-row--icons">
-						<input type="checkbox" id="iz-cg-show-icons" checked>
-						<span>Pokaż ikonki przy danych kontaktowych (telefon, e-mail, WWW, adres)</span>
-					</label>
-
-					<div class="iz-cg-grid-2 iz-cg-grid-2--align">
-						<div class="iz-cg-field">
-							<label class="iz-cg-label" for="iz-cg-logo">Własne logo (PNG / JPG / SVG, opcjonalne)</label>
-							<div class="iz-cg-upload-row">
-								<input type="file" id="iz-cg-logo" class="iz-cg-file-input" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml">
-								<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-logo-clear" hidden>Usuń logo</button>
+							<span class="iz-cg-label">Format netto (TrimBox)</span>
+							<div class="iz-cg-sides-toggle" role="radiogroup" aria-label="Format wizytówki">
+								<label class="iz-cg-radio-pill is-active">
+									<input type="radio" name="iz_cg_format" value="90x50" checked>
+									<span>90 × 50 mm</span>
+								</label>
+								<label class="iz-cg-radio-pill">
+									<input type="radio" name="iz_cg_format" value="85x55">
+									<span>85 × 55 mm</span>
+								</label>
 							</div>
-							<label class="iz-cg-checkbox-row">
-								<input type="checkbox" id="iz-cg-logo-remove-bg" checked>
-								<span>Automatycznie usuń białe tło z logo</span>
-							</label>
-							<span class="iz-cg-hint" id="iz-cg-logo-hint">Maks. 2 MB. Białe tło z JPG/PNG usuwane automatycznie.</span>
 						</div>
-
 						<div class="iz-cg-field">
 							<span class="iz-cg-label">Wariant zadruku</span>
 							<div class="iz-cg-sides-toggle" role="radiogroup" aria-label="Wariant zadruku">
@@ -565,104 +529,236 @@ add_shortcode( 'iz_card_generator', function() {
 					</div>
 				</div>
 
+				<!-- Krok 2: Baza 30 czystych układów typograficznych -->
+				<div class="iz-cg-section">
+					<div class="iz-cg-section__head">
+						<span class="iz-cg-step-num">2</span>
+						<h2>30 czystych układów typograficznych</h2>
+					</div>
+					<div class="iz-cg-preset-filters" id="iz-cg-preset-filters" role="tablist" aria-label="Kategorie układów">
+						<button type="button" class="iz-cg-filter-pill is-active" data-cat="all">Wszystkie (30)</button>
+						<button type="button" class="iz-cg-filter-pill" data-cat="minimal">Minimal</button>
+						<button type="button" class="iz-cg-filter-pill" data-cat="columns">Dwukolumnowe</button>
+						<button type="button" class="iz-cg-filter-pill" data-cat="law">Prawo / Finanse</button>
+						<button type="button" class="iz-cg-filter-pill" data-cat="medical">Medycyna</button>
+						<button type="button" class="iz-cg-filter-pill" data-cat="beauty">Beauty</button>
+						<button type="button" class="iz-cg-filter-pill" data-cat="arch">Architektura / Bud.</button>
+						<button type="button" class="iz-cg-filter-pill" data-cat="it">IT / Usługi</button>
+					</div>
+					<div class="iz-cg-presets-grid" id="iz-cg-presets-grid"></div>
+				</div>
+
+				<!-- Krok 3: Opcjonalny generator płaskiego tła 2D AI + jednolity kolor -->
 				<div class="iz-cg-section">
 					<div class="iz-cg-section__head">
 						<span class="iz-cg-step-num">3</span>
-						<h2>Studyjny szablon i kolorystyka</h2>
+						<h2>Tło aktywnej strony (kolor lub generator tła AI 2D)</h2>
+					</div>
+					<label class="iz-cg-label" for="iz-cg-ai-prompt">Opcjonalny opis płaskiego tła 2D (bez tekstu i logo)</label>
+					<textarea id="iz-cg-ai-prompt" class="iz-cg-textarea" rows="2" maxlength="320" placeholder="np. jasny papier bawełniany, ciemny granat ze złotym akcentem w prawym rogu, minimalistyczne geometryczne tło"></textarea>
+					<div class="iz-cg-ai-bar">
+						<div class="iz-cg-ai-btns">
+							<button type="button" class="iz-cg-btn iz-cg-btn--ai" id="iz-cg-ai-btn">
+								<span class="iz-cg-btn__icon" aria-hidden="true">&#10024;</span>
+								<span>Generuj tło AI</span>
+							</button>
+							<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-bg-clear">
+								Usuń tło / Jednolity kolor
+							</button>
+						</div>
+						<span class="iz-cg-ai-quota" id="iz-cg-ai-quota">Pozostało dzisiaj: <strong><?php echo esc_html( (string) $remaining ); ?>/<?php echo esc_html( (string) IZ_CARD_AI_DAILY_LIMIT ); ?></strong></span>
+					</div>
+					<div class="iz-cg-bg-color-bar">
+						<label class="iz-cg-color-inline">
+							<span>Kolor jednolitego tła aktywnej strony:</span>
+							<input type="color" id="iz-cg-bg-color" value="#FFFFFF">
+						</label>
+					</div>
+					<div class="iz-cg-ai-status" id="iz-cg-ai-status" aria-live="polite"></div>
+				</div>
+
+				<!-- Krok 4: Dane kontaktowe i logo -->
+				<div class="iz-cg-section">
+					<div class="iz-cg-section__head">
+						<span class="iz-cg-step-num">4</span>
+						<h2>Dane na wizytówce i logo</h2>
 					</div>
 
-					<div class="iz-cg-templates" id="iz-cg-templates" role="group" aria-label="Wybierz studyjny układ szablonu">
-						<button type="button" class="iz-cg-tpl-btn is-active" data-layout="studio-editorial">
-							<span class="iz-cg-tpl-btn__name">Studio Editorial</span>
-							<span class="iz-cg-tpl-btn__sub">Minimalistyczny B2B</span>
-						</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="split-left">
-							<span class="iz-cg-tpl-btn__name">Split Left</span>
-							<span class="iz-cg-tpl-btn__sub">Panel boczny 34%</span>
-						</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="dark-executive">
-							<span class="iz-cg-tpl-btn__name">Dark Executive</span>
-							<span class="iz-cg-tpl-btn__sub">Ciemny prestiż</span>
-						</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="soft-organic">
-							<span class="iz-cg-tpl-btn__name">Soft Organic</span>
-							<span class="iz-cg-tpl-btn__sub">Beauty &amp; Pastel</span>
-						</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="bold-brand">
-							<span class="iz-cg-tpl-btn__name">Bold Brand</span>
-							<span class="iz-cg-tpl-btn__sub">Górny blok marki</span>
-						</button>
-						<button type="button" class="iz-cg-tpl-btn" data-layout="tech-clean">
-							<span class="iz-cg-tpl-btn__name">Tech &amp; Clean</span>
-							<span class="iz-cg-tpl-btn__sub">Korporacyjna siatka</span>
+					<div class="iz-cg-grid-2">
+						<div class="iz-cg-field">
+							<label class="iz-cg-label" for="iz-cg-company">Nazwa firmy</label>
+							<input type="text" id="iz-cg-company" class="iz-cg-input" data-field="company" maxlength="64" value="Studio Urody Lumina" placeholder="np. Studio Urody Lumina">
+						</div>
+						<div class="iz-cg-field">
+							<label class="iz-cg-label" for="iz-cg-fullname">Imię i nazwisko</label>
+							<input type="text" id="iz-cg-fullname" class="iz-cg-input" data-field="fullname" maxlength="64" value="Anna Kowalska" placeholder="np. Anna Kowalska">
+						</div>
+					</div>
+
+					<div class="iz-cg-grid-2">
+						<div class="iz-cg-field">
+							<label class="iz-cg-label" for="iz-cg-role">Stanowisko / specjalizacja</label>
+							<input type="text" id="iz-cg-role" class="iz-cg-input" data-field="role" maxlength="64" value="Kosmetolog &amp; Właścicielka" placeholder="np. Dyrektor Handlowy">
+						</div>
+						<div class="iz-cg-field">
+							<label class="iz-cg-label" for="iz-cg-phone">Telefon</label>
+							<input type="text" id="iz-cg-phone" class="iz-cg-input" data-field="phone" maxlength="40" value="+48 504 444 498" placeholder="+48 500 000 000">
+						</div>
+					</div>
+
+					<div class="iz-cg-grid-2">
+						<div class="iz-cg-field">
+							<label class="iz-cg-label" for="iz-cg-email">Adres e-mail</label>
+							<input type="email" id="iz-cg-email" class="iz-cg-input" data-field="email" maxlength="70" value="kontakt@lumina-studio.pl" placeholder="biuro@twojafirma.pl">
+						</div>
+						<div class="iz-cg-field">
+							<label class="iz-cg-label" for="iz-cg-website">Strona WWW</label>
+							<input type="text" id="iz-cg-website" class="iz-cg-input" data-field="website" maxlength="70" value="www.lumina-studio.pl" placeholder="www.twojafirma.pl">
+						</div>
+					</div>
+
+					<div class="iz-cg-grid-2">
+						<div class="iz-cg-field">
+							<label class="iz-cg-label" for="iz-cg-address">Adres / miasto</label>
+							<input type="text" id="iz-cg-address" class="iz-cg-input" data-field="address" maxlength="90" value="ul. Mokotowska 42, 00-543 Warszawa" placeholder="ul. Przykładowa 10, Warszawa">
+						</div>
+						<div class="iz-cg-field">
+							<label class="iz-cg-label" for="iz-cg-extra">NIP / dodatkowa linia</label>
+							<input type="text" id="iz-cg-extra" class="iz-cg-input" data-field="extra" maxlength="64" value="" placeholder="np. NIP: 525-000-00-00">
+						</div>
+					</div>
+
+					<div class="iz-cg-line-actions-top">
+						<button type="button" class="iz-cg-btn iz-cg-btn--add-line" id="iz-cg-add-line">
+							+ Dodaj nową linijkę tekstu
 						</button>
 					</div>
 
-					<div class="iz-cg-colors-row">
-						<label class="iz-cg-color-pick">
-							<span>Tło przodu</span>
-							<input type="color" id="iz-cg-bg-front" value="#FAF9F6">
+					<div class="iz-cg-field iz-cg-logo-box">
+						<label class="iz-cg-label" for="iz-cg-logo">Własne logo (PNG / JPG / SVG, opcjonalne)</label>
+						<div class="iz-cg-upload-row">
+							<input type="file" id="iz-cg-logo" class="iz-cg-file-input" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml">
+							<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-logo-clear" hidden>Usuń logo</button>
+						</div>
+						<label class="iz-cg-checkbox-row">
+							<input type="checkbox" id="iz-cg-logo-remove-bg" checked>
+							<span>Automatycznie usuń białe tło z logo</span>
 						</label>
-						<label class="iz-cg-color-pick">
-							<span>Kolor akcentu</span>
-							<input type="color" id="iz-cg-accent" value="#0F766E">
-						</label>
-						<label class="iz-cg-color-pick">
-							<span>Tekst główny</span>
-							<input type="color" id="iz-cg-text-primary" value="#14171F">
-						</label>
-						<label class="iz-cg-color-pick">
-							<span>Tło tyłu</span>
-							<input type="color" id="iz-cg-bg-back" value="#14171F">
-						</label>
+						<span class="iz-cg-hint" id="iz-cg-logo-hint">Maks. 2 MB. Białe tło z JPG/PNG usuwane automatycznie.</span>
+					</div>
+				</div>
+
+				<!-- Krok 5: Panel edycji zaznaczonej linijki -->
+				<div class="iz-cg-section iz-cg-line-editor" id="iz-cg-line-editor">
+					<div class="iz-cg-section__head">
+						<span class="iz-cg-step-num">5</span>
+						<h2>Edycja zaznaczonej linijki <span class="iz-cg-selected-badge" id="iz-cg-selected-label">Brak zaznaczenia</span></h2>
+					</div>
+					<p class="iz-cg-hint" id="iz-cg-line-empty-hint">Kliknij dowolną linijkę tekstu na podglądzie po prawej, aby zmienić jej czcionkę, rozmiar w pt, kolor, wyrównanie lub ikonę SVG.</p>
+
+					<div id="iz-cg-line-controls" hidden>
+						<div class="iz-cg-field" style="margin-bottom:10px;">
+							<label class="iz-cg-label" for="iz-cg-el-text">Treść zaznaczonej linijki</label>
+							<input type="text" id="iz-cg-el-text" class="iz-cg-input" maxlength="100">
+						</div>
+
+						<div class="iz-cg-grid-2">
+							<div class="iz-cg-field">
+								<label class="iz-cg-label" for="iz-cg-el-font">Krój pisma (PL)</label>
+								<select id="iz-cg-el-font" class="iz-cg-select">
+									<option value="Montserrat">Montserrat</option>
+									<option value="Lato">Lato</option>
+									<option value="Roboto">Roboto</option>
+									<option value="Playfair Display">Playfair Display</option>
+									<option value="Open Sans">Open Sans</option>
+								</select>
+							</div>
+							<div class="iz-cg-field">
+								<label class="iz-cg-label" for="iz-cg-el-size">Rozmiar (pt)</label>
+								<input type="number" id="iz-cg-el-size" class="iz-cg-input" min="5" max="36" step="0.5" value="9">
+							</div>
+						</div>
+
+						<div class="iz-cg-toolbar-row">
+							<button type="button" class="iz-cg-tool-btn" id="iz-cg-el-bold" title="Pogrubienie"><strong>B</strong></button>
+							<div class="iz-cg-align-group" role="group" aria-label="Wyrównanie tekstu">
+								<button type="button" class="iz-cg-tool-btn" data-align="left" title="Wyrównaj do lewej">L</button>
+								<button type="button" class="iz-cg-tool-btn" data-align="center" title="Wyśrodkuj">Ś</button>
+								<button type="button" class="iz-cg-tool-btn" data-align="right" title="Wyrównaj do prawej">P</button>
+							</div>
+							<label class="iz-cg-color-chip" title="Kolor tekstu i ikony">
+								<span>Kolor</span>
+								<input type="color" id="iz-cg-el-color" value="#14171F">
+							</label>
+							<button type="button" class="iz-cg-btn iz-cg-btn--danger" id="iz-cg-el-delete">Usuń linijkę</button>
+						</div>
+
+						<div class="iz-cg-grid-2" style="margin-top:10px;">
+							<div class="iz-cg-field">
+								<label class="iz-cg-label" for="iz-cg-el-icon-type">Ikona wektorowa (SVG)</label>
+								<select id="iz-cg-el-icon-type" class="iz-cg-select">
+									<option value="none">Bez ikony</option>
+									<option value="phone">Telefon</option>
+									<option value="email">E-mail</option>
+									<option value="website">Strona WWW</option>
+									<option value="address">Lokalizacja / Adres</option>
+									<option value="social">Social Media</option>
+								</select>
+							</div>
+							<div class="iz-cg-field">
+								<label class="iz-cg-label" for="iz-cg-el-icon-style">Styl ikony</label>
+								<select id="iz-cg-el-icon-style" class="iz-cg-select">
+									<option value="none">Brak</option>
+									<option value="line">Styl cienki (line-art)</option>
+									<option value="filled">Styl wypełniony</option>
+								</select>
+							</div>
+						</div>
 					</div>
 				</div>
 			</div>
 
-			<!-- Prawa kolumna: interaktywny podgląd 72 DPI z Drag & Drop -->
+			<!-- Prawa kolumna: Interaktywne płótno Konva.js Retina + Zoom + Prowadnice 6 mm -->
 			<div class="iz-cg-panel iz-cg-panel--preview">
-				<div class="iz-cg-preview-header">
-					<div>
-						<h2>Podgląd wizytówki (90×50 mm + spady 3 mm)</h2>
-						<p class="iz-cg-preview-meta">Chwyć myszką lub palcem <strong>logo</strong> albo <strong>blok tekstu</strong>, aby dopasować układ w bezpiecznym marginesie 8 mm.</p>
+				<div class="iz-cg-preview-topbar">
+					<div class="iz-cg-side-tabs" role="tablist" aria-label="Strona wizytówki">
+						<button type="button" class="iz-cg-side-tab is-active" data-side="front">Przód (Awers)</button>
+						<button type="button" class="iz-cg-side-tab" data-side="back" id="iz-cg-tab-back" hidden>Tył (Rewers)</button>
 					</div>
-					<button type="button" class="iz-cg-btn iz-cg-btn--reset" id="iz-cg-reset-pos" title="Przywróć domyślne położenie tekstów i logo">
-						&#8634; Resetuj ułożenie
-					</button>
-				</div>
-
-				<div class="iz-cg-protected-stage" id="iz-cg-protected-stage" oncontextmenu="return false;">
-					<div class="iz-cg-stage-cards" id="iz-cg-stage-cards">
-						<div class="iz-cg-card-wrap">
-							<div class="iz-cg-card-label">
-								<span>PRZÓD (AWERS) – PLIK NR 1</span>
-								<span class="iz-cg-card-dim">96×56 mm brutto · cięcie 90×50 mm</span>
-							</div>
-							<div class="iz-cg-canvas-frame">
-								<canvas id="iz-cg-canvas-front" width="272" height="159" aria-label="Podgląd przodu wizytówki"></canvas>
-							</div>
+					<div class="iz-cg-view-controls">
+						<div class="iz-cg-zoom-group" role="group" aria-label="Powiększenie podglądu">
+							<button type="button" class="iz-cg-zoom-btn is-active" data-zoom="1">100%</button>
+							<button type="button" class="iz-cg-zoom-btn" data-zoom="1.5">150%</button>
+							<button type="button" class="iz-cg-zoom-btn" data-zoom="2">200%</button>
 						</div>
-
-						<div class="iz-cg-card-wrap" id="iz-cg-back-wrap" hidden>
-							<div class="iz-cg-card-label">
-								<span>TYŁ (REWERS) – PLIK NR 2</span>
-								<span class="iz-cg-card-dim">96×56 mm brutto · cięcie 90×50 mm</span>
-							</div>
-							<div class="iz-cg-canvas-frame">
-								<canvas id="iz-cg-canvas-back" width="272" height="159" aria-label="Podgląd tyłu wizytówki"></canvas>
-							</div>
-						</div>
+						<button type="button" class="iz-cg-btn iz-cg-btn--reset" id="iz-cg-reset-pos">&#8634; Resetuj układ</button>
 					</div>
 				</div>
 
-				<div class="iz-cg-legend">
-					<span class="iz-cg-legend__item"><i class="iz-cg-legend__line iz-cg-legend__line--trim"></i> Linia cięcia (90×50 mm, spad 3 mm)</span>
-					<span class="iz-cg-legend__item"><i class="iz-cg-legend__line iz-cg-legend__line--safe"></i> Margines bezpieczeństwa (min. 8 mm)</span>
+				<div class="iz-cg-mode-bar">
+					<div class="iz-cg-mode-toggle" role="group" aria-label="Tryb podglądu">
+						<button type="button" class="iz-cg-mode-btn is-active" data-mode="work">Tryb roboczy (spady 3 mm + margines 6 mm)</button>
+						<button type="button" class="iz-cg-mode-btn" data-mode="trimmed">Podgląd po przycięciu</button>
+					</div>
+				</div>
+
+				<div class="iz-cg-margin-warn" id="iz-cg-margin-warn" hidden>
+					&#9888; Uwaga: przesunięty tekst znajduje się bliżej niż <strong>6 mm od linii cięcia</strong> (ryzyko obcięcia lub nierównych marginesów). Cofnij element wewnątrz zielonej ramki.
+				</div>
+
+				<div class="iz-cg-stage-scroll" id="iz-cg-stage-scroll" oncontextmenu="return false;">
+					<div class="iz-cg-konva-mount" id="iz-cg-konva-mount"></div>
+				</div>
+
+				<div class="iz-cg-legend" id="iz-cg-legend">
+					<span class="iz-cg-legend__item"><i class="iz-cg-legend__line iz-cg-legend__line--bleed"></i> Zewnętrzny obszar = spad 3 mm (<span id="iz-cg-dim-bleed">96×56 mm</span>)</span>
+					<span class="iz-cg-legend__item"><i class="iz-cg-legend__line iz-cg-legend__line--trim"></i> Czerwona linia = cięcie (<span id="iz-cg-dim-trim">90×50 mm</span>)</span>
+					<span class="iz-cg-legend__item"><i class="iz-cg-legend__line iz-cg-legend__line--safe"></i> Zielona ramka = bezpieczny margines 6 mm</span>
 				</div>
 
 				<div class="iz-cg-order-box">
 					<div class="iz-cg-order-specs">
-						<span><strong>Plik do druku:</strong> Wektorowy PDF w krzywych (96×56 mm)</span>
+						<span><strong>Plik do druku:</strong> Wektorowy PDF w krzywych (MediaBox + BleedBox + TrimBox + znaczniki cięcia)</span>
 						<span><strong>Załączanie:</strong> Automatyczne (Plik nr 1 / Plik nr 2)</span>
 					</div>
 					<div class="iz-cg-cta-stack">
@@ -1220,7 +1316,105 @@ function iz_card_intelligent_fallback_proposals( $prompt ) {
 }
 
 /**
- * AJAX: Generowanie 3 propozycji AI przez Gemini API (lub studyjny fallback).
+ * Proceduralny generator płaskiego tła 2D (bez tekstu) w PHP GD (fallback dla generatora tła AI).
+ */
+function iz_card_generate_procedural_bg_2d( $prompt, $format = '90x50' ) {
+	if ( ! function_exists( 'imagecreatetruecolor' ) ) {
+		return '';
+	}
+	$w = ( $format === '85x55' ) ? 1075 : 1134;
+	$h = ( $format === '85x55' ) ? 720 : 661;
+	$p = mb_strtolower( trim( (string) $prompt ), 'UTF-8' );
+
+	$img = imagecreatetruecolor( $w, $h );
+	if ( ! $img ) {
+		return '';
+	}
+	imagealphablending( $img, true );
+
+	$is_dark = (bool) preg_match( '/ciem|granat|czarn|grafit|antracyt|noc|navy|dark|obsidian|szmaragd/u', $p );
+	$is_gold = (bool) preg_match( '/złot|zlot|gold|mosiądz|mosiadz|szampan/u', $p );
+	$is_geo  = (bool) preg_match( '/geometr|linia|linie|siatk|tech|architekt|modern/u', $p );
+	$is_warm = (bool) preg_match( '/beż|bez|bawełn|baweln|krem|papier|len|cotton|kraft|pastel|róż|rozow|beauty/u', $p );
+
+	if ( $is_dark ) {
+		$c1 = preg_match( '/granat|navy/u', $p ) ? array( 13, 25, 48 ) : ( preg_match( '/szmaragd|ziel/u', $p ) ? array( 17, 45, 36 ) : array( 18, 22, 32 ) );
+		$c2 = array( min( 255, $c1[0] + 18 ), min( 255, $c1[1] + 22 ), min( 255, $c1[2] + 26 ) );
+		$ac = $is_gold ? array( 198, 163, 100 ) : array( 0, 168, 181 );
+		$txt_col = '#F8FAFC';
+		$bg_hex  = sprintf( '#%02X%02X%02X', $c1[0], $c1[1], $c1[2] );
+	} elseif ( $is_warm ) {
+		$c1 = array( 250, 246, 239 );
+		$c2 = array( 241, 234, 222 );
+		$ac = $is_gold ? array( 186, 146, 86 ) : array( 172, 134, 114 );
+		$txt_col = '#241E1A';
+		$bg_hex  = '#FAF6EF';
+	} else {
+		$c1 = array( 249, 250, 252 );
+		$c2 = array( 236, 243, 247 );
+		$ac = $is_gold ? array( 185, 151, 91 ) : array( 15, 118, 110 );
+		$txt_col = '#14171F';
+		$bg_hex  = '#F9FAFC';
+	}
+
+	// Płynny gradient tła
+	for ( $y = 0; $y < $h; $y++ ) {
+		$t   = $y / max( 1, $h - 1 );
+		$col = imagecolorallocate(
+			$img,
+			(int) round( $c1[0] + ( $c2[0] - $c1[0] ) * $t ),
+			(int) round( $c1[1] + ( $c2[1] - $c1[1] ) * $t ),
+			(int) round( $c1[2] + ( $c2[2] - $c1[2] ) * $t )
+		);
+		imageline( $img, 0, $y, $w, $y, $col );
+	}
+
+	// Subtelne ziarno papieru bawełnianego
+	$grain_light = imagecolorallocatealpha( $img, 255, 255, 255, 118 );
+	$grain_dark  = imagecolorallocatealpha( $img, 0, 0, 0, 121 );
+	for ( $i = 0; $i < 4200; $i++ ) {
+		$gx = wp_rand( 0, $w - 1 );
+		$gy = wp_rand( 0, $h - 1 );
+		imagesetpixel( $img, $gx, $gy, ( $i % 2 === 0 ) ? $grain_light : $grain_dark );
+	}
+
+	if ( $is_geo ) {
+		$line_col = imagecolorallocatealpha( $img, $ac[0], $ac[1], $ac[2], 98 );
+		imagesetthickness( $img, 2 );
+		imageline( $img, (int) ( $w * 0.62 ), 0, $w, (int) ( $h * 0.55 ), $line_col );
+		imageline( $img, (int) ( $w * 0.72 ), 0, $w, (int) ( $h * 0.38 ), $line_col );
+		imageellipse( $img, (int) ( $w * 0.90 ), (int) ( $h * 0.85 ), 420, 420, $line_col );
+		imagesetthickness( $img, 1 );
+	} elseif ( $is_gold || preg_match( '/róg|rogu|akcent|plam|akwarel/u', $p ) ) {
+		for ( $r = 380; $r > 40; $r -= 24 ) {
+			$alpha = (int) min( 125, 102 + ( 380 - $r ) / 15 );
+			$glow  = imagecolorallocatealpha( $img, $ac[0], $ac[1], $ac[2], $alpha );
+			imagefilledellipse( $img, (int) ( $w * 0.92 ), (int) ( $h * 0.14 ), $r, $r, $glow );
+		}
+	} else {
+		$soft = imagecolorallocatealpha( $img, $ac[0], $ac[1], $ac[2], 112 );
+		imagefilledellipse( $img, (int) ( $w * 0.96 ), (int) ( $h * 0.88 ), 540, 540, $soft );
+	}
+
+	ob_start();
+	imagepng( $img, null, 6 );
+	$png_bin = ob_get_clean();
+	imagedestroy( $img );
+
+	if ( ! is_string( $png_bin ) || $png_bin === '' ) {
+		return array();
+	}
+
+	return array(
+		'bgDataUrl' => 'data:image/png;base64,' . base64_encode( $png_bin ),
+		'bgColor'   => $bg_hex,
+		'textColor' => $txt_col,
+		'isDark'    => $is_dark,
+	);
+}
+
+/**
+ * AJAX: Generowanie WYŁĄCZNIE płaskiego tła / tekstury 2D AI (bez tekstu, bez logo, bez mockupu 3D).
  */
 add_action( 'wp_ajax_iz_card_ai_propose', 'iz_card_ajax_ai_propose' );
 add_action( 'wp_ajax_nopriv_iz_card_ai_propose', 'iz_card_ajax_ai_propose' );
@@ -1232,68 +1426,60 @@ function iz_card_ajax_ai_propose() {
 	if ( $remaining_before <= 0 ) {
 		wp_send_json_error(
 			array(
-				'message'   => 'Wykorzystano dzienny limit 5 generowań AI na sesję/IP. Nadal możesz ręcznie dostosować układ, kolory i przejść do zamówienia.',
+				'message'   => 'Wykorzystano dzienny limit 5 generowań tła AI na sesję/IP. Nadal możesz korzystać z 30 układów i jednolitego koloru tła.',
 				'remaining' => 0,
 			),
 			429
 		);
 	}
 
-	$prompt  = isset( $_POST['prompt'] ) ? sanitize_textarea_field( wp_unslash( $_POST['prompt'] ) ) : '';
-	$company = isset( $_POST['company'] ) ? sanitize_text_field( wp_unslash( $_POST['company'] ) ) : '';
-	$prompt  = mb_substr( trim( $prompt ), 0, 320, 'UTF-8' );
+	$prompt = isset( $_POST['prompt'] ) ? sanitize_textarea_field( wp_unslash( $_POST['prompt'] ) ) : '';
+	$format = ( isset( $_POST['format'] ) && $_POST['format'] === '85x55' ) ? '85x55' : '90x50';
+	$prompt = mb_substr( trim( $prompt ), 0, 320, 'UTF-8' );
 
 	if ( $prompt === '' ) {
 		wp_send_json_error(
 			array(
-				'message'   => 'Wpisz krótki opis swojej branży i stylu (np. „salon kosmetyczny, złoto i beż, styl minimalistyczny”).',
+				'message'   => 'Opisz oczekiwane tło (np. „jasny papier bawełniany” lub „ciemny granat ze złotym akcentem w prawym rogu”).',
 				'remaining' => $remaining_before,
 			),
 			400
 		);
 	}
 
-	$allowed_layouts = iz_card_allowed_layouts();
-	$allowed_fonts   = array( 'sans-modern', 'serif-luxury', 'geometric-tech' );
+	$sys_suffix = 'flat 2D background texture/graphic design for business card, top-down flat view, NO text, NO letters, NO words, NO logos, NO 3D mockup, high resolution';
+	$full_prompt = $prompt . '. ' . $sys_suffix;
 
-	$proposals = array();
-	$source    = 'smart_engine';
-	$api_key   = iz_card_get_gemini_api_key();
+	$api_key    = iz_card_get_gemini_api_key();
+	$bg_data    = '';
+	$source     = 'procedural_2d';
+	$is_dark_bg = (bool) preg_match( '/ciem|granat|czarn|grafit|antracyt|noc|navy|dark|obsidian|szmaragd/iu', $prompt );
 
 	if ( $api_key !== '' ) {
-		$sys_instruction = 'Jesteś senior art directorem studia brandingu i drukarni iZebra.pl (standard Behance / MOO). Na podstawie opisu branży i stylu klienta zaproponuj dokładnie 3 zróżnicowane, studyjne projekty wizytówki 90x50 mm / 85x55 mm (ze spadami 3 mm, bezpieczny margines tekstów min. 8 mm od linii cięcia). '
-			. 'ZASADY ESTETYKI I DTP (flat 2D background design, top-down view, NO text, NO words, NO 3D mockup): '
-			. '1. Używaj wyłącznie szlachetnych, stonowanych palet studyjnych o wysokim kontraście tekstu względem tła (np. kość słoniowa #FAF8F4, głęboki grafit #161A22, granat #112036, szampańskie złoto #B9975B, szałwia #3B6350, petrol #0F766E, terakota #A8573B) — unikaj jaskrawych, krzykliwych kolorów podstawowych RGB. '
-			. '2. ZASADA CIĘCIA NA GILOTYNIE: projekt NIE MOŻE zawierać ramek obwodowych wokół 4 krawędzi — korzystaj wyłącznie z 6 dostępnych układów: '
-			. 'studio-editorial (jasny minimalizm B2B), split-left (lewy panel 34% w kolorze akcentu + jasna prawa strona), dark-executive (głębokie ciemne matowe tło + cienki dolny pasek akcentu), soft-organic (pastelowe tło + organiczny łuk przy prawej krawędzi), bold-brand (górny blok marki w kolorze akcentu + jasny dół), tech-clean (czysty układ z lewym paskiem akcentu). '
-			. '3. Dla układu dark-executive ustaw ciemne bgFront (#111622-#1F1C1A) i jasny textPrimary (#F6F7F9). Dla jasnych układów ustaw jasne bgFront (#FFFFFF-#FAF7F2) i ciemny textPrimary (#111827-#2A221D). '
-			. 'Zwróć WYŁĄCZNIE poprawny JSON: {"proposals":[{"title":"...","layout":"studio-editorial|split-left|dark-executive|soft-organic|bold-brand|tech-clean","fontPair":"sans-modern|serif-luxury|geometric-tech","bgFront":"#FAF9F6","bgBack":"#141A24","accent":"#0F766E","textPrimary":"#14171F","textSecondary":"#5C6675","textBack":"#F8FAFC","tagline":"krótkie hasło po polsku max 38 znaków"}]}.';
-
-		$user_msg = 'Branża i styl klienta: ' . $prompt . ( $company !== '' ? ' | Nazwa firmy: ' . $company : '' );
+		$img_models = class_exists( 'IZ_SEO_Gemini' ) && method_exists( 'IZ_SEO_Gemini', 'get_image_models' )
+			? IZ_SEO_Gemini::get_image_models()
+			: array( 'gemini-3.1-flash-image-preview', 'gemini-2.5-flash-image' );
 
 		$payload = array(
 			'contents'         => array(
 				array(
 					'role'  => 'user',
 					'parts' => array(
-						array( 'text' => $sys_instruction . "\n\n" . $user_msg ),
+						array( 'text' => $full_prompt ),
 					),
 				),
 			),
 			'generationConfig' => array(
-				'temperature'      => 0.72,
-				'maxOutputTokens'  => 900,
-				'responseMimeType' => 'application/json',
+				'responseModalities' => array( 'IMAGE' ),
 			),
 		);
 
-		$models = array( 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash' );
-		foreach ( $models as $mdl ) {
+		foreach ( $img_models as $mdl ) {
 			$url  = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $mdl ) . ':generateContent';
 			$resp = wp_remote_post(
 				$url,
 				array(
-					'timeout' => 22,
+					'timeout' => 30,
 					'headers' => array(
 						'Content-Type'   => 'application/json; charset=utf-8',
 						'X-goog-api-key' => $api_key,
@@ -1301,55 +1487,37 @@ function iz_card_ajax_ai_propose() {
 					'body'    => wp_json_encode( $payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
 				)
 			);
-
-			if ( is_wp_error( $resp ) ) {
+			if ( is_wp_error( $resp ) || (int) wp_remote_retrieve_response_code( $resp ) < 200 || (int) wp_remote_retrieve_response_code( $resp ) >= 300 ) {
 				continue;
 			}
-			$code = (int) wp_remote_retrieve_response_code( $resp );
-			if ( $code < 200 || $code >= 300 ) {
-				continue;
-			}
-
-			$body = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
-			$text = isset( $body['candidates'][0]['content']['parts'][0]['text'] ) ? (string) $body['candidates'][0]['content']['parts'][0]['text'] : '';
-			if ( $text === '' ) {
-				continue;
-			}
-			$clean_json = preg_replace( '/^```(?:json)?\s*|\s*```$/m', '', trim( $text ) );
-			$parsed     = json_decode( $clean_json, true );
-			if ( is_array( $parsed ) && ! empty( $parsed['proposals'] ) && is_array( $parsed['proposals'] ) ) {
-				$valid = array();
-				foreach ( array_slice( $parsed['proposals'], 0, 3 ) as $idx => $item ) {
-					if ( ! is_array( $item ) ) {
-						continue;
-					}
-					$layout  = isset( $item['layout'] ) ? iz_card_normalize_layout( $item['layout'] ) : $allowed_layouts[ $idx % count( $allowed_layouts ) ];
-					$font    = isset( $item['fontPair'] ) && in_array( $item['fontPair'], $allowed_fonts, true ) ? $item['fontPair'] : 'sans-modern';
-					$valid[] = array(
-						'title'         => sanitize_text_field( ! empty( $item['title'] ) ? mb_substr( (string) $item['title'], 0, 38, 'UTF-8' ) : 'Propozycja AI #' . ( $idx + 1 ) ),
-						'layout'        => $layout,
-						'fontPair'      => $font,
-						'bgFront'       => iz_card_sanitize_hex( isset( $item['bgFront'] ) ? $item['bgFront'] : '', '#FAF9F6' ),
-						'bgBack'        => iz_card_sanitize_hex( isset( $item['bgBack'] ) ? $item['bgBack'] : '', '#141A24' ),
-						'accent'        => iz_card_sanitize_hex( isset( $item['accent'] ) ? $item['accent'] : '', '#0F766E' ),
-						'textPrimary'   => iz_card_sanitize_hex( isset( $item['textPrimary'] ) ? $item['textPrimary'] : '', '#14171F' ),
-						'textSecondary' => iz_card_sanitize_hex( isset( $item['textSecondary'] ) ? $item['textSecondary'] : '', '#5C6675' ),
-						'textBack'      => iz_card_sanitize_hex( isset( $item['textBack'] ) ? $item['textBack'] : '', '#F8FAFC' ),
-						'tagline'       => sanitize_text_field( ! empty( $item['tagline'] ) ? mb_substr( (string) $item['tagline'], 0, 42, 'UTF-8' ) : '' ),
-					);
-				}
-				if ( count( $valid ) >= 2 ) {
-					$proposals = $valid;
-					$source    = 'gemini';
-					break;
+			$body  = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
+			$parts = isset( $body['candidates'][0]['content']['parts'] ) && is_array( $body['candidates'][0]['content']['parts'] )
+				? $body['candidates'][0]['content']['parts']
+				: array();
+			foreach ( $parts as $part ) {
+				if ( ! empty( $part['inlineData']['data'] ) ) {
+					$mime    = ! empty( $part['inlineData']['mimeType'] ) ? sanitize_text_field( (string) $part['inlineData']['mimeType'] ) : 'image/png';
+					$bg_data = 'data:' . $mime . ';base64,' . $part['inlineData']['data'];
+					$source  = 'gemini_image';
+					break 2;
 				}
 			}
 		}
 	}
 
-	if ( empty( $proposals ) ) {
-		$proposals = iz_card_intelligent_fallback_proposals( $prompt );
-		$source    = 'smart_engine';
+	$proc = iz_card_generate_procedural_bg_2d( $prompt, $format );
+	if ( $bg_data === '' && ! empty( $proc['bgDataUrl'] ) ) {
+		$bg_data = $proc['bgDataUrl'];
+	}
+
+	if ( $bg_data === '' ) {
+		wp_send_json_error(
+			array(
+				'message'   => 'Nie udało się wygenerować tła 2D na serwerze.',
+				'remaining' => $remaining_before,
+			),
+			500
+		);
 	}
 
 	$remaining_after = iz_card_increment_ai_quota();
@@ -1358,7 +1526,10 @@ function iz_card_ajax_ai_propose() {
 		array(
 			'source'    => $source,
 			'remaining' => $remaining_after,
-			'proposals' => $proposals,
+			'bgDataUrl' => $bg_data,
+			'bgColor'   => ! empty( $proc['bgColor'] ) ? $proc['bgColor'] : ( $is_dark_bg ? '#141A24' : '#FAF9F6' ),
+			'textColor' => ! empty( $proc['textColor'] ) ? $proc['textColor'] : ( $is_dark_bg ? '#F8FAFC' : '#14171F' ),
+			'isDark'    => $is_dark_bg,
 		)
 	);
 }
@@ -1479,8 +1650,55 @@ function iz_card_ajax_prepare_files() {
 		'backTextOffsetY' => $clamp_off( $decoded['backTextOffsetY'] ?? 0 ),
 	);
 
-	if ( $data['company'] === '' && $data['fullname'] === '' ) {
-		wp_send_json_error( array( 'message' => 'Podaj przynajmniej nazwę firmy na wizytówce.' ), 400 );
+	$sanitize_elements = function( $raw_list ) {
+		if ( ! is_array( $raw_list ) ) {
+			return array();
+		}
+		$clean = array();
+		foreach ( array_slice( $raw_list, 0, 24 ) as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$txt = sanitize_text_field( mb_substr( (string) ( $item['text'] ?? '' ), 0, 120, 'UTF-8' ) );
+			if ( $txt === '' ) {
+				continue;
+			}
+			$clean[] = array(
+				'text'       => $txt,
+				'xMm'        => max( -3.0, min( 92.0, (float) ( $item['xMm'] ?? 6.0 ) ) ),
+				'yMm'        => max( -3.0, min( 57.0, (float) ( $item['yMm'] ?? 6.0 ) ) ),
+				'maxWMm'     => max( 10.0, min( 92.0, (float) ( $item['maxWMm'] ?? 78.0 ) ) ),
+				'fontFamily' => sanitize_text_field( (string) ( $item['fontFamily'] ?? 'Lato' ) ),
+				'fontSizePt' => max( 5.0, min( 38.0, (float) ( $item['fontSizePt'] ?? 9.0 ) ) ),
+				'bold'       => ! empty( $item['bold'] ),
+				'align'      => in_array( (string) ( $item['align'] ?? 'left' ), array( 'left', 'center', 'right' ), true ) ? (string) $item['align'] : 'left',
+				'color'      => iz_card_sanitize_hex( $item['color'] ?? '#14171F', '#14171F' ),
+				'iconType'   => in_array( (string) ( $item['iconType'] ?? 'none' ), array( 'none', 'phone', 'email', 'website', 'address', 'social' ), true ) ? (string) $item['iconType'] : 'none',
+				'iconStyle'  => in_array( (string) ( $item['iconStyle'] ?? 'none' ), array( 'none', 'line', 'filled' ), true ) ? (string) $item['iconStyle'] : 'none',
+			);
+		}
+		return $clean;
+	};
+
+	$sanitize_logo_box = function( $raw_box ) {
+		if ( ! is_array( $raw_box ) ) {
+			return null;
+		}
+		return array(
+			'xMm' => max( -3.0, min( 88.0, (float) ( $raw_box['xMm'] ?? 6.0 ) ) ),
+			'yMm' => max( -3.0, min( 53.0, (float) ( $raw_box['yMm'] ?? 6.0 ) ) ),
+			'wMm' => max( 4.0, min( 88.0, (float) ( $raw_box['wMm'] ?? 22.0 ) ) ),
+			'hMm' => max( 4.0, min( 52.0, (float) ( $raw_box['hMm'] ?? 14.0 ) ) ),
+		);
+	};
+
+	$elements_front = $sanitize_elements( $decoded['elementsFront'] ?? array() );
+	$elements_back  = $sanitize_elements( $decoded['elementsBack'] ?? array() );
+	$logo_box_front = $sanitize_logo_box( $decoded['logoBoxFront'] ?? null );
+	$logo_box_back  = $sanitize_logo_box( $decoded['logoBoxBack'] ?? null );
+
+	if ( $data['company'] === '' && $data['fullname'] === '' && empty( $elements_front ) ) {
+		wp_send_json_error( array( 'message' => 'Podaj przynajmniej nazwę firmy lub dodaj linijkę tekstu na wizytówce.' ), 400 );
 	}
 
 	$decode_gd = function( $raw_uri, $max_bytes = 3500000 ) {
@@ -1517,7 +1735,11 @@ function iz_card_ajax_prepare_files() {
 		: ( ! empty( $decoded['bgImageBack'] ) ? $decode_gd( (string) $decoded['bgImageBack'], 5000000 ) : null );
 
 	// Generowanie produkcyjnych plików PDF w krzywych (projekt-przod.pdf oraz opcjonalnie projekt-tyl.pdf)
-	$front_pdf_bin = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $data, 'front', $logo_gd, $bg_front_gd );
+	$front_data             = $data;
+	$front_data['elements'] = $elements_front;
+	$front_data['logoBox']  = $logo_box_front;
+
+	$front_pdf_bin = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $front_data, 'front', $logo_gd, $bg_front_gd );
 	if ( $front_pdf_bin === '' ) {
 		if ( $logo_gd ) {
 			imagedestroy( $logo_gd );
@@ -1533,7 +1755,10 @@ function iz_card_ajax_prepare_files() {
 
 	$back_pdf_bin = '';
 	if ( $data['sides'] === 'double' ) {
-		$back_pdf_bin = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $data, 'back', $logo_gd, $bg_back_gd );
+		$back_data             = $data;
+		$back_data['elements'] = $elements_back;
+		$back_data['logoBox']  = $logo_box_back;
+		$back_pdf_bin          = IZ_Vector_Card_PDF_Builder::build_single_side_vector_pdf( $back_data, 'back', $logo_gd, $bg_back_gd );
 		if ( $back_pdf_bin === '' ) {
 			if ( $logo_gd ) {
 				imagedestroy( $logo_gd );
