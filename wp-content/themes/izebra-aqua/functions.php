@@ -2135,3 +2135,30 @@ if ( file_exists( get_stylesheet_directory() . '/inc/iz-apaczka-accounts.php' ) 
 if ( file_exists( get_stylesheet_directory() . '/inc/iz-card-generator.php' ) ) {
 	require_once get_stylesheet_directory() . '/inc/iz-card-generator.php';
 }
+
+/**
+ * Protect manually modified WPBakery Page Builder (js_composer) from plugin updates.
+ */
+add_filter( 'site_transient_update_plugins', function( $value ) {
+	if ( is_object( $value ) && isset( $value->response['js_composer/js_composer.php'] ) ) {
+		unset( $value->response['js_composer/js_composer.php'] );
+	}
+	return $value;
+} );
+
+/**
+ * Hide red CodeCanyon/ThemeComplete promo banner under Extra Product Options on Plugins screen.
+ */
+add_action( 'admin_head', function() {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $screen || 'plugins' !== $screen->id ) {
+		return;
+	}
+	echo '<style>
+		tr[data-plugin*="tm-extra-product-options"] + tr.plugin-update-tr,
+		tr[data-plugin*="tm-extra-product-options"] + tr.plugin-update-tr .update-message,
+		tr[data-plugin*="tm-extra-product-options"] + tr.plugin-update-tr .notice {
+			display: none !important;
+		}
+	</style>';
+} );
