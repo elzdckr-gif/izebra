@@ -948,7 +948,31 @@
 			}
 			ctx.putImageData(imgData, 0, 0);
 		}
-		const dataUrl = off.toDataURL('image/png');
+		// Przytnij puste przezroczyste marginesy wokół znaku graficznego
+		let outCanvas = off;
+		try {
+			const scan = ctx.getImageData(0, 0, off.width, off.height).data;
+			let minX = off.width, minY = off.height, maxX = -1, maxY = -1;
+			for (let y = 0; y < off.height; y++) {
+				for (let x = 0; x < off.width; x++) {
+					if (scan[(y * off.width + x) * 4 + 3] > 8) {
+						if (x < minX) minX = x;
+						if (x > maxX) maxX = x;
+						if (y < minY) minY = y;
+						if (y > maxY) maxY = y;
+					}
+				}
+			}
+			if (maxX >= minX && maxY >= minY && (minX > 1 || minY > 1 || maxX < off.width - 2 || maxY < off.height - 2)) {
+				const cw = Math.max(1, maxX - minX + 1);
+				const ch = Math.max(1, maxY - minY + 1);
+				const trimmed = document.createElement('canvas');
+				trimmed.width = cw; trimmed.height = ch;
+				trimmed.getContext('2d').drawImage(off, minX, minY, cw, ch, 0, 0, cw, ch);
+				outCanvas = trimmed;
+			}
+		} catch (e) {}
+		const dataUrl = outCanvas.toDataURL('image/png');
 		const outImg = new Image();
 		outImg.onload = function () {
 			state.logoImg = outImg;
@@ -1191,6 +1215,7 @@
 			});
 			contentLayer.add(logoNode);
 			if (!isBgMode && state.selectedId === '__logo__') {
+				logoNode.moveToTop();
 				contentLayer.add(new Konva.Transformer({
 					nodes: [logoNode], keepRatio: true, rotateEnabled: false,
 					enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
@@ -1275,6 +1300,7 @@
 			}
 			measuredLineW = Math.min(availTextW, Math.max(8, measuredLineW));
 
+			const tightTextW = Math.max(14, Math.ceil(measuredLineW + 2));
 			let textX = iconGap;
 			let iconCx = iconSizePx * 0.5;
 			if (hasIcon) {
@@ -1283,24 +1309,25 @@
 					iconCx = startX + iconSizePx * 0.5;
 					textX = startX + iconGap;
 					textNode.align('left');
-					textNode.width(Math.max(14, measuredLineW + 2));
 				} else if (item.align === 'right') {
 					const startX = Math.max(0, boxW - measuredLineW - iconGap);
 					iconCx = startX + iconSizePx * 0.5;
 					textX = Math.max(iconGap, boxW - measuredLineW);
 					textNode.align('left');
-					textNode.width(Math.max(14, measuredLineW + 2));
 				}
 			} else if (item.align === 'right') {
-				textX = boxW - availTextW;
+				textX = Math.max(0, boxW - measuredLineW);
+				textNode.align('left');
 			} else if (item.align === 'center') {
-				textX = 0;
+				textX = Math.max(0, (boxW - measuredLineW) / 2);
+				textNode.align('left');
 			}
+			textNode.width(tightTextW);
 			textNode.x(textX); textNode.y(0);
 			const hitLeft = hasIcon ? Math.min(textX - iconGap, iconCx - iconSizePx * 0.55) : textX;
-			const hitW = Math.max(24, (textX + (hasIcon && (item.align === 'center' || item.align === 'right') ? measuredLineW + 2 : availTextW)) - hitLeft + 6);
+			const hitW = Math.max(18, (textX + tightTextW) - hitLeft + 2);
 			const hitH = Math.max(14, measuredH + 4);
-			grp.add(new Konva.Rect({ x: hitLeft - 3, y: -2, width: hitW, height: hitH, fill: 'rgba(0,0,0,0.001)' }));
+			grp.add(new Konva.Rect({ x: hitLeft - 1, y: -2, width: hitW, height: hitH, fill: 'rgba(0,0,0,0.001)' }));
 			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, iconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor));
 			grp.add(textNode);
 			grp.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
@@ -1329,6 +1356,7 @@
 			});
 			contentLayer.add(grp);
 			if (isSelected) {
+				grp.moveToTop();
 				contentLayer.add(new Konva.Transformer({
 					nodes: [grp],
 					keepRatio: true,
@@ -1959,11 +1987,40 @@
 		renderStage();
 	}
 
+	function buildUniqueCmykDots(tplPrimary, tplAccent, lastColor) {
+		const isBlackLike = function (hex) {
+			const h = (hex || '').toUpperCase();
+			if (h === '#000000' || h === '#0F172A' || h === '#111827' || h === '#14171F' || h === '#1C1917' || h === '#1F2937') return true;
+			return hexLuminance(h) < 0.04;
+		};
+		const used = {};
+		const out = [];
+		const tryPush = function (hex, label, isLast) {
+			if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+			const up = hex.toUpperCase();
+			const norm = isBlackLike(up) ? '#000000' : up;
+			if (used[norm]) return;
+			used[norm] = true;
+			out.push({ color: norm, label: label, isLast: !!isLast });
+		};
+		if (lastColor && !isBlackLike(lastColor) && lastColor.toUpperCase() !== '#FFFFFF') {
+			tryPush(lastColor, 'Ostatnio użyty kolor tekstu', true);
+		}
+		tryPush('#000000', 'Czysta czerń drukarska (0/0/0/100 K)', false);
+		tryPush('#FFFFFF', 'Biel (0/0/0/0 CMYK)', false);
+		tryPush(isBlackLike(tplPrimary) ? '#1E3A8A' : tplPrimary, isBlackLike(tplPrimary) ? 'Granat firmowy CMYK' : 'Główny kolor szablonu', false);
+		tryPush(isBlackLike(tplAccent) ? '#B45309' : tplAccent, isBlackLike(tplAccent) ? 'Złoto / miedź CMYK' : 'Kolor akcentu szablonu', false);
+		tryPush('#B91C1C', 'Czerwień drukarska (0/95/95/15 CMYK)', false);
+		tryPush('#0F766E', 'Morski turkus (85/15/45/10 CMYK)', false);
+		tryPush('#334155', 'Stalowy grafit CMYK', false);
+		return out.slice(0, 6);
+	}
+
 	function refreshFieldInlineControls() {
 		const tpl = getActiveTemplate();
-		const tplPrimary = (tpl && tpl.primary) ? tpl.primary : '#0F172A';
-		const tplAccent = (tpl && tpl.accent) ? tpl.accent : '#00A8B5';
-		const palette = [state.lastUsedTextColor || '#00A8B5', '#000000', '#FFFFFF', tplPrimary, tplAccent];
+		const tplPrimary = (tpl && tpl.primary) ? tpl.primary : '#1E3A8A';
+		const tplAccent = (tpl && tpl.accent) ? tpl.accent : '#B45309';
+		const dotsPalette = buildUniqueCmykDots(tplPrimary, tplAccent, state.lastUsedTextColor);
 
 		fieldToolWidgets.forEach(function (w) {
 			const list = w.side === 'back' ? state.elementsBack : state.elementsFront;
@@ -1971,10 +2028,14 @@
 			const curColor = ((item && item.color) ? item.color : '#000000').toUpperCase();
 			if (w.colorInput) w.colorInput.value = curColor;
 			w.dots.forEach(function (dot, idx) {
-				const dHex = (palette[idx] || '#000000').toUpperCase();
-				dot.style.backgroundColor = dHex;
-				dot.setAttribute('data-color', dHex);
-				dot.classList.toggle('is-active', dHex === curColor);
+				const entry = dotsPalette[idx];
+				if (!entry) { dot.hidden = true; return; }
+				dot.hidden = false;
+				dot.style.backgroundColor = entry.color;
+				dot.setAttribute('data-color', entry.color);
+				dot.title = entry.label;
+				dot.classList.toggle('iz-cg-color-dot--last', !!entry.isLast);
+				dot.classList.toggle('is-active', entry.color === curColor);
 			});
 			if (w.iconSelect) {
 				const curIcon = (item && item.iconType) ? item.iconType : 'none';
@@ -2019,13 +2080,11 @@
 
 			const dotsWrap = document.createElement('div');
 			dotsWrap.className = 'iz-cg-color-dots';
-			const dotLabels = ['Ostatnio użyty kolor tekstu', 'Czerń drukarska 100% K', 'Biel', 'Kolor główny szablonu', 'Kolor akcentu'];
 			const dots = [];
-			for (let i = 0; i < 5; i++) {
+			for (let i = 0; i < 6; i++) {
 				const d = document.createElement('button');
 				d.type = 'button';
-				d.className = 'iz-cg-color-dot' + (i === 0 ? ' iz-cg-color-dot--last' : '');
-				d.title = dotLabels[i];
+				d.className = 'iz-cg-color-dot';
 				d.addEventListener('click', function () {
 					applyInlineFieldColor(t.side, t.key, d.getAttribute('data-color') || '#000000');
 				});
