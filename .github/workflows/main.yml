@@ -43,28 +43,44 @@ jobs:
               fi
             fi
             # Pełny backup bazy MySQL przed zmianami SEO (poza public_html, chmod 600)
+            export PATH="$HOME/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
             BACKUP_DIR="$HOME/backups/izebra-seo-audit"
             BACKUP_FILE="$BACKUP_DIR/izebra-pre-seo-audit-2026-12-15.sql.gz"
-            WP_BIN="$(command -v wp || ls /usr/local/bin/wp "$HOME/bin/wp" "$HOME/.local/bin/wp" /usr/bin/wp 2>/dev/null | head -n 1 || true)"
+            WP_BIN="$(command -v wp || true)"
+            MYSQLDUMP_BIN="$(command -v mysqldump || true)"
             PHP_BIN="$(command -v php82 || command -v php || true)"
             if [ ! -s "$BACKUP_FILE" ]; then
               mkdir -p "$BACKUP_DIR"
               chmod 700 "$BACKUP_DIR" || true
               BACKUP_METHOD=""
+              BACKUP_ERR=""
               if [ -n "$WP_BIN" ]; then
-                "$WP_BIN" db export --add-drop-table - | gzip -9 > "$BACKUP_FILE"
-                BACKUP_METHOD="wp db export | gzip"
-              elif [ -n "$PHP_BIN" ] && command -v mysqldump >/dev/null 2>&1; then
-                eval "$("$PHP_BIN" -r 'define("SHORTINIT",true); require "wp-config.php"; echo "DBN=".escapeshellarg(DB_NAME)."; DBU=".escapeshellarg(DB_USER)."; DBP=".escapeshellarg(DB_PASSWORD)."; DBH=".escapeshellarg(DB_HOST).";";')"
-                MYSQL_PWD="$DBP" mysqldump --single-transaction --add-drop-table -h "$DBH" -u "$DBU" "$DBN" | gzip -9 > "$BACKUP_FILE"
-                BACKUP_METHOD="mysqldump | gzip"
+                if "$WP_BIN" db export --add-drop-table - 2>/tmp/iz_bak.err | gzip -9 > "$BACKUP_FILE"; then
+                  BACKUP_METHOD="wp db export | gzip"
+                else
+                  BACKUP_ERR="$(cat /tmp/iz_bak.err 2>/dev/null | head -c 300 || true)"
+                  rm -f "$BACKUP_FILE"
+                fi
+              fi
+              if [ ! -s "$BACKUP_FILE" ] && [ -n "$PHP_BIN" ] && [ -n "$MYSQLDUMP_BIN" ]; then
+                eval "$("$PHP_BIN" -r '$c=file_get_contents("wp-config.php"); foreach(["DB_NAME","DB_USER","DB_PASSWORD","DB_HOST"] as $k){ if(preg_match("/define\(\s*[\x27\"]".$k."[\x27\"]\s*,\s*[\x27\"]([^\x27\"]*)[\x27\"]/",$c,$m)) echo $k."=".escapeshellarg($m[1])."; "; }')"
+                if MYSQL_PWD="$DB_PASSWORD" "$MYSQLDUMP_BIN" --single-transaction --add-drop-table -h "$DB_HOST" -u "$DB_USER" "$DB_NAME" 2>/tmp/iz_bak.err | gzip -9 > "$BACKUP_FILE"; then
+                  BACKUP_METHOD="mysqldump | gzip"
+                else
+                  BACKUP_ERR="$(cat /tmp/iz_bak.err 2>/dev/null | head -c 300 || true)"
+                  rm -f "$BACKUP_FILE"
+                fi
               fi
               if [ -s "$BACKUP_FILE" ]; then
                 chmod 600 "$BACKUP_FILE" || true
                 BSIZE="$(wc -c < "$BACKUP_FILE" | tr -d ' ')"
                 BTS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
                 if [ -n "$PHP_BIN" ]; then
-                  "$PHP_BIN" -r 'require "wp-load.php"; global $wpdb; $tables = count((array)$wpdb->get_col("SHOW TABLES")); update_option("iz_last_db_backup_receipt", wp_json_encode(array("ok"=>true,"path"=>$argv[1],"bytes"=>(int)$argv[2],"tables"=>$tables,"created_at_utc"=>$argv[3],"method"=>$argv[4],"wp_bin"=>$argv[5])), false);' "$BACKUP_FILE" "$BSIZE" "$BTS" "$BACKUP_METHOD" "${WP_BIN:-none}"
+                  "$PHP_BIN" -r 'require "wp-load.php"; global $wpdb; $tables = count((array)$wpdb->get_col("SHOW TABLES")); update_option("iz_last_db_backup_receipt", wp_json_encode(array("ok"=>true,"path"=>$argv[1],"bytes"=>(int)$argv[2],"tables"=>$tables,"created_at_utc"=>$argv[3],"method"=>$argv[4],"wp_bin"=>$argv[5],"mysqldump_bin"=>$argv[6])), false);' "$BACKUP_FILE" "$BSIZE" "$BTS" "$BACKUP_METHOD" "${WP_BIN:-none}" "${MYSQLDUMP_BIN:-none}" || true
+                fi
+              else
+                if [ -n "$PHP_BIN" ]; then
+                  "$PHP_BIN" -r 'require "wp-load.php"; update_option("iz_last_db_backup_receipt", wp_json_encode(array("ok"=>false,"error"=>$argv[1],"wp_bin"=>$argv[2],"mysqldump_bin"=>$argv[3])), false);' "${BACKUP_ERR:-no_tool}" "${WP_BIN:-none}" "${MYSQLDUMP_BIN:-none}" || true
                 fi
               fi
             fi
