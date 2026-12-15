@@ -74,6 +74,10 @@
 		logoBackOrigImg: null,
 		logoBackImg: null,
 		logoBackPngData: '',
+		uploadedRawDataUrl: '',
+		uploadedFileName: '',
+		uploadedFileType: '',
+		uploadRole: 'logo',
 		logoBoxFront: { xMm: 62, yMm: 6, wMm: 22, hMm: 13 },
 		logoBoxBack: { xMm: 33, yMm: 10, wMm: 24, hMm: 13 },
 		qrEnabled: false,
@@ -97,6 +101,14 @@
 		logoInput: document.getElementById('iz-cg-logo'),
 		logoClear: document.getElementById('iz-cg-logo-clear'),
 		logoHint: document.getElementById('iz-cg-logo-hint'),
+		uploadRoleBox: document.getElementById('iz-cg-upload-role-box'),
+		reconstructPanel: document.getElementById('iz-cg-reconstruct-panel'),
+		reconstructNotes: document.getElementById('iz-cg-reconstruct-notes'),
+		reconstructBtn: document.getElementById('iz-cg-reconstruct-btn'),
+		clarifyBox: document.getElementById('iz-cg-clarify-box'),
+		clarifyList: document.getElementById('iz-cg-clarify-list'),
+		clarifyApply: document.getElementById('iz-cg-clarify-apply'),
+		reconstructStatus: document.getElementById('iz-cg-reconstruct-status'),
 		logoBgTools: document.getElementById('iz-cg-logo-bg-tools'),
 		logoTol: document.getElementById('iz-cg-logo-tol'),
 		logoTolVal: document.getElementById('iz-cg-logo-tol-val'),
@@ -1208,28 +1220,188 @@
 		});
 	}
 
-	// Logo
+	// Wgrywanie pliku: Logo / Tło / Gotowy projekt do odtworzenia pod druk (AI Vision)
+	function applyUploadRole(role) {
+		state.uploadRole = role || 'logo';
+		root.querySelectorAll('input[name="iz_cg_upload_role"]').forEach(function (r) {
+			r.checked = (r.value === state.uploadRole);
+		});
+		if (el.reconstructPanel) el.reconstructPanel.hidden = (state.uploadRole !== 'reconstruct');
+
+		if (!state.uploadedRawDataUrl) return;
+		const isPdf = (state.uploadedFileType === 'application/pdf' || /\.pdf$/i.test(state.uploadedFileName));
+
+		if (state.uploadRole === 'reconstruct') {
+			if (el.logoBgTools) el.logoBgTools.hidden = true;
+			return;
+		}
+		if (isPdf) {
+			if (el.logoHint) el.logoHint.textContent = 'Plik PDF może być użyty w opcji „Gotowy projekt do odtworzenia pod druk (AI Vision)”.';
+			return;
+		}
+		if (state.uploadRole === 'bg') {
+			if (el.logoBgTools) el.logoBgTools.hidden = true;
+			const img = new Image();
+			img.onload = function () {
+				const box = fitBgBoxCover(img);
+				if (state.activeSide === 'back') {
+					state.bgImageBackObj = img; state.bgImageBackData = state.uploadedRawDataUrl; state.bgBoxBack = box;
+				} else {
+					state.bgImageFrontObj = img; state.bgImageFrontData = state.uploadedRawDataUrl; state.bgBoxFront = box;
+				}
+				if (el.bgTools) el.bgTools.hidden = false;
+				applyActiveProposal(true);
+			};
+			img.src = state.uploadedRawDataUrl;
+			return;
+		}
+		// 'logo'
+		const img = new Image();
+		img.onload = function () {
+			state.logoOrigImg = img;
+			if (el.logoBgTools) el.logoBgTools.hidden = false;
+			syncBackLogoControls();
+			rebuildProcessedLogo();
+		};
+		img.src = state.uploadedRawDataUrl;
+	}
+
+	function runVisionReconstruction(extraInstructions) {
+		if (!state.uploadedRawDataUrl) return;
+		const notes = ((el.reconstructNotes ? el.reconstructNotes.value.trim() : '') + ' ' + (extraInstructions || '')).trim();
+		if (el.reconstructBtn) el.reconstructBtn.disabled = true;
+		if (el.clarifyApply) el.clarifyApply.disabled = true;
+		if (el.reconstructStatus) {
+			el.reconstructStatus.textContent = 'AI Vision analizuje wzór (OCR, układ, kolory, fonty) i układa pod druk (min. 6 mm od cięcia)...';
+			el.reconstructStatus.className = 'iz-cg-ai-status is-loading';
+		}
+
+		const fd = new FormData();
+		fd.append('action', 'iz_card_reconstruct_design');
+		fd.append('nonce', CFG.nonce);
+		fd.append('format', state.format);
+		fd.append('file_data', state.uploadedRawDataUrl);
+		fd.append('instructions', notes);
+
+		fetch(CFG.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd })
+			.then(function (r) { return r.json(); })
+			.then(function (res) {
+				if (!res || !res.success || !res.data) {
+					const msg = (res && res.data && res.data.message) ? res.data.message : 'Nie udało się odtworzyć projektu.';
+					if (el.reconstructStatus) {
+						el.reconstructStatus.textContent = msg;
+						el.reconstructStatus.className = 'iz-cg-ai-status is-error';
+					}
+					return;
+				}
+				if (el.aiQuota && typeof res.data.remaining !== 'undefined') {
+					el.aiQuota.innerHTML = 'Pozostało prób AI dziś: <strong>' + (res.data.remaining >= 99 ? '&infin; (Admin)' : (res.data.remaining + '/5')) + '</strong>';
+				}
+				if (res.data.fields && typeof res.data.fields === 'object') {
+					Object.keys(fieldsData).forEach(function (k) {
+						if (typeof res.data.fields[k] === 'string' && res.data.fields[k] !== '') {
+							fieldsData[k] = res.data.fields[k];
+						}
+					});
+					syncInputsFromState();
+					saveFormToStorage();
+				}
+				if (res.data.design) {
+					state.design = res.data.design;
+					state.bgImageFrontObj = null;
+					state.bgImageFrontData = '';
+					state.bgBoxFront = null;
+					const fontToLoad = (state.design.front && state.design.front.fontFamily) ? state.design.front.fontFamily : 'Montserrat';
+					loadFontFamily(fontToLoad).then(function () {
+						applyActiveProposal(false);
+					});
+				}
+				const qs = Array.isArray(res.data.clarifyingQuestions) ? res.data.clarifyingQuestions : [];
+				if (qs.length > 0 && el.clarifyBox && el.clarifyList) {
+					el.clarifyList.innerHTML = '';
+					qs.forEach(function (qText, idx) {
+						const wrap = document.createElement('div');
+						wrap.className = 'iz-cg-clarify-item';
+						const lbl = document.createElement('label');
+						lbl.setAttribute('for', 'iz-cg-clarify-q-' + idx);
+						lbl.textContent = qText;
+						const inp = document.createElement('input');
+						inp.type = 'text';
+						inp.id = 'iz-cg-clarify-q-' + idx;
+						inp.className = 'iz-cg-input iz-cg-clarify-input';
+						inp.setAttribute('data-question', qText);
+						inp.placeholder = 'Wpisz odpowiedź lub zostaw puste...';
+						wrap.appendChild(lbl);
+						wrap.appendChild(inp);
+						el.clarifyList.appendChild(wrap);
+					});
+					el.clarifyBox.hidden = false;
+				} else if (el.clarifyBox) {
+					el.clarifyBox.hidden = true;
+				}
+				if (el.reconstructStatus) {
+					el.reconstructStatus.textContent = qs.length > 0
+						? 'Odtworzono wstępny projekt! Odpowiedz na pytania powyżej, jeśli chcesz doprecyzować szczegóły.'
+						: 'Gotowe! Projekt został odtworzony wektorowo pod druk (spady 3 mm, margines min. 6 mm od cięcia).';
+					el.reconstructStatus.className = 'iz-cg-ai-status is-success';
+				}
+			})
+			.catch(function () {
+				if (el.reconstructStatus) {
+					el.reconstructStatus.textContent = 'Błąd połączenia podczas analizy pliku.';
+					el.reconstructStatus.className = 'iz-cg-ai-status is-error';
+				}
+			})
+			.finally(function () {
+				if (el.reconstructBtn) el.reconstructBtn.disabled = false;
+				if (el.clarifyApply) el.clarifyApply.disabled = false;
+			});
+	}
+
+	root.querySelectorAll('input[name="iz_cg_upload_role"]').forEach(function (radio) {
+		radio.addEventListener('change', function () {
+			applyUploadRole(radio.value || 'logo');
+		});
+	});
+
+	if (el.reconstructBtn) {
+		el.reconstructBtn.addEventListener('click', function () {
+			runVisionReconstruction('');
+		});
+	}
+
+	if (el.clarifyApply) {
+		el.clarifyApply.addEventListener('click', function () {
+			const answers = [];
+			if (el.clarifyList) {
+				el.clarifyList.querySelectorAll('.iz-cg-clarify-input').forEach(function (inp) {
+					const val = inp.value.trim();
+					if (val) answers.push(inp.getAttribute('data-question') + ' -> ' + val);
+				});
+			}
+			runVisionReconstruction(answers.join('; '));
+		});
+	}
+
 	if (el.logoInput) {
 		el.logoInput.addEventListener('change', function () {
 			const file = el.logoInput.files && el.logoInput.files[0];
 			if (!file) return;
-			if (file.size > 2 * 1024 * 1024) {
-				el.logoHint.textContent = 'Plik jest za duży (maks. 2 MB).';
+			if (file.size > 6 * 1024 * 1024) {
+				el.logoHint.textContent = 'Plik jest za duży (maks. 6 MB).';
 				el.logoInput.value = '';
 				return;
 			}
 			const reader = new FileReader();
 			reader.onload = function (ev) {
-				const img = new Image();
-				img.onload = function () {
-					state.logoOrigImg = img;
-					el.logoHint.textContent = 'Wgrano logo: ' + file.name;
-					if (el.logoClear) el.logoClear.hidden = false;
-					if (el.logoBgTools) el.logoBgTools.hidden = false;
-					syncBackLogoControls();
-					rebuildProcessedLogo();
-				};
-				img.src = ev.target.result;
+				state.uploadedRawDataUrl = ev.target.result;
+				state.uploadedFileName = file.name;
+				state.uploadedFileType = file.type || '';
+				if (el.logoClear) el.logoClear.hidden = false;
+				if (el.uploadRoleBox) el.uploadRoleBox.hidden = false;
+				if (el.logoHint) el.logoHint.textContent = 'Wgrano plik: ' + file.name;
+				const isPdf = (state.uploadedFileType === 'application/pdf' || /\.pdf$/i.test(file.name));
+				applyUploadRole(isPdf ? 'reconstruct' : state.uploadRole);
 			};
 			reader.readAsDataURL(file);
 		});
@@ -1237,14 +1409,20 @@
 
 	if (el.logoClear) {
 		el.logoClear.addEventListener('click', function () {
+			state.uploadedRawDataUrl = '';
+			state.uploadedFileName = '';
+			state.uploadedFileType = '';
 			state.logoOrigImg = null;
 			state.logoImg = null;
 			state.logoPngData = '';
 			state.logoBgMode = 'none';
 			if (el.logoInput) el.logoInput.value = '';
 			el.logoClear.hidden = true;
+			if (el.uploadRoleBox) el.uploadRoleBox.hidden = true;
+			if (el.reconstructPanel) el.reconstructPanel.hidden = true;
+			if (el.clarifyBox) el.clarifyBox.hidden = true;
 			if (el.logoBgTools) el.logoBgTools.hidden = true;
-			el.logoHint.textContent = 'Maks. 2 MB. Logo automatycznie dopasuje się do bezpiecznej strefy bez rozciągania.';
+			el.logoHint.textContent = 'Obsługa JPG, PNG, WebP, SVG i PDF (maks. 6 MB).';
 			syncBackLogoControls();
 			applyActiveProposal(true);
 		});

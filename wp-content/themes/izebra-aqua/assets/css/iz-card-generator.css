@@ -1023,3 +1023,52 @@ html body.iz-aqua-site .entry-content {
 		grid-template-columns: 1fr;
 	}
 }
+
+/* Rola wgranego pliku + rekonstrukcja Gemini Vision */
+.iz-cg-upload-role-box {
+	margin-top: 10px;
+	padding: 10px 12px;
+	border-radius: 9px;
+	background: #f0f9ff;
+	border: 1px solid #bae6fd;
+}
+.iz-cg-upload-roles {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-top: 6px;
+	font-size: 13px;
+}
+.iz-cg-upload-roles label {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	cursor: pointer;
+	font-weight: 600;
+	color: #0f172a;
+}
+.iz-cg-reconstruct-panel {
+	margin-top: 10px;
+	padding: 12px;
+	border-radius: 10px;
+	background: #f8fafc;
+	border: 1px solid #cbd5e1;
+}
+.iz-cg-clarify-box {
+	margin-top: 10px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: #fffbeb;
+	border: 1px solid #fcd34d;
+	font-size: 12.5px;
+	color: #78350f;
+}
+.iz-cg-clarify-item {
+	margin-top: 8px;
+}
+.iz-cg-clarify-item label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 4px;
+	color: #1e293b;
+}

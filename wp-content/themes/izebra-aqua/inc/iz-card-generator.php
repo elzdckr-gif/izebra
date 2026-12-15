@@ -656,11 +656,38 @@ add_shortcode( 'iz_card_generator', function() {
 					</div>
 
 					<div class="iz-cg-field iz-cg-logo-box">
-						<label class="iz-cg-label" for="iz-cg-logo">Wgraj logo (PNG / JPG / SVG, opcjonalne)</label>
+						<label class="iz-cg-label" for="iz-cg-logo">Wgraj własne logo, tło lub gotowy projekt (do przygotowania pod druk)</label>
 						<div class="iz-cg-upload-row">
-							<input type="file" id="iz-cg-logo" class="iz-cg-file-input" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml">
-							<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-logo-clear" hidden>Usuń logo</button>
+							<input type="file" id="iz-cg-logo" class="iz-cg-file-input" accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jpeg,image/webp,image/svg+xml,application/pdf">
+							<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-logo-clear" hidden>Usuń plik</button>
 						</div>
+
+						<div class="iz-cg-upload-role-box" id="iz-cg-upload-role-box" hidden>
+							<span class="iz-cg-label">Czym jest wgrany plik?</span>
+							<div class="iz-cg-upload-roles">
+								<label><input type="radio" name="iz_cg_upload_role" value="logo" checked> Logo firmy (z usuwaniem tła)</label>
+								<label><input type="radio" name="iz_cg_upload_role" value="bg"> Tło / zdjęcie pod teksty (spad 3 mm)</label>
+								<label><input type="radio" name="iz_cg_upload_role" value="reconstruct"> Gotowy projekt / wzór wizytówki do odtworzenia pod druk (AI Prepress)</label>
+							</div>
+						</div>
+
+						<div class="iz-cg-reconstruct-panel" id="iz-cg-reconstruct-panel" hidden>
+							<label class="iz-cg-label" for="iz-cg-reconstruct-notes">Uwagi do odtworzenia (opcjonalnie)</label>
+							<input type="text" id="iz-cg-reconstruct-notes" class="iz-cg-input" maxlength="240" placeholder="np. zmień tylko numer telefonu na 500 600 700, resztę zostaw tak samo">
+							<button type="button" class="iz-cg-btn iz-cg-btn--ai" id="iz-cg-reconstruct-btn" style="margin-top:8px;width:100%;justify-content:center;">
+								<span aria-hidden="true">&#10024;</span>
+								<span>Odtwórz projekt pod druk (AI Vision)</span>
+							</button>
+							<div class="iz-cg-clarify-box" id="iz-cg-clarify-box" hidden>
+								<strong>AI potrzebuje doprecyzowania przed przygotowaniem pliku do druku:</strong>
+								<div id="iz-cg-clarify-list"></div>
+								<button type="button" class="iz-cg-btn iz-cg-btn--add-line" id="iz-cg-clarify-apply" style="margin-top:8px;">
+									Zastosuj odpowiedzi i wygeneruj projekt
+								</button>
+							</div>
+							<div class="iz-cg-ai-status" id="iz-cg-reconstruct-status" aria-live="polite"></div>
+						</div>
+
 						<div class="iz-cg-logo-bg-tools" id="iz-cg-logo-bg-tools" hidden>
 							<div class="iz-cg-logo-bg-btns">
 								<button type="button" class="iz-cg-btn iz-cg-btn--ghost iz-cg-logo-bg-btn" id="iz-cg-logo-rm-white" data-bg-mode="white">Usuń białe tło</button>
@@ -672,7 +699,7 @@ add_shortcode( 'iz_card_generator', function() {
 								<input type="range" id="iz-cg-logo-tol" min="10" max="120" value="38">
 							</label>
 						</div>
-						<span class="iz-cg-hint" id="iz-cg-logo-hint">Maks. 2 MB. Logo automatycznie dopasuje się do bezpiecznej strefy bez rozciągania.</span>
+						<span class="iz-cg-hint" id="iz-cg-logo-hint">Obsługa JPG, PNG, WebP, SVG i PDF (maks. 6 MB).</span>
 						<div class="iz-cg-logo-back-wrap" id="iz-cg-logo-back-wrap" hidden>
 							<span class="iz-cg-label">Logo na drugiej stronie (Rewers)</span>
 							<div class="iz-cg-logo-back-modes">
@@ -1781,6 +1808,190 @@ function iz_card_ajax_ai_generate_3() {
 			'remaining' => $remaining_after,
 			'design'    => $design,
 			'proposals' => array( $design ),
+		)
+	);
+}
+
+/**
+ * AJAX: Rekonstrukcja przesłanego przez klienta projektu/wzoru (JPG/PNG/WebP/PDF) przez Gemini Vision
+ * z OCR tekstów, doborem fontów/kolorów, pytaniami doprecyzowującymi oraz prepress min. 5 mm od cięcia.
+ */
+add_action( 'wp_ajax_iz_card_reconstruct_design', 'iz_card_ajax_reconstruct_design' );
+add_action( 'wp_ajax_nopriv_iz_card_reconstruct_design', 'iz_card_ajax_reconstruct_design' );
+
+function iz_card_ajax_reconstruct_design() {
+	check_ajax_referer( 'iz_card_gen_nonce', 'nonce' );
+
+	$remaining_before = iz_card_get_ai_remaining_quota();
+	$format           = ( isset( $_POST['format'] ) && $_POST['format'] === '85x55' ) ? '85x55' : '90x50';
+	$instructions     = isset( $_POST['instructions'] ) ? sanitize_textarea_field( wp_unslash( $_POST['instructions'] ) ) : '';
+	$instructions     = mb_substr( trim( $instructions ), 0, 500, 'UTF-8' );
+	$raw_file         = isset( $_POST['file_data'] ) ? (string) wp_unslash( $_POST['file_data'] ) : '';
+
+	if ( ! preg_match( '/^data:(image\/(?:png|jpeg|webp)|application\/pdf);base64,([A-Za-z0-9+\/=]+)$/', $raw_file, $m ) ) {
+		wp_send_json_error( array( 'message' => 'Wgraj plik JPG, PNG, WebP lub PDF do rekonstrukcji.' ), 400 );
+	}
+	$mime_type = $m[1];
+	$b64_data  = $m[2];
+	if ( strlen( $b64_data ) > 8500000 ) {
+		wp_send_json_error( array( 'message' => 'Plik jest za duży do analizy (maks. 6 MB).' ), 400 );
+	}
+
+	$api_key = iz_card_get_gemini_api_key();
+	if ( $remaining_before <= 0 || $api_key === '' ) {
+		wp_send_json_success(
+			array(
+				'source'              => 'local_fallback',
+				'remaining'           => $remaining_before,
+				'fields'              => array(),
+				'clarifyingQuestions' => array(
+					'Nie udało się połączyć z analizą AI Vision lub wyczerpano dzienny limit — wpisz proszę lub zweryfikuj dane w Kroku 2 i kliknij „Wygeneruj projekt”.',
+				),
+				'design'              => array(
+					'name'         => 'Rekonstrukcja Prepress',
+					'layoutType'   => 'left-classic',
+					'logoPosition' => 'top-right',
+					'front'        => array(
+						'bgColorHex'       => '#FFFFFF',
+						'accentColorHex'   => '#0F766E',
+						'primaryTextHex'   => '#0F172A',
+						'secondaryTextHex' => '#334155',
+						'fontFamily'       => 'Montserrat',
+						'accentBar'        => 'left-strip',
+						'bgDataUrl'        => '',
+					),
+					'back'         => array(
+						'bgColorHex'       => '#14171F',
+						'accentColorHex'   => '#0F766E',
+						'primaryTextHex'   => '#FFFFFF',
+						'secondaryTextHex' => '#E2E8F0',
+						'centerLogoAndQr'  => true,
+					),
+				),
+			)
+		);
+	}
+
+	$sys_prompt = 'Jesteś ekspertem DTP Prepress i OCR. Przeanalizuj przesłany obraz/PDF wizytówki klienta i odtwórz go jako czysty projekt wektorowy pod druk (format ' . $format . ' mm, bez ramek 4-stronnych, min. 6 mm marginesu bezpieczeństwa). '
+		. 'Zwróć wyłącznie JSON: {'
+		. '"fields": {"company":"","fullname":"","role":"","phone":"","email":"","website":"","address":"","extra":""}, '
+		. '"design": {"name":"krótka nazwa","layoutType":"left-classic"|"split-accent"|"center-modern","logoPosition":"top-right"|"top-center","front":{"bgColorHex":"#...","accentColorHex":"#...","primaryTextHex":"#...","secondaryTextHex":"#...","fontFamily":"Montserrat"|"Roboto"|"Lato"|"Open Sans"|"Inter"|"Playfair Display","accentBar":"none"|"left-strip"|"bottom-strip"},"back":{"bgColorHex":"#...","accentColorHex":"#...","primaryTextHex":"#...","secondaryTextHex":"#...","centerLogoAndQr":true}}, '
+		. '"clarifyingQuestions": ["opcjonalnie 1-3 krótkie pytania po polsku TYLKO jeśli jakiś tekst na zdjęciu jest rozmazany/nieczytelny, brakuje kluczowej danej albo nie wiadomo czy zachować pasek/element graficzny; jeśli wszystko jest czytelne zwróć []"]'
+		. '}. '
+		. 'Jeśli klient podał dodatkowe uwagi/poprawki poniżej, zastosuj je z najwyższym priorytetem (np. zmiana numeru telefonu lub koloru).';
+
+	$user_text = 'Odtwórz tę wizytówkę pod druk.' . ( $instructions !== '' ? ( "\nUwagi klienta: " . $instructions ) : '' );
+	$payload   = array(
+		'contents'         => array(
+			array(
+				'role'  => 'user',
+				'parts' => array(
+					array( 'text' => $sys_prompt . "\n\n" . $user_text ),
+					array(
+						'inlineData' => array(
+							'mimeType' => $mime_type,
+							'data'     => $b64_data,
+						),
+					),
+				),
+			),
+		),
+		'generationConfig' => array(
+			'responseMimeType' => 'application/json',
+			'temperature'      => 0.2,
+		),
+	);
+
+	$parsed = null;
+	$source = 'local_fallback';
+	foreach ( array( 'gemini-2.5-flash', 'gemini-2.5-flash-lite' ) as $vision_model ) {
+		$resp = wp_remote_post(
+			'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $vision_model ) . ':generateContent',
+			array(
+				'timeout' => 30,
+				'headers' => array(
+					'Content-Type'   => 'application/json; charset=utf-8',
+					'X-goog-api-key' => $api_key,
+				),
+				'body'    => wp_json_encode( $payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
+			)
+		);
+		if ( is_wp_error( $resp ) || (int) wp_remote_retrieve_response_code( $resp ) < 200 || (int) wp_remote_retrieve_response_code( $resp ) >= 300 ) {
+			continue;
+		}
+		$body = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
+		$raw  = $body['candidates'][0]['content']['parts'][0]['text'] ?? '';
+		$json = json_decode( (string) $raw, true );
+		if ( is_array( $json ) && ( ! empty( $json['fields'] ) || ! empty( $json['design'] ) ) ) {
+			$parsed = $json;
+			$source = $vision_model;
+			break;
+		}
+	}
+
+	if ( ! is_array( $parsed ) ) {
+		wp_send_json_error( array( 'message' => 'Nie udało się przeanalizować pliku przez Gemini Vision. Spróbuj wyraźniejszego zdjęcia lub JPG/PNG.' ), 500 );
+	}
+
+	$raw_fields = isset( $parsed['fields'] ) && is_array( $parsed['fields'] ) ? $parsed['fields'] : array();
+	$fields     = array(
+		'company'  => sanitize_text_field( (string) ( $raw_fields['company'] ?? '' ) ),
+		'fullname' => sanitize_text_field( (string) ( $raw_fields['fullname'] ?? '' ) ),
+		'role'     => sanitize_text_field( (string) ( $raw_fields['role'] ?? '' ) ),
+		'phone'    => sanitize_text_field( (string) ( $raw_fields['phone'] ?? '' ) ),
+		'email'    => sanitize_text_field( (string) ( $raw_fields['email'] ?? '' ) ),
+		'website'  => sanitize_text_field( (string) ( $raw_fields['website'] ?? '' ) ),
+		'address'  => sanitize_text_field( (string) ( $raw_fields['address'] ?? '' ) ),
+		'extra'    => sanitize_text_field( (string) ( $raw_fields['extra'] ?? '' ) ),
+	);
+
+	$allowed_fonts   = array( 'Montserrat', 'Roboto', 'Lato', 'Open Sans', 'Inter', 'Playfair Display' );
+	$allowed_layouts = array( 'left-classic', 'split-accent', 'center-modern' );
+	$allowed_bars    = array( 'none', 'left-strip', 'bottom-strip' );
+	$raw_d           = isset( $parsed['design'] ) && is_array( $parsed['design'] ) ? $parsed['design'] : array();
+	$f               = isset( $raw_d['front'] ) && is_array( $raw_d['front'] ) ? $raw_d['front'] : array();
+	$b               = isset( $raw_d['back'] ) && is_array( $raw_d['back'] ) ? $raw_d['back'] : array();
+
+	$design = array(
+		'name'         => sanitize_text_field( (string) ( $raw_d['name'] ?? 'Projekt odtworzony pod druk' ) ),
+		'layoutType'   => in_array( (string) ( $raw_d['layoutType'] ?? '' ), $allowed_layouts, true ) ? (string) $raw_d['layoutType'] : 'left-classic',
+		'logoPosition' => ( isset( $raw_d['logoPosition'] ) && $raw_d['logoPosition'] === 'top-center' ) ? 'top-center' : 'top-right',
+		'front'        => array(
+			'bgColorHex'       => iz_card_sanitize_hex( $f['bgColorHex'] ?? '#FFFFFF', '#FFFFFF' ),
+			'accentColorHex'   => iz_card_sanitize_hex( $f['accentColorHex'] ?? '#0F766E', '#0F766E' ),
+			'primaryTextHex'   => iz_card_sanitize_hex( $f['primaryTextHex'] ?? '#0F172A', '#0F172A' ),
+			'secondaryTextHex' => iz_card_sanitize_hex( $f['secondaryTextHex'] ?? '#334155', '#334155' ),
+			'fontFamily'       => in_array( (string) ( $f['fontFamily'] ?? '' ), $allowed_fonts, true ) ? (string) $f['fontFamily'] : 'Montserrat',
+			'accentBar'        => in_array( (string) ( $f['accentBar'] ?? '' ), $allowed_bars, true ) ? (string) $f['accentBar'] : 'none',
+			'bgDataUrl'        => '',
+		),
+		'back'         => array(
+			'bgColorHex'       => iz_card_sanitize_hex( $b['bgColorHex'] ?? '#14171F', '#14171F' ),
+			'accentColorHex'   => iz_card_sanitize_hex( $b['accentColorHex'] ?? '#0F766E', '#0F766E' ),
+			'primaryTextHex'   => iz_card_sanitize_hex( $b['primaryTextHex'] ?? '#FFFFFF', '#FFFFFF' ),
+			'secondaryTextHex' => iz_card_sanitize_hex( $b['secondaryTextHex'] ?? '#E2E8F0', '#E2E8F0' ),
+			'centerLogoAndQr'  => ! isset( $b['centerLogoAndQr'] ) || ! empty( $b['centerLogoAndQr'] ),
+		),
+	);
+
+	$clarify = array();
+	if ( ! empty( $parsed['clarifyingQuestions'] ) && is_array( $parsed['clarifyingQuestions'] ) ) {
+		foreach ( array_slice( $parsed['clarifyingQuestions'], 0, 3 ) as $q ) {
+			$qt = sanitize_text_field( (string) $q );
+			if ( $qt !== '' ) {
+				$clarify[] = $qt;
+			}
+		}
+	}
+
+	$remaining_after = iz_card_increment_ai_quota();
+	wp_send_json_success(
+		array(
+			'source'              => $source,
+			'remaining'           => $remaining_after,
+			'fields'              => $fields,
+			'design'              => $design,
+			'clarifyingQuestions' => $clarify,
 		)
 	);
 }
