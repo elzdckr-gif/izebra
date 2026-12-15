@@ -1577,7 +1577,7 @@ function iz_card_ajax_ai_generate_3() {
 	$description      = mb_substr( trim( $description ), 0, 360, 'UTF-8' );
 
 	// Lokalny fallback 3 propozycji (0 zł kosztu API)
-	$local_props_raw = iz_card_fallback_ai_proposals( $description !== '' ? $description : 'nowoczesny minimalizm biznesowy' );
+	$local_props_raw = iz_card_intelligent_fallback_proposals( $description !== '' ? $description : 'nowoczesny minimalizm biznesowy' );
 	$build_local_3   = function() use ( $local_props_raw, $description, $format ) {
 		$layouts = array( 'left-classic', 'split-accent', 'center-modern' );
 		$bars    = array( 'none', 'left-strip', 'bottom-strip' );
