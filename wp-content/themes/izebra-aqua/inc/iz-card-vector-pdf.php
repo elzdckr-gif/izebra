@@ -988,6 +988,16 @@ class IZ_Vector_Card_PDF_Builder {
 			$stream .= self::fill_rect( 0, 0, $w, $h, $rgb_bg );
 		}
 
+		// Opcjonalny wektorowy pasek akcentu (pełny spad 3 mm przy jednej krawędzi, brak ramki 4-stronnej)
+		$accent_bar = isset( $data['accentBar'] ) ? (string) $data['accentBar'] : 'none';
+		if ( ! $bg_gd && $accent_bar === 'left-strip' ) {
+			$strip_w = $g['trim_x0'] + ( 4.2 * self::MM_TO_PT );
+			$stream .= self::fill_rect( 0, 0, $strip_w, $h, $rgb_accent );
+		} elseif ( ! $bg_gd && $accent_bar === 'bottom-strip' ) {
+			$strip_h = $g['trim_y0'] + ( 3.8 * self::MM_TO_PT );
+			$stream .= self::fill_rect( 0, 0, $w, $strip_h, $rgb_accent );
+		}
+
 		// Tryb 2 (Etap 2): Renderowanie 1:1 dowolnych niezależnych linijek, ikon SVG i logo z edytora Konva.js (w mm względem TrimBox)
 		if ( ! empty( $data['elements'] ) && is_array( $data['elements'] ) ) {
 			$trim_x0 = $g['trim_x0'];
