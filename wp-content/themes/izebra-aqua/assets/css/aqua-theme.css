@@ -7206,11 +7206,11 @@ html body.iz-aqua-site.home .content-area > .vc_row,
 html body.iz-aqua-site.home .content-area .wpb-content-wrapper > .vc_row.cart-button-home,
 html body.iz-aqua-site.home .content-area > .woocommerce {
   width: 100% !important;
-  max-width: 1240px !important;
+  max-width: 1320px !important;
   margin-left: auto !important;
   margin-right: auto !important;
-  padding-left: 16px !important;
-  padding-right: 16px !important;
+  padding-left: 24px !important;
+  padding-right: 24px !important;
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -8346,11 +8346,11 @@ html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-c
 html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .entry-content > .iz-topic-cluster-box,
 html body.iz-aqua-site.page:not(.home):not(.woocommerce-page):not(.woocommerce-cart):not(.woocommerce-checkout):not(.page-id-66191) .entry-content > .iz-seo-upgrade-v1 {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1320px !important;
   margin-left: auto !important;
   margin-right: auto !important;
-  padding-left: 20px !important;
-  padding-right: 20px !important;
+  padding-left: 24px !important;
+  padding-right: 24px !important;
   box-sizing: border-box !important;
 }
 
@@ -8880,6 +8880,25 @@ html body.iz-aqua-site.page-id-1948 .iz-fullwidth-page > .entry-content > .iz-se
 html body.iz-aqua-site h2.izp-heading {
   max-width: 1320px !important;
   width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Expand inner 1200px / 850px section caps on Homepage, O nas (/zebra/), Centrum pomocy, Projekty */
+html body.iz-aqua-site .iz-home-hero-grid,
+html body.iz-aqua-site .iz-home-strengths-section,
+html body.iz-aqua-site .iz-home-reviews-section,
+html body.iz-aqua-site .iz-home-b2b-section,
+html body.iz-aqua-site .iz-home-b2b-grid,
+html body.iz-aqua-site .iz-help-hero-grid,
+html body.iz-aqua-site .iz-fullwidth-page .entry-content div[style*="max-width: 850px"],
+html body.iz-aqua-site .iz-fullwidth-page .entry-content div[style*="max-width:850px"],
+html body.iz-aqua-site .vc_row section.iz-pcar.iz-container {
+  max-width: 100% !important;
+  width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
   box-sizing: border-box !important;
 }
 
