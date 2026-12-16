@@ -27,11 +27,11 @@ body.iz-aqua-site {
 
 .iz-container {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1320px;
   margin-left: auto;
   margin-right: auto;
-  padding-left: 16px;
-  padding-right: 16px;
+  padding-left: 24px;
+  padding-right: 24px;
   box-sizing: border-box;
 }
 
@@ -8820,5 +8820,139 @@ html body.iz-aqua-site .iz-blog-container .iz-blog-cta-box {
   html body.iz-aqua-site .iz-blog-grid.iz-blog-grid--2col {
     grid-template-columns: 1fr !important;
     gap: 18px !important;
+  }
+}
+
+/* ============================================================================
+   UNIFIED SITE-WIDE 1320px CONTAINER GRID (Header, Homepage, Subpages, Blog, Shop, Product)
+   Ensures left/right edges align vertically with iZebra logo & Koszyk button across all pages.
+   ============================================================================ */
+html body.iz-aqua-site .iz-container,
+html body.iz-aqua-site .iz-blog-container,
+html body.iz-aqua-site .iz-topbar > .iz-container,
+html body.iz-aqua-site .iz-header > .iz-container,
+html body.iz-aqua-site .iz-footer > .iz-container,
+html body.iz-aqua-site.woocommerce-shop .iz-shop-container,
+html body.iz-aqua-site.post-type-archive-product .iz-shop-container,
+html body.iz-aqua-site.tax-product_cat .iz-shop-container,
+html body.iz-aqua-site.woocommerce-shop #cg-page-wrap > .container,
+html body.iz-aqua-site.post-type-archive-product #cg-page-wrap > .container,
+html body.iz-aqua-site.tax-product_cat #cg-page-wrap > .container,
+html body.iz-aqua-site.home .content-area > .container,
+html body.iz-aqua-site.home .content-area > .vc_row,
+html body.iz-aqua-site.home .content-area .wpb-content-wrapper > .vc_row,
+html body.iz-aqua-site.home .content-area > .woocommerce,
+html body.iz-aqua-site.home .entry-content > .vc_row,
+html body.iz-aqua-site.home .entry-content > .wpb-content-wrapper > .vc_row,
+html body.iz-aqua-site.home .entry-content > .iz-seo-dtp-container,
+html body.iz-aqua-site.home .entry-content > .iz-seo-dtp-note,
+html body.iz-aqua-site.home .entry-content > .iz-seo-dtp-extra,
+html body.iz-aqua-site.home .entry-content > .iz-seo-upgrade-v1,
+html body.iz-aqua-site.home .entry-content > .iz-faq-block,
+html body.iz-aqua-site.home .entry-content > .iz-topic-cluster-box,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .vc_row,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .wpb-content-wrapper > .vc_row,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-seo-dtp-container,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-seo-dtp-note,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-seo-dtp-extra,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-faq-block,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-topic-cluster-box,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-seo-upgrade-v1,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > h2.izp-heading,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .izp-grid,
+html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-projects-gallery {
+  width: 100% !important;
+  max-width: 1320px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 24px !important;
+  padding-right: 24px !important;
+  box-sizing: border-box !important;
+}
+
+/* Remove artificial narrow caps & double horizontal padding inside WPBakery / contained subpages */
+html body.iz-aqua-site .iz-contact-wrap,
+html body.iz-aqua-site .iz-seo-dtp-container.iz-seo-dtp-container--850,
+html body.iz-aqua-site .iz-seo-dtp-container.iz-seo-dtp-container--850-inner,
+html body.iz-aqua-site .iz-seo-dtp-container.iz-seo-dtp-container--1120,
+html body.iz-aqua-site.page-id-1948 .iz-fullwidth-page > .entry-content > .iz-seo-dtp-note,
+html body.iz-aqua-site.page-id-1948 .iz-fullwidth-page > .entry-content > .iz-seo-dtp-extra,
+html body.iz-aqua-site h2.izp-heading {
+  max-width: 1320px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+html body.iz-aqua-site .iz-fullwidth-page .entry-content > .vc_row > .wpb_column,
+html body.iz-aqua-site .iz-fullwidth-page .entry-content > .vc_row > .wpb_column > .vc_column-inner,
+html body.iz-aqua-site .iz-fullwidth-page .entry-content > .wpb-content-wrapper > .vc_row > .wpb_column,
+html body.iz-aqua-site .iz-fullwidth-page .entry-content > .wpb-content-wrapper > .vc_row > .wpb_column > .vc_column-inner,
+html body.iz-aqua-site.home .content-area > .vc_row > .wpb_column,
+html body.iz-aqua-site.home .content-area > .vc_row > .wpb_column > .vc_column-inner,
+html body.iz-aqua-site.home .content-area .wpb-content-wrapper > .vc_row > .wpb_column,
+html body.iz-aqua-site.home .content-area .wpb-content-wrapper > .vc_row > .wpb_column > .vc_column-inner,
+html body.iz-aqua-site .vc_row .iz-seo-dtp-container,
+html body.iz-aqua-site .vc_row .iz-contact-wrap,
+html body.iz-aqua-site .iz-container .iz-seo-dtp-container,
+html body.iz-aqua-site .iz-container .iz-contact-wrap,
+html body.iz-aqua-site .iz-container .iz-faq-block,
+html body.iz-aqua-site .iz-container .iz-topic-cluster-box,
+html body.iz-aqua-site .iz-container .iz-seo-upgrade-v1,
+html body.iz-aqua-site .iz-container .vc_row,
+html body.iz-aqua-site .iz-container .vc_row > .wpb_column,
+html body.iz-aqua-site .iz-container .vc_row > .wpb_column > .vc_column-inner,
+html body.iz-aqua-site .iz-container h2.izp-heading {
+  max-width: 100% !important;
+  width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Preserve column gutters inside multi-column WPBakery rows (non-12-col columns) */
+html body.iz-aqua-site .vc_row > .wpb_column:not(.vc_col-sm-12):not(.vc_col-md-12):not(.vc_col-lg-12) {
+  width: auto !important;
+}
+
+/* Mobile consistent 16px horizontal padding */
+@media (max-width: 768px) {
+  html body.iz-aqua-site .iz-container,
+  html body.iz-aqua-site .iz-blog-container,
+  html body.iz-aqua-site .iz-topbar > .iz-container,
+  html body.iz-aqua-site .iz-header > .iz-container,
+  html body.iz-aqua-site .iz-footer > .iz-container,
+  html body.iz-aqua-site.woocommerce-shop .iz-shop-container,
+  html body.iz-aqua-site.post-type-archive-product .iz-shop-container,
+  html body.iz-aqua-site.tax-product_cat .iz-shop-container,
+  html body.iz-aqua-site.woocommerce-shop #cg-page-wrap > .container,
+  html body.iz-aqua-site.post-type-archive-product #cg-page-wrap > .container,
+  html body.iz-aqua-site.tax-product_cat #cg-page-wrap > .container,
+  html body.iz-aqua-site.home .content-area > .container,
+  html body.iz-aqua-site.home .content-area > .vc_row,
+  html body.iz-aqua-site.home .content-area .wpb-content-wrapper > .vc_row,
+  html body.iz-aqua-site.home .content-area > .woocommerce,
+  html body.iz-aqua-site.home .entry-content > .vc_row,
+  html body.iz-aqua-site.home .entry-content > .wpb-content-wrapper > .vc_row,
+  html body.iz-aqua-site.home .entry-content > .iz-seo-dtp-container,
+  html body.iz-aqua-site.home .entry-content > .iz-seo-dtp-note,
+  html body.iz-aqua-site.home .entry-content > .iz-seo-dtp-extra,
+  html body.iz-aqua-site.home .entry-content > .iz-seo-upgrade-v1,
+  html body.iz-aqua-site.home .entry-content > .iz-faq-block,
+  html body.iz-aqua-site.home .entry-content > .iz-topic-cluster-box,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .vc_row,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .wpb-content-wrapper > .vc_row,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-seo-dtp-container,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-seo-dtp-note,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-seo-dtp-extra,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-faq-block,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-topic-cluster-box,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-seo-upgrade-v1,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > h2.izp-heading,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .izp-grid,
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-projects-gallery {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
   }
 }
