@@ -1515,6 +1515,105 @@ add_filter( 'woocommerce_email_footer_text', function( $text ) {
 	return $text;
 }, 99 );
 
+/**
+ * Wstawia znaczniki <wbr> po znakach "/" i "_" w wyświetlanym tekście linków oraz surowych URL-ach
+ * (bez modyfikacji atrybutów href/src), dzięki czemu silnik Word/Outlook łamie długie adresy wewnątrz wąskich kolumn.
+ */
+if ( ! function_exists( 'iz_child_insert_url_wbr' ) ) {
+	function iz_child_insert_url_wbr( $html ) {
+		if ( ! is_string( $html ) || $html === '' ) {
+			return $html;
+		}
+
+		$break_text = function( $txt ) {
+			if ( $txt === '' || ( strpos( $txt, '/' ) === false && strpos( $txt, '_' ) === false ) ) {
+				return $txt;
+			}
+			// Nie duplikuj istniejących <wbr>
+			$txt = str_replace( array( '/<wbr>', '_<wbr>' ), array( '/', '_' ), $txt );
+			return str_replace( array( '/', '_' ), array( '/<wbr>', '_<wbr>' ), $txt );
+		};
+
+		// 1. Przetwórz wnętrza tagów <a>...</a> oraz dopisz inline style word-break dla Outlooka
+		$html = preg_replace_callback(
+			'/<a\b([^>]*)>(.*?)<\/a>/is',
+			function( $m ) use ( $break_text ) {
+				$attrs = $m[1];
+				$inner = $m[2];
+
+				if ( stripos( $attrs, 'style=' ) !== false ) {
+					$attrs = preg_replace_callback(
+						'/style=(["\'])(.*?)\1/is',
+						function( $sm ) {
+							$st = rtrim( trim( $sm[2] ), ';' );
+							if ( stripos( $st, 'word-break' ) === false ) {
+								$st .= ( $st !== '' ? ';' : '' ) . 'word-break:break-all;overflow-wrap:anywhere;';
+							}
+							return 'style=' . $sm[1] . $st . $sm[1];
+						},
+						$attrs,
+						1
+					);
+				} else {
+					$attrs .= ' style="word-break:break-all;overflow-wrap:anywhere;"';
+				}
+
+				// Podziel wnętrze <a> na tagi i tekst, aby nigdy nie modyfikować atrybutów np. <img src="...">
+				$parts = preg_split( '/(<[^>]+>)/s', $inner, -1, PREG_SPLIT_DELIM_CAPTURE );
+				if ( is_array( $parts ) ) {
+					foreach ( $parts as $idx => $seg ) {
+						if ( $seg !== '' && $seg[0] !== '<' ) {
+							$parts[ $idx ] = $break_text( $seg );
+						}
+					}
+					$inner = implode( '', $parts );
+				}
+
+				return '<a' . $attrs . '>' . $inner . '</a>';
+			},
+			$html
+		);
+
+		// 2. Złam także surowe adresy URL występujące poza tagami HTML
+		$parts = preg_split( '/(<[^>]+>)/s', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( is_array( $parts ) ) {
+			$in_anchor = false;
+			foreach ( $parts as $idx => $seg ) {
+				if ( $seg === '' ) {
+					continue;
+				}
+				if ( $seg[0] === '<' ) {
+					if ( preg_match( '/^<a\b/i', $seg ) ) {
+						$in_anchor = true;
+					} elseif ( preg_match( '/^<\/a>/i', $seg ) ) {
+						$in_anchor = false;
+					}
+					continue;
+				}
+				if ( ! $in_anchor && stripos( $seg, 'http' ) !== false ) {
+					$parts[ $idx ] = preg_replace_callback(
+						'#https?://[^\s<]+#i',
+						function( $um ) use ( $break_text ) {
+							return $break_text( $um[0] );
+						},
+						$seg
+					);
+				}
+			}
+			$html = implode( '', $parts );
+		}
+
+		return $html;
+	}
+}
+
+add_filter( 'woocommerce_display_item_meta', function( $html, $item, $args ) {
+	if ( ! is_string( $html ) || $html === '' ) {
+		return $html;
+	}
+	return iz_child_insert_url_wbr( $html );
+}, 99, 3 );
+
 add_filter( 'wpcf7_mail_components', function( $components, $contact_form = null, $mail = null ) {
 	if ( ! is_array( $components ) ) {
 		return $components;

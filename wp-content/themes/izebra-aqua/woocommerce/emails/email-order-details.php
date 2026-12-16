@@ -21,13 +21,18 @@ do_action( 'woocommerce_email_before_order_table', $order, $sent_to_admin, $plai
 	?>
 </h2>
 
-<div style="margin-bottom:24px;border:1px solid #E5E7EB;border-radius:10px;overflow:hidden;">
-	<table class="td" cellspacing="0" cellpadding="10" style="width:100%;table-layout:auto;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;border-collapse:collapse;border:0;" width="100%" border="0">
+<div style="margin-bottom:24px;border:1px solid #E5E7EB;border-radius:10px;overflow:hidden;width:100%;max-width:100%;">
+	<table class="td iz-email-items-table" cellspacing="0" cellpadding="10" style="width:100%;max-width:100%;table-layout:fixed;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;border-collapse:collapse;border:0;" width="100%" border="0">
+		<colgroup>
+			<col style="width:58%;" />
+			<col style="width:14%;" />
+			<col style="width:28%;" />
+		</colgroup>
 		<thead>
 			<tr>
-				<th class="td" scope="col" width="62%" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:<?php echo esc_attr( $text_align ); ?>;background-color:#F6F8FA;color:#111827;padding:11px 14px;border:0;border-bottom:1px solid #E5E7EB;"><?php esc_html_e( 'Product', 'woocommerce' ); ?></th>
-				<th class="td" scope="col" width="12%" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:right !important;padding-right:12px;background-color:#F6F8FA;color:#111827;padding:11px 14px;border:0;border-bottom:1px solid #E5E7EB;"><?php esc_html_e( 'Quantity', 'woocommerce' ); ?></th>
-				<th class="td" scope="col" width="26%" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:right;background-color:#F6F8FA;color:#111827;padding:11px 14px;border:0;border-bottom:1px solid #E5E7EB;"><?php esc_html_e( 'Price', 'woocommerce' ); ?></th>
+				<th class="td" scope="col" width="58%" style="width:58%;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:<?php echo esc_attr( $text_align ); ?>;background-color:#F6F8FA;color:#111827;padding:11px 12px;border:0;border-bottom:1px solid #E5E7EB;word-break:break-all;overflow-wrap:anywhere;"><?php esc_html_e( 'Product', 'woocommerce' ); ?></th>
+				<th class="td" scope="col" width="14%" style="width:14%;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:right !important;background-color:#F6F8FA;color:#111827;padding:11px 10px;border:0;border-bottom:1px solid #E5E7EB;word-break:break-word;overflow-wrap:anywhere;"><?php esc_html_e( 'Quantity', 'woocommerce' ); ?></th>
+				<th class="td" scope="col" width="28%" style="width:28%;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:right;background-color:#F6F8FA;color:#111827;padding:11px 12px;border:0;border-bottom:1px solid #E5E7EB;word-break:break-word;overflow-wrap:anywhere;"><?php esc_html_e( 'Price', 'woocommerce' ); ?></th>
 			</tr>
 		</thead>
 		<tbody>
@@ -44,20 +49,24 @@ do_action( 'woocommerce_email_before_order_table', $order, $sent_to_admin, $plai
 			);
 			?>
 		</tbody>
-		<tfoot>
+	</table>
+	<table class="td iz-email-totals-table" cellspacing="0" cellpadding="10" style="width:100%;max-width:100%;table-layout:fixed;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;border-collapse:collapse;border:0;" width="100%" border="0">
+		<colgroup>
+			<col style="width:55%;" />
+			<col style="width:45%;" />
+		</colgroup>
+		<tbody>
 			<?php
 			$item_totals = $order->get_order_item_totals();
 			if ( $item_totals ) {
-				$i = 0;
 				foreach ( $item_totals as $total ) {
-					$i++;
-					$is_total_row = ( strpos( mb_strtolower( (string) $total['label'], 'UTF-8' ), 'suma' ) !== false || strpos( mb_strtolower( (string) $total['label'], 'UTF-8' ), 'total' ) !== false );
+					$is_total_row = ( strpos( mb_strtolower( (string) $total['label'], 'UTF-8' ), 'suma' ) !== false || strpos( mb_strtolower( (string) $total['label'], 'UTF-8' ), 'razem' ) !== false || strpos( mb_strtolower( (string) $total['label'], 'UTF-8' ), 'total' ) !== false );
 					?>
 					<tr>
-						<th class="td" scope="row" colspan="1" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:<?php echo esc_attr( $text_align ); ?>;padding:10px 14px;border:0;border-top:1px solid #E5E7EB;<?php echo $is_total_row ? 'background-color:#F0FAFB;color:#111827;font-weight:700;' : 'color:#4B5563;'; ?>">
+						<th class="td" scope="row" width="55%" style="width:55%;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:<?php echo esc_attr( $text_align ); ?>;padding:10px 12px;border:0;border-top:1px solid #E5E7EB;word-break:break-word;overflow-wrap:anywhere;<?php echo $is_total_row ? 'background-color:#F0FAFB;color:#111827;font-weight:700;' : 'color:#4B5563;'; ?>">
 							<?php echo wp_kses_post( $total['label'] ); ?>
 						</th>
-						<td class="td" colspan="2" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:right !important;padding:10px 12px 10px 14px;border:0;border-top:1px solid #E5E7EB;white-space:normal;word-break:break-word;<?php echo $is_total_row ? 'background-color:#F0FAFB;color:#008B99;font-weight:800;font-size:15px;' : 'color:#111827;font-weight:600;'; ?>">
+						<td class="td" width="45%" style="width:45%;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:right !important;padding:10px 12px;border:0;border-top:1px solid #E5E7EB;white-space:normal;word-break:break-all;overflow-wrap:anywhere;<?php echo $is_total_row ? 'background-color:#F0FAFB;color:#008B99;font-weight:800;font-size:15px;' : 'color:#111827;font-weight:600;'; ?>">
 							<?php echo wp_kses_post( $total['value'] ); ?>
 						</td>
 					</tr>
@@ -67,13 +76,13 @@ do_action( 'woocommerce_email_before_order_table', $order, $sent_to_admin, $plai
 			if ( $order->get_customer_note() ) {
 				?>
 				<tr>
-					<th class="td" scope="row" colspan="1" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:<?php echo esc_attr( $text_align ); ?>;padding:10px 14px;border:0;border-top:1px solid #E5E7EB;color:#4B5563;"><?php esc_html_e( 'Note:', 'woocommerce' ); ?></th>
-					<td class="td" colspan="2" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:<?php echo esc_attr( $text_align ); ?>;padding:10px 14px;border:0;border-top:1px solid #E5E7EB;color:#111827;"><?php echo wp_kses_post( nl2br( wptexturize( $order->get_customer_note() ) ) ); ?></td>
+					<th class="td" scope="row" width="55%" style="width:55%;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:<?php echo esc_attr( $text_align ); ?>;padding:10px 12px;border:0;border-top:1px solid #E5E7EB;color:#4B5563;word-break:break-word;overflow-wrap:anywhere;"><?php esc_html_e( 'Note:', 'woocommerce' ); ?></th>
+					<td class="td" width="45%" style="width:45%;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;text-align:<?php echo esc_attr( $text_align ); ?>;padding:10px 12px;border:0;border-top:1px solid #E5E7EB;color:#111827;word-break:break-all;overflow-wrap:anywhere;"><?php echo wp_kses_post( nl2br( wptexturize( $order->get_customer_note() ) ) ); ?></td>
 				</tr>
 				<?php
 			}
 			?>
-		</tfoot>
+		</tbody>
 	</table>
 </div>
 

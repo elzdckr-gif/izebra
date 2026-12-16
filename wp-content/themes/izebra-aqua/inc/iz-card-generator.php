@@ -3200,6 +3200,74 @@ add_action( 'woocommerce_email_after_order_table', function() {
 }, 999 );
 
 /**
+ * Dołącza wygenerowane wektorowe pliki PDF (projekt-przod.pdf oraz projekt-tyl.pdf dla 4+4)
+ * jako fizyczne załączniki e-maili zamówieniowych (new_order oraz customer_processing_order).
+ */
+add_filter( 'woocommerce_email_attachments', function( $attachments, $email_id, $order, $email = null ) {
+	if ( ! is_array( $attachments ) ) {
+		$attachments = array();
+	}
+	if ( ! in_array( (string) $email_id, array( 'new_order', 'customer_processing_order' ), true ) ) {
+		return $attachments;
+	}
+	if ( ! is_object( $order ) || ! is_a( $order, 'WC_Order' ) || ! method_exists( $order, 'get_items' ) ) {
+		return $attachments;
+	}
+
+	foreach ( $order->get_items() as $item ) {
+		if ( ! is_object( $item ) || ! method_exists( $item, 'get_meta' ) ) {
+			continue;
+		}
+
+		$tokens       = array();
+		$direct_token = trim( (string) $item->get_meta( '_iz_card_design_token', true ) );
+		if ( $direct_token !== '' ) {
+			$tokens[] = $direct_token;
+		}
+		if ( empty( $tokens ) && method_exists( $item, 'get_meta_data' ) ) {
+			foreach ( (array) $item->get_meta_data() as $meta_obj ) {
+				$raw = ( isset( $meta_obj->value ) && is_scalar( $meta_obj->value ) ) ? (string) $meta_obj->value : '';
+				if ( $raw !== '' && preg_match_all( '/\b(IZ-\d{8}-[a-z0-9]{10,16})\b/i', $raw, $tm ) ) {
+					foreach ( $tm[1] as $found_tok ) {
+						$tokens[] = $found_tok;
+					}
+				}
+			}
+		}
+
+		foreach ( array_unique( $tokens ) as $token ) {
+			$meta = iz_card_load_design_token_meta( $token );
+			if ( ! $meta ) {
+				continue;
+			}
+			$candidates = array();
+			if ( ! empty( $meta['front_pdf'] ) ) {
+				$candidates[] = (string) $meta['front_pdf'];
+			}
+			if ( ! empty( $meta['back_pdf'] ) ) {
+				$candidates[] = (string) $meta['back_pdf'];
+			}
+			foreach ( $candidates as $pdf_path ) {
+				if ( $pdf_path !== '' && file_exists( $pdf_path ) && is_readable( $pdf_path ) && ! in_array( $pdf_path, $attachments, true ) ) {
+					$attachments[] = $pdf_path;
+				}
+			}
+		}
+
+		// Kompatybilność wsteczna dla starszych jednoczęściowych plików PDF z kreatora
+		$legacy_file = trim( (string) $item->get_meta( '_iz_card_design_file', true ) );
+		if ( $legacy_file !== '' ) {
+			$legacy_path = file_exists( $legacy_file ) ? $legacy_file : trailingslashit( iz_card_get_protected_dir() ) . wp_basename( $legacy_file );
+			if ( file_exists( $legacy_path ) && is_readable( $legacy_path ) && ! in_array( $legacy_path, $attachments, true ) ) {
+				$attachments[] = $legacy_path;
+			}
+		}
+	}
+
+	return $attachments;
+}, 20, 4 );
+
+/**
  * W widoku klienta (podziękowanie za zamówienie / Moje konto / mail klienta) zamienia link admin-post
  * na czysty tekst potwierdzenia; w WP Admin i mailu administratora pozostawia klikalny link do PDF.
  */

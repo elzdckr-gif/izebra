@@ -68,6 +68,8 @@ a {
 	color: #008B99;
 	font-weight: 600;
 	text-decoration: underline;
+	word-break: break-all;
+	overflow-wrap: anywhere;
 }
 
 a.button,
@@ -80,6 +82,12 @@ a.button,
 	padding: 10px 18px;
 	font-weight: 700;
 	text-decoration: none !important;
+}
+
+table.td {
+	table-layout: fixed !important;
+	width: 100% !important;
+	max-width: 100% !important;
 }
 
 .td {
@@ -106,7 +114,15 @@ table.td th,
 table.td td {
 	border: 1px solid #E5E7EB;
 	padding: 10px 12px;
-	word-break: break-word;
+	word-break: break-all;
+	overflow-wrap: anywhere;
+	word-wrap: break-word;
+}
+
+table.td a {
+	word-break: break-all;
+	overflow-wrap: anywhere;
+	word-wrap: break-word;
 }
 
 table.td thead th {
