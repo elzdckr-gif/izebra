@@ -1414,7 +1414,7 @@ add_action( 'woocommerce_before_cart_totals', function() {
 
 
 // Aqua Splash feature modules.
-foreach ( array( 'iz-projects-gallery', 'iz-seo-polish', 'iz-product-desc', 'iz-product-gallery', 'iz-cennik-sync' ) as $iz_mod ) {
+foreach ( array( 'iz-projects-gallery', 'iz-seo-polish', 'iz-product-desc', 'iz-product-gallery', 'iz-cennik-sync', 'iz-blog-layout' ) as $iz_mod ) {
 	$iz_file = get_stylesheet_directory() . '/inc/' . $iz_mod . '.php';
 	if ( file_exists( $iz_file ) ) {
 		try {

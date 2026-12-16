@@ -1,55 +1,37 @@
 <?php
 /**
  * Template Name: Blog
- * Preserves pages assigned directly to the "Blog" page template in Aqua Splash card grid.
+ * Preserves pages assigned directly to the "Blog" page template in Aqua Splash 2-column layout.
  */
 defined( 'ABSPATH' ) || exit;
 
 get_header();
+
 $paged_val = max( 1, (int) get_query_var( 'paged' ) );
-$blog_q    = new WP_Query( array(
-	'post_status' => 'publish',
-	'post_type'   => 'post',
-	'paged'       => $paged_val,
-) );
-?>
-<div class="iz-page-hero">
-	<div class="iz-container">
-		<h1 class="iz-page-hero__title"><?php the_title(); ?></h1>
-		<p class="iz-page-hero__sub">Praktyczne poradniki DTP, wskazówki dotyczące druku i nowości drukarni iZebra.pl.</p>
-	</div>
-</div>
+$q_args    = array(
+	'post_status'             => 'publish',
+	'post_type'               => 'post',
+	'paged'                   => $paged_val,
+	'posts_per_page'          => ( $paged_val <= 1 ) ? 7 : 6,
+	'iz_blog_even_pagination' => 1,
+);
+if ( $paged_val >= 2 ) {
+	$q_args['offset'] = 7 + ( $paged_val - 2 ) * 6;
+}
+$blog_q = new WP_Query( $q_args );
 
-<main id="main" class="iz-blog-main site-main" role="main">
-	<div class="iz-container">
-		<?php if ( $blog_q->have_posts() ) : ?>
-			<div class="iz-blog-grid">
-				<?php while ( $blog_q->have_posts() ) : $blog_q->the_post(); ?>
-					<?php get_template_part( 'content' ); ?>
-				<?php endwhile; ?>
-			</div>
-			<nav class="iz-pagination" aria-label="Nawigacja stron bloga">
-				<?php
-				echo wp_kses_post( paginate_links( array(
-					'total'     => $blog_q->max_num_pages,
-					'current'   => $paged_val,
-					'type'      => 'list',
-					'prev_text' => '← Poprzednia',
-					'next_text' => 'Następna →',
-				) ) );
-				?>
-			</nav>
-			<?php wp_reset_postdata(); ?>
-		<?php else : ?>
-			<?php get_template_part( 'no-results', 'index' ); ?>
-		<?php endif; ?>
+if ( function_exists( 'iz_blog_render_archive_page' ) ) {
+	iz_blog_render_archive_page(
+		array(
+			'title'            => get_the_title(),
+			'subtitle'         => 'Praktyczne poradniki DTP, wskazówki dotyczące druku i nowości drukarni iZebra.pl.',
+			'show_breadcrumbs' => true,
+			'show_intro'       => true,
+			'query'            => $blog_q,
+			'paged'            => $paged_val,
+			'pagination_label' => 'Nawigacja stron bloga',
+		)
+	);
+}
 
-		<?php
-		if ( function_exists( 'iz_child_render_blog_cta_box' ) ) {
-			iz_child_render_blog_cta_box();
-		}
-		?>
-	</div>
-</main>
-<?php
 get_footer();
