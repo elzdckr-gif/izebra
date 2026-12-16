@@ -8890,8 +8890,8 @@ html body.iz-aqua-site .iz-home-reviews-section,
 html body.iz-aqua-site .iz-home-b2b-section,
 html body.iz-aqua-site .iz-home-b2b-grid,
 html body.iz-aqua-site .iz-help-hero-grid,
-html body.iz-aqua-site .iz-fullwidth-page .entry-content div[style*="max-width: 850px"],
-html body.iz-aqua-site .iz-fullwidth-page .entry-content div[style*="max-width:850px"],
+html body.iz-aqua-site .vc_row div[style*="max-width: 850px"],
+html body.iz-aqua-site .vc_row div[style*="max-width:850px"],
 html body.iz-aqua-site .vc_row section.iz-pcar.iz-container {
   max-width: 100% !important;
   width: 100% !important;
@@ -8899,6 +8899,18 @@ html body.iz-aqua-site .vc_row section.iz-pcar.iz-container {
   margin-right: 0 !important;
   padding-left: 0 !important;
   padding-right: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Direct child 850px wrapper in full-width .entry-content (e.g. O nas /zebra/) gets full 1320px container + 24px padding */
+html body.iz-aqua-site .iz-fullwidth-page .entry-content > div[style*="max-width: 850px"],
+html body.iz-aqua-site .iz-fullwidth-page .entry-content > div[style*="max-width:850px"] {
+  max-width: 1320px !important;
+  width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 24px !important;
+  padding-right: 24px !important;
   box-sizing: border-box !important;
 }
 
@@ -8970,7 +8982,9 @@ html body.iz-aqua-site .vc_row > .wpb_column:not(.vc_col-sm-12):not(.vc_col-md-1
   html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-seo-upgrade-v1,
   html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > h2.izp-heading,
   html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .izp-grid,
-  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-projects-gallery {
+  html body.iz-aqua-site.page:not(.home):not(.woocommerce-cart):not(.woocommerce-checkout) .iz-fullwidth-page .entry-content > .iz-projects-gallery,
+  html body.iz-aqua-site .iz-fullwidth-page .entry-content > div[style*="max-width: 850px"],
+  html body.iz-aqua-site .iz-fullwidth-page .entry-content > div[style*="max-width:850px"] {
     padding-left: 16px !important;
     padding-right: 16px !important;
   }
