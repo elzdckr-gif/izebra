@@ -2658,78 +2658,190 @@ add_action( 'woocommerce_before_add_to_cart_button', function() {
 		return;
 	}
 
-	$is_double  = ( $meta['sides'] === 'double' && $meta['back_pdf'] !== '' );
-	$detach_url = add_query_arg( 'iz_detach_design', '1', remove_query_arg( 'iz_design' ) );
+	$is_double   = ( $meta['sides'] === 'double' && $meta['back_pdf'] !== '' );
+	$detach_url  = add_query_arg( 'iz_detach_design', '1', remove_query_arg( 'iz_design' ) );
+	$has_f_thumb = ! empty( $meta['front_preview'] );
+	$has_b_thumb = ( $is_double && ! empty( $meta['back_preview'] ) );
+
+	$make_asset_url = function( $side, $type ) use ( $meta ) {
+		return add_query_arg(
+			array(
+				'action' => 'iz_card_preview_asset',
+				'token'  => $meta['token'],
+				'side'   => $side,
+				'type'   => $type,
+				'sig'    => iz_card_preview_signature( $meta['token'], $side, $type ),
+			),
+			admin_url( 'admin-ajax.php' )
+		);
+	};
 	?>
-	<div class="iz-attached-design-box" id="iz-attached-design-box" style="width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;margin:12px 0 14px;padding:12px 14px;border:1.5px solid #00a8b5;border-radius:10px;background:#f0fafb;color:#0f172a;font-size:13px;line-height:1.45;">
+	<div class="iz-attached-design-box" id="iz-attached-design-box">
 		<input type="hidden" name="iz_design_token" id="iz-design-token-input" value="<?php echo esc_attr( $meta['token'] ); ?>">
-		<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;max-width:100%;">
-			<strong style="color:#007d88;">&#10003; Załączono wektorowy projekt PDF w krzywych z kreatora iZebra:</strong>
-			<a href="<?php echo esc_url( $detach_url ); ?>" style="font-size:12px;color:#64748b;text-decoration:underline;">Odłącz i wgraj własne pliki</a>
+		<div class="iz-attached-design-box__head">
+			<strong class="iz-attached-design-box__title">&#10003; Gotowy plik produkcyjny PDF w krzywych (CMYK) z kreatora iZebra</strong>
+			<a class="iz-attached-design-box__detach" href="<?php echo esc_url( $detach_url ); ?>">Odłącz i wgraj własne pliki</a>
 		</div>
-		<ul style="margin:8px 0 0;padding-left:16px;max-width:100%;">
-			<li style="word-break:break-word;"><strong>Plik nr 1 (przód):</strong> <code>projekt-przod.pdf</code></li>
+		<?php if ( $has_f_thumb ) : ?>
+			<div class="iz-attached-design-box__thumbs<?php echo $has_b_thumb ? '' : ' is-single'; ?>">
+				<a class="iz-attached-design-box__thumb-link" href="<?php echo esc_url( $make_asset_url( 'front', 'pdf' ) ); ?>" target="_blank" rel="noopener" title="Otwórz podgląd PDF przodu w nowej karcie">
+					<img class="iz-attached-design-box__thumb-img" src="<?php echo esc_url( $make_asset_url( 'front', 'thumb' ) ); ?>" alt="Przód wizytówki" loading="lazy">
+					<span class="iz-attached-design-box__thumb-cap">Przód (PDF)</span>
+				</a>
+				<?php if ( $has_b_thumb ) : ?>
+					<a class="iz-attached-design-box__thumb-link" href="<?php echo esc_url( $make_asset_url( 'back', 'pdf' ) ); ?>" target="_blank" rel="noopener" title="Otwórz podgląd PDF tyłu w nowej karcie">
+						<img class="iz-attached-design-box__thumb-img" src="<?php echo esc_url( $make_asset_url( 'back', 'thumb' ) ); ?>" alt="Tył wizytówki" loading="lazy">
+						<span class="iz-attached-design-box__thumb-cap">Tył (PDF)</span>
+					</a>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
+		<ul class="iz-attached-design-box__files">
+			<li class="iz-attached-design-box__file-row">
+				<strong>Plik nr 1 (przód):</strong>
+				<span class="iz-attached-design-box__file-pill" title="projekt-przod.pdf">projekt-przod.pdf</span>
+			</li>
 			<?php if ( $is_double ) : ?>
-				<li style="word-break:break-word;"><strong>Plik nr 2 (tył):</strong> <code>projekt-tyl.pdf</code></li>
+				<li class="iz-attached-design-box__file-row">
+					<strong>Plik nr 2 (tył):</strong>
+					<span class="iz-attached-design-box__file-pill" title="projekt-tyl.pdf">projekt-tyl.pdf</span>
+				</li>
 			<?php endif; ?>
 		</ul>
 	</div>
 	<script>
 	(function() {
 		var isDouble = <?php echo $is_double ? 'true' : 'false'; ?>;
-		function attachBadgesAndSelectSides() {
-			var f1 = document.querySelector('input[type="file"][name="tmcp_upload_1"]');
-			if (f1 && !document.getElementById('iz-epo-badge-1')) {
-				var b1 = document.createElement('div');
-				b1.id = 'iz-epo-badge-1';
-				b1.style.cssText = 'width:100%;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word;margin-top:6px;padding:7px 10px;border-radius:7px;background:#e6f7f9;border:1px solid #00a8b5;color:#006973;font-size:12px;font-weight:600;';
-				b1.textContent = '✓ Załączono projekt z kreatora iZebra: Plik nr 1 (przód – projekt-przod.pdf)';
-				var wrap1 = f1.closest('.tmcp-field-wrap-inner') || f1.parentElement;
-				if (wrap1) wrap1.appendChild(b1);
-				f1.addEventListener('change', function() {
-					if (f1.files && f1.files.length > 0) {
-						b1.textContent = 'Wybrano własny plik lokalny: ' + f1.files[0].name;
+		var initialSidesSynced = false;
+
+		function clearUploadValidation(input, slot) {
+			if (input) {
+				input.removeAttribute('required');
+				input.removeAttribute('aria-required');
+				input.setAttribute('data-tm-validation', '[]');
+				input.classList.remove('tm-error', 'error');
+			}
+			if (slot) {
+				slot.classList.remove('tm-error', 'has-error');
+				slot.querySelectorAll('label.tm-error, .tm-error-message').forEach(function(errEl) {
+					errEl.remove();
+				});
+			}
+		}
+
+		function markGeneratorSlot(input, badgeId, badgeLabel, fileTitle) {
+			if (!input) return;
+			var slot = input.closest('.cpf-type-upload');
+			clearUploadValidation(input, slot);
+
+			var hasManual = !!(input.files && input.files.length > 0);
+			if (hasManual) {
+				if (slot) slot.classList.remove('iz-upload-from-generator');
+				var oldBadge = document.getElementById(badgeId);
+				if (oldBadge) oldBadge.remove();
+				return;
+			}
+
+			if (slot) {
+				slot.classList.add('izebra-has-file', 'iz-upload-active', 'iz-upload-from-generator');
+				var fb = slot.querySelector('.iz-upload-feedback');
+				if (fb) {
+					fb.textContent = 'Plik gotowy do druku • kliknij powyżej, aby podmienić';
+				}
+			}
+
+			if (!document.getElementById(badgeId)) {
+				var badge = document.createElement('div');
+				badge.id = badgeId;
+				badge.className = 'iz-epo-generator-badge';
+				badge.title = fileTitle;
+				var txt = document.createElement('span');
+				txt.className = 'iz-epo-generator-badge__text';
+				txt.textContent = badgeLabel;
+				badge.appendChild(txt);
+				var wrap = input.closest('.tmcp-field-wrap-inner') || input.parentElement;
+				if (wrap) wrap.appendChild(badge);
+			}
+
+			if (!input.dataset.izGenChangeBound) {
+				input.dataset.izGenChangeBound = '1';
+				input.addEventListener('change', function() {
+					var curSlot = input.closest('.cpf-type-upload');
+					var existing = document.getElementById(badgeId);
+					if (input.files && input.files.length > 0) {
+						if (curSlot) curSlot.classList.remove('iz-upload-from-generator');
+						if (existing) existing.remove();
+					} else {
+						markGeneratorSlot(input, badgeId, badgeLabel, fileTitle);
 					}
 				});
 			}
+		}
 
-			if (isDouble) {
-				var f2 = document.querySelector('input[type="file"][name="tmcp_upload_2"]');
-				if (f2 && !document.getElementById('iz-epo-badge-2')) {
-					var b2 = document.createElement('div');
-					b2.id = 'iz-epo-badge-2';
-					b2.style.cssText = 'width:100%;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word;margin-top:6px;padding:7px 10px;border-radius:7px;background:#e6f7f9;border:1px solid #00a8b5;color:#006973;font-size:12px;font-weight:600;';
-					b2.textContent = '✓ Załączono projekt z kreatora iZebra: Plik nr 2 (tył – projekt-tyl.pdf)';
-					var wrap2 = f2.closest('.tmcp-field-wrap-inner') || f2.parentElement;
-					if (wrap2) wrap2.appendChild(b2);
-					f2.addEventListener('change', function() {
-						if (f2.files && f2.files.length > 0) {
-							b2.textContent = 'Wybrano własny plik lokalny: ' + f2.files[0].name;
-						}
-					});
-				}
+		function syncSecondSlotVisibility() {
+			var f2 = document.querySelector('input[type="file"][name="tmcp_upload_2"]');
+			if (!f2) return;
+			var slot2 = f2.closest('.cpf-type-upload');
+			if (!slot2) return;
+			var sel = document.querySelector('select[name="attribute_zadruk"], select[name="attribute_pa_zadruk"]');
+			var selVal = sel ? ((sel.value || '') + ' ' + (sel.options && sel.selectedIndex >= 0 ? (sel.options[sel.selectedIndex].text || '') : '')).toLowerCase() : '';
+			var isSingleSelected = sel ? (selVal.indexOf('jednostron') !== -1 && selVal.indexOf('dwustron') === -1) : !isDouble;
+			var hasManual2 = !!(f2.files && f2.files.length > 0);
+			var shouldHide = (!isDouble && isSingleSelected && !hasManual2);
+
+			slot2.classList.toggle('iz-upload-slot--hidden-4-0', shouldHide);
+			if (shouldHide) {
+				clearUploadValidation(f2, slot2);
+			}
+			var slotsWrap = slot2.closest('.iz-upload-unified-box__slots');
+			if (slotsWrap) {
+				slotsWrap.classList.toggle('is-single', shouldHide);
+			}
+		}
+
+		function attachBadgesAndSelectSides() {
+			var f1 = document.querySelector('input[type="file"][name="tmcp_upload_1"]');
+			if (f1) {
+				markGeneratorSlot(f1, 'iz-epo-badge-1', '✓ Gotowy plik PDF: projekt-przod.pdf', 'Plik nr 1 (przód – projekt-przod.pdf)');
+			}
+
+			var f2 = document.querySelector('input[type="file"][name="tmcp_upload_2"]');
+			if (isDouble && f2) {
+				markGeneratorSlot(f2, 'iz-epo-badge-2', '✓ Gotowy plik PDF: projekt-tyl.pdf', 'Plik nr 2 (tył – projekt-tyl.pdf)');
 			}
 
 			// Automatyczny wybór wariantu zadruku (Jednostronny 4+0 / Dwustronny 4+4)
 			var sel = document.querySelector('select[name="attribute_zadruk"], select[name="attribute_pa_zadruk"]');
 			if (sel) {
-				var wanted = isDouble ? 'dwustron' : 'jednostron';
-				for (var i = 0; i < sel.options.length; i++) {
-					var optVal = (sel.options[i].value || '').toLowerCase();
-					var optTxt = (sel.options[i].text || '').toLowerCase();
-					if (optVal.indexOf(wanted) !== -1 || optTxt.indexOf(wanted) !== -1) {
-						if (sel.value !== sel.options[i].value) {
-							sel.value = sel.options[i].value;
-							if (window.jQuery) {
-								window.jQuery(sel).trigger('change');
-							} else {
-								sel.dispatchEvent(new Event('change', { bubbles: true }));
+				if (!initialSidesSynced) {
+					initialSidesSynced = true;
+					var wanted = isDouble ? 'dwustron' : 'jednostron';
+					for (var i = 0; i < sel.options.length; i++) {
+						var optVal = (sel.options[i].value || '').toLowerCase();
+						var optTxt = (sel.options[i].text || '').toLowerCase();
+						if (optVal.indexOf(wanted) !== -1 || optTxt.indexOf(wanted) !== -1) {
+							if (sel.value !== sel.options[i].value) {
+								sel.value = sel.options[i].value;
+								if (window.jQuery) {
+									window.jQuery(sel).trigger('change');
+								} else {
+									sel.dispatchEvent(new Event('change', { bubbles: true }));
+								}
 							}
+							break;
 						}
-						break;
+					}
+				}
+				if (!sel.dataset.izGenSidesBound) {
+					sel.dataset.izGenSidesBound = '1';
+					sel.addEventListener('change', syncSecondSlotVisibility);
+					if (window.jQuery) {
+						window.jQuery(sel).on('change', syncSecondSlotVisibility);
 					}
 				}
 			}
+
+			syncSecondSlotVisibility();
 		}
 
 		if (document.readyState === 'loading') {
@@ -2738,6 +2850,7 @@ add_action( 'woocommerce_before_add_to_cart_button', function() {
 			attachBadgesAndSelectSides();
 		}
 		window.setTimeout(attachBadgesAndSelectSides, 350);
+		window.setTimeout(attachBadgesAndSelectSides, 850);
 	})();
 	</script>
 	<?php
