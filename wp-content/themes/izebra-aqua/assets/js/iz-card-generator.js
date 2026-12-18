@@ -38,7 +38,7 @@
 		format: '90x50',
 		sides: 'single',
 		activeSide: 'front',
-		viewMode: 'work',
+		viewMode: 'trimmed',
 		editMode: 'edit',
 		zoom: 1,
 		activeCat: 'all',
@@ -2460,8 +2460,7 @@
 		}
 
 		if (isWork) {
-			guideLayer.add(new Konva.Rect({ x: BLEED_MM * pxPerMm, y: BLEED_MM * pxPerMm, width: d.trimW * pxPerMm, height: d.trimH * pxPerMm, stroke: '#EF4444', strokeWidth: 1, dash: [5, 4], listening: false, perfectDrawEnabled: false }));
-			guideLayer.add(new Konva.Rect({ x: (BLEED_MM + SAFE_MARGIN_MM) * pxPerMm, y: (BLEED_MM + SAFE_MARGIN_MM) * pxPerMm, width: (d.trimW - SAFE_MARGIN_MM * 2) * pxPerMm, height: (d.trimH - SAFE_MARGIN_MM * 2) * pxPerMm, stroke: '#10B981', strokeWidth: 1, dash: [4, 4], listening: false, perfectDrawEnabled: false }));
+			guideLayer.add(new Konva.Rect({ x: BLEED_MM * pxPerMm, y: BLEED_MM * pxPerMm, width: d.trimW * pxPerMm, height: d.trimH * pxPerMm, stroke: '#EF4444', strokeWidth: 1, listening: false, perfectDrawEnabled: false }));
 		}
 
 		bgLayer.setZIndex(0);
@@ -3454,6 +3453,9 @@
 
 	function bootstrapCardGenerator() {
 		setEditMode('edit', false);
+		root.querySelectorAll('.iz-cg-mode-btn').forEach(function (b) {
+			b.classList.toggle('is-active', b.getAttribute('data-mode') === state.viewMode);
+		});
 		restoreFormFromStorage();
 		initFieldInlineControls();
 		initStickyPreviewSync();

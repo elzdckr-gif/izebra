@@ -905,7 +905,7 @@ html body.iz-aqua-site .vc_row {
 }
 
 .iz-cg-legend__line--trim {
-	border-top: 2px dashed #ef4444;
+	border-top: 1.5px solid #ef4444;
 }
 
 .iz-cg-legend__line--safe {

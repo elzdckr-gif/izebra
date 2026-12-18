@@ -798,8 +798,8 @@ add_shortcode( 'iz_card_generator', function() {
 
 				<div class="iz-cg-mode-bar">
 					<div class="iz-cg-mode-toggle" role="group" aria-label="Tryb podglądu">
-						<button type="button" class="iz-cg-mode-btn is-active" data-mode="work">Tryb roboczy (spady 3 mm + margines 6 mm)</button>
-						<button type="button" class="iz-cg-mode-btn" data-mode="trimmed">Podgląd po przycięciu</button>
+						<button type="button" class="iz-cg-mode-btn" data-mode="work">Tryb roboczy (spady 3 mm)</button>
+						<button type="button" class="iz-cg-mode-btn is-active" data-mode="trimmed">Podgląd po przycięciu</button>
 					</div>
 					<div class="iz-cg-edit-mode-toggle iz-cg-edit-mode-toggle--3" role="group" aria-label="Tryb pracy myszy i wyrównanie">
 						<button type="button" class="iz-cg-edit-mode-btn is-active" data-edit-mode="edit" aria-pressed="true">&#9998; Edytuj elementy</button>
@@ -808,10 +808,9 @@ add_shortcode( 'iz_card_generator', function() {
 					</div>
 				</div>
 
-				<div class="iz-cg-legend" id="iz-cg-legend">
+				<div class="iz-cg-legend" id="iz-cg-legend" hidden>
 					<span class="iz-cg-legend__item"><i class="iz-cg-legend__line iz-cg-legend__line--bleed"></i> Spad 3 mm (<span id="iz-cg-dim-bleed">96×56 mm</span>)</span>
-					<span class="iz-cg-legend__item"><i class="iz-cg-legend__line iz-cg-legend__line--trim"></i> Cięcie (<span id="iz-cg-dim-trim">90×50 mm</span>)</span>
-					<span class="iz-cg-legend__item"><i class="iz-cg-legend__line iz-cg-legend__line--safe"></i> Margines 6 mm</span>
+					<span class="iz-cg-legend__item"><i class="iz-cg-legend__line iz-cg-legend__line--trim"></i> Linie cięcia (<span id="iz-cg-dim-trim">90×50 mm</span>)</span>
 				</div>
 
 				<!-- Zwijany pasek ręcznej korekty zaznaczonej linijki -->
