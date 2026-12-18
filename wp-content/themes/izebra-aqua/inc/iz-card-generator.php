@@ -545,11 +545,11 @@ add_shortcode( 'iz_card_generator', function() {
 							<div class="iz-cg-sides-toggle" role="radiogroup" aria-label="Format wizytówki">
 								<label class="iz-cg-radio-pill is-active">
 									<input type="radio" name="iz_cg_format" value="90x50" checked>
-									<span>90 × 50 mm (Standard)</span>
+									<span>90 × 50 mm</span>
 								</label>
 								<label class="iz-cg-radio-pill">
 									<input type="radio" name="iz_cg_format" value="85x55">
-									<span>85 × 55 mm (Euro / Karta)</span>
+									<span>85 × 55 mm</span>
 								</label>
 							</div>
 						</div>
@@ -569,7 +569,21 @@ add_shortcode( 'iz_card_generator', function() {
 					</div>
 					<div class="iz-cg-field" style="margin-top:12px;">
 						<span class="iz-cg-label">Wybierz szablon wizytówki (62 układy — dane zostaną zachowane)</span>
-						<div class="iz-cg-tpl-filters" id="iz-cg-tpl-filters" role="tablist" aria-label="Filtr branżowy szablonów"></div>
+						<div class="iz-cg-tpl-filterbar" id="iz-cg-tpl-filters">
+							<label class="iz-cg-tpl-filter-field" for="iz-cg-cat-select">
+								<span>Kategoria:</span>
+								<select id="iz-cg-cat-select" class="iz-cg-select iz-cg-select--filter" aria-label="Filtr kategorii szablonów"></select>
+							</label>
+							<label class="iz-cg-tpl-filter-field" for="iz-cg-style-select">
+								<span>Styl:</span>
+								<select id="iz-cg-style-select" class="iz-cg-select iz-cg-select--filter" aria-label="Filtr stylu szablonów">
+									<option value="all">Wszystkie</option>
+									<option value="light">Jasne</option>
+									<option value="dark">Ciemne</option>
+									<option value="photo">Z tłem</option>
+								</select>
+							</label>
+						</div>
 						<div class="iz-cg-templates-grid" id="iz-cg-templates-grid" role="listbox" aria-label="Galeria szablonów wizytówek"></div>
 					</div>
 				</div>
@@ -583,6 +597,7 @@ add_shortcode( 'iz_card_generator', function() {
 					<div class="iz-cg-data-actions">
 						<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-clear-fields">Wyczyść dane przykładowe</button>
 						<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-restore-fields">Przywróć przykładowe</button>
+						<button type="button" class="iz-cg-btn iz-cg-btn--ghost iz-cg-btn--icons-toggle" id="iz-cg-toggle-all-icons" title="Pokaż lub ukryj ikony przy wszystkich polach kontaktowych naraz">Ukryj wszystkie ikony</button>
 					</div>
 
 					<div class="iz-cg-grid-2">
@@ -679,6 +694,7 @@ add_shortcode( 'iz_card_generator', function() {
 							</label>
 						</div>
 						<span class="iz-cg-hint" id="iz-cg-logo-hint">Maks. 6 MB. Logo dopasuje się proporcjonalnie, a teksty automatycznie zawiną się z zachowaniem 4 mm odstępu.</span>
+						<div class="iz-cg-logo-dpi-warn" id="iz-cg-logo-dpi-warn" hidden role="status"></div>
 						<div class="iz-cg-logo-back-wrap" id="iz-cg-logo-back-wrap" hidden>
 							<span class="iz-cg-label">Logo na drugiej stronie (Rewers)</span>
 							<div class="iz-cg-logo-back-modes">
@@ -770,6 +786,7 @@ add_shortcode( 'iz_card_generator', function() {
 								<button type="button" class="iz-cg-zoom-btn" data-zoom="1.5">150%</button>
 								<button type="button" class="iz-cg-zoom-btn" data-zoom="2">200%</button>
 							</div>
+							<button type="button" class="iz-cg-btn iz-cg-btn--undo" id="iz-cg-undo-btn" title="Cofnij ostatnią zmianę (Ctrl+Z)" disabled>&#8630; Cofnij</button>
 							<button type="button" class="iz-cg-btn iz-cg-btn--reset" id="iz-cg-reset-pos">&#8634; Resetuj układ</button>
 						</div>
 					</div>
@@ -784,9 +801,10 @@ add_shortcode( 'iz_card_generator', function() {
 						<button type="button" class="iz-cg-mode-btn is-active" data-mode="work">Tryb roboczy (spady 3 mm + margines 6 mm)</button>
 						<button type="button" class="iz-cg-mode-btn" data-mode="trimmed">Podgląd po przycięciu</button>
 					</div>
-					<div class="iz-cg-edit-mode-toggle" role="group" aria-label="Tryb pracy myszy">
+					<div class="iz-cg-edit-mode-toggle iz-cg-edit-mode-toggle--3" role="group" aria-label="Tryb pracy myszy i wyrównanie">
 						<button type="button" class="iz-cg-edit-mode-btn is-active" data-edit-mode="text">&#9998; Edytuj elementy</button>
 						<button type="button" class="iz-cg-edit-mode-btn" data-edit-mode="bg">&#128444; Kadruj tło</button>
+						<button type="button" class="iz-cg-edit-mode-btn iz-cg-edit-mode-btn--center" id="iz-cg-center-h-btn" title="Wyśrodkuj zaznaczony tekst, logo lub kod QR w poziomie" disabled>&#8596; Wyśrodkuj</button>
 					</div>
 				</div>
 

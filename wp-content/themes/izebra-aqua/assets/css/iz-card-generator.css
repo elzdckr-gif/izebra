@@ -224,26 +224,32 @@ html body.iz-aqua-site .vc_row {
 	color: #64748b;
 }
 
-/* Format i zadruk pills */
+/* Format i zadruk pills — równa wysokość 44px i jedna linia */
 .iz-cg-sides-toggle {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	display: flex;
+	align-items: stretch;
 	gap: 8px;
 }
 
 .iz-cg-radio-pill {
-	display: flex;
+	position: relative;
+	flex: 1 1 0;
+	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	padding: 8px 10px;
+	height: 44px;
+	min-height: 44px;
+	padding: 0 10px;
 	border: 1.5px solid #cbd5e1;
 	border-radius: 8px;
-	font-size: 12.5px;
+	font-size: 13px;
+	line-height: 1.2;
 	font-weight: 600;
 	color: #334155;
 	background: #ffffff;
 	cursor: pointer;
 	text-align: center;
+	white-space: nowrap;
 }
 
 .iz-cg-radio-pill input {
@@ -482,12 +488,36 @@ html body.iz-aqua-site .vc_row {
 	margin-left: auto;
 }
 
-.iz-cg-btn--reset {
+.iz-cg-btn--reset,
+.iz-cg-btn--undo {
 	padding: 6px 11px;
 	background: #f1f5f9;
 	border: 1px solid #cbd5e1;
 	color: #334155;
 	font-size: 12px;
+}
+
+.iz-cg-btn--undo:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.iz-cg-btn--icons-toggle.is-icons-off {
+	background: #fff7ed;
+	border-color: #fdba74;
+	color: #9a3412;
+}
+
+.iz-cg-logo-dpi-warn {
+	margin-top: 7px;
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: #fffbeb;
+	border: 1px solid #fcd34d;
+	color: #92400e;
+	font-size: 12px;
+	line-height: 1.4;
+	font-weight: 600;
 }
 
 .iz-cg-line-actions-top {
@@ -725,6 +755,29 @@ html body.iz-aqua-site .vc_row {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 6px;
+}
+
+.iz-cg-edit-mode-toggle--3 {
+	grid-template-columns: 1fr 1fr auto;
+}
+
+.iz-cg-edit-mode-btn--center {
+	white-space: nowrap;
+	padding: 7px 12px;
+	background: #f8fafc;
+	border-color: #94a3b8;
+	color: #0f172a;
+}
+
+.iz-cg-edit-mode-btn--center:hover:not(:disabled) {
+	border-color: #00a8b5;
+	background: #e6f7f9;
+	color: #00737d;
+}
+
+.iz-cg-edit-mode-btn--center:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
 }
 
 .iz-cg-edit-mode-btn {
@@ -1184,31 +1237,44 @@ html body.iz-aqua-site .vc_row {
 	color: #1e293b;
 }
 
-/* Galeria 40 szablonów + filtr branżowy */
-.iz-cg-tpl-filters {
+/* Galeria szablonów — jedna linia filtrów (Kategoria + Styl) */
+.iz-cg-tpl-filterbar {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
+	align-items: center;
+	gap: 10px;
 	margin: 6px 0 8px;
 }
-.iz-cg-tpl-filter-btn {
-	padding: 4px 10px;
-	border-radius: 999px;
-	border: 1px solid #cbd5e1;
-	background: #f8fafc;
+.iz-cg-tpl-filter-field {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	font-size: 12px;
+	font-weight: 600;
 	color: #334155;
-	font-size: 11.5px;
-	font-weight: 700;
-	cursor: pointer;
-	transition: all 0.15s ease;
+	flex: 1 1 180px;
 }
-.iz-cg-tpl-filter-btn:hover {
-	border-color: #94a3b8;
+.iz-cg-tpl-filter-field span {
+	white-space: nowrap;
 }
-.iz-cg-tpl-filter-btn.is-active {
-	background: #00a8b5;
-	border-color: #00a8b5;
-	color: #ffffff;
+.iz-cg-select--filter {
+	height: 34px;
+	padding: 4px 10px;
+	font-size: 12.5px;
+	font-weight: 600;
+	flex: 1 1 auto;
+	min-width: 130px;
+}
+.iz-cg-tpl-empty {
+	grid-column: 1 / -1;
+	padding: 14px;
+	text-align: center;
+	font-size: 12.5px;
+	color: #64748b;
+	background: #f8fafc;
+	border: 1px dashed #cbd5e1;
+	border-radius: 8px;
 }
 .iz-cg-templates-grid {
 	display: grid;

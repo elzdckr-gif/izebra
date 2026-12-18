@@ -42,6 +42,7 @@
 		editMode: 'text',
 		zoom: 1,
 		activeCat: 'all',
+		activeStyle: 'all',
 		activeTemplateId: TEMPLATES[0] ? TEMPLATES[0].id : 'split-contrast',
 		backMode: 'center-brand',
 		backHeadline: 'Nasza oferta',
@@ -77,10 +78,13 @@
 		logoOrigImg: null,
 		logoImg: null,
 		logoPngData: '',
+		logoIsSvg: false,
+		logoScaleRatio: 1,
 		logoBackMode: 'same',
 		logoBackOrigImg: null,
 		logoBackImg: null,
 		logoBackPngData: '',
+		logoBackIsSvg: false,
 		logoBoxFront: { xMm: 62, yMm: 6, wMm: 22, hMm: 13 },
 		logoBoxBack: { xMm: 33, yMm: 10, wMm: 24, hMm: 13 },
 		qrEnabled: false,
@@ -97,6 +101,7 @@
 		customAccentFront: false,
 		customAccentBack: false,
 		lastUsedTextColor: '#00A8B5',
+		lastBulkIconStyle: 'line',
 		fieldOverrides: { front: {}, back: {} },
 		qrBoxFront: null,
 		qrBoxBack: null,
@@ -106,9 +111,12 @@
 
 	const el = {
 		tplFilters: document.getElementById('iz-cg-tpl-filters'),
+		catSelect: document.getElementById('iz-cg-cat-select'),
+		styleSelect: document.getElementById('iz-cg-style-select'),
 		templatesGrid: document.getElementById('iz-cg-templates-grid'),
 		clearFieldsBtn: document.getElementById('iz-cg-clear-fields'),
 		restoreFieldsBtn: document.getElementById('iz-cg-restore-fields'),
+		toggleAllIconsBtn: document.getElementById('iz-cg-toggle-all-icons'),
 		backFieldsWrap: document.getElementById('iz-cg-back-fields'),
 		backMode: document.getElementById('iz-cg-back-mode'),
 		backOfferFields: document.getElementById('iz-cg-back-offer-fields'),
@@ -117,6 +125,7 @@
 		logoInput: document.getElementById('iz-cg-logo'),
 		logoClear: document.getElementById('iz-cg-logo-clear'),
 		logoHint: document.getElementById('iz-cg-logo-hint'),
+		logoDpiWarn: document.getElementById('iz-cg-logo-dpi-warn'),
 		logoBgTools: document.getElementById('iz-cg-logo-bg-tools'),
 		logoTol: document.getElementById('iz-cg-logo-tol'),
 		logoTolVal: document.getElementById('iz-cg-logo-tol-val'),
@@ -141,7 +150,9 @@
 		bgCenterBtn: document.getElementById('iz-cg-bg-center'),
 		bgClearBtn: document.getElementById('iz-cg-bg-clear'),
 		tabBack: document.getElementById('iz-cg-tab-back'),
+		undoBtn: document.getElementById('iz-cg-undo-btn'),
 		resetPosBtn: document.getElementById('iz-cg-reset-pos'),
+		centerHBtn: document.getElementById('iz-cg-center-h-btn'),
 		konvaMount: document.getElementById('iz-cg-konva-mount'),
 		legend: document.getElementById('iz-cg-legend'),
 		dimBleed: document.getElementById('iz-cg-dim-bleed'),
@@ -174,7 +185,333 @@
 	let saveStorageTimer = null;
 	let galleryRendered = false;
 	const presetImgCache = {};
+	const undoStack = [];
+	const MAX_UNDO_STEPS = 10;
+	let isRestoringUndo = false;
+	let lastColorUndoTs = 0;
 	let uidSeq = 1;
+
+	function updateUndoButton() {
+		if (el.undoBtn) el.undoBtn.disabled = undoStack.length === 0;
+	}
+
+	function captureUndoSnapshot() {
+		return JSON.stringify({
+			activeTemplateId: state.activeTemplateId,
+			activeSide: state.activeSide,
+			bgColorFront: state.bgColorFront,
+			bgColorBack: state.bgColorBack,
+			accentFront: state.accentFront,
+			accentBack: state.accentBack,
+			customAccentFront: state.customAccentFront,
+			customAccentBack: state.customAccentBack,
+			bgShapeFront: state.bgShapeFront,
+			bgShapeBack: state.bgShapeBack,
+			bgPresetFront: state.bgPresetFront,
+			bgPresetBack: state.bgPresetBack,
+			bgCustomUploadFront: state.bgCustomUploadFront,
+			bgCustomUploadBack: state.bgCustomUploadBack,
+			bgCustomCroppedFront: state.bgCustomCroppedFront,
+			bgCustomCroppedBack: state.bgCustomCroppedBack,
+			bgBoxFront: state.bgBoxFront,
+			bgBoxBack: state.bgBoxBack,
+			bgImageFrontData: state.bgCustomUploadFront ? state.bgImageFrontData : '',
+			bgImageBackData: state.bgCustomUploadBack ? state.bgImageBackData : '',
+			frameInsetMm: state.frameInsetMm,
+			vDividerXFront: state.vDividerXFront,
+			dividerYFront: state.dividerYFront,
+			dividerYBack: state.dividerYBack,
+			doubleDividerFront: state.doubleDividerFront,
+			accentBarFront: state.accentBarFront,
+			accentBarBack: state.accentBarBack,
+			elementsFront: state.elementsFront,
+			elementsBack: state.elementsBack,
+			logoBoxFront: state.logoBoxFront,
+			logoBoxBack: state.logoBoxBack,
+			customLogoFront: state.customLogoFront,
+			customLogoBack: state.customLogoBack,
+			qrBoxFront: state.qrBoxFront,
+			qrBoxBack: state.qrBoxBack,
+			qrPosFront: state.qrPosFront,
+			qrPosBack: state.qrPosBack,
+			customQrFront: state.customQrFront,
+			customQrBack: state.customQrBack,
+			qrSizeMm: state.qrSizeMm,
+			fieldOverrides: state.fieldOverrides,
+			selectedId: state.selectedId
+		});
+	}
+
+	function pushUndoSnapshot(isContinuousColor) {
+		if (isRestoringUndo) return;
+		if (isContinuousColor) {
+			const now = Date.now();
+			if (now - lastColorUndoTs < 650) return;
+			lastColorUndoTs = now;
+		}
+		try {
+			const snap = captureUndoSnapshot();
+			if (undoStack.length && undoStack[undoStack.length - 1] === snap) return;
+			undoStack.push(snap);
+			if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
+			updateUndoButton();
+		} catch (e) {}
+	}
+
+	function restoreBgImgFromUndo(side, presetName, isCustomUpload, dataUri) {
+		if (isCustomUpload && dataUri) {
+			const img = new Image();
+			img.onload = function () {
+				if (side === 'back') state.bgImageBackObj = img; else state.bgImageFrontObj = img;
+				if (state.activeSide === side) {
+					if (el.bgTools) el.bgTools.hidden = false;
+					renderStage();
+				}
+			};
+			img.src = dataUri;
+			return;
+		}
+		if (presetName) {
+			if (presetImgCache[presetName]) {
+				if (side === 'back') state.bgImageBackObj = presetImgCache[presetName];
+				else state.bgImageFrontObj = presetImgCache[presetName];
+			} else {
+				if (side === 'back') state.bgImageBackObj = null; else state.bgImageFrontObj = null;
+				loadPresetBgImage(presetName, function (img) {
+					if (!img) return;
+					if (side === 'back' && state.bgPresetBack === presetName) {
+						state.bgImageBackObj = img;
+						if (state.activeSide === 'back') renderStage();
+					} else if (side === 'front' && state.bgPresetFront === presetName) {
+						state.bgImageFrontObj = img;
+						if (state.activeSide === 'front') renderStage();
+					}
+				});
+			}
+		} else {
+			if (side === 'back') state.bgImageBackObj = null; else state.bgImageFrontObj = null;
+		}
+	}
+
+	function performUndo() {
+		if (!undoStack.length) return;
+		const raw = undoStack.pop();
+		updateUndoButton();
+		try {
+			const s = JSON.parse(raw);
+			isRestoringUndo = true;
+			state.activeTemplateId = s.activeTemplateId;
+			state.bgColorFront = s.bgColorFront;
+			state.bgColorBack = s.bgColorBack;
+			state.accentFront = s.accentFront;
+			state.accentBack = s.accentBack;
+			state.customAccentFront = !!s.customAccentFront;
+			state.customAccentBack = !!s.customAccentBack;
+			state.bgShapeFront = s.bgShapeFront;
+			state.bgShapeBack = s.bgShapeBack;
+			state.bgPresetFront = s.bgPresetFront || '';
+			state.bgPresetBack = s.bgPresetBack || '';
+			state.bgCustomUploadFront = !!s.bgCustomUploadFront;
+			state.bgCustomUploadBack = !!s.bgCustomUploadBack;
+			state.bgCustomCroppedFront = !!s.bgCustomCroppedFront;
+			state.bgCustomCroppedBack = !!s.bgCustomCroppedBack;
+			state.bgBoxFront = s.bgBoxFront || null;
+			state.bgBoxBack = s.bgBoxBack || null;
+			state.bgImageFrontData = s.bgImageFrontData || '';
+			state.bgImageBackData = s.bgImageBackData || '';
+			state.frameInsetMm = s.frameInsetMm || 0;
+			state.vDividerXFront = s.vDividerXFront || 0;
+			state.dividerYFront = s.dividerYFront || 0;
+			state.dividerYBack = s.dividerYBack || 0;
+			state.doubleDividerFront = !!s.doubleDividerFront;
+			state.accentBarFront = s.accentBarFront || 'none';
+			state.accentBarBack = s.accentBarBack || 'none';
+			state.elementsFront = Array.isArray(s.elementsFront) ? s.elementsFront : [];
+			state.elementsBack = Array.isArray(s.elementsBack) ? s.elementsBack : [];
+			if (s.logoBoxFront) state.logoBoxFront = s.logoBoxFront;
+			if (s.logoBoxBack) state.logoBoxBack = s.logoBoxBack;
+			state.customLogoFront = !!s.customLogoFront;
+			state.customLogoBack = !!s.customLogoBack;
+			state.qrBoxFront = s.qrBoxFront || null;
+			state.qrBoxBack = s.qrBoxBack || null;
+			state.qrPosFront = s.qrPosFront || null;
+			state.qrPosBack = s.qrPosBack || null;
+			state.customQrFront = !!s.customQrFront;
+			state.customQrBack = !!s.customQrBack;
+			if (typeof s.qrSizeMm === 'number') state.qrSizeMm = s.qrSizeMm;
+			state.fieldOverrides = s.fieldOverrides || { front: {}, back: {} };
+			state.selectedId = s.selectedId || null;
+
+			restoreBgImgFromUndo('front', state.bgPresetFront, state.bgCustomUploadFront, state.bgImageFrontData);
+			restoreBgImgFromUndo('back', state.bgPresetBack, state.bgCustomUploadBack, state.bgImageBackData);
+
+			if (el.bgColorInput) el.bgColorInput.value = state.activeSide === 'back' ? state.bgColorBack : state.bgColorFront;
+			if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
+			syncAccentColorControl();
+			syncQrSizeSliderForActiveSide();
+			updateTemplateGalleryActiveState();
+			refreshFieldInlineControls();
+			updateBulkIconsToggleBtn();
+			updateLineEditorPanel();
+			checkLogoDpiWarning();
+			renderStage();
+			debouncedSaveFormToStorage();
+		} catch (e) {
+		} finally {
+			isRestoringUndo = false;
+		}
+	}
+
+	function checkLogoDpiWarning() {
+		if (!el.logoDpiWarn) return;
+		const isBack = (state.activeSide === 'back');
+		const useCustomBack = isBack && state.logoBackMode === 'custom';
+		const isNoneBack = isBack && state.logoBackMode === 'none';
+		const activeImg = isNoneBack ? null : (useCustomBack ? state.logoBackImg : state.logoImg);
+		const isSvg = useCustomBack ? state.logoBackIsSvg : state.logoIsSvg;
+		const lb = isBack ? state.logoBoxBack : state.logoBoxFront;
+		if (!activeImg || isSvg || !lb || lb.wMm <= 0 || lb.hMm <= 0) {
+			el.logoDpiWarn.hidden = true;
+			el.logoDpiWarn.textContent = '';
+			return;
+		}
+		const scaleRatio = useCustomBack ? 1 : (state.logoScaleRatio || 1);
+		const effPxW = (activeImg.naturalWidth || activeImg.width || 0) / scaleRatio;
+		const effPxH = (activeImg.naturalHeight || activeImg.height || 0) / scaleRatio;
+		if (effPxW <= 0 || effPxH <= 0) {
+			el.logoDpiWarn.hidden = true;
+			return;
+		}
+		const dpiW = effPxW / (lb.wMm / 25.4);
+		const dpiH = effPxH / (lb.hMm / 25.4);
+		const effDpi = Math.round(Math.min(dpiW, dpiH));
+		if (effDpi > 0 && effDpi < 250) {
+			el.logoDpiWarn.textContent = 'Niska rozdzielczość logo (~' + effDpi + ' DPI) — wydruk może być lekko rozmyty. Zalecamy większy plik lub format wektorowy (SVG/PNG).';
+			el.logoDpiWarn.hidden = false;
+		} else {
+			el.logoDpiWarn.hidden = true;
+			el.logoDpiWarn.textContent = '';
+		}
+	}
+
+	function updateCenterHButton() {
+		if (!el.centerHBtn) return;
+		const canCenter = state.editMode !== 'bg' && !!state.selectedId && !!nodeMap[state.selectedId];
+		el.centerHBtn.disabled = !canCenter;
+	}
+
+	function centerSelectedHorizontally() {
+		if (state.editMode === 'bg' || !state.selectedId) return;
+		const d = getFormatDims();
+		if (state.selectedId === '__qr__') {
+			const qb = state.activeSide === 'back' ? state.qrBoxBack : state.qrBoxFront;
+			if (!qb) return;
+			pushUndoSnapshot();
+			qb.xMm = +((d.trimW - qb.sizeMm) / 2).toFixed(2);
+			saveQrBoxForActiveSide(qb);
+			if (nodeMap['__qr__']) {
+				nodeMap['__qr__'].x((stageMetrics.oxMm + qb.xMm) * stageMetrics.pxPerMm);
+				if (transformer) transformer.forceUpdate();
+				if (contentLayer) contentLayer.batchDraw();
+			} else {
+				renderStage();
+			}
+			debouncedSaveFormToStorage();
+			return;
+		}
+		if (state.selectedId === '__logo__') {
+			const lb = state.activeSide === 'back' ? state.logoBoxBack : state.logoBoxFront;
+			if (!lb) return;
+			pushUndoSnapshot();
+			lb.xMm = +((d.trimW - lb.wMm) / 2).toFixed(2);
+			if (state.activeSide === 'back') state.customLogoBack = true; else state.customLogoFront = true;
+			if (nodeMap['__logo__']) {
+				nodeMap['__logo__'].x((stageMetrics.oxMm + lb.xMm) * stageMetrics.pxPerMm);
+				if (transformer) transformer.forceUpdate();
+				if (contentLayer) contentLayer.batchDraw();
+			} else {
+				renderStage();
+			}
+			return;
+		}
+		const item = getSelectedElement();
+		if (!item) return;
+		pushUndoSnapshot();
+		item.xMm = SAFE_MARGIN_MM;
+		item.maxWMm = +(d.trimW - SAFE_MARGIN_MM * 2).toFixed(2);
+		item.align = 'center';
+		item.customPosition = true;
+		if (item.key) {
+			state.fieldOverrides[state.activeSide][item.key] = Object.assign(
+				{},
+				state.fieldOverrides[state.activeSide][item.key] || {},
+				{ customPosition: true, xMm: item.xMm, yMm: item.yMm, align: 'center', maxWMm: item.maxWMm }
+			);
+		}
+		updateLineEditorPanel();
+		renderStage();
+		debouncedSaveFormToStorage();
+	}
+
+	const BULK_CONTACT_KEYS = ['phone', 'email', 'website', 'address', 'extra'];
+	const BULK_DEFAULT_ICONS = { phone: 'phone', email: 'email', website: 'website', address: 'address', extra: 'address' };
+
+	function areAnyContactIconsVisible() {
+		for (let i = 0; i < BULK_CONTACT_KEYS.length; i++) {
+			const k = BULK_CONTACT_KEYS[i];
+			const item = state.elementsFront.find(function (x) { return x.key === k; });
+			if (item && item.iconType && item.iconType !== 'none' && item.iconStyle && item.iconStyle !== 'none') {
+				return true;
+			}
+			const ov = state.fieldOverrides.front && state.fieldOverrides.front[k];
+			if (!item && ov && ov.customIcon && ov.iconType && ov.iconType !== 'none' && ov.iconStyle && ov.iconStyle !== 'none') {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	function updateBulkIconsToggleBtn() {
+		if (!el.toggleAllIconsBtn) return;
+		const anyVisible = areAnyContactIconsVisible();
+		el.toggleAllIconsBtn.textContent = anyVisible ? 'Ukryj wszystkie ikony' : 'Pokaż wszystkie ikony';
+		el.toggleAllIconsBtn.classList.toggle('is-icons-off', !anyVisible);
+	}
+
+	function toggleAllContactIcons() {
+		pushUndoSnapshot();
+		const hideAll = areAnyContactIconsVisible();
+		if (hideAll) {
+			for (let i = 0; i < BULK_CONTACT_KEYS.length; i++) {
+				const it = state.elementsFront.find(function (x) { return x.key === BULK_CONTACT_KEYS[i]; });
+				if (it && it.iconStyle && it.iconStyle !== 'none') {
+					state.lastBulkIconStyle = it.iconStyle;
+					break;
+				}
+			}
+		}
+		const targetStyle = hideAll ? 'none' : (state.lastBulkIconStyle === 'filled' ? 'filled' : 'line');
+		BULK_CONTACT_KEYS.forEach(function (k) {
+			const nextType = hideAll ? 'none' : BULK_DEFAULT_ICONS[k];
+			const nextStyle = hideAll ? 'none' : targetStyle;
+			state.fieldOverrides.front[k] = Object.assign({}, state.fieldOverrides.front[k] || {}, {
+				customIcon: true, iconType: nextType, iconStyle: nextStyle
+			});
+			state.elementsFront.forEach(function (it) {
+				if (it.key === k) {
+					it.iconType = nextType;
+					it.iconStyle = nextStyle;
+					it.customIcon = true;
+				}
+			});
+		});
+		switchActiveSide('front');
+		refreshFieldInlineControls();
+		updateBulkIconsToggleBtn();
+		updateLineEditorPanel();
+		renderStage();
+		debouncedSaveFormToStorage();
+	}
 
 	function getFormatDims() {
 		if (state.format === '85x55') {
@@ -983,7 +1320,9 @@
 			updateTemplateGalleryActiveState();
 		}
 		refreshFieldInlineControls();
+		updateBulkIconsToggleBtn();
 		updateLineEditorPanel();
+		checkLogoDpiWarning();
 		renderStage();
 	}
 
@@ -1070,30 +1409,43 @@
 		});
 	}
 
+	function matchesStyleFilter(tpl, styleVal) {
+		if (!styleVal || styleVal === 'all') return true;
+		if (styleVal === 'photo') return !!tpl.bgImageFront;
+		const isDark = (typeof tpl.isDarkFront === 'boolean') ? tpl.isDarkFront : (hexLuminance(tpl.bgFront) < 0.45);
+		if (styleVal === 'dark') return isDark;
+		if (styleVal === 'light') return !isDark;
+		return true;
+	}
+
 	function renderTemplateFilters() {
-		if (!el.tplFilters || !CATEGORIES.length) return;
-		el.tplFilters.innerHTML = '';
+		if (!el.catSelect || !CATEGORIES.length) return;
+		el.catSelect.innerHTML = '';
+		const styled = TEMPLATES.filter(function (t) { return matchesStyleFilter(t, state.activeStyle); });
 		CATEGORIES.forEach(function (cat) {
-			const cnt = cat.id === 'all' ? TEMPLATES.length : TEMPLATES.filter(function (t) { return t.cat === cat.id; }).length;
-			const btn = document.createElement('button');
-			btn.type = 'button';
-			btn.className = 'iz-cg-tpl-filter-btn' + (state.activeCat === cat.id ? ' is-active' : '');
-			btn.textContent = cat.label + ' (' + cnt + ')';
-			btn.addEventListener('click', function () {
-				state.activeCat = cat.id;
-				renderTemplateFilters();
-				renderTemplateGallery();
-			});
-			el.tplFilters.appendChild(btn);
+			const cnt = cat.id === 'all' ? styled.length : styled.filter(function (t) { return t.cat === cat.id; }).length;
+			const opt = document.createElement('option');
+			opt.value = cat.id;
+			opt.textContent = cat.label + ' (' + cnt + ')';
+			el.catSelect.appendChild(opt);
 		});
+		el.catSelect.value = state.activeCat;
+		if (el.styleSelect) el.styleSelect.value = state.activeStyle;
 	}
 
 	function renderTemplateGallery() {
 		if (!el.templatesGrid) return;
 		el.templatesGrid.innerHTML = '';
-		const filtered = state.activeCat === 'all'
-			? TEMPLATES
-			: TEMPLATES.filter(function (t) { return t.cat === state.activeCat; });
+		const filtered = TEMPLATES.filter(function (t) {
+			return (state.activeCat === 'all' || t.cat === state.activeCat) && matchesStyleFilter(t, state.activeStyle);
+		});
+		if (!filtered.length) {
+			const empty = document.createElement('div');
+			empty.className = 'iz-cg-tpl-empty';
+			empty.textContent = 'Brak szablonów dla wybranego filtra — zmień kategorię lub styl.';
+			el.templatesGrid.appendChild(empty);
+			return;
+		}
 		filtered.forEach(function (tpl) {
 			const btn = document.createElement('button');
 			btn.type = 'button';
@@ -1104,6 +1456,7 @@
 			btn.querySelector('strong').textContent = tpl.name;
 			btn.querySelector('.iz-cg-tpl-meta span').textContent = tpl.desc;
 			btn.addEventListener('click', function () {
+				pushUndoSnapshot();
 				state.activeTemplateId = tpl.id;
 				debouncedSaveFormToStorage();
 				Promise.all([loadFontFamily(tpl.fontHead), loadFontFamily(tpl.fontBody)]).then(function () {
@@ -1132,11 +1485,14 @@
 		if (!state.logoOrigImg) {
 			state.logoImg = null;
 			state.logoPngData = '';
+			state.logoScaleRatio = 1;
+			checkLogoDpiWarning();
 			return;
 		}
 		const img = state.logoOrigImg;
 		const maxDim = 750;
 		const ratio = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+		state.logoScaleRatio = ratio;
 		const off = document.createElement('canvas');
 		off.width = Math.max(1, Math.round((img.width || 300) * ratio));
 		off.height = Math.max(1, Math.round((img.height || 300) * ratio));
@@ -1299,6 +1655,7 @@
 		state.selectedId = id || null;
 		applySelectionToTransformer(state.selectedId);
 		if (contentLayer) contentLayer.batchDraw();
+		updateCenterHButton();
 		if (!skipPanelUpdate) {
 			updateLineEditorPanel();
 			const selItem = getSelectedElement();
@@ -1483,6 +1840,7 @@
 					bgNode.scaleX(1); bgNode.scaleY(1);
 					if (state.activeSide === 'back') state.bgCustomCroppedBack = true; else state.bgCustomCroppedFront = true;
 				};
+				bgNode.on('dragstart transformstart', function () { pushUndoSnapshot(); });
 				bgNode.on('dragmove', function () { bgLayer.batchDraw(); });
 				bgNode.on('dragend', function () { syncBgBox(); bgLayer.batchDraw(); });
 				bgNode.on('transformend', function () { syncBgBox(); bgLayer.batchDraw(); });
@@ -1583,9 +1941,11 @@
 			grp.on('dragstart', function (e) {
 				e.cancelBubble = true;
 				if (isBgMode) return;
+				pushUndoSnapshot();
 				if (state.selectedId !== item.id) selectNodeInPlace(item.id, true);
 				stage.container().style.cursor = 'grabbing';
 			});
+			grp.on('transformstart', function () { pushUndoSnapshot(); });
 			grp.on('dragmove', function () {
 				contentLayer.batchDraw();
 			});
@@ -1650,9 +2010,11 @@
 			logoNode.on('dragstart', function (e) {
 				e.cancelBubble = true;
 				if (isBgMode) return;
+				pushUndoSnapshot();
 				if (state.selectedId !== '__logo__') selectNodeInPlace('__logo__', true);
 				stage.container().style.cursor = 'grabbing';
 			});
+			logoNode.on('transformstart', function () { pushUndoSnapshot(); });
 			const syncLogoBox = function () {
 				const sx = logoNode.scaleX(), sy = logoNode.scaleY();
 				lb.xMm = +((logoNode.x() / pxPerMm) - oxMm).toFixed(2);
@@ -1673,6 +2035,7 @@
 			logoNode.on('transformend', function () {
 				syncLogoBox();
 				if (state.activeSide === 'back') state.customLogoBack = true; else state.customLogoFront = true;
+				checkLogoDpiWarning();
 				contentLayer.batchDraw();
 			});
 			contentLayer.add(logoNode);
@@ -1750,9 +2113,11 @@
 			qrGrp.on('dragstart', function (e) {
 				e.cancelBubble = true;
 				if (isBgMode) return;
+				pushUndoSnapshot();
 				if (state.selectedId !== '__qr__') selectNodeInPlace('__qr__', true);
 				stage.container().style.cursor = 'grabbing';
 			});
+			qrGrp.on('transformstart', function () { pushUndoSnapshot(); });
 			qrGrp.on('dragmove', function () {
 				contentLayer.batchDraw();
 			});
@@ -1806,6 +2171,7 @@
 		bgLayer.batchDraw();
 		contentLayer.batchDraw();
 		guideLayer.batchDraw();
+		updateCenterHButton();
 	}
 
 	function syncBackLogoControls() {
@@ -1860,6 +2226,29 @@
 	// =========================================================================
 	// ZDARZENIA FORMULARZA
 	// =========================================================================
+	if (el.catSelect) el.catSelect.addEventListener('change', function () {
+		state.activeCat = el.catSelect.value || 'all';
+		renderTemplateGallery();
+	});
+	if (el.styleSelect) el.styleSelect.addEventListener('change', function () {
+		state.activeStyle = el.styleSelect.value || 'all';
+		renderTemplateFilters();
+		renderTemplateGallery();
+	});
+	if (el.toggleAllIconsBtn) el.toggleAllIconsBtn.addEventListener('click', toggleAllContactIcons);
+	if (el.undoBtn) el.undoBtn.addEventListener('click', performUndo);
+	if (el.centerHBtn) el.centerHBtn.addEventListener('click', centerSelectedHorizontally);
+	document.addEventListener('keydown', function (ev) {
+		if (!(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.altKey) return;
+		if (String(ev.key || '').toLowerCase() !== 'z') return;
+		const tag = ev.target && ev.target.tagName ? ev.target.tagName.toUpperCase() : '';
+		if (tag === 'INPUT' || tag === 'TEXTAREA' || (ev.target && ev.target.isContentEditable)) return;
+		if (undoStack.length > 0) {
+			ev.preventDefault();
+			performUndo();
+		}
+	});
+
 	root.querySelectorAll('input[name="iz_cg_format"]').forEach(function (radio) {
 		radio.addEventListener('change', function () {
 			state.format = radio.value === '85x55' ? '85x55' : '90x50';
@@ -1896,6 +2285,7 @@
 			if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
 			syncAccentColorControl();
 			syncQrSizeSliderForActiveSide();
+			checkLogoDpiWarning();
 			return true;
 		}
 		return false;
@@ -1960,11 +2350,13 @@
 		el.logoInput.addEventListener('change', function () {
 			const file = el.logoInput.files && el.logoInput.files[0];
 			if (!file || file.size > 6 * 1024 * 1024) return;
+			const isSvgFile = (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || ''));
 			const reader = new FileReader();
 			reader.onload = function (ev) {
 				const img = new Image();
 				img.onload = function () {
 					state.logoOrigImg = img;
+					state.logoIsSvg = isSvgFile;
 					if (el.logoClear) el.logoClear.hidden = false;
 					if (el.logoBgTools) el.logoBgTools.hidden = false;
 					if (el.logoHint) el.logoHint.textContent = 'Wgrano logo: ' + file.name;
@@ -1978,10 +2370,11 @@
 		});
 	}
 	if (el.logoClear) el.logoClear.addEventListener('click', function () {
-		state.logoOrigImg = null; state.logoImg = null; state.logoPngData = ''; state.logoBgMode = 'none';
+		state.logoOrigImg = null; state.logoImg = null; state.logoPngData = ''; state.logoBgMode = 'none'; state.logoIsSvg = false; state.logoScaleRatio = 1;
 		if (el.logoInput) el.logoInput.value = '';
 		el.logoClear.hidden = true; if (el.logoBgTools) el.logoBgTools.hidden = true;
 		el.logoHint.textContent = 'Maks. 6 MB. Logo dopasuje się proporcjonalnie, a teksty automatycznie zawiną się z zachowaniem 4 mm odstępu.';
+		checkLogoDpiWarning();
 		syncBackLogoControls(); applyActiveTemplate(true, true);
 	});
 	root.querySelectorAll('.iz-cg-logo-bg-btn').forEach(function (btn) {
@@ -2002,11 +2395,12 @@
 	if (el.logoBackInput) el.logoBackInput.addEventListener('change', function () {
 		const file = el.logoBackInput.files && el.logoBackInput.files[0];
 		if (!file || file.size > 2 * 1024 * 1024) return;
+		const isSvgBack = (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || ''));
 		const reader = new FileReader();
 		reader.onload = function (ev) {
 			const img = new Image();
 			img.onload = function () {
-				state.logoBackOrigImg = img; state.logoBackImg = img;
+				state.logoBackOrigImg = img; state.logoBackImg = img; state.logoBackIsSvg = isSvgBack;
 				const off = document.createElement('canvas');
 				off.width = Math.min(750, img.width || 300);
 				off.height = Math.round(off.width * ((img.height || 300) / (img.width || 300)));
@@ -2019,8 +2413,9 @@
 		reader.readAsDataURL(file);
 	});
 	if (el.logoBackClear) el.logoBackClear.addEventListener('click', function () {
-		state.logoBackOrigImg = null; state.logoBackImg = null; state.logoBackPngData = '';
+		state.logoBackOrigImg = null; state.logoBackImg = null; state.logoBackPngData = ''; state.logoBackIsSvg = false;
 		if (el.logoBackInput) el.logoBackInput.value = '';
+		checkLogoDpiWarning();
 		syncBackLogoControls(); applyActiveTemplate(true, true);
 	});
 
@@ -2093,6 +2488,7 @@
 			if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
 			syncAccentColorControl();
 			syncQrSizeSliderForActiveSide();
+			checkLogoDpiWarning();
 			updateLineEditorPanel(); renderStage();
 		});
 	});
@@ -2110,14 +2506,14 @@
 			renderStage();
 		});
 	});
-	root.querySelectorAll('.iz-cg-edit-mode-btn').forEach(function (btn) {
+	root.querySelectorAll('.iz-cg-edit-mode-btn[data-edit-mode]').forEach(function (btn) {
 		btn.addEventListener('click', function () {
 			state.editMode = btn.getAttribute('data-edit-mode') === 'bg' ? 'bg' : 'text';
-			root.querySelectorAll('.iz-cg-edit-mode-btn').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+			root.querySelectorAll('.iz-cg-edit-mode-btn[data-edit-mode]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
 			renderStage();
 		});
 	});
-	if (el.resetPosBtn) el.resetPosBtn.addEventListener('click', function () { applyActiveTemplate(true, false); });
+	if (el.resetPosBtn) el.resetPosBtn.addEventListener('click', function () { pushUndoSnapshot(); applyActiveTemplate(true, false); });
 
 	if (el.bgUpload) el.bgUpload.addEventListener('change', function () {
 		const file = el.bgUpload.files && el.bgUpload.files[0];
@@ -2126,6 +2522,7 @@
 		reader.onload = function (ev) {
 			const img = new Image();
 			img.onload = function () {
+				pushUndoSnapshot();
 				const box = fitBgBoxCover(img);
 				if (state.activeSide === 'back') {
 					state.bgImageBackObj = img; state.bgImageBackData = ev.target.result; state.bgBoxBack = box;
@@ -2144,6 +2541,7 @@
 	});
 	if (el.bgFitBtn) el.bgFitBtn.addEventListener('click', function () {
 		if (getActiveBgObj()) {
+			pushUndoSnapshot();
 			setActiveBgBox(fitBgBoxCover(getActiveBgObj()));
 			if (state.activeSide === 'back') state.bgCustomCroppedBack = false; else state.bgCustomCroppedFront = false;
 			renderStage();
@@ -2152,6 +2550,7 @@
 	if (el.bgCenterBtn) el.bgCenterBtn.addEventListener('click', function () {
 		const b = getActiveBgBox(), d = getFormatDims();
 		if (b) {
+			pushUndoSnapshot();
 			b.xMm = +((d.bleedW - b.wMm) / 2).toFixed(2);
 			b.yMm = +((d.bleedH - b.hMm) / 2).toFixed(2);
 			if (state.activeSide === 'back') state.bgCustomCroppedBack = true; else state.bgCustomCroppedFront = true;
@@ -2159,6 +2558,7 @@
 		}
 	});
 	if (el.bgClearBtn) el.bgClearBtn.addEventListener('click', function () {
+		pushUndoSnapshot();
 		if (state.activeSide === 'back') {
 			state.bgImageBackData = ''; state.bgImageBackObj = null; state.bgBoxBack = null;
 			state.bgPresetBack = ''; state.bgCustomUploadBack = false; state.bgCustomCroppedBack = false;
@@ -2170,11 +2570,13 @@
 		applyActiveTemplate(true, true);
 	});
 	if (el.bgColorInput) el.bgColorInput.addEventListener('input', function () {
+		pushUndoSnapshot(true);
 		if (state.activeSide === 'back') state.bgColorBack = el.bgColorInput.value;
 		else state.bgColorFront = el.bgColorInput.value;
 		renderStage();
 	});
-	function setActiveSideAccentColor(hex) {
+	function setActiveSideAccentColor(hex, isContinuous) {
+		pushUndoSnapshot(!!isContinuous);
 		if (state.activeSide === 'back') {
 			state.accentBack = hex;
 			state.customAccentBack = true;
@@ -2186,7 +2588,7 @@
 		renderStage();
 	}
 	if (el.accentColorInput) el.accentColorInput.addEventListener('input', function () {
-		setActiveSideAccentColor(el.accentColorInput.value);
+		setActiveSideAccentColor(el.accentColorInput.value, true);
 	});
 	if (el.accentDots) el.accentDots.querySelectorAll('.iz-cg-color-dot').forEach(function (dot) {
 		dot.addEventListener('click', function () {
@@ -2196,6 +2598,7 @@
 	});
 
 	if (el.addLineBtn) el.addLineBtn.addEventListener('click', function () {
+		pushUndoSnapshot();
 		const list = getActiveElements();
 		const bg = state.activeSide === 'back' ? state.bgColorBack : state.bgColorFront;
 		const newItem = {
@@ -2228,14 +2631,16 @@
 	if (el.elFont) el.elFont.addEventListener('change', function () {
 		const it = getSelectedElement();
 		if (!it) return;
+		pushUndoSnapshot();
 		it.fontFamily = el.elFont.value;
 		loadFontFamily(it.fontFamily).then(function () { if (contentLayer) contentLayer.batchDraw(); renderStage(); });
 	});
-	if (el.elSize) el.elSize.addEventListener('input', function () { const it = getSelectedElement(); if (it) { it.fontSizePt = Math.max(5, Math.min(36, parseFloat(el.elSize.value) || 8.5)); renderStage(); } });
-	if (el.elBold) el.elBold.addEventListener('click', function () { const it = getSelectedElement(); if (it) { it.bold = !it.bold; updateLineEditorPanel(); renderStage(); } });
+	if (el.elSize) el.elSize.addEventListener('input', function () { const it = getSelectedElement(); if (it) { pushUndoSnapshot(true); it.fontSizePt = Math.max(5, Math.min(36, parseFloat(el.elSize.value) || 8.5)); renderStage(); } });
+	if (el.elBold) el.elBold.addEventListener('click', function () { const it = getSelectedElement(); if (it) { pushUndoSnapshot(); it.bold = !it.bold; updateLineEditorPanel(); renderStage(); } });
 	if (el.elColor) el.elColor.addEventListener('input', function () {
 		const it = getSelectedElement();
 		if (it) {
+			pushUndoSnapshot(true);
 			it.color = el.elColor.value;
 			it.customColor = true;
 			setLastUsedColor(it.color);
@@ -2249,6 +2654,7 @@
 	if (el.elIconType) el.elIconType.addEventListener('change', function () {
 		const it = getSelectedElement();
 		if (it) {
+			pushUndoSnapshot();
 			it.iconType = el.elIconType.value;
 			if (it.iconType === 'none') {
 				it.iconStyle = 'none';
@@ -2260,12 +2666,14 @@
 				state.fieldOverrides[state.activeSide][it.key] = Object.assign({}, state.fieldOverrides[state.activeSide][it.key] || {}, { customIcon: true, iconType: it.iconType, iconStyle: it.iconStyle });
 				refreshFieldInlineControls();
 			}
+			updateBulkIconsToggleBtn();
 			updateLineEditorPanel(); renderStage(); debouncedSaveFormToStorage();
 		}
 	});
 	if (el.elIconStyle) el.elIconStyle.addEventListener('change', function () {
 		const it = getSelectedElement();
 		if (it) {
+			pushUndoSnapshot();
 			it.iconStyle = el.elIconStyle.value;
 			if (it.iconStyle === 'none') {
 				it.iconType = 'none';
@@ -2277,16 +2685,17 @@
 				state.fieldOverrides[state.activeSide][it.key] = Object.assign({}, state.fieldOverrides[state.activeSide][it.key] || {}, { customIcon: true, iconType: it.iconType, iconStyle: it.iconStyle });
 				refreshFieldInlineControls();
 			}
+			updateBulkIconsToggleBtn();
 			updateLineEditorPanel(); renderStage(); debouncedSaveFormToStorage();
 		}
 	});
 	root.querySelectorAll('.iz-cg-align-group .iz-cg-tool-btn').forEach(function (b) {
-		b.addEventListener('click', function () { const it = getSelectedElement(); if (it) { it.align = b.getAttribute('data-align') || 'left'; updateLineEditorPanel(); renderStage(); } });
+		b.addEventListener('click', function () { const it = getSelectedElement(); if (it) { pushUndoSnapshot(); it.align = b.getAttribute('data-align') || 'left'; updateLineEditorPanel(); renderStage(); } });
 	});
 	if (el.elDelete) el.elDelete.addEventListener('click', function () {
 		const list = getActiveElements();
 		const idx = list.findIndex(function (x) { return x.id === state.selectedId; });
-		if (idx >= 0) { list.splice(idx, 1); state.selectedId = null; updateLineEditorPanel(); renderStage(); }
+		if (idx >= 0) { pushUndoSnapshot(); list.splice(idx, 1); state.selectedId = null; updateLineEditorPanel(); renderStage(); }
 	});
 
 	// =========================================================================
@@ -2435,7 +2844,8 @@
 		if (box) box.classList.add('is-field-active');
 	}
 
-	function applyInlineFieldColor(side, fieldKey, hex) {
+	function applyInlineFieldColor(side, fieldKey, hex, isContinuous) {
+		pushUndoSnapshot(!!isContinuous);
 		switchActiveSide(side);
 		setLastUsedColor(hex);
 		state.fieldOverrides[side][fieldKey] = Object.assign({}, state.fieldOverrides[side][fieldKey] || {}, {
@@ -2457,9 +2867,11 @@
 	}
 
 	function applyInlineFieldIcon(side, fieldKey, iconType, iconStyle) {
+		pushUndoSnapshot();
 		switchActiveSide(side);
 		const normType = (iconType && iconType !== 'none' && iconStyle !== 'none') ? iconType : 'none';
 		const normStyle = (normType === 'none') ? 'none' : (iconStyle === 'filled' ? 'filled' : 'line');
+		if (normStyle !== 'none') state.lastBulkIconStyle = normStyle;
 		state.fieldOverrides[side][fieldKey] = Object.assign({}, state.fieldOverrides[side][fieldKey] || {}, {
 			customIcon: true, iconType: normType, iconStyle: normStyle
 		});
@@ -2475,6 +2887,7 @@
 		});
 		if (firstId) state.selectedId = firstId;
 		refreshFieldInlineControls();
+		updateBulkIconsToggleBtn();
 		updateLineEditorPanel();
 		renderStage();
 		debouncedSaveFormToStorage();
@@ -2573,7 +2986,7 @@
 			colorInput.title = 'Kolor tekstu';
 			colorInput.value = '#000000';
 			colorInput.addEventListener('input', function () {
-				applyInlineFieldColor(t.side, t.key, colorInput.value);
+				applyInlineFieldColor(t.side, t.key, colorInput.value, true);
 			});
 			bar.appendChild(colorInput);
 
