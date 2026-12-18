@@ -4,6 +4,7 @@
 
 .iz-cg-app,
 .iz-cg-wrap {
+	position: relative;
 	max-width: 1320px !important;
 	width: 100% !important;
 	margin: 20px auto 44px !important;
@@ -1146,6 +1147,98 @@ html body.iz-aqua-site .vc_row {
 	flex-wrap: wrap;
 	gap: 8px;
 	margin-bottom: 12px;
+}
+
+.iz-cg-confirm-popover {
+	position: absolute;
+	z-index: 50;
+	background: #ffffff;
+	border: 1px solid #cbd5e1;
+	border-radius: 10px;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+	padding: 10px 12px;
+	width: max-content;
+	max-width: 260px;
+	color: #0f172a;
+}
+
+.iz-cg-confirm-popover::before,
+.iz-cg-confirm-popover::after {
+	content: "";
+	position: absolute;
+	left: var(--iz-pop-arrow-x, 50%);
+	transform: translateX(-50%);
+	width: 0;
+	height: 0;
+	border-style: solid;
+}
+
+.iz-cg-confirm-popover::before {
+	top: -7px;
+	border-width: 0 7px 7px 7px;
+	border-color: transparent transparent #cbd5e1 transparent;
+}
+
+.iz-cg-confirm-popover::after {
+	top: -6px;
+	border-width: 0 6px 6px 6px;
+	border-color: transparent transparent #ffffff transparent;
+}
+
+.iz-cg-confirm-popover.is-above::before {
+	top: auto;
+	bottom: -7px;
+	border-width: 7px 7px 0 7px;
+	border-color: #cbd5e1 transparent transparent transparent;
+}
+
+.iz-cg-confirm-popover.is-above::after {
+	top: auto;
+	bottom: -6px;
+	border-width: 6px 6px 0 6px;
+	border-color: #ffffff transparent transparent transparent;
+}
+
+.iz-cg-confirm-popover__msg {
+	font-size: 12.5px;
+	font-weight: 700;
+	line-height: 1.35;
+	color: #0f172a;
+	margin-bottom: 8px;
+}
+
+.iz-cg-confirm-popover__actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.iz-cg-confirm-popover__btn {
+	padding: 5px 10px;
+	border-radius: 7px;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.25;
+	cursor: pointer;
+	border: 1px solid #cbd5e1;
+	background: #ffffff;
+	color: #334155;
+}
+
+.iz-cg-confirm-popover__btn--confirm {
+	border-color: #dc2626;
+	background: #dc2626;
+	color: #ffffff;
+}
+
+.iz-cg-confirm-popover__btn--confirm:hover {
+	border-color: #b91c1c;
+	background: #b91c1c;
+}
+
+.iz-cg-confirm-popover__btn--cancel:hover {
+	background: #f8fafc;
+	border-color: #94a3b8;
 }
 .iz-cg-back-fields {
 	margin-top: 12px;

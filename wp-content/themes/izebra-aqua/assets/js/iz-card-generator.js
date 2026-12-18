@@ -2655,6 +2655,105 @@
 		});
 	});
 
+	let activeConfirmPopover = null;
+	let activeConfirmAnchor = null;
+
+	function closeConfirmPopover() {
+		if (activeConfirmPopover && activeConfirmPopover.parentNode) {
+			activeConfirmPopover.parentNode.removeChild(activeConfirmPopover);
+		}
+		activeConfirmPopover = null;
+		activeConfirmAnchor = null;
+		document.removeEventListener('mousedown', onPopoverOutsidePointer, true);
+		document.removeEventListener('keydown', onPopoverKeydown, true);
+	}
+
+	function onPopoverOutsidePointer(ev) {
+		if (!activeConfirmPopover) return;
+		if (activeConfirmPopover.contains(ev.target)) return;
+		if (activeConfirmAnchor && activeConfirmAnchor.contains(ev.target)) return;
+		closeConfirmPopover();
+	}
+
+	function onPopoverKeydown(ev) {
+		if (ev.key === 'Escape') {
+			ev.preventDefault();
+			closeConfirmPopover();
+		}
+	}
+
+	function showConfirmPopover(anchorBtn, message, confirmLabel, onConfirm) {
+		if (!anchorBtn) {
+			if (typeof onConfirm === 'function') onConfirm();
+			return;
+		}
+		if (activeConfirmPopover && activeConfirmAnchor === anchorBtn) {
+			closeConfirmPopover();
+			return;
+		}
+		closeConfirmPopover();
+
+		const pop = document.createElement('div');
+		pop.className = 'iz-cg-confirm-popover';
+		pop.setAttribute('role', 'dialog');
+		pop.setAttribute('aria-modal', 'false');
+
+		const msgEl = document.createElement('div');
+		msgEl.className = 'iz-cg-confirm-popover__msg';
+		msgEl.textContent = message;
+
+		const actionsEl = document.createElement('div');
+		actionsEl.className = 'iz-cg-confirm-popover__actions';
+
+		const yesBtn = document.createElement('button');
+		yesBtn.type = 'button';
+		yesBtn.className = 'iz-cg-confirm-popover__btn iz-cg-confirm-popover__btn--confirm';
+		yesBtn.textContent = confirmLabel;
+		yesBtn.addEventListener('click', function () {
+			closeConfirmPopover();
+			if (typeof onConfirm === 'function') onConfirm();
+		});
+
+		const cancelBtn = document.createElement('button');
+		cancelBtn.type = 'button';
+		cancelBtn.className = 'iz-cg-confirm-popover__btn iz-cg-confirm-popover__btn--cancel';
+		cancelBtn.textContent = 'Anuluj';
+		cancelBtn.addEventListener('click', closeConfirmPopover);
+
+		actionsEl.appendChild(yesBtn);
+		actionsEl.appendChild(cancelBtn);
+		pop.appendChild(msgEl);
+		pop.appendChild(actionsEl);
+
+		pop.style.visibility = 'hidden';
+		root.appendChild(pop);
+
+		const rootRect = root.getBoundingClientRect();
+		const btnRect = anchorBtn.getBoundingClientRect();
+		const popW = pop.offsetWidth || 220;
+		const popH = pop.offsetHeight || 76;
+		const btnCenterX = (btnRect.left - rootRect.left) + (btnRect.width / 2);
+		const maxLeft = Math.max(8, (root.clientWidth || rootRect.width) - popW - 8);
+		const left = Math.max(8, Math.min(maxLeft, btnCenterX - (popW / 2)));
+		const arrowX = Math.max(14, Math.min(popW - 14, btnCenterX - left));
+
+		const openAbove = (btnRect.bottom + popH + 14 > window.innerHeight) && (btnRect.top - popH - 14 > 0);
+		const top = openAbove
+			? ((btnRect.top - rootRect.top) - popH - 8)
+			: ((btnRect.bottom - rootRect.top) + 8);
+
+		pop.classList.toggle('is-above', openAbove);
+		pop.style.left = Math.round(left) + 'px';
+		pop.style.top = Math.round(top) + 'px';
+		pop.style.setProperty('--iz-pop-arrow-x', Math.round(arrowX) + 'px');
+		pop.style.visibility = 'visible';
+
+		activeConfirmPopover = pop;
+		activeConfirmAnchor = anchorBtn;
+		document.addEventListener('mousedown', onPopoverOutsidePointer, true);
+		document.addEventListener('keydown', onPopoverKeydown, true);
+	}
+
 	function hasCustomTextData() {
 		const keys = Object.keys(SAMPLE_FIELDS);
 		for (let i = 0; i < keys.length; i++) {
@@ -2673,18 +2772,26 @@
 	}
 
 	if (el.clearFieldsBtn) el.clearFieldsBtn.addEventListener('click', function () {
-		if (hasCustomTextData() && !window.confirm('Czy na pewno chcesz usunąć wpisane dane? Tej operacji nie można cofnąć.')) {
+		const doClear = function () {
+			Object.keys(fieldsData).forEach(function (k) { fieldsData[k] = ''; });
+			syncInputsFromState(); saveFormToStorage(); applyActiveTemplate(true);
+		};
+		if (!hasCustomTextData()) {
+			doClear();
 			return;
 		}
-		Object.keys(fieldsData).forEach(function (k) { fieldsData[k] = ''; });
-		syncInputsFromState(); saveFormToStorage(); applyActiveTemplate(true);
+		showConfirmPopover(el.clearFieldsBtn, 'Usunąć wpisane dane?', 'Tak, usuń', doClear);
 	});
 	if (el.restoreFieldsBtn) el.restoreFieldsBtn.addEventListener('click', function () {
-		if (hasCustomTextData() && !window.confirm('Czy na pewno chcesz nadpisać wpisane dane przykładowymi? Tej operacji nie można cofnąć.')) {
+		const doRestore = function () {
+			Object.assign(fieldsData, SAMPLE_FIELDS);
+			syncInputsFromState(); saveFormToStorage(); applyActiveTemplate(true);
+		};
+		if (!hasCustomTextData()) {
+			doRestore();
 			return;
 		}
-		Object.assign(fieldsData, SAMPLE_FIELDS);
-		syncInputsFromState(); saveFormToStorage(); applyActiveTemplate(true);
+		showConfirmPopover(el.restoreFieldsBtn, 'Nadpisać wpisane dane?', 'Tak, przywróć', doRestore);
 	});
 	if (el.backMode) el.backMode.addEventListener('change', function () {
 		state.backMode = el.backMode.value === 'offer' ? 'offer' : 'center-brand';
@@ -2870,9 +2977,15 @@
 		});
 	});
 	if (el.resetPosBtn) el.resetPosBtn.addEventListener('click', function () {
-		if (state.elementsFront.some(function (it) { return it && it.customAdded && String(it.text || '').trim() !== ''; }) && !window.confirm('Czy na pewno chcesz usunąć dodane ręcznie linijki i zresetować układ?')) return;
-		pushUndoSnapshot();
-		applyActiveTemplate(true, false);
+		const doReset = function () {
+			pushUndoSnapshot();
+			applyActiveTemplate(true, false);
+		};
+		if (state.elementsFront.some(function (it) { return it && it.customAdded && String(it.text || '').trim() !== ''; })) {
+			showConfirmPopover(el.resetPosBtn, 'Zresetować układ i dodane linijki?', 'Tak, resetuj', doReset);
+			return;
+		}
+		doReset();
 	});
 
 	if (el.bgUpload) el.bgUpload.addEventListener('change', function () {
@@ -3460,6 +3573,7 @@
 		if (previewCol) previewCol.style.transform = '';
 		let wasMobile = window.innerWidth <= 960;
 		window.addEventListener('resize', function () {
+			closeConfirmPopover();
 			const isMobile = window.innerWidth <= 960;
 			if (isMobile || wasMobile !== isMobile) {
 				wasMobile = isMobile;
