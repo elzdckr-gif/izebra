@@ -1779,9 +1779,15 @@
 		const stageWMm = isWork ? d.bleedW : d.trimW;
 		const stageHMm = isWork ? d.bleedH : d.trimH;
 		let pxPerMm = getPxPerMm();
-		if (!forceDesktopScale && window.innerWidth <= 960) {
-			const availW = Math.max(220, Math.min(390, (el.konvaMount.parentElement ? el.konvaMount.parentElement.clientWidth : window.innerWidth - 40) - 10));
-			pxPerMm = Math.min(availW / stageWMm, 168 / stageHMm);
+		if (!forceDesktopScale) {
+			const scrollEl = el.konvaMount.parentElement;
+			if (window.innerWidth <= 960) {
+				const availW = Math.max(220, Math.min(390, (scrollEl ? scrollEl.clientWidth : window.innerWidth - 40) - 10));
+				pxPerMm = Math.min(availW / stageWMm, 168 / stageHMm);
+			} else if (state.zoom <= 1 && scrollEl && scrollEl.clientWidth > 120) {
+				const availDesktopW = Math.max(260, scrollEl.clientWidth - 38);
+				pxPerMm = Math.min(pxPerMm, availDesktopW / stageWMm);
+			}
 		}
 		const stageW = Math.round(stageWMm * pxPerMm);
 		const stageH = Math.round(stageHMm * pxPerMm);
@@ -1954,13 +1960,6 @@
 			const gapPx = 1.6 * pxPerMm;
 			const iconGap = hasIcon ? (iconSizePx + gapPx) : 0;
 
-			const grp = new Konva.Group({
-				x: (oxMm + item.xMm) * pxPerMm,
-				y: (oyMm + item.yMm) * pxPerMm,
-				draggable: !isBgMode,
-				listening: !isBgMode,
-				name: 'iz-text-group'
-			});
 			const availTextW = Math.max(14, boxW - iconGap);
 			const textNode = new Konva.Text({
 				text: txtStr, fontFamily: item.fontFamily || 'Montserrat', fontSize: fontPx,
@@ -2004,14 +2003,28 @@
 				textNode.align('left');
 			}
 			textNode.width(tightTextW);
-			textNode.x(textX); textNode.y(0);
 			const finalH = Math.max(measuredH, textNode.height());
 
-			const hitLeft = hasIcon ? Math.min(textX - iconGap, iconCx - iconSizePx * 0.6) : textX;
-			const totalW = Math.max(18, (textX + tightTextW) - hitLeft);
+			// Umieszczamy grupę dokładnie w lewym górnym rogu bloku tekst+ikona (zero pustego przesunięcia po lewej)
+			const blockOffsetX = hasIcon ? Math.min(textX - iconGap, iconCx - iconSizePx * 0.55) : textX;
+			const localIconCx = iconCx - blockOffsetX;
+			const localTextX = textX - blockOffsetX;
+			const totalW = Math.max(18, localTextX + tightTextW);
 			const totalH = Math.max(12, finalH);
+
+			textNode.x(localTextX);
+			textNode.y(0);
+
+			const grp = new Konva.Group({
+				x: (oxMm + item.xMm) * pxPerMm + blockOffsetX,
+				y: (oyMm + item.yMm) * pxPerMm,
+				draggable: !isBgMode,
+				listening: !isBgMode,
+				name: 'iz-text-group'
+			});
+
 			const hitRect = new Konva.Rect({
-				x: hitLeft - 3, y: -3, width: totalW + 6, height: totalH + 6,
+				x: -3, y: -3, width: totalW + 6, height: totalH + 6,
 				fill: 'rgba(255,255,255,0.004)', listening: !isBgMode, perfectDrawEnabled: false, shadowForStrokeEnabled: false,
 				name: 'iz-text-hit',
 				hitFunc: function (ctx, shape) {
@@ -2022,7 +2035,7 @@
 				}
 			});
 			grp.add(hitRect);
-			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, iconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor, !isBgMode));
+			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, localIconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor, !isBgMode));
 			grp.add(textNode);
 
 			grp.on('mouseenter', function () {
@@ -2032,24 +2045,24 @@
 				if (!isDraggingNode) setStageCursor('default');
 			});
 			grp.on('mousedown touchstart', function (e) {
-				e.cancelBubble = true;
 				if (isBgMode) return;
+				e.cancelBubble = true;
 				setStageCursor('grabbing');
 				grp.moveToTop();
-				selectNodeInPlace(item.id);
+				selectNodeInPlace(item.id, true);
 			});
 			grp.on('mouseup touchend', function () {
 				if (!isBgMode && !isDraggingNode) setStageCursor('grab');
 			});
 			grp.on('click tap', function (e) {
-				e.cancelBubble = true;
 				if (isBgMode) return;
+				e.cancelBubble = true;
 				grp.moveToTop();
-				selectNodeInPlace(item.id);
+				selectNodeInPlace(item.id, false);
 			});
 			grp.on('dragstart', function (e) {
-				e.cancelBubble = true;
 				if (isBgMode) return;
+				e.cancelBubble = true;
 				isDraggingNode = true;
 				pushUndoSnapshot();
 				grp.moveToTop();
@@ -2066,15 +2079,21 @@
 				setStageCursor('grab');
 				item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
 				item.yMm = +((grp.y() / pxPerMm) - oyMm).toFixed(2);
+				if (item.align !== 'left') {
+					item.align = 'left';
+					item.maxWMm = Math.max(20, Math.min(d.trimW - 4, +((totalW / pxPerMm) + 4).toFixed(2)));
+				}
 				item.customPosition = true;
 				if (item.key) {
 					state.fieldOverrides[state.activeSide][item.key] = Object.assign(
 						{},
 						state.fieldOverrides[state.activeSide][item.key] || {},
-						{ customPosition: true, xMm: item.xMm, yMm: item.yMm }
+						{ customPosition: true, xMm: item.xMm, yMm: item.yMm, align: item.align, maxWMm: item.maxWMm }
 					);
 				}
 				updateLineEditorPanel();
+				const selFieldEl = item.key ? root.querySelector('[data-field="' + item.key + '"]') : null;
+				if (selFieldEl) setActiveFieldBox(selFieldEl.closest('.iz-cg-field'));
 				contentLayer.batchDraw();
 				debouncedSaveFormToStorage();
 			});
@@ -2082,7 +2101,8 @@
 				const sx = grp.scaleX(), sy = grp.scaleY();
 				item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
 				item.yMm = +((grp.y() / pxPerMm) - oyMm).toFixed(2);
-				item.maxWMm = Math.max(16, Math.min(84, +(item.maxWMm * sx).toFixed(2)));
+				item.align = 'left';
+				item.maxWMm = Math.max(16, Math.min(84, +((totalW * sx) / pxPerMm + 2).toFixed(2)));
 				if (Math.abs(sy - 1) > 0.02) {
 					item.fontSizePt = Math.max(5, Math.min(32, +(item.fontSizePt * sy).toFixed(1)));
 				}
@@ -2091,7 +2111,7 @@
 					state.fieldOverrides[state.activeSide][item.key] = Object.assign(
 						{},
 						state.fieldOverrides[state.activeSide][item.key] || {},
-						{ customPosition: true, xMm: item.xMm, yMm: item.yMm, maxWMm: item.maxWMm, fontSizePt: item.fontSizePt }
+						{ customPosition: true, xMm: item.xMm, yMm: item.yMm, align: item.align, maxWMm: item.maxWMm, fontSizePt: item.fontSizePt }
 					);
 				}
 				grp.scaleX(1); grp.scaleY(1);
