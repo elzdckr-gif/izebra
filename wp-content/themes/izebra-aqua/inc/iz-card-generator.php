@@ -802,8 +802,8 @@ add_shortcode( 'iz_card_generator', function() {
 						<button type="button" class="iz-cg-mode-btn" data-mode="trimmed">Podgląd po przycięciu</button>
 					</div>
 					<div class="iz-cg-edit-mode-toggle iz-cg-edit-mode-toggle--3" role="group" aria-label="Tryb pracy myszy i wyrównanie">
-						<button type="button" class="iz-cg-edit-mode-btn is-active" data-edit-mode="text">&#9998; Edytuj elementy</button>
-						<button type="button" class="iz-cg-edit-mode-btn" data-edit-mode="bg">&#128444; Kadruj tło</button>
+						<button type="button" class="iz-cg-edit-mode-btn is-active" data-edit-mode="edit" aria-pressed="true">&#9998; Edytuj elementy</button>
+						<button type="button" class="iz-cg-edit-mode-btn" data-edit-mode="bg" aria-pressed="false">&#128444; Kadruj tło</button>
 						<button type="button" class="iz-cg-edit-mode-btn iz-cg-edit-mode-btn--center" id="iz-cg-center-h-btn" title="Wyśrodkuj zaznaczony tekst, logo lub kod QR w poziomie" disabled>&#8596; Wyśrodkuj</button>
 					</div>
 				</div>
