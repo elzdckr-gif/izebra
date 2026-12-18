@@ -396,51 +396,52 @@ if ( ! function_exists( 'iz_render_google_branches_section' ) ) {
 }
 add_shortcode( 'iz_google_branches_section', 'iz_render_google_branches_section' );
 
-if ( ! function_exists( 'iz_upgrade_clients_logo_carousel_markup' ) ) {
+if ( ! function_exists( 'iz_render_native_clients_logo_carousel' ) ) {
     /**
-     * Podmienia wyjście shortcode [logo-carousel] (Kiwi Logo Carousel / bxSlider) na płynną karuzelę
-     * napędzaną dokładnie tym samym silnikiem co „Opinie naszych klientów w Google” ([data-iz-reviews-carousel]):
-     * nieskończona pętla, pełna wysokość kart bez ucinania, object-fit: contain, pauza po najechaniu i mobile.
+     * Natywny shortcode [logo-carousel] dla sekcji „Nasi Klienci” na stronie głównej.
+     * Pobiera 18 logotypów bezpośrednio z Biblioteki Mediów WordPressa (bez zależności od wtyczki
+     * Kiwi Logo Carousel / bxSlider) i korzysta z tego samego płynnego silnika przewijania co opinie Google.
      */
-    function iz_upgrade_clients_logo_carousel_markup( $output, $tag ) {
-        if ( $tag !== 'logo-carousel' || ! is_string( $output ) || stripos( $output, '<img' ) === false ) {
-            return $output;
-        }
+    function iz_render_native_clients_logo_carousel( $atts = array() ) {
+        $media_items = array(
+            array( 'id' => 71931, 'label' => 'Land Rover' ),
+            array( 'id' => 71943, 'label' => 'Uczelnia Łazarskiego' ),
+            array( 'id' => 71933, 'label' => 'Nova' ),
+            array( 'id' => 71937, 'label' => 'Grupa' ),
+            array( 'id' => 71942, 'label' => 'MER' ),
+            array( 'id' => 71938, 'label' => 'Marbud' ),
+            array( 'id' => 71941, 'label' => 'Klient drukarni iZebra.pl' ),
+            array( 'id' => 71858, 'label' => "L'Oréal" ),
+            array( 'id' => 71857, 'label' => 'PZU' ),
+            array( 'id' => 71856, 'label' => 'Noodle' ),
+            array( 'id' => 71855, 'label' => 'ISS' ),
+            array( 'id' => 71854, 'label' => '7th Street' ),
+            array( 'id' => 71853, 'label' => 'CMOH' ),
+            array( 'id' => 71852, 'label' => 'Jupiter' ),
+            array( 'id' => 71851, 'label' => 'Beton' ),
+            array( 'id' => 71850, 'label' => 'Schwarzmüller' ),
+            array( 'id' => 71849, 'label' => 'FM' ),
+            array( 'id' => 71848, 'label' => 'AVON' ),
+        );
 
         $logos = array();
-        $seen  = array();
-        if ( preg_match_all( '/<img\b[^>]*>/i', $output, $matches ) ) {
-            foreach ( $matches[0] as $img_tag ) {
-                $src = '';
-                if ( preg_match( '/\bdata-src=["\']([^"\']+)["\']/i', $img_tag, $m ) ) {
-                    $src = trim( $m[1] );
-                } elseif ( preg_match( '/\bsrc=["\']([^"\']+)["\']/i', $img_tag, $m ) ) {
-                    $src = trim( $m[1] );
-                }
-                if ( $src === '' || stripos( $src, 'data:image' ) === 0 ) {
-                    continue;
-                }
-                $key = strtolower( $src );
-                if ( isset( $seen[ $key ] ) ) {
-                    continue;
-                }
-                $seen[ $key ] = true;
-
-                $alt = 'Klient drukarni iZebra.pl';
-                if ( preg_match( '/\balt=["\']([^"\']*)["\']/i', $img_tag, $am ) && trim( $am[1] ) !== '' ) {
-                    $alt = trim( $am[1] );
-                } elseif ( preg_match( '/\btitle=["\']([^"\']*)["\']/i', $img_tag, $tm ) && trim( $tm[1] ) !== '' ) {
-                    $alt = trim( $tm[1] );
-                }
-                $logos[] = array(
-                    'src' => $src,
-                    'alt' => $alt,
-                );
+        foreach ( $media_items as $item ) {
+            $att_id = (int) $item['id'];
+            $src    = wp_get_attachment_image_url( $att_id, 'medium' );
+            if ( ! $src ) {
+                $src = wp_get_attachment_url( $att_id );
             }
+            if ( ! $src ) {
+                continue;
+            }
+            $logos[] = array(
+                'src' => (string) $src,
+                'alt' => (string) $item['label'],
+            );
         }
 
         if ( empty( $logos ) ) {
-            return $output;
+            return '';
         }
 
         // Podwójna sekwencja dla płynnej, nieskończonej pętli bez przeskoku
@@ -476,4 +477,6 @@ if ( ! function_exists( 'iz_upgrade_clients_logo_carousel_markup' ) ) {
         return ob_get_clean();
     }
 }
-add_filter( 'do_shortcode_tag', 'iz_upgrade_clients_logo_carousel_markup', 20, 2 );
+add_action( 'init', function() {
+    add_shortcode( 'logo-carousel', 'iz_render_native_clients_logo_carousel' );
+}, 99 );
