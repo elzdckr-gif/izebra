@@ -2009,11 +2009,15 @@
 			const blockOffsetX = hasIcon ? Math.min(textX - iconGap, iconCx - iconSizePx * 0.55) : textX;
 			const localIconCx = iconCx - blockOffsetX;
 			const localTextX = textX - blockOffsetX;
-			const totalW = Math.max(18, localTextX + tightTextW);
-			const totalH = Math.max(12, finalH);
+			// Rzeczywista szerokość całej zawartości grupy: ikona + odstęp + cały tekst (z zapasem na różnice metryk fontu)
+			const realTextW = Math.max(tightTextW, Math.ceil((typeof textNode.getTextWidth === 'function' ? textNode.getTextWidth() : 0) + 4));
+			const iconOffset = hasIcon ? localTextX : 0;
+			const totalW = Math.max(18, iconOffset + realTextW + (hasIcon ? 0 : localTextX));
+			const totalH = Math.max(12, finalH, hasIcon ? iconSizePx * 1.25 : 0);
 
 			textNode.x(localTextX);
 			textNode.y(0);
+			textNode.listening(!isBgMode);
 
 			const grp = new Konva.Group({
 				x: (oxMm + item.xMm) * pxPerMm + blockOffsetX,
@@ -2023,20 +2027,23 @@
 				name: 'iz-text-group'
 			});
 
+			// Ikona i tekst najpierw (spód grupy), a niewidzialny hitRect NA WIERZCHU — jeden solidny obszar trafienia
+			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, localIconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor, !isBgMode));
+			grp.add(textNode);
+
 			const hitRect = new Konva.Rect({
-				x: -3, y: -3, width: totalW + 6, height: totalH + 6,
+				x: -4, y: -4, width: totalW + 8, height: totalH + 8,
 				fill: 'rgba(255,255,255,0.004)', listening: !isBgMode, perfectDrawEnabled: false, shadowForStrokeEnabled: false,
 				name: 'iz-text-hit',
-				hitFunc: function (ctx, shape) {
-					ctx.beginPath();
-					ctx.rect(0, 0, shape.width(), shape.height());
-					ctx.closePath();
-					ctx.fillShape(shape);
+				hitFunc: function (context, shape) {
+					context.beginPath();
+					context.rect(0, 0, shape.width(), shape.height());
+					context.closePath();
+					context.fillStrokeShape(shape);
 				}
 			});
 			grp.add(hitRect);
-			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, localIconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor, !isBgMode));
-			grp.add(textNode);
+			hitRect.moveToTop();
 
 			grp.on('mouseenter', function () {
 				if (!isBgMode && !isDraggingNode) setStageCursor('grab');
