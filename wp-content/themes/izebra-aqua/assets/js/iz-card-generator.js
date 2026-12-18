@@ -1140,6 +1140,7 @@
 
 		let res = runStack(1.5, 3.0, 1.0);
 		if (res.bottomY > bottomLimitY) res = runStack(1.0, 2.0, 1.0);
+		if (res.bottomY > bottomLimitY) res = runStack(0.85, 1.6, 1.0);
 		let scale = 0.94;
 		while (res.bottomY > bottomLimitY && scale >= 0.66) {
 			res = runStack(0.75, 1.4, scale);
@@ -1580,11 +1581,10 @@
 		outImg.src = dataUrl;
 	}
 
-	function createKonvaIconGroup(type, style, cx, cy, halfPx, color, bgHex, isListening) {
-		const listenFlag = !!isListening;
-		const grp = new Konva.Group({ x: cx, y: cy, listening: listenFlag });
-		const r = Math.max(3, halfPx), lw = Math.max(0.9, r * 0.28), filled = (style === 'filled');
-		const baseOpt = { listening: listenFlag, perfectDrawEnabled: false, shadowForStrokeEnabled: false };
+	function createKonvaIconGroup(type, style, cx, cy, halfPx, color, bgHex) {
+		const grp = new Konva.Group({ x: cx, y: cy, listening: false });
+		const r = Math.max(3, halfPx), lw = Math.max(1.0, r * 0.28), filled = (style === 'filled');
+		const baseOpt = { listening: false, perfectDrawEnabled: false, shadowForStrokeEnabled: false };
 		const iconLum = hexLuminance(color);
 		const bgLum = hexLuminance(bgHex);
 		const cutoutHex = (Math.abs(iconLum - bgLum) < 0.26) ? (iconLum < 0.5 ? '#FFFFFF' : '#0F172A') : bgHex;
@@ -1601,11 +1601,11 @@
 			if (filled) {
 				const ew = r * 1.24, eh = r * 0.86;
 				grp.add(new Konva.Circle(Object.assign({ x: 0, y: 0, radius: r * 1.15, fill: color }, baseOpt)));
-				grp.add(new Konva.Rect(Object.assign({ x: -ew / 2, y: -eh / 2, width: ew, height: eh, stroke: cutoutHex, strokeWidth: lw * 0.95, cornerRadius: 0.6 }, baseOpt)));
-				grp.add(new Konva.Line(Object.assign({ points: [-ew / 2, -eh / 2, 0, eh * 0.12, ew / 2, -eh / 2], stroke: cutoutHex, strokeWidth: lw * 0.95, lineJoin: 'round' }, baseOpt)));
+				grp.add(new Konva.Rect(Object.assign({ x: -ew / 2, y: -eh / 2, width: ew, height: eh, stroke: cutoutHex, strokeWidth: lw * 0.95, cornerRadius: 0.6, fillEnabled: false }, baseOpt)));
+				grp.add(new Konva.Line(Object.assign({ points: [-ew / 2, -eh / 2, 0, eh * 0.12, ew / 2, -eh / 2], stroke: cutoutHex, strokeWidth: lw * 0.95, lineJoin: 'round', lineCap: 'round' }, baseOpt)));
 			} else {
-				grp.add(new Konva.Rect(Object.assign({ x: -r, y: -r * 0.68, width: r * 2, height: r * 1.36, stroke: color, strokeWidth: lw }, baseOpt)));
-				grp.add(new Konva.Line(Object.assign({ points: [-r * 0.9, -r * 0.55, 0, r * 0.16, r * 0.9, -r * 0.55], stroke: color, strokeWidth: lw }, baseOpt)));
+				grp.add(new Konva.Rect(Object.assign({ x: -r, y: -r * 0.68, width: r * 2, height: r * 1.36, stroke: color, strokeWidth: lw, lineJoin: 'round', fillEnabled: false }, baseOpt)));
+				grp.add(new Konva.Line(Object.assign({ points: [-r * 0.9, -r * 0.55, 0, r * 0.16, r * 0.9, -r * 0.55], stroke: color, strokeWidth: lw, lineJoin: 'round', lineCap: 'round' }, baseOpt)));
 			}
 		} else if (type === 'website') {
 			if (filled) {
@@ -1663,7 +1663,7 @@
 				}
 			});
 			stage.on('mousemove', function (e) {
-				if (isDraggingNode) return;
+				if (isDraggingNode || state.editMode === 'bg') return;
 				const t = e.target;
 				if (!t || t === stage) {
 					setStageCursor('default');
@@ -1672,15 +1672,16 @@
 				let cur = t;
 				let isDraggableTarget = false;
 				while (cur && cur !== stage) {
+					if (typeof cur.getClassName === 'function' && cur.getClassName() === 'Transformer') {
+						return;
+					}
 					if (typeof cur.draggable === 'function' && cur.draggable()) {
 						isDraggableTarget = true;
 						break;
 					}
 					cur = typeof cur.getParent === 'function' ? cur.getParent() : null;
 				}
-				if (isDraggableTarget) {
-					setStageCursor('grab');
-				}
+				setStageCursor(isDraggableTarget ? 'grab' : 'default');
 			});
 			stage.on('mouseup touchend', function () {
 				if (!isDraggingNode && state.editMode !== 'bg' && contentLayer) {
@@ -1960,6 +1961,14 @@
 			const gapPx = 1.6 * pxPerMm;
 			const iconGap = hasIcon ? (iconSizePx + gapPx) : 0;
 
+			const grp = new Konva.Group({
+				x: (oxMm + item.xMm) * pxPerMm,
+				y: (oyMm + item.yMm) * pxPerMm,
+				draggable: !isBgMode,
+				listening: !isBgMode,
+				name: 'iz-text-group'
+			});
+
 			const availTextW = Math.max(14, boxW - iconGap);
 			const textNode = new Konva.Text({
 				text: txtStr, fontFamily: item.fontFamily || 'Montserrat', fontSize: fontPx,
@@ -1967,7 +1976,6 @@
 				width: availTextW, wrap: 'word', lineHeight: 1.25, align: item.align || 'left',
 				listening: !isBgMode, perfectDrawEnabled: false, shadowForStrokeEnabled: false
 			});
-			const measuredH = Math.max(fontPx * 1.25, textNode.height());
 			let measuredLineW = 0;
 			if (Array.isArray(textNode.textArr) && textNode.textArr.length) {
 				measuredLineW = textNode.textArr.reduce(function (mx, ln) { return Math.max(mx, ln.width || 0); }, 0);
@@ -1980,7 +1988,7 @@
 			}
 			measuredLineW = Math.min(availTextW, Math.max(8, measuredLineW));
 
-			const tightTextW = Math.min(availTextW, Math.max(14, Math.ceil(measuredLineW + 6)));
+			const tightTextW = Math.min(availTextW, Math.max(14, Math.ceil(measuredLineW + 4)));
 			let textX = iconGap;
 			let iconCx = iconSizePx * 0.5;
 			if (hasIcon) {
@@ -2003,47 +2011,27 @@
 				textNode.align('left');
 			}
 			textNode.width(tightTextW);
-			const finalH = Math.max(measuredH, textNode.height());
-
-			// Umieszczamy grupę dokładnie w lewym górnym rogu bloku tekst+ikona (zero pustego przesunięcia po lewej)
-			const blockOffsetX = hasIcon ? Math.min(textX - iconGap, iconCx - iconSizePx * 0.55) : textX;
-			const localIconCx = iconCx - blockOffsetX;
-			const localTextX = textX - blockOffsetX;
-			// Rzeczywista szerokość całej zawartości grupy: ikona + odstęp + cały tekst (z zapasem na różnice metryk fontu)
-			const realTextW = Math.max(tightTextW, Math.ceil((typeof textNode.getTextWidth === 'function' ? textNode.getTextWidth() : 0) + 4));
-			const iconOffset = hasIcon ? localTextX : 0;
-			const totalW = Math.max(18, iconOffset + realTextW + (hasIcon ? 0 : localTextX));
-			const totalH = Math.max(12, finalH, hasIcon ? iconSizePx * 1.25 : 0);
-
-			textNode.x(localTextX);
+			textNode.x(textX);
 			textNode.y(0);
-			textNode.listening(!isBgMode);
 
-			const grp = new Konva.Group({
-				x: (oxMm + item.xMm) * pxPerMm + blockOffsetX,
-				y: (oyMm + item.yMm) * pxPerMm,
-				draggable: !isBgMode,
-				listening: !isBgMode,
-				name: 'iz-text-group'
-			});
-
-			// Ikona i tekst najpierw (spód grupy), a niewidzialny hitRect NA WIERZCHU — jeden solidny obszar trafienia
-			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, localIconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor, !isBgMode));
+			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, iconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor));
 			grp.add(textNode);
+			contentLayer.add(grp);
 
+			const box = grp.getClientRect({ relativeTo: grp });
 			const hitRect = new Konva.Rect({
-				x: -4, y: -4, width: totalW + 8, height: totalH + 8,
-				fill: 'rgba(255,255,255,0.004)', listening: !isBgMode, perfectDrawEnabled: false, shadowForStrokeEnabled: false,
-				name: 'iz-text-hit',
-				hitFunc: function (context, shape) {
-					context.beginPath();
-					context.rect(0, 0, shape.width(), shape.height());
-					context.closePath();
-					context.fillStrokeShape(shape);
-				}
+				x: box.x - 4,
+				y: box.y - 3,
+				width: Math.max(16, box.width + 8),
+				height: Math.max(12, box.height + 6),
+				fill: 'rgba(255,255,255,0.01)',
+				listening: !isBgMode,
+				perfectDrawEnabled: false,
+				shadowForStrokeEnabled: false,
+				name: 'iz-text-hit'
 			});
 			grp.add(hitRect);
-			hitRect.moveToTop();
+			hitRect.moveToBottom();
 
 			grp.on('mouseenter', function () {
 				if (!isBgMode && !isDraggingNode) setStageCursor('grab');
@@ -2084,12 +2072,14 @@
 			grp.on('dragend', function () {
 				isDraggingNode = false;
 				setStageCursor('grab');
-				item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
-				item.yMm = +((grp.y() / pxPerMm) - oyMm).toFixed(2);
 				if (item.align !== 'left') {
+					item.xMm = +(((grp.x() + box.x) / pxPerMm) - oxMm).toFixed(2);
+					item.maxWMm = Math.max(20, Math.min(d.trimW - 4, +((box.width / pxPerMm) + 2).toFixed(2)));
 					item.align = 'left';
-					item.maxWMm = Math.max(20, Math.min(d.trimW - 4, +((totalW / pxPerMm) + 4).toFixed(2)));
+				} else {
+					item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
 				}
+				item.yMm = +((grp.y() / pxPerMm) - oyMm).toFixed(2);
 				item.customPosition = true;
 				if (item.key) {
 					state.fieldOverrides[state.activeSide][item.key] = Object.assign(
@@ -2106,10 +2096,15 @@
 			});
 			grp.on('transformend', function () {
 				const sx = grp.scaleX(), sy = grp.scaleY();
-				item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
+				if (item.align !== 'left') {
+					item.xMm = +(((grp.x() + box.x * sx) / pxPerMm) - oxMm).toFixed(2);
+					item.align = 'left';
+					item.maxWMm = Math.max(16, Math.min(84, +((box.width * sx) / pxPerMm + 2).toFixed(2)));
+				} else {
+					item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
+					item.maxWMm = Math.max(16, Math.min(84, +(item.maxWMm * sx).toFixed(2)));
+				}
 				item.yMm = +((grp.y() / pxPerMm) - oyMm).toFixed(2);
-				item.align = 'left';
-				item.maxWMm = Math.max(16, Math.min(84, +((totalW * sx) / pxPerMm + 2).toFixed(2)));
 				if (Math.abs(sy - 1) > 0.02) {
 					item.fontSizePt = Math.max(5, Math.min(32, +(item.fontSizePt * sy).toFixed(1)));
 				}
@@ -2126,7 +2121,6 @@
 				renderStage();
 				debouncedSaveFormToStorage();
 			});
-			contentLayer.add(grp);
 			nodeMap[item.id] = grp;
 		});
 
@@ -2218,16 +2212,10 @@
 
 			const qrBgHitRect = new Konva.Rect({
 				x: 0, y: 0, width: qrPx, height: qrPx,
-				fill: qb.bgType === 'white' ? '#FFFFFF' : 'rgba(255,255,255,0.004)',
+				fill: qb.bgType === 'white' ? '#FFFFFF' : 'rgba(255,255,255,0.01)',
 				listening: !isBgMode,
 				perfectDrawEnabled: false,
-				shadowForStrokeEnabled: false,
-				hitFunc: function (ctx, shape) {
-					ctx.beginPath();
-					ctx.rect(0, 0, shape.width(), shape.height());
-					ctx.closePath();
-					ctx.fillShape(shape);
-				}
+				shadowForStrokeEnabled: false
 			});
 			qrGrp.add(qrBgHitRect);
 
@@ -3303,11 +3291,13 @@
 	initStickyPreviewSync();
 	applyActiveTemplate(false, true);
 	preloadInitialFonts().then(function () {
-		if (stage && !isDraggingNode) renderStage();
+		if (!isDraggingNode && undoStack.length === 0) applyActiveTemplate(true, true);
+		else if (stage && !isDraggingNode) renderStage();
 	});
 	if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
 		document.fonts.ready.then(function () {
-			if (stage && !isDraggingNode) renderStage();
+			if (!isDraggingNode && undoStack.length === 0) applyActiveTemplate(true, true);
+			else if (stage && !isDraggingNode) renderStage();
 		});
 	}
 })();

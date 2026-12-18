@@ -20,7 +20,7 @@
 	// [id, cat, name, desc, bgFront, bgBack, accent, primary, secondary, bgShapeFront, bgShapeBack, layoutZone, fontHead, fontBody, opts]
 	const RAW_TEMPLATES = [
 		// === MINIMALISTYCZNE & CZYSTE (11) ===
-		['pure-white-text', 'minimal', 'Czysta Biel (Tylko Tekst)', 'Śnieżnobiałe tło, czerń 100% K, zero ozdobników', '#FFFFFF', '#FFFFFF', '#000000', '#000000', '#000000', 'none', 'none', 'center-safe', 'Montserrat', 'Roboto', {}],
+		['pure-white-text', 'minimal', 'Czysta Biel (Tylko Tekst)', 'Śnieżnobiałe tło, czerń 100% K, zero ozdobników', '#FFFFFF', '#FFFFFF', '#000000', '#000000', '#000000', 'none', 'none', 'center-safe', 'Montserrat', 'Roboto', { textZone: { yMm: 6.5, bottomMm: 7.0, centerVertically: true } }],
 		['bg-gold-brush', 'minimal', 'Czerń & Złoty Pędzel', 'Matowa czerń ze złotymi akcentami w narożnikach', '#141011', '#141011', '#E5C158', '#FFFFFF', '#E2E8F0', 'none', 'none', 'left-standard', 'Montserrat', 'Roboto', { bgImageFront: 'bg-01.jpg', bgImageBack: 'bg-01.jpg', isDarkFront: true, isDarkBack: true, textZone: { xMm: 9, yMm: 7 } }],
 		['bg-white-marble', 'minimal', 'Biały Marmur & Złoto', 'Szlachetny jasny marmur ze złotym żyłkowaniem', '#F5F1EC', '#1C1917', '#B89347', '#111827', '#4B5563', 'none', 'none', 'left-standard', 'Montserrat', 'Lato', { bgImageFront: 'bg-38.jpg', bgImageBack: 'bg-38.jpg', isDarkFront: false, isDarkBack: false }],
 		['bg-wave-lines', 'minimal', 'Minimal Fala Linii', 'Czysta biel z delikatną falą linii po prawej', '#FFFFFF', '#1E293B', '#334155', '#0F172A', '#475569', 'none', 'none', 'left-standard', 'Montserrat', 'Roboto', { bgImageFront: 'bg-42.jpg', isDarkFront: false, isDarkBack: true, textZone: { maxWMm: 58 } }],
