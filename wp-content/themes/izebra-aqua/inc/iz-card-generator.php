@@ -797,13 +797,9 @@ add_shortcode( 'iz_card_generator', function() {
 				</div>
 
 				<div class="iz-cg-mode-bar">
-					<div class="iz-cg-mode-toggle" role="group" aria-label="Tryb podglądu">
+					<div class="iz-cg-mode-toggle iz-cg-mode-toggle--with-center" role="group" aria-label="Tryb podglądu i wyrównanie">
 						<button type="button" class="iz-cg-mode-btn" data-mode="work">Tryb roboczy (spady 3 mm)</button>
 						<button type="button" class="iz-cg-mode-btn is-active" data-mode="trimmed">Podgląd po przycięciu</button>
-					</div>
-					<div class="iz-cg-edit-mode-toggle iz-cg-edit-mode-toggle--3" role="group" aria-label="Tryb pracy myszy i wyrównanie">
-						<button type="button" class="iz-cg-edit-mode-btn is-active" data-edit-mode="edit" aria-pressed="true">&#9998; Edytuj elementy</button>
-						<button type="button" class="iz-cg-edit-mode-btn" data-edit-mode="bg" aria-pressed="false">&#128444; Kadruj tło</button>
 						<button type="button" class="iz-cg-edit-mode-btn iz-cg-edit-mode-btn--center" id="iz-cg-center-h-btn" title="Wyśrodkuj zaznaczony tekst, logo lub kod QR w poziomie" disabled>&#8596; Wyśrodkuj</button>
 					</div>
 				</div>
@@ -813,13 +809,14 @@ add_shortcode( 'iz_card_generator', function() {
 					<span class="iz-cg-legend__item"><i class="iz-cg-legend__line iz-cg-legend__line--trim"></i> Linie cięcia (<span id="iz-cg-dim-trim">90×50 mm</span>)</span>
 				</div>
 
-				<!-- Zwijany pasek ręcznej korekty zaznaczonej linijki -->
-				<details class="iz-cg-line-editor-details" id="iz-cg-line-editor">
-					<summary>
-						<span>Korekta wybranej linijki</span>
-						<span class="iz-cg-selected-badge" id="iz-cg-selected-label">Kliknij element na podglądzie</span>
-					</summary>
-					<div class="iz-cg-line-editor-body">
+				<!-- Zwijany pasek ręcznej korekty zaznaczonej linijki + przycisk Kadruj tło w jednej linii -->
+				<div class="iz-cg-editor-row">
+					<details class="iz-cg-line-editor-details" id="iz-cg-line-editor">
+						<summary>
+							<span>Korekta wybranej linijki</span>
+							<span class="iz-cg-selected-badge" id="iz-cg-selected-label">Kliknij element na podglądzie</span>
+						</summary>
+						<div class="iz-cg-line-editor-body">
 						<p class="iz-cg-hint" id="iz-cg-line-empty-hint">Kliknij dowolną linijkę tekstu na podglądzie, aby zmienić jej czcionkę, rozmiar (pt), kolor lub ikonę, albo dodaj nową linijkę.</p>
 						<div class="iz-cg-line-actions-top" style="margin-bottom:8px;">
 							<button type="button" class="iz-cg-btn iz-cg-btn--add-line" id="iz-cg-add-line">+ Dodaj nową linijkę tekstu</button>
@@ -881,8 +878,10 @@ add_shortcode( 'iz_card_generator', function() {
 								</div>
 							</div>
 						</div>
-					</div>
-				</details>
+						</div>
+					</details>
+					<button type="button" class="iz-cg-edit-mode-btn iz-cg-bg-crop-btn" id="iz-cg-bg-crop-toggle" data-edit-mode="bg" aria-pressed="false">&#128444; Kadruj tło</button>
+				</div>
 
 				<div class="iz-cg-order-box">
 					<div class="iz-cg-order-specs">

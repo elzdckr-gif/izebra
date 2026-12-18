@@ -198,10 +198,16 @@
 		state.editMode = (mode === 'bg') ? 'bg' : 'edit';
 		const isBg = (state.editMode === 'bg');
 		root.querySelectorAll('.iz-cg-edit-mode-btn[data-edit-mode]').forEach(function (b) {
-			const m = b.getAttribute('data-edit-mode') === 'bg' ? 'bg' : 'edit';
-			const active = (m === state.editMode);
-			b.classList.toggle('is-active', active);
-			b.setAttribute('aria-pressed', active ? 'true' : 'false');
+			const m = b.getAttribute('data-edit-mode');
+			if (m === 'bg') {
+				b.classList.toggle('is-active', isBg);
+				b.setAttribute('aria-pressed', isBg ? 'true' : 'false');
+				b.innerHTML = isBg ? '&#10003; Zakończ kadrowanie tła' : '&#128444; Kadruj tło';
+			} else {
+				const active = !isBg;
+				b.classList.toggle('is-active', active);
+				b.setAttribute('aria-pressed', active ? 'true' : 'false');
+			}
 		});
 		if (bgLayer) {
 			bgLayer.listening(isBg);
@@ -2640,11 +2646,36 @@
 		});
 	});
 
+	function hasCustomUserData() {
+		const keys = Object.keys(SAMPLE_FIELDS);
+		let anyNonEmpty = false;
+		let differsFromSample = false;
+		for (let i = 0; i < keys.length; i++) {
+			const k = keys[i];
+			const cur = String(fieldsData[k] || '').trim();
+			const def = String(SAMPLE_FIELDS[k] || '').trim();
+			if (cur !== '') anyNonEmpty = true;
+			if (cur !== def) differsFromSample = true;
+		}
+		if (!anyNonEmpty) return false;
+		if (differsFromSample) return true;
+		if (state.sides === 'double' && state.backHeadline.trim() !== '' && state.backHeadline.trim() !== 'Nasza oferta') return true;
+		if (state.elementsFront.some(function (it) { return it && it.customAdded; })) return true;
+		return false;
+	}
+
+	function confirmDataReset() {
+		if (!hasCustomUserData()) return true;
+		return window.confirm('Czy na pewno chcesz usunąć wpisane dane? Tej operacji nie można cofnąć (możesz użyć Cofnij dla układu).');
+	}
+
 	if (el.clearFieldsBtn) el.clearFieldsBtn.addEventListener('click', function () {
+		if (!confirmDataReset()) return;
 		Object.keys(fieldsData).forEach(function (k) { fieldsData[k] = ''; });
 		syncInputsFromState(); saveFormToStorage(); applyActiveTemplate(true);
 	});
 	if (el.restoreFieldsBtn) el.restoreFieldsBtn.addEventListener('click', function () {
+		if (!confirmDataReset()) return;
 		Object.assign(fieldsData, SAMPLE_FIELDS);
 		syncInputsFromState(); saveFormToStorage(); applyActiveTemplate(true);
 	});
@@ -2824,10 +2855,18 @@
 	});
 	root.querySelectorAll('.iz-cg-edit-mode-btn[data-edit-mode]').forEach(function (btn) {
 		btn.addEventListener('click', function () {
-			setEditMode(btn.getAttribute('data-edit-mode') === 'bg' ? 'bg' : 'edit', true);
+			if (btn.getAttribute('data-edit-mode') === 'bg') {
+				setEditMode(state.editMode === 'bg' ? 'edit' : 'bg', true);
+			} else {
+				setEditMode('edit', true);
+			}
 		});
 	});
-	if (el.resetPosBtn) el.resetPosBtn.addEventListener('click', function () { pushUndoSnapshot(); applyActiveTemplate(true, false); });
+	if (el.resetPosBtn) el.resetPosBtn.addEventListener('click', function () {
+		if (state.elementsFront.some(function (it) { return it && it.customAdded; }) && !confirmDataReset()) return;
+		pushUndoSnapshot();
+		applyActiveTemplate(true, false);
+	});
 
 	if (el.bgUpload) el.bgUpload.addEventListener('change', function () {
 		const file = el.bgUpload.files && el.bgUpload.files[0];

@@ -815,6 +815,10 @@ html body.iz-aqua-site .vc_row {
 	gap: 6px;
 }
 
+.iz-cg-mode-toggle--with-center {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
 .iz-cg-mode-btn {
 	padding: 7px 10px;
 	border: 1.5px solid #e2e8f0;
@@ -1097,6 +1101,12 @@ html body.iz-aqua-site .vc_row {
 	.iz-cg-mode-toggle {
 		grid-template-columns: 1fr;
 	}
+	.iz-cg-editor-row {
+		flex-wrap: wrap;
+	}
+	.iz-cg-bg-crop-btn {
+		width: 100%;
+	}
 }
 
 .iz-cg-logo-back-wrap {
@@ -1188,6 +1198,28 @@ html body.iz-aqua-site .vc_row {
 	justify-content: space-between;
 	gap: 10px;
 	margin-top: 10px;
+}
+.iz-cg-editor-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	flex-wrap: nowrap;
+	margin-top: 12px;
+}
+.iz-cg-editor-row .iz-cg-line-editor-details {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin-top: 0;
+}
+.iz-cg-bg-crop-btn {
+	flex: 0 0 auto;
+	white-space: nowrap;
+	min-height: 38px;
+	padding: 8px 12px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
 }
 .iz-cg-line-editor-details {
 	margin-top: 12px;
