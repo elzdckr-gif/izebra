@@ -1108,7 +1108,16 @@
 
 			for (let i = 0; i < specs.length; i++) {
 				const sp = specs[i];
-				if (i > 0) curY += (!sp.isHeader && prevWasHeader) ? sectionGap : gapY;
+				if (i > 0) {
+					const stepGap = (!sp.isHeader && !prevWasHeader && tz && typeof tz.contactGapMm === 'number')
+						? Math.min(gapY, tz.contactGapMm)
+						: ((!sp.isHeader && prevWasHeader) ? sectionGap : gapY);
+					curY += stepGap;
+				}
+				if (!sp.isHeader && prevWasHeader && tz && typeof tz.contactMinY === 'number') {
+					const minContactY = +(tz.contactMinY * (dims.trimH / 50)).toFixed(2);
+					if (curY < minContactY) curY = minContactY;
+				}
 				const ov = (sp.key && state.fieldOverrides[side] && state.fieldOverrides[side][sp.key]) ? state.fieldOverrides[side][sp.key] : null;
 				const effColor = (ov && ov.customColor && ov.color) ? ov.color : sp.color;
 				const effIconType = (ov && ov.customIcon && ov.iconType) ? ov.iconType : sp.iconType;
