@@ -1581,10 +1581,11 @@
 		outImg.src = dataUrl;
 	}
 
-	function createKonvaIconGroup(type, style, cx, cy, halfPx, color, bgHex) {
-		const grp = new Konva.Group({ x: cx, y: cy, listening: false });
+	function createKonvaIconGroup(type, style, cx, cy, halfPx, color, bgHex, isListening) {
+		const listenFlag = !!isListening;
+		const grp = new Konva.Group({ x: cx, y: cy, listening: listenFlag });
 		const r = Math.max(3, halfPx), lw = Math.max(1.0, r * 0.28), filled = (style === 'filled');
-		const baseOpt = { listening: false, perfectDrawEnabled: false, shadowForStrokeEnabled: false };
+		const baseOpt = { listening: listenFlag, hitStrokeWidth: 8, perfectDrawEnabled: false, shadowForStrokeEnabled: false };
 		const iconLum = hexLuminance(color);
 		const bgLum = hexLuminance(bgHex);
 		const cutoutHex = (Math.abs(iconLum - bgLum) < 0.26) ? (iconLum < 0.5 ? '#FFFFFF' : '#0F172A') : bgHex;
@@ -1601,11 +1602,11 @@
 			if (filled) {
 				const ew = r * 1.24, eh = r * 0.86;
 				grp.add(new Konva.Circle(Object.assign({ x: 0, y: 0, radius: r * 1.15, fill: color }, baseOpt)));
-				grp.add(new Konva.Rect(Object.assign({ x: -ew / 2, y: -eh / 2, width: ew, height: eh, stroke: cutoutHex, strokeWidth: lw * 0.95, cornerRadius: 0.6, fillEnabled: false }, baseOpt)));
+				grp.add(new Konva.Line(Object.assign({ points: [-ew / 2, -eh / 2, ew / 2, -eh / 2, ew / 2, eh / 2, -ew / 2, eh / 2], closed: true, stroke: cutoutHex, strokeWidth: lw * 0.95, lineJoin: 'round' }, baseOpt)));
 				grp.add(new Konva.Line(Object.assign({ points: [-ew / 2, -eh / 2, 0, eh * 0.12, ew / 2, -eh / 2], stroke: cutoutHex, strokeWidth: lw * 0.95, lineJoin: 'round', lineCap: 'round' }, baseOpt)));
 			} else {
-				grp.add(new Konva.Rect(Object.assign({ x: -r, y: -r * 0.68, width: r * 2, height: r * 1.36, stroke: color, strokeWidth: lw, lineJoin: 'round', fillEnabled: false }, baseOpt)));
-				grp.add(new Konva.Line(Object.assign({ points: [-r * 0.9, -r * 0.55, 0, r * 0.16, r * 0.9, -r * 0.55], stroke: color, strokeWidth: lw, lineJoin: 'round', lineCap: 'round' }, baseOpt)));
+				grp.add(new Konva.Line(Object.assign({ points: [-r, -r * 0.68, r, -r * 0.68, r, r * 0.68, -r, r * 0.68], closed: true, stroke: color, strokeWidth: lw, lineJoin: 'round' }, baseOpt)));
+				grp.add(new Konva.Line(Object.assign({ points: [-r * 0.92, -r * 0.58, 0, r * 0.16, r * 0.92, -r * 0.58], stroke: color, strokeWidth: lw, lineJoin: 'round', lineCap: 'round' }, baseOpt)));
 			}
 		} else if (type === 'website') {
 			if (filled) {
@@ -2013,25 +2014,19 @@
 			textNode.width(tightTextW);
 			textNode.x(textX);
 			textNode.y(0);
+			textNode.hitFunc(function (ctx, shape) {
+				ctx.beginPath();
+				ctx.rect(0, 0, shape.width(), shape.height());
+				ctx.closePath();
+				ctx.fillStrokeShape(shape);
+			});
 
-			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, iconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor));
+			const visOffsetX = hasIcon ? Math.min(textX - iconGap, iconCx - iconSizePx * 0.55) : textX;
+			const visW = Math.max(18, (textX + tightTextW) - visOffsetX);
+
+			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, iconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor, !isBgMode));
 			grp.add(textNode);
 			contentLayer.add(grp);
-
-			const box = grp.getClientRect({ relativeTo: grp });
-			const hitRect = new Konva.Rect({
-				x: box.x - 4,
-				y: box.y - 3,
-				width: Math.max(16, box.width + 8),
-				height: Math.max(12, box.height + 6),
-				fill: 'rgba(255,255,255,0.01)',
-				listening: !isBgMode,
-				perfectDrawEnabled: false,
-				shadowForStrokeEnabled: false,
-				name: 'iz-text-hit'
-			});
-			grp.add(hitRect);
-			hitRect.moveToBottom();
 
 			grp.on('mouseenter', function () {
 				if (!isBgMode && !isDraggingNode) setStageCursor('grab');
@@ -2073,8 +2068,8 @@
 				isDraggingNode = false;
 				setStageCursor('grab');
 				if (item.align !== 'left') {
-					item.xMm = +(((grp.x() + box.x) / pxPerMm) - oxMm).toFixed(2);
-					item.maxWMm = Math.max(20, Math.min(d.trimW - 4, +((box.width / pxPerMm) + 2).toFixed(2)));
+					item.xMm = +(((grp.x() + visOffsetX) / pxPerMm) - oxMm).toFixed(2);
+					item.maxWMm = Math.max(20, Math.min(d.trimW - 4, +((visW / pxPerMm) + 2).toFixed(2)));
 					item.align = 'left';
 				} else {
 					item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
@@ -2097,9 +2092,9 @@
 			grp.on('transformend', function () {
 				const sx = grp.scaleX(), sy = grp.scaleY();
 				if (item.align !== 'left') {
-					item.xMm = +(((grp.x() + box.x * sx) / pxPerMm) - oxMm).toFixed(2);
+					item.xMm = +(((grp.x() + visOffsetX * sx) / pxPerMm) - oxMm).toFixed(2);
 					item.align = 'left';
-					item.maxWMm = Math.max(16, Math.min(84, +((box.width * sx) / pxPerMm + 2).toFixed(2)));
+					item.maxWMm = Math.max(16, Math.min(84, +((visW * sx) / pxPerMm + 2).toFixed(2)));
 				} else {
 					item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
 					item.maxWMm = Math.max(16, Math.min(84, +(item.maxWMm * sx).toFixed(2)));
