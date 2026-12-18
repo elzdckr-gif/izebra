@@ -1680,6 +1680,8 @@
 	}
 
 	function bindInteractiveNode(node, nodeId, getHoverBox) {
+		node._izNodeId = nodeId;
+		node._izGetHoverBox = getHoverBox;
 		node.on('mouseenter', function () {
 			if (state.editMode === 'bg' || isDraggingNode) return;
 			setStageCursor('grab');
@@ -1723,6 +1725,51 @@
 		});
 	}
 
+	function installLayerHitFallback(layer, getTransformer) {
+		if (!layer || layer._izFallbackInstalled) return;
+		layer._izFallbackInstalled = true;
+		const origGetIntersection = layer.getIntersection.bind(layer);
+		layer.getIntersection = function (pos) {
+			if (!this.listening() || !this.isVisible() || !pos) return null;
+			const tr = typeof getTransformer === 'function' ? getTransformer() : null;
+			if (tr && tr.visible() && tr.listening()) {
+				const anchors = tr.find('._anchor');
+				for (let a = 0; a < anchors.length; a++) {
+					const anc = anchors[a];
+					if (!anc.visible() || !anc.listening()) continue;
+					const ar = anc.getClientRect({ skipStroke: false });
+					if (pos.x >= ar.x - 3 && pos.x <= ar.x + ar.width + 3 && pos.y >= ar.y - 3 && pos.y <= ar.y + ar.height + 3) {
+						return anc;
+					}
+				}
+			}
+			const children = this.getChildren();
+			for (let i = children.length - 1; i >= 0; i--) {
+				const child = children[i];
+				if (!child || !child.visible() || !child.listening()) continue;
+				if (typeof child.getClassName === 'function' && child.getClassName() === 'Transformer') {
+					const back = child.findOne('.back');
+					if (back && back.listening()) {
+						const trRect = child.getClientRect({ skipShadow: true });
+						if (pos.x >= trRect.x && pos.x <= trRect.x + trRect.width && pos.y >= trRect.y && pos.y <= trRect.y + trRect.height) {
+							return back;
+						}
+					}
+					continue;
+				}
+				const box = child._izHitBox ? child._izHitBox() : child.getClientRect({ skipStroke: false, skipShadow: true });
+				if (box && pos.x >= box.x && pos.x <= box.x + box.width && pos.y >= box.y && pos.y <= box.y + box.height) {
+					if (typeof child.getChildren === 'function') {
+						const hitShape = child.findOne('.iz-text-hit') || child.findOne('Rect') || child.findOne('Text');
+						if (hitShape && hitShape.listening()) return hitShape;
+					}
+					return child;
+				}
+			}
+			return origGetIntersection(pos);
+		};
+	}
+
 	function ensureStage(stageW, stageH) {
 		if (!stage) {
 			stage = new Konva.Stage({ container: 'iz-cg-konva-mount', width: stageW, height: stageH, listening: true });
@@ -1732,6 +1779,8 @@
 			contentLayer.hitGraphEnabled(true);
 			guideLayer = new Konva.Layer({ listening: false });
 			guideLayer.hitGraphEnabled(false);
+			installLayerHitFallback(contentLayer, function () { return transformer; });
+			installLayerHitFallback(bgLayer, function () { return bgTransformer; });
 			stage.add(bgLayer);
 			stage.add(contentLayer);
 			stage.add(guideLayer);
@@ -1750,6 +1799,7 @@
 				}
 				let cur = t;
 				let isDraggableTarget = false;
+				let matchedNode = null;
 				while (cur && cur !== stage) {
 					if (typeof cur.getClassName === 'function' && cur.getClassName() === 'Transformer') {
 						const tName = typeof t.name === 'function' ? (t.name() || '') : '';
@@ -1761,12 +1811,20 @@
 					}
 					if (typeof cur.draggable === 'function' && cur.draggable()) {
 						isDraggableTarget = true;
+						matchedNode = cur;
 						break;
 					}
 					cur = typeof cur.getParent === 'function' ? cur.getParent() : null;
 				}
-				setStageCursor(isDraggableTarget ? 'grab' : 'default');
-				if (!isDraggableTarget) hideHoverOutline();
+				if (isDraggableTarget) {
+					setStageCursor('grab');
+					if (matchedNode && matchedNode._izNodeId && matchedNode._izGetHoverBox) {
+						showHoverOutline(matchedNode._izNodeId, matchedNode._izGetHoverBox());
+					}
+				} else {
+					setStageCursor('default');
+					hideHoverOutline();
+				}
 			});
 			stage.on('mouseup touchend', function () {
 				if (!isDraggingNode && state.editMode !== 'bg' && contentLayer) {
@@ -2130,6 +2188,14 @@
 			grp.add(textNode);
 			contentLayer.add(grp);
 
+			grp._izHitBox = function () {
+				return {
+					x: grp.x() + visOffsetX * grp.scaleX(),
+					y: grp.y(),
+					width: visW * grp.scaleX(),
+					height: visH * grp.scaleY()
+				};
+			};
 			bindInteractiveNode(grp, item.id, function () {
 				return {
 					x: grp.x() + visOffsetX - 2,
@@ -2208,6 +2274,14 @@
 				width: lb.wMm * pxPerMm, height: lb.hMm * pxPerMm,
 				image: activeLogoImg, draggable: !isBgMode, listening: !isBgMode, perfectDrawEnabled: false
 			});
+			logoNode._izHitBox = function () {
+				return {
+					x: logoNode.x(),
+					y: logoNode.y(),
+					width: logoNode.width() * logoNode.scaleX(),
+					height: logoNode.height() * logoNode.scaleY()
+				};
+			};
 			bindInteractiveNode(logoNode, '__logo__', function () {
 				return {
 					x: logoNode.x() - 2,
@@ -2268,7 +2342,8 @@
 				fill: qb.bgType === 'white' ? '#FFFFFF' : 'rgba(255,255,255,0.01)',
 				listening: !isBgMode,
 				perfectDrawEnabled: false,
-				shadowForStrokeEnabled: false
+				shadowForStrokeEnabled: false,
+				name: 'iz-qr-hit'
 			});
 			qrGrp.add(qrBgHitRect);
 
@@ -2299,6 +2374,14 @@
 			});
 			qrGrp.add(qrModulesShape);
 
+			qrGrp._izHitBox = function () {
+				return {
+					x: qrGrp.x(),
+					y: qrGrp.y(),
+					width: qrPx * qrGrp.scaleX(),
+					height: qrPx * qrGrp.scaleY()
+				};
+			};
 			bindInteractiveNode(qrGrp, '__qr__', function () {
 				return {
 					x: qrGrp.x() - 2,
