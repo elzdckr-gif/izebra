@@ -869,21 +869,22 @@ class IZ_Vector_Card_PDF_Builder {
 	}
 
 	/**
-	 * Bezstratna ekstrakcja strumieni RGB + 8-bit Alpha (/FlateDecode + /SMask) z zasobu GD.
+	 * Bezstratna ekstrakcja strumieni CMYK (/DeviceCMYK, 4 bajty/px) + opcjonalny 8-bit Alpha (/SMask) z zasobu GD.
+	 * Zapewnia 100% czystą przestrzeń barwną /DeviceCMYK w pliku produkcyjnym PDF (bez /DeviceRGB).
 	 */
-	public static function encode_lossless_png_xobjects( $gd_img ) {
+	public static function encode_lossless_cmyk_xobjects( $gd_img ) {
 		if ( ! $gd_img ) {
 			return null;
 		}
-		$w       = imagesx( $gd_img );
-		$h       = imagesy( $gd_img );
-		$rgb_raw = '';
-		$alp_raw = '';
-		$has_alp = false;
+		$w        = imagesx( $gd_img );
+		$h        = imagesy( $gd_img );
+		$cmyk_raw = '';
+		$alp_raw  = '';
+		$has_alp  = false;
 
 		for ( $y = 0; $y < $h; $y++ ) {
-			$row_rgb = '';
-			$row_alp = '';
+			$row_cmyk = '';
+			$row_alp  = '';
 			for ( $x = 0; $x < $w; $x++ ) {
 				$rgba = imagecolorat( $gd_img, $x, $y );
 				$gd_a = ( $rgba >> 24 ) & 0x7F;
@@ -894,19 +895,39 @@ class IZ_Vector_Card_PDF_Builder {
 				if ( $a8 < 255 ) {
 					$has_alp = true;
 				}
-				$row_rgb .= chr( $r ) . chr( $g ) . chr( $b );
-				$row_alp .= chr( $a8 );
+				$max_c = ( $r >= $g ) ? ( ( $r >= $b ) ? $r : $b ) : ( ( $g >= $b ) ? $g : $b );
+				if ( $max_c === 0 ) {
+					$c8 = 0;
+					$m8 = 0;
+					$y8 = 0;
+					$k8 = 255;
+				} else {
+					$k8 = 255 - $max_c;
+					$c8 = (int) round( ( ( $max_c - $r ) * 255 ) / $max_c );
+					$m8 = (int) round( ( ( $max_c - $g ) * 255 ) / $max_c );
+					$y8 = (int) round( ( ( $max_c - $b ) * 255 ) / $max_c );
+				}
+				$row_cmyk .= chr( $c8 ) . chr( $m8 ) . chr( $y8 ) . chr( $k8 );
+				$row_alp  .= chr( $a8 );
 			}
-			$rgb_raw .= $row_rgb;
-			$alp_raw .= $row_alp;
+			$cmyk_raw .= $row_cmyk;
+			$alp_raw  .= $row_alp;
 		}
 
 		return array(
-			'w'        => $w,
-			'h'        => $h,
-			'rgb_zlib' => gzcompress( $rgb_raw, 6 ),
-			'alp_zlib' => $has_alp ? gzcompress( $alp_raw, 6 ) : '',
+			'w'          => $w,
+			'h'          => $h,
+			'colorspace' => '/DeviceCMYK',
+			'cmyk_zlib'  => gzcompress( $cmyk_raw, 6 ),
+			'alp_zlib'   => $has_alp ? gzcompress( $alp_raw, 6 ) : '',
 		);
+	}
+
+	/**
+	 * Bezstratna ekstrakcja strumieni RGB + 8-bit Alpha (/FlateDecode + /SMask) z zasobu GD (kompatybilność wsteczna).
+	 */
+	public static function encode_lossless_png_xobjects( $gd_img ) {
+		return self::encode_lossless_cmyk_xobjects( $gd_img );
 	}
 
 	/**
@@ -981,15 +1002,15 @@ class IZ_Vector_Card_PDF_Builder {
 		$bg_xobj      = null;
 		$logo_draw_op = '';
 
-		// 1. Tło wypełniające cały BleedBox (grafika 2D, gradient CMYK lub jednolity kolor CMYK)
+		// 1. Tło wypełniające cały BleedBox (grafika 2D CMYK ze spadami 3 mm, gradient CMYK lub jednolity kolor CMYK)
 		if ( $bg_gd ) {
-			$bg_xobj = self::encode_lossless_png_xobjects( $bg_gd );
-			if ( is_array( $bg_xobj ) && ! empty( $bg_xobj['rgb_zlib'] ) ) {
+			$bg_xobj = self::encode_lossless_cmyk_xobjects( $bg_gd );
+			if ( is_array( $bg_xobj ) && ( ! empty( $bg_xobj['cmyk_zlib'] ) || ! empty( $bg_xobj['rgb_zlib'] ) ) ) {
 				$stream .= sprintf( "q %.3F 0 0 %.3F %.3F %.3F cm /ImBg Do Q\n", $g['bleed_w'], $g['bleed_h'], $g['bleed_x0'], $g['bleed_y0'] );
 			} else {
 				$stream .= self::fill_rect( 0, 0, $w, $h, $rgb_bg );
 			}
-		} elseif ( $layout === 'dark-executive' && empty( $data['elements'] ) ) {
+		} elseif ( $layout === 'dark-executive' && empty( $data['elements'] ) && empty( $data['konvaMode'] ) ) {
 			$use_shading = true;
 			$top_rgb     = array( max( 0, $rgb_bg[0] - 8 ), max( 0, $rgb_bg[1] - 8 ), max( 0, $rgb_bg[2] - 6 ) );
 			$bot_rgb     = array( min( 255, $rgb_bg[0] + 14 ), min( 255, $rgb_bg[1] + 14 ), min( 255, $rgb_bg[2] + 18 ) );
@@ -1136,8 +1157,13 @@ class IZ_Vector_Card_PDF_Builder {
 			}
 		}
 
-		// Tryb 2 (Etap 2): Renderowanie 1:1 dowolnych niezależnych linijek, ikon SVG i logo z edytora Konva.js (w mm względem TrimBox)
-		if ( ! empty( $data['elements'] ) && is_array( $data['elements'] ) ) {
+		// Tryb 2 (Etap 2): Renderowanie 1:1 dowolnych niezależnych linijek, ikon SVG, logo oraz kodu QR z edytora Konva.js (w mm względem TrimBox)
+		$is_konva_mode = ! empty( $data['konvaMode'] )
+			|| ( ! empty( $data['elements'] ) && is_array( $data['elements'] ) )
+			|| ( ! empty( $data['qrBox'] ) && is_array( $data['qrBox'] ) && ! empty( $data['qrBox']['modules'] ) )
+			|| ( $logo_gd && ! empty( $data['logoBox'] ) && is_array( $data['logoBox'] ) );
+
+		if ( $is_konva_mode ) {
 			$trim_x0 = $g['trim_x0'];
 			$trim_y1 = $g['trim_y1']; // Góra TrimBox w układzie PDF (y rośnie w górę)
 
@@ -1149,8 +1175,8 @@ class IZ_Vector_Card_PDF_Builder {
 				$lx_m = (float) ( $lb['xMm'] ?? 6.0 );
 				$ly_m = (float) ( $lb['yMm'] ?? 6.0 );
 
-				$logo_xobj = self::encode_lossless_png_xobjects( $logo_gd );
-				if ( is_array( $logo_xobj ) && ! empty( $logo_xobj['rgb_zlib'] ) ) {
+				$logo_xobj = self::encode_lossless_cmyk_xobjects( $logo_gd );
+				if ( is_array( $logo_xobj ) && ( ! empty( $logo_xobj['cmyk_zlib'] ) || ! empty( $logo_xobj['rgb_zlib'] ) ) ) {
 					$pt_w    = $lw_m * self::MM_TO_PT;
 					$pt_h    = $lh_m * self::MM_TO_PT;
 					$pt_x    = $trim_x0 + ( $lx_m * self::MM_TO_PT );
@@ -1160,7 +1186,8 @@ class IZ_Vector_Card_PDF_Builder {
 			}
 
 			// Wszystkie niezależne linijki tekstu zamieniane na czyste krzywe wektorowe + ikony wektorowe
-			foreach ( $data['elements'] as $el ) {
+			$el_list = ( ! empty( $data['elements'] ) && is_array( $data['elements'] ) ) ? $data['elements'] : array();
+			foreach ( $el_list as $el ) {
 				if ( ! is_array( $el ) ) {
 					continue;
 				}
@@ -1189,37 +1216,40 @@ class IZ_Vector_Card_PDF_Builder {
 				$icon_s   = (string) ( $el['iconStyle'] ?? 'none' );
 				$has_icon = ( $icon_t !== 'none' && $icon_s !== 'none' && in_array( $icon_t, array( 'phone', 'email', 'website', 'address', 'social' ), true ) );
 
-				// Zawijanie przed aktywnym logo i kodem QR (min. 3.5 mm odstępu) — 1:1 z Konva.js
-				$obstacles = array();
-				if ( $logo_gd && ! empty( $data['logoBox'] ) && is_array( $data['logoBox'] ) ) {
-					$obstacles[] = array(
-						'xMm' => (float) ( $data['logoBox']['xMm'] ?? 60.0 ),
-						'yMm' => (float) ( $data['logoBox']['yMm'] ?? 6.0 ),
-						'wMm' => (float) ( $data['logoBox']['wMm'] ?? 20.0 ),
-						'hMm' => (float) ( $data['logoBox']['hMm'] ?? 12.0 ),
-					);
-				}
-				if ( ! empty( $data['qrBox'] ) && is_array( $data['qrBox'] ) && ! empty( $data['qrBox']['modules'] ) ) {
-					$qr_s        = max( 8.0, (float) ( $data['qrBox']['sizeMm'] ?? 16.0 ) );
-					$obstacles[] = array(
-						'xMm' => (float) ( $data['qrBox']['xMm'] ?? 66.0 ),
-						'yMm' => (float) ( $data['qrBox']['yMm'] ?? 28.0 ),
-						'wMm' => $qr_s,
-						'hMm' => $qr_s,
-					);
-				}
-				$gap_mm     = 3.5;
-				$est_line_h = max( 4.5, ( $font_pt / self::MM_TO_PT ) * 2.2 );
-				foreach ( $obstacles as $ob ) {
-					if ( $ob['yMm'] < ( $y_mm + $est_line_h ) && ( $ob['yMm'] + $ob['hMm'] + $gap_mm ) > $y_mm ) {
-						if ( $align === 'right' ) {
-							if ( ( $ob['xMm'] + $ob['wMm'] ) < ( $x_mm + $max_w_mm - 8.0 ) && ( $ob['xMm'] + $ob['wMm'] + $gap_mm ) > $x_mm ) {
-								$new_x    = $ob['xMm'] + $ob['wMm'] + $gap_mm;
-								$max_w_mm = max( 14.0, ( $x_mm + $max_w_mm ) - $new_x );
-								$x_mm     = $new_x;
+				// W trybie Konva.js (konvaMode) szerokość maxWMm jest już wyliczona przez walidator z buforem 4 mm
+				// oraz odzwierciedla 1:1 ręczne przesunięcia tekstu/QR/logo. Dodatkowe zawężanie uruchamiamy tylko dla starszego payloadu.
+				if ( empty( $data['konvaMode'] ) && empty( $el['customPosition'] ) ) {
+					$obstacles = array();
+					if ( $logo_gd && ! empty( $data['logoBox'] ) && is_array( $data['logoBox'] ) ) {
+						$obstacles[] = array(
+							'xMm' => (float) ( $data['logoBox']['xMm'] ?? 60.0 ),
+							'yMm' => (float) ( $data['logoBox']['yMm'] ?? 6.0 ),
+							'wMm' => (float) ( $data['logoBox']['wMm'] ?? 20.0 ),
+							'hMm' => (float) ( $data['logoBox']['hMm'] ?? 12.0 ),
+						);
+					}
+					if ( ! empty( $data['qrBox'] ) && is_array( $data['qrBox'] ) && ! empty( $data['qrBox']['modules'] ) ) {
+						$qr_s        = max( 8.0, (float) ( $data['qrBox']['sizeMm'] ?? 16.0 ) );
+						$obstacles[] = array(
+							'xMm' => (float) ( $data['qrBox']['xMm'] ?? 66.0 ),
+							'yMm' => (float) ( $data['qrBox']['yMm'] ?? 28.0 ),
+							'wMm' => $qr_s,
+							'hMm' => $qr_s,
+						);
+					}
+					$gap_mm     = 3.5;
+					$est_line_h = max( 4.5, ( $font_pt / self::MM_TO_PT ) * 2.2 );
+					foreach ( $obstacles as $ob ) {
+						if ( $ob['yMm'] < ( $y_mm + $est_line_h ) && ( $ob['yMm'] + $ob['hMm'] + $gap_mm ) > $y_mm ) {
+							if ( $align === 'right' ) {
+								if ( ( $ob['xMm'] + $ob['wMm'] ) < ( $x_mm + $max_w_mm - 8.0 ) && ( $ob['xMm'] + $ob['wMm'] + $gap_mm ) > $x_mm ) {
+									$new_x    = $ob['xMm'] + $ob['wMm'] + $gap_mm;
+									$max_w_mm = max( 14.0, ( $x_mm + $max_w_mm ) - $new_x );
+									$x_mm     = $new_x;
+								}
+							} elseif ( $ob['xMm'] > ( $x_mm + 8.0 ) && ( $ob['xMm'] - $gap_mm ) < ( $x_mm + $max_w_mm ) ) {
+								$max_w_mm = max( 14.0, $ob['xMm'] - $gap_mm - $x_mm );
 							}
-						} elseif ( $ob['xMm'] > ( $x_mm + 8.0 ) && ( $ob['xMm'] - $gap_mm ) < ( $x_mm + $max_w_mm ) ) {
-							$max_w_mm = max( 14.0, $ob['xMm'] - $gap_mm - $x_mm );
 						}
 					}
 				}
@@ -1841,14 +1871,16 @@ class IZ_Vector_Card_PDF_Builder {
 			$res_parts[]       = "/Shading << /Sh1 {$sh_id} 0 R >>";
 		}
 
-		if ( is_array( $bg_xobj ) && ! empty( $bg_xobj['rgb_zlib'] ) ) {
+		if ( is_array( $bg_xobj ) && ( ! empty( $bg_xobj['cmyk_zlib'] ) || ! empty( $bg_xobj['rgb_zlib'] ) ) ) {
 			$bg_id             = $next_id++;
-			$bg_bin            = $bg_xobj['rgb_zlib'];
-			$objects[ $bg_id ] = "<< /Type /XObject /Subtype /Image /Width {$bg_xobj['w']} /Height {$bg_xobj['h']} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length " . strlen( $bg_bin ) . " >>\nstream\n" . $bg_bin . "\nendstream";
+			$is_cmyk_bg        = ! empty( $bg_xobj['cmyk_zlib'] );
+			$bg_bin            = $is_cmyk_bg ? $bg_xobj['cmyk_zlib'] : $bg_xobj['rgb_zlib'];
+			$bg_cs             = $is_cmyk_bg ? '/DeviceCMYK' : '/DeviceRGB';
+			$objects[ $bg_id ] = "<< /Type /XObject /Subtype /Image /Width {$bg_xobj['w']} /Height {$bg_xobj['h']} /ColorSpace {$bg_cs} /BitsPerComponent 8 /Filter /FlateDecode /Length " . strlen( $bg_bin ) . " >>\nstream\n" . $bg_bin . "\nendstream";
 			$xobj_refs[]       = "/ImBg {$bg_id} 0 R";
 		}
 
-		if ( is_array( $logo_xobj ) && ! empty( $logo_xobj['rgb_zlib'] ) ) {
+		if ( is_array( $logo_xobj ) && ( ! empty( $logo_xobj['cmyk_zlib'] ) || ! empty( $logo_xobj['rgb_zlib'] ) ) ) {
 			$smask_ref = '';
 			if ( ! empty( $logo_xobj['alp_zlib'] ) ) {
 				$sm_id             = $next_id++;
@@ -1857,8 +1889,10 @@ class IZ_Vector_Card_PDF_Builder {
 				$smask_ref         = " /SMask {$sm_id} 0 R";
 			}
 			$im_id             = $next_id++;
-			$rgb_bin           = $logo_xobj['rgb_zlib'];
-			$objects[ $im_id ] = "<< /Type /XObject /Subtype /Image /Width {$logo_xobj['w']} /Height {$logo_xobj['h']} /ColorSpace /DeviceRGB /BitsPerComponent 8{$smask_ref} /Filter /FlateDecode /Length " . strlen( $rgb_bin ) . " >>\nstream\n" . $rgb_bin . "\nendstream";
+			$is_cmyk_logo      = ! empty( $logo_xobj['cmyk_zlib'] );
+			$logo_bin          = $is_cmyk_logo ? $logo_xobj['cmyk_zlib'] : $logo_xobj['rgb_zlib'];
+			$logo_cs           = $is_cmyk_logo ? '/DeviceCMYK' : '/DeviceRGB';
+			$objects[ $im_id ] = "<< /Type /XObject /Subtype /Image /Width {$logo_xobj['w']} /Height {$logo_xobj['h']} /ColorSpace {$logo_cs} /BitsPerComponent 8{$smask_ref} /Filter /FlateDecode /Length " . strlen( $logo_bin ) . " >>\nstream\n" . $logo_bin . "\nendstream";
 			$xobj_refs[]       = "/ImLogo {$im_id} 0 R";
 		}
 

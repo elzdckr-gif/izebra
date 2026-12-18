@@ -1,5 +1,5 @@
 /**
- * iZebra.pl — Generator wizytówek (10 szablonów Canva + Konva.js Retina + walidator 4 mm + PDF w krzywych)
+ * iZebra.pl — Generator wizytówek (65 szablonów Canva + Konva.js Retina + walidator 6 mm + PDF CMYK w krzywych)
  */
 (function () {
 	'use strict';
@@ -19,7 +19,7 @@
 	const BASE_PX_PER_MM = 5.2;
 	const STORAGE_KEY = 'iz_cg_form_v4';
 
-	window.Konva.pixelRatio = Math.max(2.5, window.devicePixelRatio || 1);
+	window.Konva.pixelRatio = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1));
 
 	const SAMPLE_FIELDS = {
 		company: 'Studio Urody Lumina',
@@ -64,6 +64,12 @@
 		bgImageBackData: '',
 		bgImageFrontObj: null,
 		bgImageBackObj: null,
+		bgPresetFront: '',
+		bgPresetBack: '',
+		bgCustomUploadFront: false,
+		bgCustomUploadBack: false,
+		bgCustomCroppedFront: false,
+		bgCustomCroppedBack: false,
 		bgBoxFront: null,
 		bgBoxBack: null,
 		logoBgMode: 'none',
@@ -86,6 +92,8 @@
 		customLogoBack: false,
 		customQrFront: false,
 		customQrBack: false,
+		qrPosFront: null,
+		qrPosBack: null,
 		customAccentFront: false,
 		customAccentBack: false,
 		lastUsedTextColor: '#00A8B5',
@@ -159,6 +167,13 @@
 	let bgLayer = null;
 	let contentLayer = null;
 	let guideLayer = null;
+	let transformer = null;
+	let bgTransformer = null;
+	let nodeMap = {};
+	let stageMetrics = { pxPerMm: BASE_PX_PER_MM, oxMm: BLEED_MM, oyMm: BLEED_MM, stageW: 0, stageH: 0 };
+	let saveStorageTimer = null;
+	let galleryRendered = false;
+	const presetImgCache = {};
 	let uidSeq = 1;
 
 	function getFormatDims() {
@@ -219,9 +234,22 @@
 				qrText: state.qrText,
 				qrPlacement: state.qrPlacement,
 				qrColorMode: state.qrColorMode,
+				qrSizeMm: state.qrSizeMm,
+				customQrFront: state.customQrFront,
+				customQrBack: state.customQrBack,
+				qrPosFront: state.qrPosFront,
+				qrPosBack: state.qrPosBack,
 				fields: fieldsData
 			}));
 		} catch (e) {}
+	}
+
+	function debouncedSaveFormToStorage(delayMs) {
+		if (saveStorageTimer) clearTimeout(saveStorageTimer);
+		saveStorageTimer = setTimeout(function () {
+			saveStorageTimer = null;
+			saveFormToStorage();
+		}, typeof delayMs === 'number' ? delayMs : 260);
 	}
 
 	function restoreFormFromStorage() {
@@ -242,6 +270,23 @@
 			if (typeof d.qrText === 'string') state.qrText = d.qrText;
 			if (d.qrPlacement) state.qrPlacement = d.qrPlacement;
 			if (d.qrColorMode) state.qrColorMode = d.qrColorMode;
+			if (typeof d.qrSizeMm === 'number' && d.qrSizeMm >= 10 && d.qrSizeMm <= 38) state.qrSizeMm = d.qrSizeMm;
+			if (d.customQrFront && d.qrPosFront && typeof d.qrPosFront.xMm === 'number' && typeof d.qrPosFront.yMm === 'number') {
+				state.customQrFront = true;
+				state.qrPosFront = {
+					xMm: d.qrPosFront.xMm,
+					yMm: d.qrPosFront.yMm,
+					sizeMm: (typeof d.qrPosFront.sizeMm === 'number' && d.qrPosFront.sizeMm >= 10 && d.qrPosFront.sizeMm <= 38) ? d.qrPosFront.sizeMm : state.qrSizeMm
+				};
+			}
+			if (d.customQrBack && d.qrPosBack && typeof d.qrPosBack.xMm === 'number' && typeof d.qrPosBack.yMm === 'number') {
+				state.customQrBack = true;
+				state.qrPosBack = {
+					xMm: d.qrPosBack.xMm,
+					yMm: d.qrPosBack.yMm,
+					sizeMm: (typeof d.qrPosBack.sizeMm === 'number' && d.qrPosBack.sizeMm >= 10 && d.qrPosBack.sizeMm <= 38) ? d.qrPosBack.sizeMm : state.qrSizeMm
+				};
+			}
 			if (d.fields && typeof d.fields === 'object') {
 				Object.keys(fieldsData).forEach(function (k) {
 					if (typeof d.fields[k] === 'string') fieldsData[k] = d.fields[k];
@@ -387,21 +432,36 @@
 		const isBack = (side === 'back');
 		const bgHex = isBack ? tpl.bgBack : tpl.bgFront;
 		const accentHex = tpl.accent;
+		const isCustomUpload = isBack ? state.bgCustomUploadBack : state.bgCustomUploadFront;
 		const activeBgImg = isBack ? state.bgImageBackObj : state.bgImageFrontObj;
 		const activeBgBox = isBack ? state.bgBoxBack : state.bgBoxFront;
-		const pxLum = activeBgImg ? measureImageSafeBoxLuminance(activeBgImg, dims, activeBgBox) : null;
-		const effectiveLum = (pxLum !== null) ? pxLum : hexLuminance(bgHex);
-		const isDark = effectiveLum < 0.45;
+		const explicitDark = isBack ? tpl.isDarkBack : tpl.isDarkFront;
+		let isDark;
+		if (!isCustomUpload && typeof explicitDark === 'boolean') {
+			isDark = explicitDark;
+		} else {
+			const pxLum = activeBgImg ? measureImageSafeBoxLuminance(activeBgImg, dims, activeBgBox) : null;
+			const effectiveLum = (pxLum !== null) ? pxLum : hexLuminance(bgHex);
+			isDark = effectiveLum < 0.45;
+		}
 
 		const primaryHex = isDark ? '#FFFFFF' : (tpl.primary && hexLuminance(tpl.primary) < 0.45 ? tpl.primary : '#0F172A');
-		const secondaryHex = isDark ? '#E2E8F0' : (tpl.secondary && hexLuminance(tpl.secondary) < 0.5 ? tpl.secondary : '#475569');
+		const secondaryHex = isDark
+			? (tpl.secondary && hexLuminance(tpl.secondary) > 0.62 ? tpl.secondary : '#E2E8F0')
+			: (tpl.secondary && hexLuminance(tpl.secondary) < 0.55 ? tpl.secondary : '#475569');
+		const companyHex = isDark
+			? ((tpl.accent && hexLuminance(tpl.accent) > 0.42) ? tpl.accent : '#FFFFFF')
+			: ((tpl.accent && hexLuminance(tpl.accent) < 0.52) ? tpl.accent : primaryHex);
 		const fontHead = tpl.fontHead || 'Montserrat';
 		const fontBody = tpl.fontBody || 'Roboto';
 
+		const tz = (!isBack && tpl.textZone) ? tpl.textZone : null;
 		const safeX = SAFE_MARGIN_MM;
 		const safeY = SAFE_MARGIN_MM;
 		const safeW = dims.trimW - SAFE_MARGIN_MM * 2;
 		const safeH = dims.trimH - SAFE_MARGIN_MM * 2;
+		const bottomClearMm = Math.max(SAFE_MARGIN_MM, (tz && tz.bottomMm) ? tz.bottomMm : SAFE_MARGIN_MM);
+		const bottomLimitY = dims.trimH - bottomClearMm;
 
 		const hasLogo = isBack
 			? (state.logoBackMode === 'custom' ? !!state.logoBackImg : (state.logoBackMode === 'same' && !!state.logoImg))
@@ -478,41 +538,44 @@
 		let textAlign = 'left';
 
 		if (zone === 'right-of-left-panel' || zone === 'right-of-vdivider') {
-			const splitRatio = (zone === 'right-of-left-panel') ? 0.42 : (tpl.vDividerRatio || 0.36);
+			const splitRatio = (zone === 'right-of-left-panel') ? (tpl.vDividerRatio || 0.42) : (tpl.vDividerRatio || 0.36);
 			const splitX = +(dims.trimW * splitRatio).toFixed(2);
-			if (zone === 'right-of-vdivider') vDividerX = splitX;
+			if (zone === 'right-of-vdivider' && !tpl.bgImageFront) vDividerX = splitX;
 			const leftZoneW = Math.max(16, splitX - safeX - 3);
 			if (hasLogo) {
 				logoBox = fitLogoBoxToAspect({ xMm: safeX, yMm: safeY + 1, wMm: leftZoneW, hMm: 14 }, logoImgRef);
 			}
 			if (hasQr) {
 				const qrSize = Math.min(state.qrSizeMm || 16, Math.round(leftZoneW + 2));
-				const qBg = (zone === 'right-of-left-panel') ? tpl.accent : bgHex;
+				const qBg = (zone === 'right-of-left-panel' && !tpl.bgImageFront) ? tpl.accent : bgHex;
 				const qStyle = resolveQrStyle(qBg);
 				qrBox = {
 					text: state.qrText.trim(),
 					xMm: +(safeX + (leftZoneW - qrSize) / 2).toFixed(2),
-					yMm: +(safeY + safeH - qrSize).toFixed(2),
+					yMm: +(bottomLimitY - qrSize).toFixed(2),
 					sizeMm: qrSize,
 					color: qStyle.color,
 					bgType: qStyle.bgType,
 					modules: qrModules
 				};
 			}
-			textX = +(splitX + 4.0).toFixed(2);
-			defaultMaxW = +(dims.trimW - SAFE_MARGIN_MM - textX).toFixed(2); // >= 45 mm
+			textX = (tz && tz.xMm) ? Math.max(SAFE_MARGIN_MM, tz.xMm) : +(splitX + 4.0).toFixed(2);
+			startY = (tz && tz.yMm) ? Math.max(SAFE_MARGIN_MM, tz.yMm) : safeY;
+			defaultMaxW = +(dims.trimW - SAFE_MARGIN_MM - textX).toFixed(2);
+			if (tz && tz.maxWMm) defaultMaxW = Math.min(defaultMaxW, tz.maxWMm);
 		} else if (zone === 'top-banner-split') {
-			const topH = +(dims.trimH * 0.38).toFixed(2);
+			const topRatio = (tz && tz.topBannerRatio) ? tz.topBannerRatio : 0.38;
+			const topH = +(dims.trimH * topRatio).toFixed(2);
 			if (hasLogo) {
-				logoBox = fitLogoBoxToAspect({ xMm: safeX + safeW - 24, yMm: 3.5, wMm: 24, hMm: topH - 6 }, logoImgRef);
+				logoBox = fitLogoBoxToAspect({ xMm: safeX + safeW - 24, yMm: 3.5, wMm: 24, hMm: Math.max(8, topH - 6) }, logoImgRef);
 			}
 			if (hasQr) {
-				const qrSize = Math.min(state.qrSizeMm || 16, safeH - (topH - SAFE_MARGIN_MM) - 3);
+				const qrSize = Math.min(state.qrSizeMm || 16, Math.max(12, bottomLimitY - topH - 4));
 				const qStyle = resolveQrStyle(bgHex);
 				qrBox = {
 					text: state.qrText.trim(),
 					xMm: +(safeX + safeW - qrSize).toFixed(2),
-					yMm: +(safeY + safeH - qrSize).toFixed(2),
+					yMm: +(bottomLimitY - qrSize).toFixed(2),
 					sizeMm: qrSize,
 					color: qStyle.color,
 					bgType: qStyle.bgType,
@@ -532,7 +595,7 @@
 				qrBox = {
 					text: state.qrText.trim(),
 					xMm: +(safeX + safeW - qrSize).toFixed(2),
-					yMm: +(safeY + safeH - qrSize).toFixed(2),
+					yMm: +(bottomLimitY - qrSize).toFixed(2),
 					sizeMm: qrSize,
 					color: qStyle.color,
 					bgType: qStyle.bgType,
@@ -540,18 +603,24 @@
 				};
 			}
 		} else {
-			// 'left-standard' lub 'center-safe'
+			// 'left-standard' lub 'center-safe' (z opcjonalną strefą textZone dla teł graficznych)
+			if (tz) {
+				textX = Math.max(SAFE_MARGIN_MM, tz.xMm || SAFE_MARGIN_MM);
+				startY = Math.max(SAFE_MARGIN_MM, tz.yMm || SAFE_MARGIN_MM);
+				defaultMaxW = +(dims.trimW - SAFE_MARGIN_MM - textX).toFixed(2);
+				if (tz.maxWMm) defaultMaxW = Math.min(defaultMaxW, tz.maxWMm);
+			}
 			if (zone === 'center-safe' && !hasLogo && !hasQr) textAlign = 'center';
 			if (hasLogo) {
-				logoBox = fitLogoBoxToAspect({ xMm: safeX + safeW - 22, yMm: safeY, wMm: 22, hMm: 13 }, logoImgRef);
+				logoBox = fitLogoBoxToAspect({ xMm: safeX + safeW - 22, yMm: Math.max(safeY, startY), wMm: 22, hMm: 13 }, logoImgRef);
 			}
 			if (hasQr) {
 				const qrSize = state.qrSizeMm || 16;
-				const qStyle = resolveQrStyle(bgHex);
+				const qStyle = resolveQrStyle(isDark ? '#111111' : bgHex);
 				qrBox = {
 					text: state.qrText.trim(),
 					xMm: +(safeX + safeW - qrSize).toFixed(2),
-					yMm: +(safeY + safeH - qrSize).toFixed(2),
+					yMm: +(bottomLimitY - qrSize).toFixed(2),
 					sizeMm: qrSize,
 					color: qStyle.color,
 					bgType: qStyle.bgType,
@@ -595,7 +664,7 @@
 				if (fieldsData.fullname.trim()) specs.push({ key: 'fullname', text: fieldsData.fullname.trim(), sizePt: 12.5, bold: true, font: fontHead, color: primaryHex, isHeader: true, iconType: 'none' });
 				if (fieldsData.role.trim()) specs.push({ key: 'role', text: fieldsData.role.trim(), sizePt: 9.0, bold: false, font: fontBody, color: secondaryHex, isHeader: true, iconType: 'none' });
 			} else {
-				if (fieldsData.company.trim()) specs.push({ key: 'company', text: fieldsData.company.trim(), sizePt: 11.5, bold: true, font: fontHead, color: isDark ? '#FFFFFF' : accentHex, isHeader: true, iconType: 'none' });
+				if (fieldsData.company.trim()) specs.push({ key: 'company', text: fieldsData.company.trim(), sizePt: 11.5, bold: true, font: fontHead, color: companyHex, isHeader: true, iconType: 'none' });
 				if (fieldsData.fullname.trim()) specs.push({ key: 'fullname', text: fieldsData.fullname.trim(), sizePt: 12.5, bold: true, font: fontHead, color: primaryHex, isHeader: true, iconType: 'none' });
 				if (fieldsData.role.trim()) specs.push({ key: 'role', text: fieldsData.role.trim(), sizePt: 9.0, bold: false, font: fontBody, color: secondaryHex, isHeader: true, iconType: 'none' });
 			}
@@ -612,10 +681,12 @@
 			const placed = [];
 
 			if (!isBack && zone === 'top-banner-split' && fieldsData.company.trim()) {
+				const topRatio = (tz && tz.topBannerRatio) ? tz.topBannerRatio : 0.38;
+				const topH = dims.trimH * topRatio;
 				const topMaxW = logoBox ? Math.max(40, logoBox.xMm - OBSTACLE_BUFFER_MM - safeX) : safeW;
 				placed.push({
 					id: 'line_' + (uidSeq++), key: 'company', text: fieldsData.company.trim(),
-					xMm: safeX, yMm: 6.5, maxWMm: +topMaxW.toFixed(2),
+					xMm: safeX, yMm: Math.max(4.8, +((topH - 5.2) / 2).toFixed(2)), maxWMm: +topMaxW.toFixed(2),
 					fontFamily: fontHead, fontSizePt: 11.5, bold: true, align: 'left',
 					color: '#FFFFFF', iconType: 'none', iconStyle: 'none'
 				});
@@ -657,9 +728,9 @@
 		}
 
 		let res = runStack(1.5, 3.0, 1.0);
-		if (res.bottomY > safeY + safeH) res = runStack(1.0, 2.0, 1.0);
+		if (res.bottomY > bottomLimitY) res = runStack(1.0, 2.0, 1.0);
 		let scale = 0.94;
-		while (res.bottomY > safeY + safeH && scale >= 0.72) {
+		while (res.bottomY > bottomLimitY && scale >= 0.72) {
 			res = runStack(0.8, 1.5, scale);
 			scale -= 0.05;
 		}
@@ -720,6 +791,34 @@
 		return merged;
 	}
 
+	function loadPresetBgImage(filename, onReady) {
+		if (!filename || !CFG.bgBaseUrl) {
+			if (onReady) onReady(null);
+			return;
+		}
+		if (presetImgCache[filename] && presetImgCache[filename].complete && presetImgCache[filename].naturalWidth > 0) {
+			if (onReady) onReady(presetImgCache[filename]);
+			return;
+		}
+		const img = new Image();
+		img.crossOrigin = 'anonymous';
+		img.onload = function () {
+			presetImgCache[filename] = img;
+			if (onReady) onReady(img);
+		};
+		img.onerror = function () {
+			if (onReady) onReady(null);
+		};
+		img.src = CFG.bgBaseUrl + filename;
+	}
+
+	function syncQrSizeSliderForActiveSide() {
+		const qb = state.activeSide === 'back' ? state.qrBoxBack : state.qrBoxFront;
+		const sz = (qb && typeof qb.sizeMm === 'number') ? Math.max(12, Math.min(35, Math.round(qb.sizeMm * 2) / 2)) : (state.qrSizeMm || 16);
+		if (el.qrSize) el.qrSize.value = sz;
+		if (el.qrSizeVal) el.qrSizeVal.textContent = String(sz);
+	}
+
 	function applyActiveTemplate(preserveManualBg, preserveCustom) {
 		const tpl = getActiveTemplate();
 		if (!tpl) return;
@@ -730,9 +829,47 @@
 			state.customLogoBack = false;
 			state.customQrFront = false;
 			state.customQrBack = false;
+			state.qrPosFront = null;
+			state.qrPosBack = null;
 			state.customAccentFront = false;
 			state.customAccentBack = false;
 			state.fieldOverrides = { front: {}, back: {} };
+		}
+
+		if (!preserveManualBg) {
+			state.bgCustomUploadFront = false;
+			state.bgCustomUploadBack = false;
+			state.bgCustomCroppedFront = false;
+			state.bgCustomCroppedBack = false;
+			state.bgPresetFront = tpl.bgImageFront || '';
+			state.bgPresetBack = tpl.bgImageBack || '';
+			state.bgImageFrontData = '';
+			state.bgImageBackData = '';
+			state.bgImageFrontObj = (state.bgPresetFront && presetImgCache[state.bgPresetFront]) ? presetImgCache[state.bgPresetFront] : null;
+			state.bgBoxFront = state.bgImageFrontObj ? fitBgBoxCover(state.bgImageFrontObj) : null;
+			state.bgImageBackObj = (state.bgPresetBack && presetImgCache[state.bgPresetBack]) ? presetImgCache[state.bgPresetBack] : null;
+			state.bgBoxBack = state.bgImageBackObj ? fitBgBoxCover(state.bgImageBackObj) : null;
+			if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
+			if (state.bgPresetFront && !state.bgImageFrontObj) {
+				const reqFront = state.bgPresetFront;
+				loadPresetBgImage(reqFront, function (img) {
+					if (!img || state.bgPresetFront !== reqFront || state.bgCustomUploadFront) return;
+					state.bgImageFrontObj = img;
+					state.bgBoxFront = fitBgBoxCover(img);
+					if (state.activeSide === 'front' && el.bgTools) el.bgTools.hidden = false;
+					if (state.activeSide === 'front') renderStage();
+				});
+			}
+			if (state.bgPresetBack && !state.bgImageBackObj) {
+				const reqBack = state.bgPresetBack;
+				loadPresetBgImage(reqBack, function (img) {
+					if (!img || state.bgPresetBack !== reqBack || state.bgCustomUploadBack) return;
+					state.bgImageBackObj = img;
+					state.bgBoxBack = fitBgBoxCover(img);
+					if (state.activeSide === 'back' && el.bgTools) el.bgTools.hidden = false;
+					if (state.activeSide === 'back') renderStage();
+				});
+			}
 		}
 
 		const frontRes = validateAndFixCardLayout(tpl, 'front', dims);
@@ -748,10 +885,15 @@
 		state.accentBarFront = 'none';
 		state.elementsFront = preserveCustom ? mergeElementsPreservingCustom(state.elementsFront, frontRes.elements) : frontRes.elements;
 		if (frontRes.logoBox && !(preserveCustom && state.customLogoFront)) state.logoBoxFront = frontRes.logoBox;
-		if (preserveCustom && state.customQrFront && state.qrBoxFront && frontRes.qrBox) {
-			state.qrBoxFront = Object.assign({}, frontRes.qrBox, {
-				xMm: state.qrBoxFront.xMm, yMm: state.qrBoxFront.yMm, sizeMm: state.qrBoxFront.sizeMm
-			});
+		if (preserveCustom && state.customQrFront && frontRes.qrBox) {
+			const savedF = state.qrPosFront || state.qrBoxFront;
+			if (savedF && typeof savedF.xMm === 'number' && typeof savedF.yMm === 'number') {
+				state.qrBoxFront = Object.assign({}, frontRes.qrBox, {
+					xMm: savedF.xMm, yMm: savedF.yMm, sizeMm: savedF.sizeMm || frontRes.qrBox.sizeMm
+				});
+			} else {
+				state.qrBoxFront = frontRes.qrBox;
+			}
 		} else {
 			state.qrBoxFront = frontRes.qrBox;
 		}
@@ -763,28 +905,30 @@
 		state.accentBarBack = (tpl.bgShapeBack === 'bottom-strip') ? 'bottom-strip' : 'none';
 		state.elementsBack = preserveCustom ? mergeElementsPreservingCustom(state.elementsBack, backRes.elements) : backRes.elements;
 		if (backRes.logoBox && !(preserveCustom && state.customLogoBack)) state.logoBoxBack = backRes.logoBox;
-		if (preserveCustom && state.customQrBack && state.qrBoxBack && backRes.qrBox) {
-			state.qrBoxBack = Object.assign({}, backRes.qrBox, {
-				xMm: state.qrBoxBack.xMm, yMm: state.qrBoxBack.yMm, sizeMm: state.qrBoxBack.sizeMm
-			});
+		if (preserveCustom && state.customQrBack && backRes.qrBox) {
+			const savedB = state.qrPosBack || state.qrBoxBack;
+			if (savedB && typeof savedB.xMm === 'number' && typeof savedB.yMm === 'number') {
+				state.qrBoxBack = Object.assign({}, backRes.qrBox, {
+					xMm: savedB.xMm, yMm: savedB.yMm, sizeMm: savedB.sizeMm || backRes.qrBox.sizeMm
+				});
+			} else {
+				state.qrBoxBack = backRes.qrBox;
+			}
 		} else {
 			state.qrBoxBack = backRes.qrBox;
 		}
 
-		if (!preserveManualBg) {
-			state.bgImageFrontObj = null;
-			state.bgImageFrontData = '';
-			state.bgBoxFront = null;
-			state.bgImageBackObj = null;
-			state.bgImageBackData = '';
-			state.bgBoxBack = null;
-			if (el.bgTools) el.bgTools.hidden = true;
-		}
 		if (el.bgColorInput) el.bgColorInput.value = state.activeSide === 'back' ? state.bgColorBack : state.bgColorFront;
 		syncAccentColorControl();
+		syncQrSizeSliderForActiveSide();
 		if (!preserveCustom) state.selectedId = null;
-		renderTemplateFilters();
-		renderTemplateGallery();
+		if (!galleryRendered) {
+			renderTemplateFilters();
+			renderTemplateGallery();
+			galleryRendered = true;
+		} else {
+			updateTemplateGalleryActiveState();
+		}
 		refreshFieldInlineControls();
 		updateLineEditorPanel();
 		renderStage();
@@ -802,9 +946,12 @@
 	}
 
 	// =========================================================================
-	// GALERIA 10 SZABLONÓW Z MINIATURAMI SVG
+	// GALERIA SZABLONÓW Z MINIATURAMI (OBRAZY TEŁ + SVG)
 	// =========================================================================
 	function buildTemplateThumbSvg(tpl) {
+		if (tpl.bgImageFront && CFG.bgBaseUrl) {
+			return '<img class="iz-cg-tpl-img" src="' + CFG.bgBaseUrl + 'thumbs/' + tpl.bgImageFront + '" alt="" loading="lazy" width="54" height="30">';
+		}
 		let shape = '';
 		const sh = tpl.bgShapeFront || 'solid';
 		if (sh === 'split-left-42' || sh === 'split-left') {
@@ -863,6 +1010,13 @@
 			'<rect x="0" y="0" width="54" height="30" fill="' + tpl.bgFront + '"/>' + shape + '</svg>';
 	}
 
+	function updateTemplateGalleryActiveState() {
+		if (!el.templatesGrid) return;
+		el.templatesGrid.querySelectorAll('.iz-cg-tpl-card').forEach(function (card) {
+			card.classList.toggle('is-active', card.getAttribute('data-tpl-id') === state.activeTemplateId);
+		});
+	}
+
 	function renderTemplateFilters() {
 		if (!el.tplFilters || !CATEGORIES.length) return;
 		el.tplFilters.innerHTML = '';
@@ -891,13 +1045,14 @@
 			const btn = document.createElement('button');
 			btn.type = 'button';
 			btn.className = 'iz-cg-tpl-card' + (tpl.id === state.activeTemplateId ? ' is-active' : '');
+			btn.setAttribute('data-tpl-id', tpl.id);
 			btn.innerHTML = buildTemplateThumbSvg(tpl) +
 				'<span class="iz-cg-tpl-meta"><strong></strong><span></span></span>';
 			btn.querySelector('strong').textContent = tpl.name;
 			btn.querySelector('.iz-cg-tpl-meta span').textContent = tpl.desc;
 			btn.addEventListener('click', function () {
 				state.activeTemplateId = tpl.id;
-				saveFormToStorage();
+				debouncedSaveFormToStorage();
 				Promise.all([loadFontFamily(tpl.fontHead), loadFontFamily(tpl.fontBody)]).then(function () {
 					applyActiveTemplate(false, false);
 				});
@@ -977,7 +1132,7 @@
 		outImg.onload = function () {
 			state.logoImg = outImg;
 			state.logoPngData = dataUrl;
-			applyActiveTemplate(true);
+			applyActiveTemplate(true, true);
 		};
 		outImg.src = dataUrl;
 	}
@@ -985,35 +1140,105 @@
 	function createKonvaIconGroup(type, style, cx, cy, halfPx, color, bgHex) {
 		const grp = new Konva.Group({ x: cx, y: cy, listening: false });
 		const r = Math.max(3, halfPx), lw = Math.max(0.9, r * 0.28), filled = (style === 'filled');
+		const baseOpt = { listening: false, perfectDrawEnabled: false, shadowForStrokeEnabled: false };
 		if (type === 'phone') {
 			const handsetData = 'M -0.45 -0.78 C -0.66 -0.78 -0.82 -0.58 -0.82 -0.34 C -0.82 0.24 -0.24 0.82 0.34 0.82 C 0.58 0.82 0.78 0.66 0.78 0.45 L 0.78 0.24 C 0.78 0.15 0.70 0.08 0.61 0.08 L 0.33 0.08 C 0.24 0.08 0.17 0.15 0.15 0.24 L 0.11 0.37 C -0.12 0.27 -0.27 0.12 -0.37 -0.11 L -0.24 -0.15 C -0.15 -0.17 -0.08 -0.24 -0.08 -0.33 L -0.08 -0.61 C -0.08 -0.70 -0.15 -0.78 -0.24 -0.78 Z';
 			if (filled) {
-				grp.add(new Konva.Circle({ x: 0, y: 0, radius: r * 1.15, fill: color }));
-				grp.add(new Konva.Path({ data: handsetData, scaleX: r * 0.78, scaleY: r * 0.78, fill: bgHex }));
+				grp.add(new Konva.Circle(Object.assign({ x: 0, y: 0, radius: r * 1.15, fill: color }, baseOpt)));
+				grp.add(new Konva.Path(Object.assign({ data: handsetData, scaleX: r * 0.78, scaleY: r * 0.78, fill: bgHex }, baseOpt)));
 			} else {
-				grp.add(new Konva.Path({ data: handsetData, scaleX: r * 0.96, scaleY: r * 0.96, stroke: color, strokeWidth: Math.max(1.1, r * 0.24) / (r * 0.96), lineJoin: 'round', lineCap: 'round' }));
+				grp.add(new Konva.Path(Object.assign({ data: handsetData, scaleX: r * 0.96, scaleY: r * 0.96, stroke: color, strokeWidth: Math.max(1.1, r * 0.24) / (r * 0.96), lineJoin: 'round', lineCap: 'round' }, baseOpt)));
 			}
 		} else if (type === 'email') {
-			grp.add(new Konva.Rect({ x: -r, y: -r * 0.68, width: r * 2, height: r * 1.36, fill: filled ? color : undefined, stroke: filled ? undefined : color, strokeWidth: lw }));
-			grp.add(new Konva.Line({ points: [-r * 0.9, -r * 0.55, 0, r * 0.16, r * 0.9, -r * 0.55], stroke: filled ? bgHex : color, strokeWidth: lw }));
+			grp.add(new Konva.Rect(Object.assign({ x: -r, y: -r * 0.68, width: r * 2, height: r * 1.36, fill: filled ? color : undefined, stroke: filled ? undefined : color, strokeWidth: lw }, baseOpt)));
+			grp.add(new Konva.Line(Object.assign({ points: [-r * 0.9, -r * 0.55, 0, r * 0.16, r * 0.9, -r * 0.55], stroke: filled ? bgHex : color, strokeWidth: lw }, baseOpt)));
 		} else if (type === 'website') {
-			grp.add(new Konva.Circle({ x: 0, y: 0, radius: r * 0.92, stroke: color, strokeWidth: lw }));
-			grp.add(new Konva.Ellipse({ x: 0, y: 0, radiusX: r * 0.44, radiusY: r * 0.92, stroke: color, strokeWidth: lw * 0.85 }));
-			grp.add(new Konva.Line({ points: [-r * 0.92, 0, r * 0.92, 0], stroke: color, strokeWidth: lw * 0.85 }));
+			grp.add(new Konva.Circle(Object.assign({ x: 0, y: 0, radius: r * 0.92, stroke: color, strokeWidth: lw }, baseOpt)));
+			grp.add(new Konva.Ellipse(Object.assign({ x: 0, y: 0, radiusX: r * 0.44, radiusY: r * 0.92, stroke: color, strokeWidth: lw * 0.85 }, baseOpt)));
+			grp.add(new Konva.Line(Object.assign({ points: [-r * 0.92, 0, r * 0.92, 0], stroke: color, strokeWidth: lw * 0.85 }, baseOpt)));
 		} else if (type === 'address') {
-			grp.add(new Konva.Circle({ x: 0, y: -r * 0.22, radius: r * 0.58, fill: filled ? color : undefined, stroke: filled ? undefined : color, strokeWidth: lw }));
-			grp.add(new Konva.Line({ points: [-r * 0.45, r * 0.1, 0, r * 0.92, r * 0.45, r * 0.1], closed: true, fill: filled ? color : undefined, stroke: filled ? undefined : color, strokeWidth: lw }));
+			grp.add(new Konva.Circle(Object.assign({ x: 0, y: -r * 0.22, radius: r * 0.58, fill: filled ? color : undefined, stroke: filled ? undefined : color, strokeWidth: lw }, baseOpt)));
+			grp.add(new Konva.Line(Object.assign({ points: [-r * 0.45, r * 0.1, 0, r * 0.92, r * 0.45, r * 0.1], closed: true, fill: filled ? color : undefined, stroke: filled ? undefined : color, strokeWidth: lw }, baseOpt)));
 		} else if (type === 'social') {
-			grp.add(new Konva.Circle({ x: -r * 0.55, y: 0, radius: r * 0.26, fill: color }));
-			grp.add(new Konva.Circle({ x: r * 0.45, y: -r * 0.52, radius: r * 0.26, fill: color }));
-			grp.add(new Konva.Circle({ x: r * 0.45, y: r * 0.52, radius: r * 0.26, fill: color }));
-			grp.add(new Konva.Line({ points: [r * 0.45, -r * 0.52, -r * 0.55, 0, r * 0.45, r * 0.52], stroke: color, strokeWidth: lw }));
+			grp.add(new Konva.Circle(Object.assign({ x: -r * 0.55, y: 0, radius: r * 0.26, fill: color }, baseOpt)));
+			grp.add(new Konva.Circle(Object.assign({ x: r * 0.45, y: -r * 0.52, radius: r * 0.26, fill: color }, baseOpt)));
+			grp.add(new Konva.Circle(Object.assign({ x: r * 0.45, y: r * 0.52, radius: r * 0.26, fill: color }, baseOpt)));
+			grp.add(new Konva.Line(Object.assign({ points: [r * 0.45, -r * 0.52, -r * 0.55, 0, r * 0.45, r * 0.52], stroke: color, strokeWidth: lw }, baseOpt)));
 		}
 		return grp;
 	}
 
+	function ensureStage(stageW, stageH) {
+		if (!stage) {
+			stage = new Konva.Stage({ container: 'iz-cg-konva-mount', width: stageW, height: stageH });
+			bgLayer = new Konva.Layer();
+			contentLayer = new Konva.Layer();
+			guideLayer = new Konva.Layer({ listening: false });
+			guideLayer.hitGraphEnabled(false);
+			stage.add(bgLayer);
+			stage.add(contentLayer);
+			stage.add(guideLayer);
+		} else {
+			if (stage.width() !== stageW || stage.height() !== stageH) {
+				stage.width(stageW);
+				stage.height(stageH);
+			}
+			bgLayer.destroyChildren();
+			contentLayer.destroyChildren();
+			guideLayer.destroyChildren();
+		}
+		transformer = null;
+		bgTransformer = null;
+		nodeMap = {};
+	}
+
+	function applySelectionToTransformer(id) {
+		if (!transformer || !contentLayer || state.editMode === 'bg') return;
+		const target = id ? nodeMap[id] : null;
+		if (!target) {
+			transformer.nodes([]);
+			return;
+		}
+		if (id === '__qr__' || id === '__logo__') {
+			transformer.enabledAnchors(['top-left', 'top-right', 'bottom-left', 'bottom-right']);
+			transformer.shouldOverdrawWholeArea(true);
+			transformer.anchorSize(9);
+		} else {
+			transformer.enabledAnchors(['top-left', 'top-right', 'bottom-left', 'bottom-right', 'middle-left', 'middle-right']);
+			transformer.shouldOverdrawWholeArea(false);
+			transformer.anchorSize(8);
+		}
+		target.moveToTop();
+		if (nodeMap['__qr__'] && id !== '__qr__') {
+			nodeMap['__qr__'].moveToTop();
+		}
+		transformer.nodes([target]);
+		transformer.moveToTop();
+	}
+
+	function selectNodeInPlace(id, skipPanelUpdate) {
+		state.selectedId = id || null;
+		applySelectionToTransformer(state.selectedId);
+		if (contentLayer) contentLayer.batchDraw();
+		if (!skipPanelUpdate) updateLineEditorPanel();
+	}
+
+	function saveQrBoxForActiveSide(qb) {
+		if (!qb) return;
+		const pos = { xMm: qb.xMm, yMm: qb.yMm, sizeMm: qb.sizeMm };
+		if (state.activeSide === 'back') {
+			state.qrBoxBack = qb;
+			state.qrPosBack = pos;
+			state.customQrBack = true;
+		} else {
+			state.qrBoxFront = qb;
+			state.qrPosFront = pos;
+			state.customQrFront = true;
+		}
+	}
+
 	// =========================================================================
-	// RENDEROWANIE PŁÓTNA KONVA.JS (1:1 Z PDF)
+	// RENDEROWANIE PŁÓTNA KONVA.JS (1:1 Z PDF, STAŁA SCENA BEZ REBUILDÓW NA DRAG)
 	// =========================================================================
 	function renderStage(forceDesktopScale) {
 		if (!el.konvaMount) return;
@@ -1031,17 +1256,14 @@
 		}
 		const stageW = Math.round(stageWMm * pxPerMm);
 		const stageH = Math.round(stageHMm * pxPerMm);
+		stageMetrics = { pxPerMm: pxPerMm, oxMm: oxMm, oyMm: oyMm, stageW: stageW, stageH: stageH };
 
 		if (el.dimBleed) el.dimBleed.textContent = d.bleedW + '×' + d.bleedH + ' mm';
 		if (el.dimTrim) el.dimTrim.textContent = d.trimW + '×' + d.trimH + ' mm';
 		if (el.legend) el.legend.hidden = !isWork;
 
-		if (stage) stage.destroy();
-		stage = new Konva.Stage({ container: 'iz-cg-konva-mount', width: stageW, height: stageH });
-
-		bgLayer = new Konva.Layer();
-		contentLayer = new Konva.Layer({ listening: !isBgMode });
-		guideLayer = new Konva.Layer({ listening: false });
+		ensureStage(stageW, stageH);
+		contentLayer.listening(!isBgMode);
 
 		const bgColor = state.activeSide === 'back' ? state.bgColorBack : state.bgColorFront;
 		const accentColor = state.activeSide === 'back' ? state.accentBack : state.accentFront;
@@ -1051,72 +1273,82 @@
 		let bgBox = getActiveBgBox();
 		if (bgImgObj && !bgBox) { bgBox = fitBgBoxCover(bgImgObj); setActiveBgBox(bgBox); }
 
-		bgLayer.add(new Konva.Rect({ x: 0, y: 0, width: stageW, height: stageH, fill: bgColor }));
+		const bgFillRect = new Konva.Rect({
+			x: 0, y: 0, width: stageW, height: stageH, fill: bgColor,
+			listening: !isBgMode, perfectDrawEnabled: false, shadowForStrokeEnabled: false
+		});
+		if (!isBgMode) {
+			bgFillRect.on('mousedown touchstart', function () {
+				if (state.selectedId !== null) selectNodeInPlace(null);
+			});
+		}
+		bgLayer.add(bgFillRect);
 
-		// Kształty wektorowe 100 szablonów Canva (ze spadem 3 mm)
+		// Kształty wektorowe szablonów (ze spadem 3 mm)
 		if (!bgImgObj) {
+			const vOpt = { listening: false, perfectDrawEnabled: false, shadowForStrokeEnabled: false };
 			if (bgShape === 'split-left-42' || bgShape === 'split-left') {
-				bgLayer.add(new Konva.Rect({ x: 0, y: 0, width: (oxMm + d.trimW * 0.42) * pxPerMm, height: stageH, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: 0, y: 0, width: (oxMm + d.trimW * 0.42) * pxPerMm, height: stageH, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'split-right') {
 				const sx0 = (oxMm + d.trimW * 0.60) * pxPerMm;
-				bgLayer.add(new Konva.Rect({ x: sx0, y: 0, width: stageW - sx0, height: stageH, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: sx0, y: 0, width: stageW - sx0, height: stageH, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'two-tone-card') {
 				const sx0 = (oxMm + d.trimW * 0.50) * pxPerMm;
-				bgLayer.add(new Konva.Rect({ x: sx0, y: 0, width: stageW - sx0, height: stageH, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: sx0, y: 0, width: stageW - sx0, height: stageH, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'split-top-38' || bgShape === 'split-top') {
-				bgLayer.add(new Konva.Rect({ x: 0, y: 0, width: stageW, height: (oyMm + d.trimH * 0.38) * pxPerMm, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: 0, y: 0, width: stageW, height: (oyMm + d.trimH * 0.38) * pxPerMm, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'split-bottom') {
 				const by0 = (oyMm + d.trimH * 0.64) * pxPerMm;
-				bgLayer.add(new Konva.Rect({ x: 0, y: by0, width: stageW, height: stageH - by0, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: 0, y: by0, width: stageW, height: stageH - by0, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'geo-corner') {
 				const gx0 = (oxMm + d.trimW * 0.68) * pxPerMm;
 				const gyBot = (oyMm + d.trimH * 0.38) * pxPerMm;
-				bgLayer.add(new Konva.Line({ points: [gx0, 0, stageW, 0, stageW, gyBot, gx0 + 10 * pxPerMm, gyBot], closed: true, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Line(Object.assign({ points: [gx0, 0, stageW, 0, stageW, gyBot, gx0 + 10 * pxPerMm, gyBot], closed: true, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'diagonal-split') {
 				const dx0 = (oxMm + d.trimW * 0.72) * pxPerMm;
 				const dx1 = (oxMm + d.trimW * 0.48) * pxPerMm;
-				bgLayer.add(new Konva.Line({ points: [dx0, 0, stageW, 0, stageW, stageH, dx1, stageH], closed: true, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Line(Object.assign({ points: [dx0, 0, stageW, 0, stageW, stageH, dx1, stageH], closed: true, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'chevron-side') {
 				const cx0 = (oxMm + d.trimW * 0.76) * pxPerMm;
 				const cx1 = (oxMm + d.trimW * 0.64) * pxPerMm;
-				bgLayer.add(new Konva.Line({ points: [cx0, 0, stageW, 0, stageW, stageH, cx0, stageH, cx1, stageH * 0.5], closed: true, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Line(Object.assign({ points: [cx0, 0, stageW, 0, stageW, stageH, cx0, stageH, cx1, stageH * 0.5], closed: true, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'ribbon-corner') {
 				const rx0 = (oxMm + d.trimW * 0.70) * pxPerMm;
 				const rx1 = (oxMm + d.trimW * 0.84) * pxPerMm;
 				const ry0 = (oyMm + d.trimH * 0.44) * pxPerMm;
 				const ry1 = (oyMm + d.trimH * 0.22) * pxPerMm;
-				bgLayer.add(new Konva.Line({ points: [rx0, 0, rx1, 0, stageW, ry1, stageW, ry0], closed: true, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Line(Object.assign({ points: [rx0, 0, rx1, 0, stageW, ry1, stageW, ry0], closed: true, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'side-arc') {
-				bgLayer.add(new Konva.Circle({ x: (oxMm + d.trimW + 4) * pxPerMm, y: (oyMm + d.trimH * 0.5) * pxPerMm, radius: 34 * pxPerMm, fill: mixHex(bgColor, accentColor, 0.24), listening: false }));
+				bgLayer.add(new Konva.Circle(Object.assign({ x: (oxMm + d.trimW + 4) * pxPerMm, y: (oyMm + d.trimH * 0.5) * pxPerMm, radius: 34 * pxPerMm, fill: mixHex(bgColor, accentColor, 0.24) }, vOpt)));
 			} else if (bgShape === 'corner-circle') {
-				bgLayer.add(new Konva.Circle({ x: (oxMm + d.trimW - 6) * pxPerMm, y: (oyMm + 6) * pxPerMm, radius: 22 * pxPerMm, fill: mixHex(bgColor, accentColor, 0.28), listening: false }));
+				bgLayer.add(new Konva.Circle(Object.assign({ x: (oxMm + d.trimW - 6) * pxPerMm, y: (oyMm + 6) * pxPerMm, radius: 22 * pxPerMm, fill: mixHex(bgColor, accentColor, 0.28) }, vOpt)));
 			} else if (bgShape === 'center-badge') {
-				bgLayer.add(new Konva.Circle({ x: (oxMm + d.trimW * 0.5) * pxPerMm, y: (oyMm + d.trimH * 0.5) * pxPerMm, radius: 18 * pxPerMm, fill: mixHex(bgColor, accentColor, 0.18), listening: false }));
+				bgLayer.add(new Konva.Circle(Object.assign({ x: (oxMm + d.trimW * 0.5) * pxPerMm, y: (oyMm + d.trimH * 0.5) * pxPerMm, radius: 18 * pxPerMm, fill: mixHex(bgColor, accentColor, 0.18) }, vOpt)));
 			} else if (bgShape === 'accent-pill') {
-				bgLayer.add(new Konva.Rect({ x: (oxMm + d.trimW * 0.58) * pxPerMm, y: (oyMm + 6) * pxPerMm, width: (d.trimW * 0.36) * pxPerMm, height: (d.trimH - 12) * pxPerMm, cornerRadius: 6 * pxPerMm, fill: mixHex(bgColor, accentColor, 0.18), listening: false }));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: (oxMm + d.trimW * 0.58) * pxPerMm, y: (oyMm + 6) * pxPerMm, width: (d.trimW * 0.36) * pxPerMm, height: (d.trimH - 12) * pxPerMm, cornerRadius: 6 * pxPerMm, fill: mixHex(bgColor, accentColor, 0.18) }, vOpt)));
 			} else if (bgShape === 'soft-pill') {
 				const px0 = (oxMm + d.trimW * 0.62) * pxPerMm;
 				const pyTop = (oyMm + d.trimH * 0.25) * pxPerMm;
-				bgLayer.add(new Konva.Rect({ x: px0, y: pyTop, width: stageW - px0, height: stageH - pyTop, fill: mixHex(bgColor, accentColor, 0.16), listening: false }));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: px0, y: pyTop, width: stageW - px0, height: stageH - pyTop, fill: mixHex(bgColor, accentColor, 0.16) }, vOpt)));
 			} else if (bgShape === 'left-pillar' || bgShape === 'left-strip') {
-				bgLayer.add(new Konva.Rect({ x: 0, y: 0, width: (oxMm + (bgShape === 'left-pillar' ? 10.0 : 4.2)) * pxPerMm, height: stageH, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: 0, y: 0, width: (oxMm + (bgShape === 'left-pillar' ? 10.0 : 4.2)) * pxPerMm, height: stageH, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'right-strip') {
 				const rx0 = (oxMm + d.trimW - 4.2) * pxPerMm;
-				bgLayer.add(new Konva.Rect({ x: rx0, y: 0, width: stageW - rx0, height: stageH, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: rx0, y: 0, width: stageW - rx0, height: stageH, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'top-strip') {
-				bgLayer.add(new Konva.Rect({ x: 0, y: 0, width: stageW, height: (oyMm + 6.0) * pxPerMm, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: 0, y: 0, width: stageW, height: (oyMm + 6.0) * pxPerMm, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'bottom-strip' || accentBar === 'bottom-strip') {
-				bgLayer.add(new Konva.Rect({ x: 0, y: stageH - (oyMm + 3.8) * pxPerMm, width: stageW, height: (oyMm + 3.8) * pxPerMm, fill: accentColor, listening: false }));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: 0, y: stageH - (oyMm + 3.8) * pxPerMm, width: stageW, height: (oyMm + 3.8) * pxPerMm, fill: accentColor }, vOpt)));
 			} else if (bgShape === 'double-frame') {
-				bgLayer.add(new Konva.Rect({ x: (oxMm + 4) * pxPerMm, y: (oyMm + 4) * pxPerMm, width: (d.trimW - 8) * pxPerMm, height: (d.trimH - 8) * pxPerMm, stroke: accentColor, strokeWidth: 1.3, listening: false }));
-				bgLayer.add(new Konva.Rect({ x: (oxMm + 5.3) * pxPerMm, y: (oyMm + 5.3) * pxPerMm, width: (d.trimW - 10.6) * pxPerMm, height: (d.trimH - 10.6) * pxPerMm, stroke: accentColor, strokeWidth: 0.8, listening: false }));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: (oxMm + 4) * pxPerMm, y: (oyMm + 4) * pxPerMm, width: (d.trimW - 8) * pxPerMm, height: (d.trimH - 8) * pxPerMm, stroke: accentColor, strokeWidth: 1.3 }, vOpt)));
+				bgLayer.add(new Konva.Rect(Object.assign({ x: (oxMm + 5.3) * pxPerMm, y: (oyMm + 5.3) * pxPerMm, width: (d.trimW - 10.6) * pxPerMm, height: (d.trimH - 10.6) * pxPerMm, stroke: accentColor, strokeWidth: 0.8 }, vOpt)));
 			} else if (bgShape === 'corner-brackets') {
 				const xL = (oxMm + 4) * pxPerMm, xR = (oxMm + d.trimW - 4) * pxPerMm;
 				const yT = (oyMm + 4) * pxPerMm, yB = (oyMm + d.trimH - 4) * pxPerMm, bl = 7.5 * pxPerMm;
-				bgLayer.add(new Konva.Line({ points: [xL, yT + bl, xL, yT, xL + bl, yT], stroke: accentColor, strokeWidth: 1.4, listening: false }));
-				bgLayer.add(new Konva.Line({ points: [xR - bl, yT, xR, yT, xR, yT + bl], stroke: accentColor, strokeWidth: 1.4, listening: false }));
-				bgLayer.add(new Konva.Line({ points: [xL, yB - bl, xL, yB, xL + bl, yB], stroke: accentColor, strokeWidth: 1.4, listening: false }));
-				bgLayer.add(new Konva.Line({ points: [xR - bl, yB, xR, yB, xR, yB - bl], stroke: accentColor, strokeWidth: 1.4, listening: false }));
+				bgLayer.add(new Konva.Line(Object.assign({ points: [xL, yT + bl, xL, yT, xL + bl, yT], stroke: accentColor, strokeWidth: 1.4 }, vOpt)));
+				bgLayer.add(new Konva.Line(Object.assign({ points: [xR - bl, yT, xR, yT, xR, yT + bl], stroke: accentColor, strokeWidth: 1.4 }, vOpt)));
+				bgLayer.add(new Konva.Line(Object.assign({ points: [xL, yB - bl, xL, yB, xL + bl, yB], stroke: accentColor, strokeWidth: 1.4 }, vOpt)));
+				bgLayer.add(new Konva.Line(Object.assign({ points: [xR - bl, yB, xR, yB, xR, yB - bl], stroke: accentColor, strokeWidth: 1.4 }, vOpt)));
 			}
 		}
 
@@ -1125,7 +1357,7 @@
 			bgLayer.add(new Konva.Rect({
 				x: (oxMm + fi) * pxPerMm, y: (oyMm + fi) * pxPerMm,
 				width: (d.trimW - 2 * fi) * pxPerMm, height: (d.trimH - 2 * fi) * pxPerMm,
-				stroke: accentColor, strokeWidth: 1.2, listening: false
+				stroke: accentColor, strokeWidth: 1.2, listening: false, perfectDrawEnabled: false
 			}));
 		}
 
@@ -1133,7 +1365,7 @@
 			const vx = (oxMm + state.vDividerXFront) * pxPerMm;
 			bgLayer.add(new Konva.Line({
 				points: [vx, (oyMm + SAFE_MARGIN_MM) * pxPerMm, vx, stageH - (oyMm + SAFE_MARGIN_MM) * pxPerMm],
-				stroke: accentColor, strokeWidth: 1, listening: false
+				stroke: accentColor, strokeWidth: 1, listening: false, perfectDrawEnabled: false
 			}));
 		}
 
@@ -1141,9 +1373,9 @@
 		if (dividerY > 0) {
 			const x0 = (oxMm + SAFE_MARGIN_MM) * pxPerMm, x1 = stageW - (oxMm + SAFE_MARGIN_MM) * pxPerMm;
 			const dy = (oyMm + dividerY) * pxPerMm;
-			bgLayer.add(new Konva.Line({ points: [x0, dy, x1, dy], stroke: accentColor, strokeWidth: 1, listening: false }));
+			bgLayer.add(new Konva.Line({ points: [x0, dy, x1, dy], stroke: accentColor, strokeWidth: 1, listening: false, perfectDrawEnabled: false }));
 			if (state.activeSide === 'front' && state.doubleDividerFront) {
-				bgLayer.add(new Konva.Line({ points: [x0, dy + 1 * pxPerMm, x1, dy + 1 * pxPerMm], stroke: accentColor, strokeWidth: 0.7, listening: false }));
+				bgLayer.add(new Konva.Line({ points: [x0, dy + 1 * pxPerMm, x1, dy + 1 * pxPerMm], stroke: accentColor, strokeWidth: 0.7, listening: false, perfectDrawEnabled: false }));
 			}
 		}
 
@@ -1152,7 +1384,7 @@
 			const bgNode = new Konva.Image({
 				x: xOff + bgBox.xMm * pxPerMm, y: yOff + bgBox.yMm * pxPerMm,
 				width: bgBox.wMm * pxPerMm, height: bgBox.hMm * pxPerMm,
-				image: bgImgObj, draggable: isBgMode
+				image: bgImgObj, draggable: isBgMode, listening: isBgMode, perfectDrawEnabled: false
 			});
 			if (isBgMode) {
 				const syncBgBox = function () {
@@ -1163,120 +1395,23 @@
 					bgBox.hMm = +(Math.max(10, (bgNode.height() * sy) / pxPerMm)).toFixed(2);
 					bgNode.width(bgBox.wMm * pxPerMm); bgNode.height(bgBox.hMm * pxPerMm);
 					bgNode.scaleX(1); bgNode.scaleY(1);
+					if (state.activeSide === 'back') state.bgCustomCroppedBack = true; else state.bgCustomCroppedFront = true;
 				};
-				bgNode.on('dragend', syncBgBox);
-				bgNode.on('transformend', function () { syncBgBox(); renderStage(); });
+				bgNode.on('dragmove', function () { bgLayer.batchDraw(); });
+				bgNode.on('dragend', function () { syncBgBox(); bgLayer.batchDraw(); });
+				bgNode.on('transformend', function () { syncBgBox(); bgLayer.batchDraw(); });
 			}
 			bgLayer.add(bgNode);
 			if (isBgMode) {
-				bgLayer.add(new Konva.Transformer({ nodes: [bgNode], keepRatio: true, rotateEnabled: false, borderStroke: '#00A8B5', anchorStroke: '#00A8B5', anchorFill: '#FFFFFF', anchorSize: 9 }));
-			}
-		}
-
-		bgLayer.on('click tap', function () {
-			if (!isBgMode) { state.selectedId = null; updateLineEditorPanel(); renderStage(); }
-		});
-
-		const activeLogoImg = (state.activeSide === 'back')
-			? (state.logoBackMode === 'none' ? null : (state.logoBackMode === 'custom' ? state.logoBackImg : state.logoImg))
-			: state.logoImg;
-		if (activeLogoImg) {
-			const lb = state.activeSide === 'back' ? state.logoBoxBack : state.logoBoxFront;
-			const logoNode = new Konva.Image({
-				x: (oxMm + lb.xMm) * pxPerMm, y: (oyMm + lb.yMm) * pxPerMm,
-				width: lb.wMm * pxPerMm, height: lb.hMm * pxPerMm,
-				image: activeLogoImg, draggable: !isBgMode
-			});
-			logoNode.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
-			logoNode.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
-			logoNode.on('click tap', function (e) {
-				e.cancelBubble = true;
-				if (!isBgMode && state.selectedId !== '__logo__') { state.selectedId = '__logo__'; updateLineEditorPanel(); renderStage(); }
-			});
-			logoNode.on('dragstart', function (e) {
-				e.cancelBubble = true;
-				if (!isBgMode) { state.selectedId = '__logo__'; updateLineEditorPanel(); logoNode.moveToTop(); }
-			});
-			const syncLogoBox = function () {
-				const sx = logoNode.scaleX(), sy = logoNode.scaleY();
-				lb.xMm = +((logoNode.x() / pxPerMm) - oxMm).toFixed(2);
-				lb.yMm = +((logoNode.y() / pxPerMm) - oyMm).toFixed(2);
-				lb.wMm = +(Math.max(4, (logoNode.width() * sx) / pxPerMm)).toFixed(2);
-				lb.hMm = +(Math.max(4, (logoNode.height() * sy) / pxPerMm)).toFixed(2);
-				logoNode.width(lb.wMm * pxPerMm); logoNode.height(lb.hMm * pxPerMm);
-				logoNode.scaleX(1); logoNode.scaleY(1);
-			};
-			logoNode.on('dragmove', function () { lb.xMm = +((logoNode.x() / pxPerMm) - oxMm).toFixed(2); lb.yMm = +((logoNode.y() / pxPerMm) - oyMm).toFixed(2); });
-			logoNode.on('dragend', function () {
-				syncLogoBox();
-				if (state.activeSide === 'back') state.customLogoBack = true; else state.customLogoFront = true;
-				renderStage();
-			});
-			logoNode.on('transformend', function () {
-				syncLogoBox();
-				if (state.activeSide === 'back') state.customLogoBack = true; else state.customLogoFront = true;
-				renderStage();
-			});
-			contentLayer.add(logoNode);
-			if (!isBgMode && state.selectedId === '__logo__') {
-				logoNode.moveToTop();
-				contentLayer.add(new Konva.Transformer({
-					nodes: [logoNode], keepRatio: true, rotateEnabled: false,
-					enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+				bgTransformer = new Konva.Transformer({
+					nodes: [bgNode], keepRatio: true, rotateEnabled: false,
 					borderStroke: '#00A8B5', anchorStroke: '#00A8B5', anchorFill: '#FFFFFF', anchorSize: 9
-				}));
+				});
+				bgLayer.add(bgTransformer);
 			}
 		}
 
-		const qb = state.activeSide === 'back' ? state.qrBoxBack : state.qrBoxFront;
-		if (qb && Array.isArray(qb.modules) && qb.modules.length >= 11) {
-			const nMod = qb.modules.length, quiet = 2, qrPx = qb.sizeMm * pxPerMm, cellPx = qrPx / (nMod + quiet * 2);
-			const qrGrp = new Konva.Group({ x: (oxMm + qb.xMm) * pxPerMm, y: (oyMm + qb.yMm) * pxPerMm, width: qrPx, height: qrPx, draggable: !isBgMode });
-			qrGrp.add(new Konva.Rect({ x: 0, y: 0, width: qrPx, height: qrPx, fill: qb.bgType === 'white' ? '#FFFFFF' : 'rgba(0,0,0,0.001)' }));
-			for (let r = 0; r < nMod; r++) {
-				const rowStr = qb.modules[r] || '';
-				let c = 0;
-				while (c < nMod) {
-					if (rowStr[c] === '1') {
-						let run = 1;
-						while (c + run < nMod && rowStr[c + run] === '1') run++;
-						qrGrp.add(new Konva.Rect({ x: (quiet + c) * cellPx, y: (quiet + r) * cellPx, width: run * cellPx + 0.15, height: cellPx + 0.15, fill: qb.color || '#000000', listening: false }));
-						c += run;
-					} else c++;
-				}
-			}
-			qrGrp.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
-			qrGrp.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
-			qrGrp.on('click tap', function (e) { e.cancelBubble = true; if (!isBgMode && state.selectedId !== '__qr__') { state.selectedId = '__qr__'; updateLineEditorPanel(); renderStage(); } });
-			qrGrp.on('dragstart', function (e) { e.cancelBubble = true; if (!isBgMode) { state.selectedId = '__qr__'; updateLineEditorPanel(); qrGrp.moveToTop(); } });
-			qrGrp.on('dragmove', function () { qb.xMm = +((qrGrp.x() / pxPerMm) - oxMm).toFixed(2); qb.yMm = +((qrGrp.y() / pxPerMm) - oyMm).toFixed(2); });
-			qrGrp.on('dragend', function () {
-				qb.xMm = +((qrGrp.x() / pxPerMm) - oxMm).toFixed(2);
-				qb.yMm = +((qrGrp.y() / pxPerMm) - oyMm).toFixed(2);
-				if (state.activeSide === 'back') state.customQrBack = true; else state.customQrFront = true;
-				renderStage();
-			});
-			qrGrp.on('transformend', function () {
-				const avgScale = (qrGrp.scaleX() + qrGrp.scaleY()) / 2;
-				qb.xMm = +((qrGrp.x() / pxPerMm) - oxMm).toFixed(2);
-				qb.yMm = +((qrGrp.y() / pxPerMm) - oyMm).toFixed(2);
-				qb.sizeMm = +(Math.max(10, Math.min(38, qb.sizeMm * avgScale))).toFixed(2);
-				state.qrSizeMm = Math.max(12, Math.min(35, Math.round(qb.sizeMm * 2) / 2));
-				if (el.qrSize) el.qrSize.value = state.qrSizeMm;
-				if (el.qrSizeVal) el.qrSizeVal.textContent = String(state.qrSizeMm);
-				if (state.activeSide === 'back') state.customQrBack = true; else state.customQrFront = true;
-				qrGrp.scaleX(1); qrGrp.scaleY(1); renderStage();
-			});
-			contentLayer.add(qrGrp);
-			if (!isBgMode && state.selectedId === '__qr__') {
-				contentLayer.add(new Konva.Transformer({
-					nodes: [qrGrp], keepRatio: true, rotateEnabled: false,
-					enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
-					borderStroke: '#00A8B5', anchorStroke: '#00A8B5', anchorFill: '#FFFFFF', anchorSize: 9
-				}));
-			}
-		}
-
+		// 1. Teksty (warstwa bazowa elementów — bez przebudowy sceny podczas dragmove/dragend)
 		getActiveElements().forEach(function (item) {
 			const txtStr = (item.text || '').trim();
 			if (!txtStr) return;
@@ -1286,14 +1421,20 @@
 			const iconSizePx = fontPx * 0.82;
 			const gapPx = 1.6 * pxPerMm;
 			const iconGap = hasIcon ? (iconSizePx + gapPx) : 0;
-			const isSelected = (!isBgMode && item.id === state.selectedId);
 
-			const grp = new Konva.Group({ x: (oxMm + item.xMm) * pxPerMm, y: (oyMm + item.yMm) * pxPerMm, draggable: !isBgMode });
+			const grp = new Konva.Group({
+				x: (oxMm + item.xMm) * pxPerMm,
+				y: (oyMm + item.yMm) * pxPerMm,
+				draggable: !isBgMode,
+				listening: !isBgMode,
+				name: 'iz-text-group'
+			});
 			const availTextW = Math.max(14, boxW - iconGap);
 			const textNode = new Konva.Text({
 				text: txtStr, fontFamily: item.fontFamily || 'Montserrat', fontSize: fontPx,
 				fontStyle: item.bold ? 'bold' : 'normal', fill: item.color || '#0F172A',
-				width: availTextW, wrap: 'word', lineHeight: 1.25, align: item.align || 'left'
+				width: availTextW, wrap: 'word', lineHeight: 1.25, align: item.align || 'left',
+				listening: false, perfectDrawEnabled: false, shadowForStrokeEnabled: false
 			});
 			const measuredH = Math.max(fontPx * 1.25, textNode.height());
 			let measuredLineW = availTextW;
@@ -1328,22 +1469,55 @@
 			}
 			textNode.width(tightTextW);
 			textNode.x(textX); textNode.y(0);
+
 			const hitLeft = hasIcon ? Math.min(textX - iconGap, iconCx - iconSizePx * 0.55) : textX;
 			const hitW = Math.max(18, (textX + tightTextW) - hitLeft + 2);
 			const hitH = Math.max(14, measuredH + 4);
-			grp.add(new Konva.Rect({ x: hitLeft - 1, y: -2, width: hitW, height: hitH, fill: 'rgba(0,0,0,0.001)' }));
+			grp.add(new Konva.Rect({
+				x: hitLeft - 1, y: -2, width: hitW, height: hitH,
+				fill: 'rgba(0,0,0,0)', listening: true, perfectDrawEnabled: false, shadowForStrokeEnabled: false,
+				hitFunc: function (ctx, shape) {
+					ctx.beginPath();
+					ctx.rect(0, 0, shape.width(), shape.height());
+					ctx.closePath();
+					ctx.fillStrokeShape(shape);
+				}
+			}));
 			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, iconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor));
 			grp.add(textNode);
+
 			grp.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
 			grp.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
-			grp.on('click tap', function (e) { e.cancelBubble = true; if (state.selectedId !== item.id) { state.selectedId = item.id; updateLineEditorPanel(); renderStage(); } });
-			grp.on('dragstart', function (e) { e.cancelBubble = true; if (state.selectedId !== item.id) { state.selectedId = item.id; updateLineEditorPanel(); } grp.moveToTop(); });
-			grp.on('dragmove', function () { item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2); item.yMm = +((grp.y() / pxPerMm) - oyMm).toFixed(2); });
+			grp.on('mousedown touchstart', function (e) {
+				e.cancelBubble = true;
+				if (!isBgMode && state.selectedId !== item.id) {
+					selectNodeInPlace(item.id);
+				}
+			});
+			grp.on('dragstart', function (e) {
+				e.cancelBubble = true;
+				if (isBgMode) return;
+				if (state.selectedId !== item.id) selectNodeInPlace(item.id, true);
+				stage.container().style.cursor = 'grabbing';
+			});
+			grp.on('dragmove', function () {
+				contentLayer.batchDraw();
+			});
 			grp.on('dragend', function () {
+				stage.container().style.cursor = 'grab';
 				item.xMm = +((grp.x() / pxPerMm) - oxMm).toFixed(2);
 				item.yMm = +((grp.y() / pxPerMm) - oyMm).toFixed(2);
 				item.customPosition = true;
-				renderStage();
+				if (item.key) {
+					state.fieldOverrides[state.activeSide][item.key] = Object.assign(
+						{},
+						state.fieldOverrides[state.activeSide][item.key] || {},
+						{ customPosition: true, xMm: item.xMm, yMm: item.yMm }
+					);
+				}
+				updateLineEditorPanel();
+				contentLayer.batchDraw();
+				debouncedSaveFormToStorage();
 			});
 			grp.on('transformend', function () {
 				const sx = grp.scaleX(), sy = grp.scaleY();
@@ -1354,31 +1528,198 @@
 					item.fontSizePt = Math.max(5, Math.min(32, +(item.fontSizePt * sy).toFixed(1)));
 				}
 				item.customPosition = true;
+				if (item.key) {
+					state.fieldOverrides[state.activeSide][item.key] = Object.assign(
+						{},
+						state.fieldOverrides[state.activeSide][item.key] || {},
+						{ customPosition: true, xMm: item.xMm, yMm: item.yMm }
+					);
+				}
 				grp.scaleX(1); grp.scaleY(1);
 				updateLineEditorPanel();
 				renderStage();
+				debouncedSaveFormToStorage();
 			});
 			contentLayer.add(grp);
-			if (isSelected) {
-				grp.moveToTop();
-				contentLayer.add(new Konva.Transformer({
-					nodes: [grp],
-					keepRatio: true,
-					rotateEnabled: false,
-					enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'middle-left', 'middle-right'],
-					borderStroke: '#00A8B5',
-					anchorStroke: '#00A8B5',
-					anchorFill: '#FFFFFF',
-					anchorSize: 8
-				}));
-			}
+			nodeMap[item.id] = grp;
 		});
 
-		if (isWork) {
-			guideLayer.add(new Konva.Rect({ x: BLEED_MM * pxPerMm, y: BLEED_MM * pxPerMm, width: d.trimW * pxPerMm, height: d.trimH * pxPerMm, stroke: '#EF4444', strokeWidth: 1, dash: [5, 4], listening: false }));
-			guideLayer.add(new Konva.Rect({ x: (BLEED_MM + SAFE_MARGIN_MM) * pxPerMm, y: (BLEED_MM + SAFE_MARGIN_MM) * pxPerMm, width: (d.trimW - SAFE_MARGIN_MM * 2) * pxPerMm, height: (d.trimH - SAFE_MARGIN_MM * 2) * pxPerMm, stroke: '#10B981', strokeWidth: 1, dash: [4, 4], listening: false }));
+		// 2. Logo (ponad tekstami)
+		const activeLogoImg = (state.activeSide === 'back')
+			? (state.logoBackMode === 'none' ? null : (state.logoBackMode === 'custom' ? state.logoBackImg : state.logoImg))
+			: state.logoImg;
+		if (activeLogoImg) {
+			const lb = state.activeSide === 'back' ? state.logoBoxBack : state.logoBoxFront;
+			const logoNode = new Konva.Image({
+				x: (oxMm + lb.xMm) * pxPerMm, y: (oyMm + lb.yMm) * pxPerMm,
+				width: lb.wMm * pxPerMm, height: lb.hMm * pxPerMm,
+				image: activeLogoImg, draggable: !isBgMode, listening: !isBgMode, perfectDrawEnabled: false
+			});
+			logoNode.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
+			logoNode.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
+			logoNode.on('mousedown touchstart', function (e) {
+				e.cancelBubble = true;
+				if (!isBgMode && state.selectedId !== '__logo__') selectNodeInPlace('__logo__');
+			});
+			logoNode.on('dragstart', function (e) {
+				e.cancelBubble = true;
+				if (isBgMode) return;
+				if (state.selectedId !== '__logo__') selectNodeInPlace('__logo__', true);
+				stage.container().style.cursor = 'grabbing';
+			});
+			const syncLogoBox = function () {
+				const sx = logoNode.scaleX(), sy = logoNode.scaleY();
+				lb.xMm = +((logoNode.x() / pxPerMm) - oxMm).toFixed(2);
+				lb.yMm = +((logoNode.y() / pxPerMm) - oyMm).toFixed(2);
+				lb.wMm = +(Math.max(4, (logoNode.width() * sx) / pxPerMm)).toFixed(2);
+				lb.hMm = +(Math.max(4, (logoNode.height() * sy) / pxPerMm)).toFixed(2);
+				logoNode.width(lb.wMm * pxPerMm); logoNode.height(lb.hMm * pxPerMm);
+				logoNode.scaleX(1); logoNode.scaleY(1);
+			};
+			logoNode.on('dragmove', function () { contentLayer.batchDraw(); });
+			logoNode.on('dragend', function () {
+				stage.container().style.cursor = 'grab';
+				syncLogoBox();
+				if (state.activeSide === 'back') state.customLogoBack = true; else state.customLogoFront = true;
+				updateLineEditorPanel();
+				contentLayer.batchDraw();
+			});
+			logoNode.on('transformend', function () {
+				syncLogoBox();
+				if (state.activeSide === 'back') state.customLogoBack = true; else state.customLogoFront = true;
+				contentLayer.batchDraw();
+			});
+			contentLayer.add(logoNode);
+			nodeMap['__logo__'] = logoNode;
 		}
-		stage.add(bgLayer); stage.add(contentLayer); stage.add(guideLayer);
+
+		// 3. Kod QR — ZAWSZE powyżej tła i tekstów, a bezpośrednio pod Konva.Transformer (1 lekki Shape + pełny hitFunc)
+		const qb = state.activeSide === 'back' ? state.qrBoxBack : state.qrBoxFront;
+		if (qb && Array.isArray(qb.modules) && qb.modules.length >= 11) {
+			const nMod = qb.modules.length;
+			const quiet = 2;
+			const qrPx = qb.sizeMm * pxPerMm;
+			const cellPx = qrPx / (nMod + quiet * 2);
+
+			const qrGrp = new Konva.Group({
+				x: (oxMm + qb.xMm) * pxPerMm,
+				y: (oyMm + qb.yMm) * pxPerMm,
+				width: qrPx,
+				height: qrPx,
+				draggable: !isBgMode,
+				listening: !isBgMode,
+				name: 'iz-qr-group'
+			});
+
+			const qrBgHitRect = new Konva.Rect({
+				x: 0, y: 0, width: qrPx, height: qrPx,
+				fill: qb.bgType === 'white' ? '#FFFFFF' : 'rgba(0,0,0,0)',
+				listening: true,
+				perfectDrawEnabled: false,
+				shadowForStrokeEnabled: false,
+				hitFunc: function (ctx, shape) {
+					ctx.beginPath();
+					ctx.rect(0, 0, shape.width(), shape.height());
+					ctx.closePath();
+					ctx.fillStrokeShape(shape);
+				}
+			});
+			qrGrp.add(qrBgHitRect);
+
+			const qrModulesShape = new Konva.Shape({
+				x: 0, y: 0, width: qrPx, height: qrPx,
+				listening: false,
+				perfectDrawEnabled: false,
+				shadowForStrokeEnabled: false,
+				sceneFunc: function (ctx) {
+					ctx.fillStyle = qb.color || '#000000';
+					ctx.beginPath();
+					for (let r = 0; r < nMod; r++) {
+						const rowStr = qb.modules[r] || '';
+						let c = 0;
+						while (c < nMod) {
+							if (rowStr[c] === '1') {
+								let run = 1;
+								while (c + run < nMod && rowStr[c + run] === '1') run++;
+								ctx.rect((quiet + c) * cellPx, (quiet + r) * cellPx, run * cellPx + 0.12, cellPx + 0.12);
+								c += run;
+							} else {
+								c++;
+							}
+						}
+					}
+					ctx.fill();
+				}
+			});
+			qrGrp.add(qrModulesShape);
+
+			qrGrp.on('mouseenter', function () { stage.container().style.cursor = 'grab'; });
+			qrGrp.on('mouseleave', function () { stage.container().style.cursor = 'default'; });
+			qrGrp.on('mousedown touchstart', function (e) {
+				e.cancelBubble = true;
+				if (!isBgMode && state.selectedId !== '__qr__') {
+					selectNodeInPlace('__qr__');
+				}
+			});
+			qrGrp.on('dragstart', function (e) {
+				e.cancelBubble = true;
+				if (isBgMode) return;
+				if (state.selectedId !== '__qr__') selectNodeInPlace('__qr__', true);
+				stage.container().style.cursor = 'grabbing';
+			});
+			qrGrp.on('dragmove', function () {
+				contentLayer.batchDraw();
+			});
+			qrGrp.on('dragend', function () {
+				stage.container().style.cursor = 'grab';
+				qb.xMm = +((qrGrp.x() / pxPerMm) - oxMm).toFixed(2);
+				qb.yMm = +((qrGrp.y() / pxPerMm) - oyMm).toFixed(2);
+				saveQrBoxForActiveSide(qb);
+				updateLineEditorPanel();
+				contentLayer.batchDraw();
+				debouncedSaveFormToStorage();
+			});
+			qrGrp.on('transformend', function () {
+				const avgScale = (Math.abs(qrGrp.scaleX()) + Math.abs(qrGrp.scaleY())) / 2;
+				qb.xMm = +((qrGrp.x() / pxPerMm) - oxMm).toFixed(2);
+				qb.yMm = +((qrGrp.y() / pxPerMm) - oyMm).toFixed(2);
+				qb.sizeMm = +(Math.max(10, Math.min(38, qb.sizeMm * avgScale))).toFixed(2);
+				state.qrSizeMm = Math.max(12, Math.min(35, Math.round(qb.sizeMm * 2) / 2));
+				syncQrSizeSliderForActiveSide();
+				saveQrBoxForActiveSide(qb);
+				qrGrp.scaleX(1); qrGrp.scaleY(1);
+				renderStage();
+				debouncedSaveFormToStorage();
+			});
+
+			contentLayer.add(qrGrp);
+			nodeMap['__qr__'] = qrGrp;
+		}
+
+		// 4. Pojedynczy wspólny Transformer na samym szczycie contentLayer
+		transformer = new Konva.Transformer({
+			nodes: [],
+			keepRatio: true,
+			rotateEnabled: false,
+			borderStroke: '#00A8B5',
+			anchorStroke: '#00A8B5',
+			anchorFill: '#FFFFFF',
+			anchorSize: 9,
+			ignoreStroke: true
+		});
+		contentLayer.add(transformer);
+		if (!isBgMode && state.selectedId && nodeMap[state.selectedId]) {
+			applySelectionToTransformer(state.selectedId);
+		}
+
+		if (isWork) {
+			guideLayer.add(new Konva.Rect({ x: BLEED_MM * pxPerMm, y: BLEED_MM * pxPerMm, width: d.trimW * pxPerMm, height: d.trimH * pxPerMm, stroke: '#EF4444', strokeWidth: 1, dash: [5, 4], listening: false, perfectDrawEnabled: false }));
+			guideLayer.add(new Konva.Rect({ x: (BLEED_MM + SAFE_MARGIN_MM) * pxPerMm, y: (BLEED_MM + SAFE_MARGIN_MM) * pxPerMm, width: (d.trimW - SAFE_MARGIN_MM * 2) * pxPerMm, height: (d.trimH - SAFE_MARGIN_MM * 2) * pxPerMm, stroke: '#10B981', strokeWidth: 1, dash: [4, 4], listening: false, perfectDrawEnabled: false }));
+		}
+
+		bgLayer.batchDraw();
+		contentLayer.batchDraw();
+		guideLayer.batchDraw();
 	}
 
 	function syncBackLogoControls() {
@@ -1455,8 +1796,8 @@
 				root.querySelectorAll('.iz-cg-side-tab').forEach(function (t) { t.classList.toggle('is-active', t.getAttribute('data-side') === 'front'); });
 			}
 			syncBackLogoControls();
-			saveFormToStorage();
-			applyActiveTemplate(true);
+			debouncedSaveFormToStorage();
+			applyActiveTemplate(true, true);
 		});
 	});
 
@@ -1468,15 +1809,23 @@
 			if (el.bgColorInput) el.bgColorInput.value = target === 'back' ? state.bgColorBack : state.bgColorFront;
 			if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
 			syncAccentColorControl();
+			syncQrSizeSliderForActiveSide();
+			return true;
 		}
+		return false;
 	}
 
 	function selectFieldOnCanvas(fieldKey) {
-		switchActiveSide('front');
+		const sideChanged = switchActiveSide('front');
 		const found = state.elementsFront.find(function (x) { return x.key === fieldKey; });
-		state.selectedId = found ? found.id : null;
-		updateLineEditorPanel();
-		renderStage();
+		const nextId = found ? found.id : null;
+		if (sideChanged) {
+			state.selectedId = nextId;
+			updateLineEditorPanel();
+			renderStage();
+		} else {
+			selectNodeInPlace(nextId);
+		}
 	}
 
 	root.querySelectorAll('input[data-field], textarea[data-field]').forEach(function (inp) {
@@ -1488,12 +1837,14 @@
 			fieldsData[fieldKey] = inp.value;
 			autoResizeTextarea(inp);
 			switchActiveSide('front');
-			saveFormToStorage();
+			debouncedSaveFormToStorage();
+			const existing = state.elementsFront.find(function (x) { return x.key === fieldKey; });
+			if (existing) state.selectedId = existing.id;
 			applyActiveTemplate(true, true);
 			const found = state.elementsFront.find(function (x) { return x.key === fieldKey; });
-			state.selectedId = found ? found.id : null;
-			updateLineEditorPanel();
-			renderStage();
+			if (found && state.selectedId !== found.id) {
+				selectNodeInPlace(found.id);
+			}
 		});
 	});
 
@@ -1511,12 +1862,12 @@
 		saveFormToStorage(); applyActiveTemplate(true);
 	});
 	if (el.backHeadline) {
-		el.backHeadline.addEventListener('focus', function () { switchActiveSide('back'); renderStage(); });
-		el.backHeadline.addEventListener('input', function () { state.backHeadline = el.backHeadline.value; switchActiveSide('back'); saveFormToStorage(); applyActiveTemplate(true, true); });
+		el.backHeadline.addEventListener('focus', function () { if (switchActiveSide('back')) renderStage(); });
+		el.backHeadline.addEventListener('input', function () { state.backHeadline = el.backHeadline.value; switchActiveSide('back'); debouncedSaveFormToStorage(); applyActiveTemplate(true, true); });
 	}
 	if (el.backOffer) {
-		el.backOffer.addEventListener('focus', function () { switchActiveSide('back'); renderStage(); });
-		el.backOffer.addEventListener('input', function () { state.backOffer = el.backOffer.value; switchActiveSide('back'); saveFormToStorage(); applyActiveTemplate(true, true); });
+		el.backOffer.addEventListener('focus', function () { if (switchActiveSide('back')) renderStage(); });
+		el.backOffer.addEventListener('input', function () { state.backOffer = el.backOffer.value; switchActiveSide('back'); debouncedSaveFormToStorage(); applyActiveTemplate(true, true); });
 	}
 
 	if (el.logoInput) {
@@ -1545,7 +1896,7 @@
 		if (el.logoInput) el.logoInput.value = '';
 		el.logoClear.hidden = true; if (el.logoBgTools) el.logoBgTools.hidden = true;
 		el.logoHint.textContent = 'Maks. 6 MB. Logo dopasuje się proporcjonalnie, a teksty automatycznie zawiną się z zachowaniem 4 mm odstępu.';
-		syncBackLogoControls(); applyActiveTemplate(true);
+		syncBackLogoControls(); applyActiveTemplate(true, true);
 	});
 	root.querySelectorAll('.iz-cg-logo-bg-btn').forEach(function (btn) {
 		btn.addEventListener('click', function () {
@@ -1560,7 +1911,7 @@
 		if (state.logoBgMode !== 'none') rebuildProcessedLogo();
 	});
 	root.querySelectorAll('input[name="iz_cg_logo_back_mode"]').forEach(function (radio) {
-		radio.addEventListener('change', function () { state.logoBackMode = radio.value || 'same'; syncBackLogoControls(); applyActiveTemplate(true); });
+		radio.addEventListener('change', function () { state.logoBackMode = radio.value || 'same'; syncBackLogoControls(); applyActiveTemplate(true, true); });
 	});
 	if (el.logoBackInput) el.logoBackInput.addEventListener('change', function () {
 		const file = el.logoBackInput.files && el.logoBackInput.files[0];
@@ -1575,7 +1926,7 @@
 				off.height = Math.round(off.width * ((img.height || 300) / (img.width || 300)));
 				off.getContext('2d').drawImage(img, 0, 0, off.width, off.height);
 				state.logoBackPngData = off.toDataURL('image/png');
-				syncBackLogoControls(); applyActiveTemplate(true);
+				syncBackLogoControls(); applyActiveTemplate(true, true);
 			};
 			img.src = ev.target.result;
 		};
@@ -1584,7 +1935,7 @@
 	if (el.logoBackClear) el.logoBackClear.addEventListener('click', function () {
 		state.logoBackOrigImg = null; state.logoBackImg = null; state.logoBackPngData = '';
 		if (el.logoBackInput) el.logoBackInput.value = '';
-		syncBackLogoControls(); applyActiveTemplate(true);
+		syncBackLogoControls(); applyActiveTemplate(true, true);
 	});
 
 	if (el.qrEnable) el.qrEnable.addEventListener('change', function () {
@@ -1604,35 +1955,43 @@
 	});
 	if (el.qrText) {
 		el.qrText.addEventListener('focus', function () {
-			if (state.qrEnabled) { switchActiveSide(state.qrPlacement === 'back' ? 'back' : 'front'); state.selectedId = '__qr__'; renderStage(); }
+			if (state.qrEnabled) {
+				const sideChanged = switchActiveSide(state.qrPlacement === 'back' ? 'back' : 'front');
+				if (sideChanged) { state.selectedId = '__qr__'; renderStage(); }
+				else selectNodeInPlace('__qr__');
+			}
 		});
 		el.qrText.addEventListener('input', function () {
 			state.qrText = el.qrText.value;
 			if (state.qrEnabled) { switchActiveSide(state.qrPlacement === 'back' ? 'back' : 'front'); state.selectedId = '__qr__'; }
-			saveFormToStorage(); applyActiveTemplate(true, true);
+			debouncedSaveFormToStorage(); applyActiveTemplate(true, true);
 		});
 	}
 	if (el.qrPlacement) el.qrPlacement.addEventListener('change', function () {
 		state.qrPlacement = el.qrPlacement.value;
 		switchActiveSide(state.qrPlacement === 'back' ? 'back' : 'front');
 		state.selectedId = state.qrEnabled ? '__qr__' : null;
-		saveFormToStorage(); applyActiveTemplate(true, true);
+		debouncedSaveFormToStorage(); applyActiveTemplate(true, true);
 	});
 	if (el.qrColorMode) el.qrColorMode.addEventListener('change', function () {
 		state.qrColorMode = el.qrColorMode.value;
 		if (state.qrEnabled) { switchActiveSide(state.qrPlacement === 'back' ? 'back' : 'front'); state.selectedId = '__qr__'; }
-		saveFormToStorage(); applyActiveTemplate(true, true);
+		debouncedSaveFormToStorage(); applyActiveTemplate(true, true);
 	});
 	if (el.qrSize) el.qrSize.addEventListener('input', function () {
 		state.qrSizeMm = Math.max(12, Math.min(35, parseFloat(el.qrSize.value) || 16));
 		if (el.qrSizeVal) el.qrSizeVal.textContent = String(state.qrSizeMm);
 		if (state.qrEnabled) {
-			switchActiveSide(state.qrPlacement === 'back' ? 'back' : 'front');
+			if (state.qrPlacement === 'front' || state.qrPlacement === 'back') {
+				switchActiveSide(state.qrPlacement);
+			}
 			state.selectedId = '__qr__';
 			const activeQb = state.activeSide === 'back' ? state.qrBoxBack : state.qrBoxFront;
 			if (activeQb) {
 				activeQb.sizeMm = state.qrSizeMm;
+				saveQrBoxForActiveSide(activeQb);
 				renderStage();
+				debouncedSaveFormToStorage();
 			} else {
 				applyActiveTemplate(true, true);
 			}
@@ -1647,6 +2006,7 @@
 			if (el.bgColorInput) el.bgColorInput.value = state.activeSide === 'back' ? state.bgColorBack : state.bgColorFront;
 			if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
 			syncAccentColorControl();
+			syncQrSizeSliderForActiveSide();
 			updateLineEditorPanel(); renderStage();
 		});
 	});
@@ -1681,26 +2041,47 @@
 			const img = new Image();
 			img.onload = function () {
 				const box = fitBgBoxCover(img);
-				if (state.activeSide === 'back') { state.bgImageBackObj = img; state.bgImageBackData = ev.target.result; state.bgBoxBack = box; }
-				else { state.bgImageFrontObj = img; state.bgImageFrontData = ev.target.result; state.bgBoxFront = box; }
+				if (state.activeSide === 'back') {
+					state.bgImageBackObj = img; state.bgImageBackData = ev.target.result; state.bgBoxBack = box;
+					state.bgPresetBack = ''; state.bgCustomUploadBack = true; state.bgCustomCroppedBack = false;
+				} else {
+					state.bgImageFrontObj = img; state.bgImageFrontData = ev.target.result; state.bgBoxFront = box;
+					state.bgPresetFront = ''; state.bgCustomUploadFront = true; state.bgCustomCroppedFront = false;
+				}
 				if (el.bgTools) el.bgTools.hidden = false;
 				el.bgUpload.value = '';
-				applyActiveTemplate(true);
+				applyActiveTemplate(true, true);
 			};
 			img.src = ev.target.result;
 		};
 		reader.readAsDataURL(file);
 	});
-	if (el.bgFitBtn) el.bgFitBtn.addEventListener('click', function () { if (getActiveBgObj()) { setActiveBgBox(fitBgBoxCover(getActiveBgObj())); renderStage(); } });
+	if (el.bgFitBtn) el.bgFitBtn.addEventListener('click', function () {
+		if (getActiveBgObj()) {
+			setActiveBgBox(fitBgBoxCover(getActiveBgObj()));
+			if (state.activeSide === 'back') state.bgCustomCroppedBack = false; else state.bgCustomCroppedFront = false;
+			renderStage();
+		}
+	});
 	if (el.bgCenterBtn) el.bgCenterBtn.addEventListener('click', function () {
 		const b = getActiveBgBox(), d = getFormatDims();
-		if (b) { b.xMm = +((d.bleedW - b.wMm) / 2).toFixed(2); b.yMm = +((d.bleedH - b.hMm) / 2).toFixed(2); renderStage(); }
+		if (b) {
+			b.xMm = +((d.bleedW - b.wMm) / 2).toFixed(2);
+			b.yMm = +((d.bleedH - b.hMm) / 2).toFixed(2);
+			if (state.activeSide === 'back') state.bgCustomCroppedBack = true; else state.bgCustomCroppedFront = true;
+			renderStage();
+		}
 	});
 	if (el.bgClearBtn) el.bgClearBtn.addEventListener('click', function () {
-		if (state.activeSide === 'back') { state.bgImageBackData = ''; state.bgImageBackObj = null; state.bgBoxBack = null; }
-		else { state.bgImageFrontData = ''; state.bgImageFrontObj = null; state.bgBoxFront = null; }
+		if (state.activeSide === 'back') {
+			state.bgImageBackData = ''; state.bgImageBackObj = null; state.bgBoxBack = null;
+			state.bgPresetBack = ''; state.bgCustomUploadBack = false; state.bgCustomCroppedBack = false;
+		} else {
+			state.bgImageFrontData = ''; state.bgImageFrontObj = null; state.bgBoxFront = null;
+			state.bgPresetFront = ''; state.bgCustomUploadFront = false; state.bgCustomCroppedFront = false;
+		}
 		if (el.bgTools) el.bgTools.hidden = true;
-		applyActiveTemplate(true);
+		applyActiveTemplate(true, true);
 	});
 	if (el.bgColorInput) el.bgColorInput.addEventListener('input', function () {
 		if (state.activeSide === 'back') state.bgColorBack = el.bgColorInput.value;
@@ -1854,13 +2235,19 @@
 		el.orderStatus.textContent = 'Generuję produkcyjny plik PDF w krzywych (MediaBox + BleedBox + TrimBox + znaczniki cięcia) i przenoszę na ' + label + '...';
 		el.orderStatus.className = 'iz-cg-order-status is-loading';
 
+		const useServerPresetFront = !!(state.bgPresetFront && !state.bgCustomUploadFront && !state.bgCustomCroppedFront);
+		const useServerPresetBack = !!(state.bgPresetBack && !state.bgCustomUploadBack && !state.bgCustomCroppedBack);
+
 		const designPayload = {
+			konvaMode: true,
 			format: state.format,
 			sides: state.sides,
 			company: fieldsData.company,
 			fullname: fieldsData.fullname,
 			bgFront: state.bgColorFront,
 			bgBack: state.bgColorBack,
+			bgPresetFront: useServerPresetFront ? state.bgPresetFront : '',
+			bgPresetBack: useServerPresetBack ? state.bgPresetBack : '',
 			accent: state.accentFront,
 			accentBack: state.accentBack,
 			bgShapeFront: state.bgShapeFront,
@@ -1889,10 +2276,14 @@
 		fd.append('design', JSON.stringify(designPayload));
 		if (state.logoPngData) fd.append('logo_png', state.logoPngData);
 		if (state.logoBackMode === 'custom' && state.logoBackPngData) fd.append('logo_back_png', state.logoBackPngData);
-		const expBgFront = renderCroppedBackgroundPng300('front') || state.bgImageFrontData;
-		const expBgBack = renderCroppedBackgroundPng300('back') || state.bgImageBackData;
-		if (expBgFront) fd.append('bg_front_png', expBgFront);
-		if (expBgBack) fd.append('bg_back_png', expBgBack);
+		if (!useServerPresetFront) {
+			const expBgFront = renderCroppedBackgroundPng300('front') || state.bgImageFrontData;
+			if (expBgFront) fd.append('bg_front_png', expBgFront);
+		}
+		if (!useServerPresetBack) {
+			const expBgBack = renderCroppedBackgroundPng300('back') || state.bgImageBackData;
+			if (expBgBack) fd.append('bg_back_png', expBgBack);
+		}
 		const prevFront = exportTrimPreviewPng('front');
 		if (prevFront) fd.append('preview_front_png', prevFront);
 		if (state.sides === 'double') {
@@ -2165,6 +2556,6 @@
 	initFieldInlineControls();
 	initStickyPreviewSync();
 	preloadInitialFonts().then(function () {
-		applyActiveTemplate(false, false);
+		applyActiveTemplate(false, true);
 	});
 })();

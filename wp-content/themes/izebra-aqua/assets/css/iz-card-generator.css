@@ -1245,7 +1245,8 @@ html body.iz-aqua-site .vc_row {
 	background: #e6f7f9;
 	box-shadow: 0 2px 8px rgba(0, 168, 181, 0.18);
 }
-.iz-cg-tpl-svg {
+.iz-cg-tpl-svg,
+.iz-cg-tpl-img {
 	width: 54px;
 	height: 30px;
 	border-radius: 4px;
@@ -1253,6 +1254,7 @@ html body.iz-aqua-site .vc_row {
 	flex-shrink: 0;
 	overflow: hidden;
 	display: block;
+	object-fit: cover;
 }
 .iz-cg-tpl-meta {
 	display: flex;

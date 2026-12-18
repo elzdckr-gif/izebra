@@ -394,6 +394,7 @@ function iz_card_enqueue_assets() {
 		array(
 			'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
 			'nonce'       => wp_create_nonce( 'iz_card_gen_nonce' ),
+			'bgBaseUrl'   => $uri . '/assets/images/card-bgs/',
 			'aiLimit'     => IZ_CARD_AI_DAILY_LIMIT,
 			'aiRemaining' => iz_card_get_ai_remaining_quota(),
 			'standardUrl' => get_permalink( IZ_CARD_PRODUCT_ID ) ? get_permalink( IZ_CARD_PRODUCT_ID ) : home_url( '/produkt/wizytowka/' ),
@@ -523,20 +524,20 @@ add_shortcode( 'iz_card_generator', function() {
 	?>
 	<div class="iz-cg-app iz-cg-wrap" id="iz-cg-app" data-nosnippet>
 		<div class="iz-cg-hero">
-			<div class="iz-cg-hero__badge">100 Szablonów Dwustronnych + Wektorowy PDF w Krzywych CMYK</div>
+			<div class="iz-cg-hero__badge">65 Szablonów Dwustronnych + Wektorowy PDF w Krzywych CMYK</div>
 			<h1 class="iz-cg-hero__title">Generator wizytówek online</h1>
-			<p class="iz-cg-hero__subtitle">Wybierz jeden ze 100 profesjonalnych szablonów wizytówek, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
+			<p class="iz-cg-hero__subtitle">Wybierz jeden z 65 gotowych szablonów wizytówek z nowoczesnymi tłami graficznymi, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
 		</div>
 
 		<div class="iz-cg-workspace iz-cg-layout">
-			<!-- Lewa kolumna (55%): Formularz 3 kroków + galeria 40 szablonów -->
+			<!-- Lewa kolumna (55%): Formularz 3 kroków + galeria szablonów -->
 			<div class="iz-cg-panel iz-cg-panel--form iz-cg-form-col">
 
-				<!-- Krok 1: Format, wariant zadruku i galeria 40 szablonów -->
+				<!-- Krok 1: Format, wariant zadruku i galeria szablonów -->
 				<div class="iz-cg-section">
 					<div class="iz-cg-section__head">
 						<span class="iz-cg-step-num">1</span>
-						<h2>Format, zadruk i galeria 100 szablonów</h2>
+						<h2>Format, zadruk i galeria 65 szablonów</h2>
 					</div>
 					<div class="iz-cg-grid-2">
 						<div class="iz-cg-field">
@@ -567,9 +568,9 @@ add_shortcode( 'iz_card_generator', function() {
 						</div>
 					</div>
 					<div class="iz-cg-field" style="margin-top:12px;">
-						<span class="iz-cg-label">Wybierz szablon wizytówki (100 układów — dane zostaną zachowane)</span>
+						<span class="iz-cg-label">Wybierz szablon wizytówki (65 układów — dane zostaną zachowane)</span>
 						<div class="iz-cg-tpl-filters" id="iz-cg-tpl-filters" role="tablist" aria-label="Filtr branżowy szablonów"></div>
-						<div class="iz-cg-templates-grid" id="iz-cg-templates-grid" role="listbox" aria-label="Galeria 100 szablonów wizytówek"></div>
+						<div class="iz-cg-templates-grid" id="iz-cg-templates-grid" role="listbox" aria-label="Galeria szablonów wizytówek"></div>
 					</div>
 				</div>
 
@@ -2316,17 +2317,18 @@ function iz_card_ajax_prepare_files() {
 				continue;
 			}
 			$clean[] = array(
-				'text'       => $txt,
-				'xMm'        => max( -3.0, min( 92.0, (float) ( $item['xMm'] ?? 6.0 ) ) ),
-				'yMm'        => max( -3.0, min( 57.0, (float) ( $item['yMm'] ?? 6.0 ) ) ),
-				'maxWMm'     => max( 10.0, min( 92.0, (float) ( $item['maxWMm'] ?? 78.0 ) ) ),
-				'fontFamily' => sanitize_text_field( (string) ( $item['fontFamily'] ?? 'Montserrat' ) ),
-				'fontSizePt' => max( 5.0, min( 38.0, (float) ( $item['fontSizePt'] ?? 9.0 ) ) ),
-				'bold'       => ! empty( $item['bold'] ),
-				'align'      => in_array( (string) ( $item['align'] ?? 'left' ), array( 'left', 'center', 'right' ), true ) ? (string) $item['align'] : 'left',
-				'color'      => iz_card_sanitize_hex( $item['color'] ?? '#14171F', '#14171F' ),
-				'iconType'   => in_array( (string) ( $item['iconType'] ?? 'none' ), array( 'none', 'phone', 'email', 'website', 'address', 'social' ), true ) ? (string) $item['iconType'] : 'none',
-				'iconStyle'  => in_array( (string) ( $item['iconStyle'] ?? 'none' ), array( 'none', 'line', 'filled' ), true ) ? (string) $item['iconStyle'] : 'none',
+				'text'           => $txt,
+				'xMm'            => max( -3.0, min( 92.0, (float) ( $item['xMm'] ?? 6.0 ) ) ),
+				'yMm'            => max( -3.0, min( 57.0, (float) ( $item['yMm'] ?? 6.0 ) ) ),
+				'maxWMm'         => max( 10.0, min( 92.0, (float) ( $item['maxWMm'] ?? 78.0 ) ) ),
+				'fontFamily'     => sanitize_text_field( (string) ( $item['fontFamily'] ?? 'Montserrat' ) ),
+				'fontSizePt'     => max( 5.0, min( 38.0, (float) ( $item['fontSizePt'] ?? 9.0 ) ) ),
+				'bold'           => ! empty( $item['bold'] ),
+				'align'          => in_array( (string) ( $item['align'] ?? 'left' ), array( 'left', 'center', 'right' ), true ) ? (string) $item['align'] : 'left',
+				'color'          => iz_card_sanitize_hex( $item['color'] ?? '#14171F', '#14171F' ),
+				'iconType'       => in_array( (string) ( $item['iconType'] ?? 'none' ), array( 'none', 'phone', 'email', 'website', 'address', 'social' ), true ) ? (string) $item['iconType'] : 'none',
+				'iconStyle'      => in_array( (string) ( $item['iconStyle'] ?? 'none' ), array( 'none', 'line', 'filled' ), true ) ? (string) $item['iconStyle'] : 'none',
+				'customPosition' => ! empty( $item['customPosition'] ),
 			);
 		}
 		return $clean;
@@ -2360,7 +2362,7 @@ function iz_card_ajax_prepare_files() {
 		}
 		return array(
 			'xMm'     => max( -3.0, min( 84.0, (float) ( $raw_qr['xMm'] ?? 66.0 ) ) ),
-			'yMm'     => max( -3.0, min( 50.0, (float) ( $raw_qr['yMm'] ?? 28.0 ) ) ),
+			'yMm'     => max( -3.0, min( 52.0, (float) ( $raw_qr['yMm'] ?? 28.0 ) ) ),
 			'sizeMm'  => max( 8.0, min( 46.0, (float) ( $raw_qr['sizeMm'] ?? 16.0 ) ) ),
 			'color'   => iz_card_sanitize_hex( $raw_qr['color'] ?? '#000000', '#000000' ),
 			'bgType'  => ( isset( $raw_qr['bgType'] ) && $raw_qr['bgType'] === 'transparent' ) ? 'transparent' : 'white',
@@ -2409,15 +2411,62 @@ function iz_card_ajax_prepare_files() {
 		$logo_back_gd = iz_card_strip_white_bg_gd( $logo_back_gd );
 	}
 
+	$load_preset_bg_gd = function( $preset_name, $format ) {
+		$preset_name = trim( (string) $preset_name );
+		if ( ! preg_match( '/^bg-\d{2}\.jpg$/', $preset_name ) ) {
+			return null;
+		}
+		$bg_path = get_stylesheet_directory() . '/assets/images/card-bgs/' . $preset_name;
+		if ( ! file_exists( $bg_path ) || ! is_readable( $bg_path ) ) {
+			return null;
+		}
+		$src = @imagecreatefromjpeg( $bg_path );
+		if ( ! $src ) {
+			return null;
+		}
+		$sw = imagesx( $src );
+		$sh = imagesy( $src );
+		if ( $sw <= 0 || $sh <= 0 ) {
+			imagedestroy( $src );
+			return null;
+		}
+		// Docelowy format 300 DPI ze spadem 3 mm: 96x56 mm (1134x661 px) lub 85x55 -> 91x61 mm (1075x720 px)
+		$is_85x55 = ( $format === '85x55' );
+		$tw       = $is_85x55 ? 1075 : 1134;
+		$th       = $is_85x55 ? 720 : 661;
+		$dst      = imagecreatetruecolor( $tw, $th );
+		if ( ! $dst ) {
+			imagedestroy( $src );
+			return null;
+		}
+		$scale = max( $tw / $sw, $th / $sh );
+		$dw    = (int) round( $sw * $scale );
+		$dh    = (int) round( $sh * $scale );
+		$dx    = (int) round( ( $tw - $dw ) / 2 );
+		$dy    = (int) round( ( $th - $dh ) / 2 );
+		imagecopyresampled( $dst, $src, $dx, $dy, 0, 0, $dw, $dh, $sw, $sh );
+		imagedestroy( $src );
+		return $dst;
+	};
+
 	$bg_front_gd = ! empty( $_POST['bg_front_png'] )
 		? $decode_gd( (string) wp_unslash( $_POST['bg_front_png'] ), 5000000 )
 		: ( ! empty( $decoded['bgImageFront'] ) ? $decode_gd( (string) $decoded['bgImageFront'], 5000000 ) : null );
+	if ( ! $bg_front_gd && ! empty( $decoded['bgPresetFront'] ) ) {
+		$bg_front_gd = $load_preset_bg_gd( $decoded['bgPresetFront'], $data['format'] );
+	}
+
 	$bg_back_gd  = ! empty( $_POST['bg_back_png'] )
 		? $decode_gd( (string) wp_unslash( $_POST['bg_back_png'] ), 5000000 )
 		: ( ! empty( $decoded['bgImageBack'] ) ? $decode_gd( (string) $decoded['bgImageBack'], 5000000 ) : null );
+	if ( ! $bg_back_gd && ! empty( $decoded['bgPresetBack'] ) ) {
+		$bg_back_gd = $load_preset_bg_gd( $decoded['bgPresetBack'], $data['format'] );
+	}
 
 	// Generowanie produkcyjnych plików PDF w krzywych (projekt-przod.pdf oraz opcjonalnie projekt-tyl.pdf)
+	$konva_mode              = ! empty( $decoded['konvaMode'] ) || ! empty( $elements_front ) || ! empty( $elements_back ) || ! empty( $qr_box_front ) || ! empty( $qr_box_back );
 	$front_data              = $data;
+	$front_data['konvaMode'] = $konva_mode;
 	$front_data['elements']  = $elements_front;
 	$front_data['logoBox']   = $logo_box_front;
 	$front_data['qrBox']     = $qr_box_front;
@@ -2445,6 +2494,7 @@ function iz_card_ajax_prepare_files() {
 	$back_pdf_bin = '';
 	if ( $data['sides'] === 'double' ) {
 		$back_data              = $data;
+		$back_data['konvaMode'] = $konva_mode;
 		$back_data['elements']  = $elements_back;
 		$back_data['logoBox']   = $logo_box_back;
 		$back_data['qrBox']     = $qr_box_back;
