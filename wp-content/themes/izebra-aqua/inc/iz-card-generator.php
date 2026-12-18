@@ -524,9 +524,9 @@ add_shortcode( 'iz_card_generator', function() {
 	?>
 	<div class="iz-cg-app iz-cg-wrap" id="iz-cg-app" data-nosnippet>
 		<div class="iz-cg-hero">
-			<div class="iz-cg-hero__badge">65 Szablonów Dwustronnych + Wektorowy PDF w Krzywych CMYK</div>
+			<div class="iz-cg-hero__badge">62 Szablony Dwustronne + Wektorowy PDF w Krzywych CMYK</div>
 			<h1 class="iz-cg-hero__title">Generator wizytówek online</h1>
-			<p class="iz-cg-hero__subtitle">Wybierz jeden z 65 gotowych szablonów wizytówek z nowoczesnymi tłami graficznymi, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
+			<p class="iz-cg-hero__subtitle">Wybierz jeden z 62 gotowych szablonów wizytówek z nowoczesnymi tłami graficznymi, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
 		</div>
 
 		<div class="iz-cg-workspace iz-cg-layout">
@@ -537,7 +537,7 @@ add_shortcode( 'iz_card_generator', function() {
 				<div class="iz-cg-section">
 					<div class="iz-cg-section__head">
 						<span class="iz-cg-step-num">1</span>
-						<h2>Format, zadruk i galeria 65 szablonów</h2>
+						<h2>Format, zadruk i galeria 62 szablonów</h2>
 					</div>
 					<div class="iz-cg-grid-2">
 						<div class="iz-cg-field">
@@ -568,7 +568,7 @@ add_shortcode( 'iz_card_generator', function() {
 						</div>
 					</div>
 					<div class="iz-cg-field" style="margin-top:12px;">
-						<span class="iz-cg-label">Wybierz szablon wizytówki (65 układów — dane zostaną zachowane)</span>
+						<span class="iz-cg-label">Wybierz szablon wizytówki (62 układy — dane zostaną zachowane)</span>
 						<div class="iz-cg-tpl-filters" id="iz-cg-tpl-filters" role="tablist" aria-label="Filtr branżowy szablonów"></div>
 						<div class="iz-cg-templates-grid" id="iz-cg-templates-grid" role="listbox" aria-label="Galeria szablonów wizytówek"></div>
 					</div>
@@ -846,11 +846,11 @@ add_shortcode( 'iz_card_generator', function() {
 								<div class="iz-cg-field">
 									<label class="iz-cg-label" for="iz-cg-el-icon-type">Ikona SVG</label>
 									<select id="iz-cg-el-icon-type" class="iz-cg-select">
-										<option value="none">Bez ikony</option>
+										<option value="none">Brak ikony</option>
 										<option value="phone">Telefon</option>
 										<option value="email">E-mail</option>
-										<option value="website">Strona WWW</option>
-										<option value="address">Adres</option>
+										<option value="website">Globus</option>
+										<option value="address">Pinezka</option>
 										<option value="social">Social</option>
 									</select>
 								</div>
@@ -858,8 +858,8 @@ add_shortcode( 'iz_card_generator', function() {
 									<label class="iz-cg-label" for="iz-cg-el-icon-style">Styl ikony</label>
 									<select id="iz-cg-el-icon-style" class="iz-cg-select">
 										<option value="none">Brak</option>
-										<option value="line">Cienka (line-art)</option>
-										<option value="filled">Wypełniona</option>
+										<option value="line">Liniowa</option>
+										<option value="filled">W kółku</option>
 									</select>
 								</div>
 							</div>
