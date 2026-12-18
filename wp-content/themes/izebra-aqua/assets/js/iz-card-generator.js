@@ -201,9 +201,17 @@
 			b.classList.toggle('is-active', active);
 			b.setAttribute('aria-pressed', active ? 'true' : 'false');
 		});
+		if (bgLayer) {
+			bgLayer.listening(isBg);
+			bgLayer.hitGraphEnabled(isBg);
+		}
 		if (contentLayer) {
 			contentLayer.listening(!isBg);
 			contentLayer.hitGraphEnabled(!isBg);
+		}
+		if (guideLayer) {
+			guideLayer.listening(false);
+			guideLayer.hitGraphEnabled(false);
 		}
 		if (shouldRender && stage) {
 			renderStage();
@@ -1632,13 +1640,24 @@
 	function ensureStage(stageW, stageH) {
 		if (!stage) {
 			stage = new Konva.Stage({ container: 'iz-cg-konva-mount', width: stageW, height: stageH, listening: true });
-			bgLayer = new Konva.Layer({ listening: true });
+			bgLayer = new Konva.Layer({ listening: false });
+			bgLayer.hitGraphEnabled(false);
 			contentLayer = new Konva.Layer({ listening: true });
 			guideLayer = new Konva.Layer({ listening: false });
 			guideLayer.hitGraphEnabled(false);
 			stage.add(bgLayer);
 			stage.add(contentLayer);
 			stage.add(guideLayer);
+			stage.on('mousedown touchstart', function (e) {
+				if (state.editMode !== 'bg' && e.target === stage && state.selectedId !== null) {
+					selectNodeInPlace(null);
+				}
+			});
+			stage.on('mouseleave', function () {
+				if (!isDraggingNode && stage && stage.container()) {
+					stage.container().style.cursor = 'default';
+				}
+			});
 		} else {
 			if (stage.width() !== stageW || stage.height() !== stageH) {
 				stage.width(stageW);
@@ -1659,9 +1678,14 @@
 		const target = id ? nodeMap[id] : null;
 		if (!target) {
 			transformer.nodes([]);
+			transformer.visible(false);
+			transformer.listening(false);
 			return;
 		}
-		if (id === '__qr__' || id === '__logo__') {
+		const isBoxNode = (id === '__qr__' || id === '__logo__');
+		transformer.visible(true);
+		transformer.listening(true);
+		if (isBoxNode) {
 			transformer.enabledAnchors(['top-left', 'top-right', 'bottom-left', 'bottom-right']);
 			transformer.shouldOverdrawWholeArea(true);
 			transformer.anchorSize(9);
@@ -1672,6 +1696,10 @@
 		}
 		target.moveToTop();
 		transformer.nodes([target]);
+		const backShape = transformer.findOne('.back');
+		if (backShape) {
+			backShape.listening(isBoxNode);
+		}
 		transformer.moveToTop();
 	}
 
@@ -1730,10 +1758,12 @@
 		if (el.legend) el.legend.hidden = !isWork;
 
 		ensureStage(stageW, stageH);
-		bgLayer.listening(true);
-		bgLayer.hitGraphEnabled(true);
+		// Warstwa tła i kształtów dekoracyjnych nie przechwytuje zdarzeń myszy w trybie edycji elementów
+		bgLayer.listening(isBgMode);
+		bgLayer.hitGraphEnabled(isBgMode);
 		contentLayer.listening(!isBgMode);
 		contentLayer.hitGraphEnabled(!isBgMode);
+		// Warstwa linii cięcia (TrimBox) i bezpiecznego marginesu 6 mm ZAWSZE nieprzechwytująca
 		guideLayer.listening(false);
 		guideLayer.hitGraphEnabled(false);
 
@@ -1747,13 +1777,8 @@
 
 		const bgFillRect = new Konva.Rect({
 			x: 0, y: 0, width: stageW, height: stageH, fill: bgColor,
-			listening: !isBgMode, perfectDrawEnabled: false, shadowForStrokeEnabled: false
+			listening: false, perfectDrawEnabled: false, shadowForStrokeEnabled: false
 		});
-		if (!isBgMode) {
-			bgFillRect.on('mousedown touchstart', function () {
-				if (state.selectedId !== null) selectNodeInPlace(null);
-			});
-		}
 		bgLayer.add(bgFillRect);
 
 		// Kształty wektorowe szablonów (ze spadem 3 mm)
@@ -1910,11 +1935,15 @@
 				listening: !isBgMode, perfectDrawEnabled: false, shadowForStrokeEnabled: false
 			});
 			const measuredH = Math.max(fontPx * 1.25, textNode.height());
-			let measuredLineW = availTextW;
+			let measuredLineW = 0;
 			if (Array.isArray(textNode.textArr) && textNode.textArr.length) {
 				measuredLineW = textNode.textArr.reduce(function (mx, ln) { return Math.max(mx, ln.width || 0); }, 0);
-			} else if (typeof textNode.getTextWidth === 'function') {
-				measuredLineW = textNode.getTextWidth();
+			}
+			if ((!measuredLineW || measuredLineW < 8) && typeof textNode.getTextWidth === 'function') {
+				measuredLineW = textNode.getTextWidth() || 0;
+			}
+			if (!measuredLineW || measuredLineW < 8) {
+				measuredLineW = availTextW;
 			}
 			measuredLineW = Math.min(availTextW, Math.max(8, measuredLineW));
 
@@ -1947,31 +1976,32 @@
 			const hitLeft = hasIcon ? Math.min(textX - iconGap, iconCx - iconSizePx * 0.55) : textX;
 			const hitW = Math.max(18, (textX + tightTextW) - hitLeft + 2);
 			const hitH = Math.max(12, finalH);
-			grp.add(new Konva.Rect({
+			const hitRect = new Konva.Rect({
 				x: hitLeft - 1, y: 0, width: hitW, height: hitH,
 				fill: 'rgba(0,0,0,0)', listening: !isBgMode, perfectDrawEnabled: false, shadowForStrokeEnabled: false,
+				name: 'iz-text-hit',
 				hitFunc: function (ctx, shape) {
 					ctx.beginPath();
 					ctx.rect(0, 0, shape.width(), shape.height());
 					ctx.closePath();
 					ctx.fillStrokeShape(shape);
 				}
-			}));
+			});
+			grp.add(hitRect);
 			if (hasIcon) grp.add(createKonvaIconGroup(item.iconType, item.iconStyle, iconCx, fontPx * 0.52, fontPx * 0.36, item.color || '#0F172A', bgColor));
 			grp.add(textNode);
 
-			grp.on('mouseenter', function () { if (!isBgMode) stage.container().style.cursor = 'grab'; });
-			grp.on('mouseleave', function () { if (!isDraggingNode) stage.container().style.cursor = 'default'; });
+			grp.on('mouseenter', function () {
+				if (!isBgMode && !isDraggingNode) stage.container().style.cursor = 'grab';
+			});
+			grp.on('mouseleave', function () {
+				if (!isDraggingNode) stage.container().style.cursor = 'default';
+			});
 			grp.on('mousedown touchstart', function (e) {
 				e.cancelBubble = true;
 				if (isBgMode) return;
 				grp.moveToTop();
-				if (transformer) transformer.moveToTop();
-				if (state.selectedId !== item.id) {
-					selectNodeInPlace(item.id);
-				} else if (contentLayer) {
-					contentLayer.batchDraw();
-				}
+				selectNodeInPlace(item.id);
 			});
 			grp.on('click tap', function (e) {
 				e.cancelBubble = true;
@@ -2046,14 +2076,13 @@
 				width: lb.wMm * pxPerMm, height: lb.hMm * pxPerMm,
 				image: activeLogoImg, draggable: !isBgMode, listening: !isBgMode, perfectDrawEnabled: false
 			});
-			logoNode.on('mouseenter', function () { if (!isBgMode) stage.container().style.cursor = 'grab'; });
+			logoNode.on('mouseenter', function () { if (!isBgMode && !isDraggingNode) stage.container().style.cursor = 'grab'; });
 			logoNode.on('mouseleave', function () { if (!isDraggingNode) stage.container().style.cursor = 'default'; });
 			logoNode.on('mousedown touchstart', function (e) {
 				e.cancelBubble = true;
 				if (isBgMode) return;
 				logoNode.moveToTop();
-				if (transformer) transformer.moveToTop();
-				if (state.selectedId !== '__logo__') selectNodeInPlace('__logo__');
+				selectNodeInPlace('__logo__');
 			});
 			logoNode.on('click tap', function (e) {
 				e.cancelBubble = true;
@@ -2160,16 +2189,13 @@
 			});
 			qrGrp.add(qrModulesShape);
 
-			qrGrp.on('mouseenter', function () { if (!isBgMode) stage.container().style.cursor = 'grab'; });
+			qrGrp.on('mouseenter', function () { if (!isBgMode && !isDraggingNode) stage.container().style.cursor = 'grab'; });
 			qrGrp.on('mouseleave', function () { if (!isDraggingNode) stage.container().style.cursor = 'default'; });
 			qrGrp.on('mousedown touchstart', function (e) {
 				e.cancelBubble = true;
 				if (isBgMode) return;
 				qrGrp.moveToTop();
-				if (transformer) transformer.moveToTop();
-				if (state.selectedId !== '__qr__') {
-					selectNodeInPlace('__qr__');
-				}
+				selectNodeInPlace('__qr__');
 			});
 			qrGrp.on('click tap', function (e) {
 				e.cancelBubble = true;
@@ -2218,16 +2244,20 @@
 			nodeMap['__qr__'] = qrGrp;
 		}
 
-		// 4. Pojedynczy wspólny Transformer na samym szczycie contentLayer
+		// 4. Pojedynczy wspólny Transformer na samym szczycie contentLayer (domyślnie ukryty i nieprzechwytujący)
 		transformer = new Konva.Transformer({
 			nodes: [],
+			visible: false,
+			listening: false,
+			shouldOverdrawWholeArea: false,
 			keepRatio: true,
 			rotateEnabled: false,
 			borderStroke: '#00A8B5',
 			anchorStroke: '#00A8B5',
 			anchorFill: '#FFFFFF',
-			anchorSize: 9,
-			ignoreStroke: true
+			anchorSize: 8,
+			ignoreStroke: true,
+			padding: 0
 		});
 		contentLayer.add(transformer);
 		if (!isBgMode && state.selectedId && nodeMap[state.selectedId]) {
@@ -2237,6 +2267,13 @@
 		if (isWork) {
 			guideLayer.add(new Konva.Rect({ x: BLEED_MM * pxPerMm, y: BLEED_MM * pxPerMm, width: d.trimW * pxPerMm, height: d.trimH * pxPerMm, stroke: '#EF4444', strokeWidth: 1, dash: [5, 4], listening: false, perfectDrawEnabled: false }));
 			guideLayer.add(new Konva.Rect({ x: (BLEED_MM + SAFE_MARGIN_MM) * pxPerMm, y: (BLEED_MM + SAFE_MARGIN_MM) * pxPerMm, width: (d.trimW - SAFE_MARGIN_MM * 2) * pxPerMm, height: (d.trimH - SAFE_MARGIN_MM * 2) * pxPerMm, stroke: '#10B981', strokeWidth: 1, dash: [4, 4], listening: false, perfectDrawEnabled: false }));
+		}
+
+		if (guideLayer && guideLayer.getCanvas && guideLayer.getCanvas()._canvas) {
+			guideLayer.getCanvas()._canvas.style.pointerEvents = 'none';
+		}
+		if (bgLayer && bgLayer.getCanvas && bgLayer.getCanvas()._canvas) {
+			bgLayer.getCanvas()._canvas.style.pointerEvents = isBgMode ? 'auto' : 'none';
 		}
 
 		bgLayer.draw();
