@@ -221,6 +221,23 @@
 		return null;
 	}
 
+	function getSavedIconOverrides() {
+		const out = { front: {}, back: {} };
+		['front', 'back'].forEach(function (side) {
+			const src = (state.fieldOverrides && state.fieldOverrides[side]) ? state.fieldOverrides[side] : {};
+			Object.keys(src).forEach(function (k) {
+				if (src[k] && src[k].customIcon) {
+					out[side][k] = {
+						customIcon: true,
+						iconType: src[k].iconType || 'none',
+						iconStyle: src[k].iconStyle || 'none'
+					};
+				}
+			});
+		});
+		return out;
+	}
+
 	function saveFormToStorage() {
 		try {
 			window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -239,6 +256,7 @@
 				customQrBack: state.customQrBack,
 				qrPosFront: state.qrPosFront,
 				qrPosBack: state.qrPosBack,
+				iconOverrides: getSavedIconOverrides(),
 				fields: fieldsData
 			}));
 		} catch (e) {}
@@ -286,6 +304,22 @@
 					yMm: d.qrPosBack.yMm,
 					sizeMm: (typeof d.qrPosBack.sizeMm === 'number' && d.qrPosBack.sizeMm >= 10 && d.qrPosBack.sizeMm <= 38) ? d.qrPosBack.sizeMm : state.qrSizeMm
 				};
+			}
+			if (d.iconOverrides && typeof d.iconOverrides === 'object') {
+				['front', 'back'].forEach(function (side) {
+					const src = d.iconOverrides[side];
+					if (src && typeof src === 'object') {
+						Object.keys(src).forEach(function (k) {
+							if (src[k] && src[k].customIcon) {
+								state.fieldOverrides[side][k] = Object.assign({}, state.fieldOverrides[side][k] || {}, {
+									customIcon: true,
+									iconType: src[k].iconType || 'none',
+									iconStyle: src[k].iconStyle || 'none'
+								});
+							}
+						});
+					}
+				});
 			}
 			if (d.fields && typeof d.fields === 'object') {
 				Object.keys(fieldsData).forEach(function (k) {
@@ -837,12 +871,13 @@
 		if (el.qrSizeVal) el.qrSizeVal.textContent = String(sz);
 	}
 
-	function applyActiveTemplate(preserveManualBg, preserveCustom) {
+	function applyActiveTemplate(preserveManualBg, preserveCustom, keepCustomIcons) {
 		const tpl = getActiveTemplate();
 		if (!tpl) return;
 		const dims = getFormatDims();
 
 		if (!preserveCustom) {
+			const preservedIcons = keepCustomIcons ? getSavedIconOverrides() : { front: {}, back: {} };
 			state.customLogoFront = false;
 			state.customLogoBack = false;
 			state.customQrFront = false;
@@ -851,7 +886,7 @@
 			state.qrPosBack = null;
 			state.customAccentFront = false;
 			state.customAccentBack = false;
-			state.fieldOverrides = { front: {}, back: {} };
+			state.fieldOverrides = preservedIcons;
 		}
 
 		if (!preserveManualBg) {
@@ -1072,7 +1107,7 @@
 				state.activeTemplateId = tpl.id;
 				debouncedSaveFormToStorage();
 				Promise.all([loadFontFamily(tpl.fontHead), loadFontFamily(tpl.fontBody)]).then(function () {
-					applyActiveTemplate(false, false);
+					applyActiveTemplate(false, false, true);
 				});
 			});
 			el.templatesGrid.appendChild(btn);
@@ -1159,22 +1194,35 @@
 		const grp = new Konva.Group({ x: cx, y: cy, listening: false });
 		const r = Math.max(3, halfPx), lw = Math.max(0.9, r * 0.28), filled = (style === 'filled');
 		const baseOpt = { listening: false, perfectDrawEnabled: false, shadowForStrokeEnabled: false };
+		const iconLum = hexLuminance(color);
+		const bgLum = hexLuminance(bgHex);
+		const cutoutHex = (Math.abs(iconLum - bgLum) < 0.26) ? (iconLum < 0.5 ? '#FFFFFF' : '#0F172A') : bgHex;
+
 		if (type === 'phone') {
 			const handsetData = 'M -0.45 -0.78 C -0.66 -0.78 -0.82 -0.58 -0.82 -0.34 C -0.82 0.24 -0.24 0.82 0.34 0.82 C 0.58 0.82 0.78 0.66 0.78 0.45 L 0.78 0.24 C 0.78 0.15 0.70 0.08 0.61 0.08 L 0.33 0.08 C 0.24 0.08 0.17 0.15 0.15 0.24 L 0.11 0.37 C -0.12 0.27 -0.27 0.12 -0.37 -0.11 L -0.24 -0.15 C -0.15 -0.17 -0.08 -0.24 -0.08 -0.33 L -0.08 -0.61 C -0.08 -0.70 -0.15 -0.78 -0.24 -0.78 Z';
 			if (filled) {
 				grp.add(new Konva.Circle(Object.assign({ x: 0, y: 0, radius: r * 1.15, fill: color }, baseOpt)));
-				grp.add(new Konva.Path(Object.assign({ data: handsetData, scaleX: r * 0.78, scaleY: r * 0.78, fill: bgHex }, baseOpt)));
+				grp.add(new Konva.Path(Object.assign({ data: handsetData, scaleX: r * 0.76, scaleY: r * 0.76, fill: cutoutHex }, baseOpt)));
 			} else {
 				grp.add(new Konva.Path(Object.assign({ data: handsetData, scaleX: r * 0.96, scaleY: r * 0.96, stroke: color, strokeWidth: Math.max(1.1, r * 0.24) / (r * 0.96), lineJoin: 'round', lineCap: 'round' }, baseOpt)));
 			}
 		} else if (type === 'email') {
-			grp.add(new Konva.Rect(Object.assign({ x: -r, y: -r * 0.68, width: r * 2, height: r * 1.36, fill: filled ? color : undefined, stroke: filled ? undefined : color, strokeWidth: lw }, baseOpt)));
-			grp.add(new Konva.Line(Object.assign({ points: [-r * 0.9, -r * 0.55, 0, r * 0.16, r * 0.9, -r * 0.55], stroke: filled ? bgHex : color, strokeWidth: lw }, baseOpt)));
+			if (filled) {
+				const ew = r * 1.24, eh = r * 0.86;
+				grp.add(new Konva.Circle(Object.assign({ x: 0, y: 0, radius: r * 1.15, fill: color }, baseOpt)));
+				grp.add(new Konva.Rect(Object.assign({ x: -ew / 2, y: -eh / 2, width: ew, height: eh, stroke: cutoutHex, strokeWidth: lw * 0.95, cornerRadius: 0.6 }, baseOpt)));
+				grp.add(new Konva.Line(Object.assign({ points: [-ew / 2, -eh / 2, 0, eh * 0.12, ew / 2, -eh / 2], stroke: cutoutHex, strokeWidth: lw * 0.95, lineJoin: 'round' }, baseOpt)));
+			} else {
+				grp.add(new Konva.Rect(Object.assign({ x: -r, y: -r * 0.68, width: r * 2, height: r * 1.36, stroke: color, strokeWidth: lw }, baseOpt)));
+				grp.add(new Konva.Line(Object.assign({ points: [-r * 0.9, -r * 0.55, 0, r * 0.16, r * 0.9, -r * 0.55], stroke: color, strokeWidth: lw }, baseOpt)));
+			}
 		} else if (type === 'website') {
 			if (filled) {
-				grp.add(new Konva.Circle(Object.assign({ x: 0, y: 0, radius: r * 1.02, fill: color }, baseOpt)));
-				grp.add(new Konva.Ellipse(Object.assign({ x: 0, y: 0, radiusX: r * 0.44, radiusY: r * 0.92, stroke: bgHex, strokeWidth: lw * 0.85 }, baseOpt)));
-				grp.add(new Konva.Line(Object.assign({ points: [-r * 0.92, 0, r * 0.92, 0], stroke: bgHex, strokeWidth: lw * 0.85 }, baseOpt)));
+				const gr = r * 0.72;
+				grp.add(new Konva.Circle(Object.assign({ x: 0, y: 0, radius: r * 1.15, fill: color }, baseOpt)));
+				grp.add(new Konva.Circle(Object.assign({ x: 0, y: 0, radius: gr, stroke: cutoutHex, strokeWidth: lw * 0.85 }, baseOpt)));
+				grp.add(new Konva.Ellipse(Object.assign({ x: 0, y: 0, radiusX: gr * 0.46, radiusY: gr, stroke: cutoutHex, strokeWidth: lw * 0.8 }, baseOpt)));
+				grp.add(new Konva.Line(Object.assign({ points: [-gr, 0, gr, 0], stroke: cutoutHex, strokeWidth: lw * 0.8 }, baseOpt)));
 			} else {
 				grp.add(new Konva.Circle(Object.assign({ x: 0, y: 0, radius: r * 0.92, stroke: color, strokeWidth: lw }, baseOpt)));
 				grp.add(new Konva.Ellipse(Object.assign({ x: 0, y: 0, radiusX: r * 0.44, radiusY: r * 0.92, stroke: color, strokeWidth: lw * 0.85 }, baseOpt)));
@@ -1182,9 +1230,10 @@
 			}
 		} else if (type === 'address') {
 			if (filled) {
-				grp.add(new Konva.Circle(Object.assign({ x: 0, y: -r * 0.24, radius: r * 0.68, fill: color }, baseOpt)));
-				grp.add(new Konva.Line(Object.assign({ points: [-r * 0.56, r * 0.02, 0, r * 0.96, r * 0.56, r * 0.02], closed: true, fill: color }, baseOpt)));
-				grp.add(new Konva.Circle(Object.assign({ x: 0, y: -r * 0.24, radius: r * 0.26, fill: bgHex }, baseOpt)));
+				grp.add(new Konva.Circle(Object.assign({ x: 0, y: 0, radius: r * 1.15, fill: color }, baseOpt)));
+				grp.add(new Konva.Circle(Object.assign({ x: 0, y: -r * 0.18, radius: r * 0.48, fill: cutoutHex }, baseOpt)));
+				grp.add(new Konva.Line(Object.assign({ points: [-r * 0.40, r * 0.02, 0, r * 0.72, r * 0.40, r * 0.02], closed: true, fill: cutoutHex }, baseOpt)));
+				grp.add(new Konva.Circle(Object.assign({ x: 0, y: -r * 0.18, radius: r * 0.18, fill: color }, baseOpt)));
 			} else {
 				grp.add(new Konva.Circle(Object.assign({ x: 0, y: -r * 0.22, radius: r * 0.58, stroke: color, strokeWidth: lw }, baseOpt)));
 				grp.add(new Konva.Line(Object.assign({ points: [-r * 0.45, r * 0.1, 0, r * 0.92, r * 0.45, r * 0.1], closed: true, stroke: color, strokeWidth: lw }, baseOpt)));
@@ -2201,25 +2250,34 @@
 		const it = getSelectedElement();
 		if (it) {
 			it.iconType = el.elIconType.value;
-			if (it.iconType !== 'none' && it.iconStyle === 'none') it.iconStyle = 'line';
+			if (it.iconType === 'none') {
+				it.iconStyle = 'none';
+			} else if (!it.iconStyle || it.iconStyle === 'none') {
+				it.iconStyle = 'line';
+			}
 			it.customIcon = true;
 			if (it.key) {
 				state.fieldOverrides[state.activeSide][it.key] = Object.assign({}, state.fieldOverrides[state.activeSide][it.key] || {}, { customIcon: true, iconType: it.iconType, iconStyle: it.iconStyle });
 				refreshFieldInlineControls();
 			}
-			updateLineEditorPanel(); renderStage();
+			updateLineEditorPanel(); renderStage(); debouncedSaveFormToStorage();
 		}
 	});
 	if (el.elIconStyle) el.elIconStyle.addEventListener('change', function () {
 		const it = getSelectedElement();
 		if (it) {
 			it.iconStyle = el.elIconStyle.value;
+			if (it.iconStyle === 'none') {
+				it.iconType = 'none';
+			} else if (!it.iconType || it.iconType === 'none') {
+				it.iconType = (it.key === 'phone' || it.key === 'email' || it.key === 'website' || it.key === 'address') ? it.key : 'address';
+			}
 			it.customIcon = true;
 			if (it.key) {
 				state.fieldOverrides[state.activeSide][it.key] = Object.assign({}, state.fieldOverrides[state.activeSide][it.key] || {}, { customIcon: true, iconType: it.iconType, iconStyle: it.iconStyle });
 				refreshFieldInlineControls();
 			}
-			renderStage();
+			updateLineEditorPanel(); renderStage(); debouncedSaveFormToStorage();
 		}
 	});
 	root.querySelectorAll('.iz-cg-align-group .iz-cg-tool-btn').forEach(function (b) {
@@ -2400,15 +2458,17 @@
 
 	function applyInlineFieldIcon(side, fieldKey, iconType, iconStyle) {
 		switchActiveSide(side);
+		const normType = (iconType && iconType !== 'none' && iconStyle !== 'none') ? iconType : 'none';
+		const normStyle = (normType === 'none') ? 'none' : (iconStyle === 'filled' ? 'filled' : 'line');
 		state.fieldOverrides[side][fieldKey] = Object.assign({}, state.fieldOverrides[side][fieldKey] || {}, {
-			customIcon: true, iconType: iconType, iconStyle: iconStyle
+			customIcon: true, iconType: normType, iconStyle: normStyle
 		});
 		const list = side === 'back' ? state.elementsBack : state.elementsFront;
 		let firstId = null;
 		list.forEach(function (it) {
 			if (it.key === fieldKey) {
-				it.iconType = iconType;
-				it.iconStyle = (iconType === 'none') ? 'none' : (iconStyle || 'line');
+				it.iconType = normType;
+				it.iconStyle = normStyle;
 				it.customIcon = true;
 				if (!firstId) firstId = it.id;
 			}
@@ -2417,6 +2477,7 @@
 		refreshFieldInlineControls();
 		updateLineEditorPanel();
 		renderStage();
+		debouncedSaveFormToStorage();
 	}
 
 	function buildUniqueCmykDots(tplPrimary, tplAccent, lastColor) {
@@ -2470,16 +2531,18 @@
 				dot.classList.toggle('is-active', entry.color === curColor);
 			});
 			const ov = (state.fieldOverrides[w.side] && state.fieldOverrides[w.side][w.key]) ? state.fieldOverrides[w.side][w.key] : null;
+			const effIcon = (item && item.iconType) ? item.iconType : ((ov && ov.customIcon && ov.iconType) ? ov.iconType : 'none');
+			const effStyle = (effIcon === 'none')
+				? 'none'
+				: ((item && item.iconStyle && item.iconStyle !== 'none')
+					? item.iconStyle
+					: ((ov && ov.customIcon && ov.iconStyle) ? ov.iconStyle : 'line'));
 			if (w.iconSelect) {
-				const curIcon = (item && item.iconType) ? item.iconType : ((ov && ov.customIcon && ov.iconType) ? ov.iconType : 'none');
-				w.iconSelect.value = curIcon;
+				w.iconSelect.value = (effStyle === 'none') ? 'none' : effIcon;
 			}
 			if (w.styleBtns && w.styleBtns.length) {
-				const curStyle = (item && item.iconStyle && item.iconStyle !== 'none')
-					? item.iconStyle
-					: ((ov && ov.customIcon && ov.iconStyle && ov.iconStyle !== 'none') ? ov.iconStyle : 'line');
 				w.styleBtns.forEach(function (btn) {
-					btn.classList.toggle('is-active', btn.getAttribute('data-style') === curStyle);
+					btn.classList.toggle('is-active', btn.getAttribute('data-style') === effStyle);
 				});
 			}
 		});
@@ -2532,6 +2595,9 @@
 			let iconSelect = null;
 			const styleBtns = [];
 			if (contactKeys[t.key]) {
+				const iconRow = document.createElement('div');
+				iconRow.className = 'iz-cg-field-tools__icons';
+
 				iconSelect = document.createElement('select');
 				iconSelect.className = 'iz-cg-icon-mini-select';
 				iconSelect.title = 'Symbol ikony przy polu';
@@ -2552,35 +2618,48 @@
 					applyInlineFieldIcon(t.side, t.key, iconSelect.value, iconSelect.value === 'none' ? 'none' : curStyle);
 					setActiveFieldBox(fieldBox);
 				});
-				bar.appendChild(iconSelect);
+				iconRow.appendChild(iconSelect);
 
 				const stWrap = document.createElement('div');
 				stWrap.className = 'iz-cg-icon-style-toggle';
 				stWrap.setAttribute('role', 'group');
 				stWrap.setAttribute('aria-label', 'Styl ikony');
-				[['filled', 'W kółku'], ['line', 'Liniowa']].forEach(function (pair) {
+				[
+					['filled', 'W kółku', 'Pełne koło z wyciętym symbolem w środku'],
+					['line', 'Liniowa', 'Bez kółka / Liniowa (sam obrys wektorowy)'],
+					['none', 'Brak', 'Ukryj ikonę przy tej rubryce']
+				].forEach(function (entry) {
 					const b = document.createElement('button');
 					b.type = 'button';
 					b.className = 'iz-cg-icon-style-btn';
-					b.setAttribute('data-style', pair[0]);
-					b.textContent = pair[1];
+					b.setAttribute('data-style', entry[0]);
+					b.textContent = entry[1];
+					b.title = entry[2];
 					b.addEventListener('click', function () {
-						const curIcon = iconSelect.value !== 'none' ? iconSelect.value : (t.key === 'extra' ? 'address' : t.key);
-						iconSelect.value = curIcon;
-						applyInlineFieldIcon(t.side, t.key, curIcon, pair[0]);
+						if (entry[0] === 'none') {
+							iconSelect.value = 'none';
+							applyInlineFieldIcon(t.side, t.key, 'none', 'none');
+						} else {
+							const curIcon = iconSelect.value !== 'none' ? iconSelect.value : (t.key === 'extra' ? 'address' : t.key);
+							iconSelect.value = curIcon;
+							applyInlineFieldIcon(t.side, t.key, curIcon, entry[0]);
+						}
 						setActiveFieldBox(fieldBox);
 					});
 					styleBtns.push(b);
 					stWrap.appendChild(b);
 				});
-				bar.appendChild(stWrap);
+				iconRow.appendChild(stWrap);
+				bar.appendChild(iconRow);
 			}
 
 			fieldBox.appendChild(bar);
 			fieldToolWidgets.push({ side: t.side, key: t.key, colorInput: colorInput, dots: dots, iconSelect: iconSelect, styleBtns: styleBtns });
 		});
 		document.addEventListener('click', function (ev) {
-			const targetField = ev.target && ev.target.closest ? ev.target.closest('.iz-cg-field') : null;
+			const targetEl = ev.target && ev.target.closest ? ev.target : null;
+			if (targetEl && targetEl.closest('#iz-cg-konva-mount')) return;
+			const targetField = targetEl ? targetEl.closest('.iz-cg-field') : null;
 			if (!targetField || !root.contains(targetField)) setActiveFieldBox(null);
 		});
 	}

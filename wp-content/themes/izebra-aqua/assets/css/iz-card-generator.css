@@ -1297,6 +1297,17 @@ html body.iz-aqua-site .vc_row {
 	visibility: visible !important;
 	opacity: 1 !important;
 }
+.iz-cg-field-tools__icons {
+	display: flex !important;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	padding-top: 4px;
+	border-top: 1px dashed #e2e8f0;
+	visibility: visible !important;
+	opacity: 1 !important;
+}
 .iz-cg-color-dot--last {
 	box-shadow: 0 0 0 1px #ffffff, 0 0 0 2.5px #94a3b8;
 }

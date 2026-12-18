@@ -749,22 +749,30 @@ class IZ_Vector_Card_PDF_Builder {
 	}
 
 	/**
-	 * Wektorowe ikonki kontaktowe (phone, email, website, address, social) w stylu 'line' lub 'filled' w krzywych CMYK.
+	 * Wektorowe ikonki kontaktowe (phone, email, website, address, social) w stylu 'line' lub 'filled' (W kółku) w krzywych CMYK.
 	 */
 	public static function contact_icon_pt( $type, $style, $cx, $cy, $half_pt, $rgb, $bg_rgb ) {
-		$col = self::pdf_stroke_color_vals( $rgb );
-		$bg  = self::pdf_stroke_color_vals( $bg_rgb );
-		$r   = max( 1.8, (float) $half_pt );
-		$lw  = max( 0.45, $r * 0.28 );
+		if ( $type === '' || $type === 'none' || $style === '' || $style === 'none' ) {
+			return '';
+		}
+		$col       = self::pdf_stroke_color_vals( $rgb );
+		$icon_lum  = ( 0.299 * (int) $rgb[0] ) + ( 0.587 * (int) $rgb[1] ) + ( 0.114 * (int) $rgb[2] );
+		$bg_lum    = ( 0.299 * (int) $bg_rgb[0] ) + ( 0.587 * (int) $bg_rgb[1] ) + ( 0.114 * (int) $bg_rgb[2] );
+		$cut_rgb   = ( abs( $icon_lum - $bg_lum ) < 68.0 )
+			? ( $icon_lum < 128.0 ? array( 255, 255, 255 ) : array( 15, 23, 42 ) )
+			: $bg_rgb;
+		$bg        = self::pdf_stroke_color_vals( $cut_rgb );
+		$r         = max( 1.8, (float) $half_pt );
+		$lw        = max( 0.45, $r * 0.28 );
 		$is_filled = ( $style === 'filled' );
-		$out = "q\n{$col} K {$col} k " . sprintf( '%.3F', $lw ) . " w 1 J 1 j\n";
+		$out       = "q\n{$col} K {$col} k " . sprintf( '%.3F', $lw ) . " w 1 J 1 j\n";
 
 		if ( $type === 'phone' ) {
 			if ( $is_filled ) {
 				$out .= self::ellipse_path_pt( $cx, $cy, $r * 1.15, $r * 1.15 ) . "f\n";
 				$out .= "{$bg} K {$bg} k\n";
 			}
-			$s = $is_filled ? ( $r * 0.78 ) : ( $r * 0.96 );
+			$s    = $is_filled ? ( $r * 0.76 ) : ( $r * 0.96 );
 			$out .= "1 J 1 j\n";
 			$out .= sprintf(
 				"%.3F w\n%.3F %.3F m %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F l %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F l %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F l %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F l %.3F %.3F %.3F %.3F %.3F %.3F c %.3F %.3F l %.3F %.3F %.3F %.3F %.3F %.3F c h %s\n",
@@ -786,29 +794,39 @@ class IZ_Vector_Card_PDF_Builder {
 				$is_filled ? 'f' : 'S'
 			);
 		} elseif ( $type === 'email' ) {
-			$w = $r * 1.9;
-			$h = $r * 1.28;
 			if ( $is_filled ) {
-				$out .= sprintf( "%.3F %.3F %.3F %.3F re f\n", $cx - $w / 2, $cy - $h / 2, $w, $h );
-				$out .= "{$bg} K\n";
-			} else {
+				$w    = $r * 1.24;
+				$h    = $r * 0.86;
+				$out .= self::ellipse_path_pt( $cx, $cy, $r * 1.15, $r * 1.15 ) . "f\n";
+				$out .= "{$bg} K " . sprintf( '%.3F', $lw * 0.92 ) . " w\n";
 				$out .= sprintf( "%.3F %.3F %.3F %.3F re S\n", $cx - $w / 2, $cy - $h / 2, $w, $h );
+				$out .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l S\n", $cx - $w / 2, $cy + $h / 2, $cx, $cy - $h * 0.10, $cx + $w / 2, $cy + $h / 2 );
+			} else {
+				$w    = $r * 1.9;
+				$h    = $r * 1.28;
+				$out .= sprintf( "%.3F %.3F %.3F %.3F re S\n", $cx - $w / 2, $cy - $h / 2, $w, $h );
+				$out .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l S\n", $cx - $w / 2, $cy + $h / 2, $cx, $cy - $h * 0.08, $cx + $w / 2, $cy + $h / 2 );
 			}
-			$out .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l S\n", $cx - $w / 2, $cy + $h / 2, $cx, $cy - $h * 0.08, $cx + $w / 2, $cy + $h / 2 );
 		} elseif ( $type === 'website' ) {
 			if ( $is_filled ) {
-				$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.95, $r * 0.95 ) . "f\n";
-				$out .= "{$bg} K\n";
+				$gr   = $r * 0.72;
+				$out .= self::ellipse_path_pt( $cx, $cy, $r * 1.15, $r * 1.15 ) . "f\n";
+				$out .= "{$bg} K " . sprintf( '%.3F', $lw * 0.85 ) . " w\n";
+				$out .= self::ellipse_path_pt( $cx, $cy, $gr, $gr ) . "S\n";
+				$out .= self::ellipse_path_pt( $cx, $cy, $gr * 0.46, $gr ) . "S\n";
+				$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $cx - $gr, $cy, $cx + $gr, $cy );
 			} else {
 				$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.92, $r * 0.92 ) . "S\n";
+				$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.42, $r * 0.92 ) . "S\n";
+				$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $cx - $r * 0.92, $cy, $cx + $r * 0.92, $cy );
 			}
-			$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.42, $r * 0.92 ) . "S\n";
-			$out .= sprintf( "%.3F %.3F m %.3F %.3F l S\n", $cx - $r * 0.92, $cy, $cx + $r * 0.92, $cy );
 		} elseif ( $type === 'address' ) {
 			if ( $is_filled ) {
-				$out .= self::ellipse_path_pt( $cx, $cy + $r * 0.30, $r * 0.72, $r * 0.72 ) . "f\n";
-				$out .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l h f\n", $cx - $r * 0.62, $cy + $r * 0.05, $cx + $r * 0.62, $cy + $r * 0.05, $cx, $cy - $r * 1.02 );
-				$out .= "{$bg} k\n" . self::ellipse_path_pt( $cx, $cy + $r * 0.30, $r * 0.27, $r * 0.27 ) . "f\n";
+				$out .= self::ellipse_path_pt( $cx, $cy, $r * 1.15, $r * 1.15 ) . "f\n";
+				$out .= "{$bg} k\n";
+				$out .= self::ellipse_path_pt( $cx, $cy + $r * 0.18, $r * 0.48, $r * 0.48 ) . "f\n";
+				$out .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l h f\n", $cx - $r * 0.40, $cy - $r * 0.02, $cx + $r * 0.40, $cy - $r * 0.02, $cx, $cy - $r * 0.72 );
+				$out .= "{$col} k\n" . self::ellipse_path_pt( $cx, $cy + $r * 0.18, $r * 0.18, $r * 0.18 ) . "f\n";
 			} else {
 				$out .= self::ellipse_path_pt( $cx, $cy + $r * 0.28, $r * 0.68, $r * 0.68 ) . "S\n";
 				$out .= sprintf( "%.3F %.3F m %.3F %.3F l %.3F %.3F l S\n", $cx - $r * 0.56, $cy - $r * 0.08, $cx, $cy - $r * 0.98, $cx + $r * 0.56, $cy - $r * 0.08 );
@@ -816,10 +834,10 @@ class IZ_Vector_Card_PDF_Builder {
 			}
 		} elseif ( $type === 'social' ) {
 			if ( $is_filled ) {
-				$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.92, $r * 0.92 ) . "f\n";
+				$out .= self::ellipse_path_pt( $cx, $cy, $r * 1.15, $r * 1.15 ) . "f\n";
 				$out .= "{$bg} K {$bg} k\n";
 			}
-			$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.38, $r * 0.38 ) . ( $is_filled ? "S\n" : "S\n" );
+			$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.38, $r * 0.38 ) . "S\n";
 			if ( ! $is_filled ) {
 				$out .= self::ellipse_path_pt( $cx, $cy, $r * 0.88, $r * 0.88 ) . "S\n";
 			}
