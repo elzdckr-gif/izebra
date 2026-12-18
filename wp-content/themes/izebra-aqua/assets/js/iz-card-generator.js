@@ -2014,12 +2014,6 @@
 			textNode.width(tightTextW);
 			textNode.x(textX);
 			textNode.y(0);
-			textNode.hitFunc(function (ctx, shape) {
-				ctx.beginPath();
-				ctx.rect(0, 0, shape.width(), shape.height());
-				ctx.closePath();
-				ctx.fillStrokeShape(shape);
-			});
 
 			const visOffsetX = hasIcon ? Math.min(textX - iconGap, iconCx - iconSizePx * 0.55) : textX;
 			const visW = Math.max(18, (textX + tightTextW) - visOffsetX);
