@@ -1183,7 +1183,7 @@
 	function mergeElementsPreservingCustom(prevList, nextList) {
 		const prevByKey = {};
 		(prevList || []).forEach(function (item) {
-			if (item && item.key && (item.customPosition || item.customColor || item.customIcon)) {
+			if (item && item.key) {
 				prevByKey[item.key] = item;
 			}
 		});
@@ -1795,6 +1795,7 @@
 		bgTransformer = null;
 		hoverOutline = null;
 		hoveredId = null;
+		isDraggingNode = false;
 		nodeMap = {};
 	}
 
@@ -1863,6 +1864,7 @@
 	// =========================================================================
 	function renderStage(forceDesktopScale) {
 		if (!el.konvaMount) return;
+		if (state.editMode !== 'bg') state.editMode = 'edit';
 		const d = getFormatDims();
 		const isWork = (state.viewMode === 'work');
 		const isBgMode = (state.editMode === 'bg');
@@ -2393,9 +2395,15 @@
 			contentLayer.getCanvas()._canvas.style.pointerEvents = isBgMode ? 'none' : 'auto';
 		}
 
+		if (stage.container()) stage.container().style.pointerEvents = 'auto';
+		if (stage.content) stage.content.style.pointerEvents = 'auto';
+
 		bgLayer.draw();
 		contentLayer.draw();
-		if (!isBgMode) contentLayer.drawHit();
+		if (!isBgMode) {
+			contentLayer.drawHit();
+			contentLayer.batchDraw();
+		}
 		guideLayer.draw();
 		updateCenterHButton();
 	}
@@ -3330,23 +3338,72 @@
 				renderStage();
 			}
 		}, { passive: true });
+		const scrollEl = el.konvaMount ? el.konvaMount.parentElement : null;
+		if (scrollEl && typeof window.ResizeObserver === 'function') {
+			let lastScrollW = scrollEl.clientWidth || 0;
+			const ro = new window.ResizeObserver(function () {
+				const curW = scrollEl.clientWidth || 0;
+				if (curW > 120 && Math.abs(curW - lastScrollW) >= 2 && stage && !isDraggingNode) {
+					lastScrollW = curW;
+					renderStage();
+				}
+			});
+			ro.observe(scrollEl);
+		}
 	}
 
 	window.IZ_CARD_VALIDATOR = validateAndFixCardLayout;
 
-	setEditMode('edit', false);
-	restoreFormFromStorage();
-	initFieldInlineControls();
-	initStickyPreviewSync();
-	applyActiveTemplate(false, true);
-	preloadInitialFonts().then(function () {
-		if (!isDraggingNode && undoStack.length === 0) applyActiveTemplate(true, true);
-		else if (stage && !isDraggingNode) renderStage();
-	});
-	if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
-		document.fonts.ready.then(function () {
-			if (!isDraggingNode && undoStack.length === 0) applyActiveTemplate(true, true);
-			else if (stage && !isDraggingNode) renderStage();
+	let asyncRefreshRaf = 0;
+	function schedulePostInitRefresh(recomputeLayout) {
+		if (asyncRefreshRaf) return;
+		const raf = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+		asyncRefreshRaf = raf(function () {
+			asyncRefreshRaf = 0;
+			if (isDraggingNode) return;
+			if (recomputeLayout && undoStack.length === 0) {
+				applyActiveTemplate(true, true);
+			} else if (stage) {
+				renderStage();
+			}
 		});
+	}
+
+	function bootstrapCardGenerator() {
+		setEditMode('edit', false);
+		restoreFormFromStorage();
+		initFieldInlineControls();
+		initStickyPreviewSync();
+		applyActiveTemplate(false, true);
+
+		const raf = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+		raf(function () {
+			if (!isDraggingNode && stage) renderStage();
+		});
+
+		preloadInitialFonts().then(function () {
+			schedulePostInitRefresh(true);
+		});
+		if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+			document.fonts.ready.then(function () {
+				schedulePostInitRefresh(true);
+			});
+		}
+		if (document.fonts && typeof document.fonts.addEventListener === 'function') {
+			document.fonts.addEventListener('loadingdone', function () {
+				schedulePostInitRefresh(true);
+			});
+		}
+		if (document.readyState !== 'complete') {
+			window.addEventListener('load', function () {
+				schedulePostInitRefresh(true);
+			}, { once: true });
+		}
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', bootstrapCardGenerator, { once: true });
+	} else {
+		bootstrapCardGenerator();
 	}
 })();
