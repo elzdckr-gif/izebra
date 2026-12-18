@@ -2655,36 +2655,34 @@
 		});
 	});
 
-	function hasCustomUserData() {
+	function hasCustomTextData() {
 		const keys = Object.keys(SAMPLE_FIELDS);
-		let anyNonEmpty = false;
-		let differsFromSample = false;
 		for (let i = 0; i < keys.length; i++) {
 			const k = keys[i];
-			const cur = String(fieldsData[k] || '').trim();
+			const inp = root.querySelector('[data-field="' + k + '"]');
+			const cur = String(inp ? inp.value : (fieldsData[k] || '')).trim();
 			const def = String(SAMPLE_FIELDS[k] || '').trim();
-			if (cur !== '') anyNonEmpty = true;
-			if (cur !== def) differsFromSample = true;
+			if (cur !== '' && cur !== def) return true;
 		}
-		if (!anyNonEmpty) return false;
-		if (differsFromSample) return true;
-		if (state.sides === 'double' && state.backHeadline.trim() !== '' && state.backHeadline.trim() !== 'Nasza oferta') return true;
-		if (state.elementsFront.some(function (it) { return it && it.customAdded; })) return true;
+		if (state.sides === 'double') {
+			const bh = String(el.backHeadline ? el.backHeadline.value : (state.backHeadline || '')).trim();
+			if (bh !== '' && bh !== 'Nasza oferta') return true;
+		}
+		if (state.elementsFront.some(function (it) { return it && it.customAdded && String(it.text || '').trim() !== ''; })) return true;
 		return false;
 	}
 
-	function confirmDataReset() {
-		if (!hasCustomUserData()) return true;
-		return window.confirm('Czy na pewno chcesz usunąć wpisane dane? Tej operacji nie można cofnąć (możesz użyć Cofnij dla układu).');
-	}
-
 	if (el.clearFieldsBtn) el.clearFieldsBtn.addEventListener('click', function () {
-		if (!confirmDataReset()) return;
+		if (hasCustomTextData() && !window.confirm('Czy na pewno chcesz usunąć wpisane dane? Tej operacji nie można cofnąć.')) {
+			return;
+		}
 		Object.keys(fieldsData).forEach(function (k) { fieldsData[k] = ''; });
 		syncInputsFromState(); saveFormToStorage(); applyActiveTemplate(true);
 	});
 	if (el.restoreFieldsBtn) el.restoreFieldsBtn.addEventListener('click', function () {
-		if (!confirmDataReset()) return;
+		if (hasCustomTextData() && !window.confirm('Czy na pewno chcesz nadpisać wpisane dane przykładowymi? Tej operacji nie można cofnąć.')) {
+			return;
+		}
 		Object.assign(fieldsData, SAMPLE_FIELDS);
 		syncInputsFromState(); saveFormToStorage(); applyActiveTemplate(true);
 	});
@@ -2872,7 +2870,7 @@
 		});
 	});
 	if (el.resetPosBtn) el.resetPosBtn.addEventListener('click', function () {
-		if (state.elementsFront.some(function (it) { return it && it.customAdded; }) && !confirmDataReset()) return;
+		if (state.elementsFront.some(function (it) { return it && it.customAdded && String(it.text || '').trim() !== ''; }) && !window.confirm('Czy na pewno chcesz usunąć dodane ręcznie linijki i zresetować układ?')) return;
 		pushUndoSnapshot();
 		applyActiveTemplate(true, false);
 	});
