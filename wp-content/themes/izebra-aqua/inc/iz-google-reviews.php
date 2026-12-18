@@ -395,3 +395,85 @@ if ( ! function_exists( 'iz_render_google_branches_section' ) ) {
     }
 }
 add_shortcode( 'iz_google_branches_section', 'iz_render_google_branches_section' );
+
+if ( ! function_exists( 'iz_upgrade_clients_logo_carousel_markup' ) ) {
+    /**
+     * Podmienia wyjście shortcode [logo-carousel] (Kiwi Logo Carousel / bxSlider) na płynną karuzelę
+     * napędzaną dokładnie tym samym silnikiem co „Opinie naszych klientów w Google” ([data-iz-reviews-carousel]):
+     * nieskończona pętla, pełna wysokość kart bez ucinania, object-fit: contain, pauza po najechaniu i mobile.
+     */
+    function iz_upgrade_clients_logo_carousel_markup( $output, $tag ) {
+        if ( $tag !== 'logo-carousel' || ! is_string( $output ) || stripos( $output, '<img' ) === false ) {
+            return $output;
+        }
+
+        $logos = array();
+        $seen  = array();
+        if ( preg_match_all( '/<img\b[^>]*>/i', $output, $matches ) ) {
+            foreach ( $matches[0] as $img_tag ) {
+                $src = '';
+                if ( preg_match( '/\bdata-src=["\']([^"\']+)["\']/i', $img_tag, $m ) ) {
+                    $src = trim( $m[1] );
+                } elseif ( preg_match( '/\bsrc=["\']([^"\']+)["\']/i', $img_tag, $m ) ) {
+                    $src = trim( $m[1] );
+                }
+                if ( $src === '' || stripos( $src, 'data:image' ) === 0 ) {
+                    continue;
+                }
+                $key = strtolower( $src );
+                if ( isset( $seen[ $key ] ) ) {
+                    continue;
+                }
+                $seen[ $key ] = true;
+
+                $alt = 'Klient drukarni iZebra.pl';
+                if ( preg_match( '/\balt=["\']([^"\']*)["\']/i', $img_tag, $am ) && trim( $am[1] ) !== '' ) {
+                    $alt = trim( $am[1] );
+                } elseif ( preg_match( '/\btitle=["\']([^"\']*)["\']/i', $img_tag, $tm ) && trim( $tm[1] ) !== '' ) {
+                    $alt = trim( $tm[1] );
+                }
+                $logos[] = array(
+                    'src' => $src,
+                    'alt' => $alt,
+                );
+            }
+        }
+
+        if ( empty( $logos ) ) {
+            return $output;
+        }
+
+        // Podwójna sekwencja dla płynnej, nieskończonej pętli bez przeskoku
+        $loop_items = array_merge( $logos, $logos );
+        $orig_count = count( $logos );
+
+        ob_start();
+        ?>
+        <div class="iz-clients-carousel-wrap" data-iz-reviews-carousel data-iz-carousel-speed="42">
+            <button type="button" class="iz-reviews-nav iz-reviews-nav--prev" aria-label="Poprzedni klienci">&#8249;</button>
+            <div class="iz-clients-viewport iz-reviews-viewport" tabindex="0">
+                <div class="iz-clients-track iz-reviews-track">
+                    <?php foreach ( $loop_items as $idx => $logo ) :
+                        $is_clone = ( $idx >= $orig_count );
+                    ?>
+                    <div class="iz-client-logo-card"<?php echo $is_clone ? ' aria-hidden="true"' : ''; ?>>
+                        <img
+                            src="<?php echo esc_url( $logo['src'] ); ?>"
+                            alt="<?php echo esc_attr( $is_clone ? '' : $logo['alt'] ); ?>"
+                            title="<?php echo esc_attr( $logo['alt'] ); ?>"
+                            loading="eager"
+                            decoding="async"
+                            data-no-lazy="1"
+                            class="skip-lazy"
+                        />
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <button type="button" class="iz-reviews-nav iz-reviews-nav--next" aria-label="Kolejni klienci">&#8250;</button>
+        </div>
+        <?php
+        return ob_get_clean();
+    }
+}
+add_filter( 'do_shortcode_tag', 'iz_upgrade_clients_logo_carousel_markup', 20, 2 );

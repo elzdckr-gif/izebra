@@ -2284,7 +2284,7 @@ function iz_enqueue_frontend_ui_scripts() {
           var startScrollLeft = 0;
           var fracScroll = 0;
           var lastTs = 0;
-          var speedPxPerSec = 36;
+          var speedPxPerSec = parseFloat(wrap.getAttribute('data-iz-carousel-speed')) || 36;
 
           function getLoopWidth() {
             return Math.floor(track.scrollWidth / 2);
@@ -2351,7 +2351,7 @@ function iz_enqueue_frontend_ui_scripts() {
           function stepBy(dir) {
             pauseTemporarily(2500);
             var loopW = getLoopWidth();
-            var card = track.querySelector('.iz-review-card');
+            var card = track.querySelector('.iz-review-card, .iz-client-logo-card');
             var stepW = card ? (card.offsetWidth + 18) : 340;
             if (dir < 0 && viewport.scrollLeft < stepW && loopW > 0) {
               viewport.scrollLeft += loopW;

@@ -4869,11 +4869,12 @@ h1.iz-home-hero-title {
   border: 1px solid #e5e7eb;
 }
 
-/* === Strona Główna: Ujednolicenie karuzeli logo „Nasi Klienci” === */
+/* === Strona Główna: Płynna karuzela logo „Nasi Klienci” (wspólny silnik z opiniami Google) === */
 .iz-home-clients-section {
   max-width: 1200px;
   margin: 8px auto 40px auto;
   text-align: center;
+  box-sizing: border-box;
 }
 
 .iz-home-clients-section h3.iz-home-clients-title {
@@ -4893,39 +4894,81 @@ h1.iz-home-hero-title {
   text-align: center;
 }
 
-.iz-home-clients-section .bx-wrapper {
-  margin: 0 auto !important;
-}
-
-.iz-home-clients-section .kiwi-logo-carousel-default li {
-  height: 108px !important;
-  padding: 6px 10px !important;
-  box-sizing: border-box !important;
-  background: transparent !important;
-  border: none !important;
-}
-
-.iz-home-clients-section .kiwi-logo-carousel-default li .helper {
-  width: 100% !important;
-  height: 96px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 10px 14px;
+.iz-clients-carousel-wrap {
+  position: relative;
+  max-width: 100%;
   box-sizing: border-box;
 }
 
-.iz-home-clients-section .kiwi-logo-carousel-default li img {
-  max-height: 64px !important;
-  max-width: 140px !important;
+.iz-clients-viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-behavior: auto;
+  cursor: grab;
+  padding: 6px 4px 10px 4px;
+}
+
+.iz-clients-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.iz-clients-viewport.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.iz-clients-track {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  width: max-content;
+}
+
+.iz-client-logo-card {
+  flex: 0 0 184px;
+  width: 184px;
+  height: 108px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px 18px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  text-decoration: none !important;
+}
+
+.iz-client-logo-card:hover {
+  border-color: #00A8B5;
+  box-shadow: 0 6px 16px rgba(0, 168, 181, 0.12);
+}
+
+.iz-client-logo-card img {
+  max-width: 100% !important;
+  max-height: 76px !important;
   width: auto !important;
   height: auto !important;
   object-fit: contain !important;
   display: block !important;
   margin: 0 auto !important;
+}
+
+@media (max-width: 640px) {
+  .iz-client-logo-card {
+    flex: 0 0 148px;
+    width: 148px;
+    height: 92px;
+    padding: 12px 14px;
+  }
+
+  .iz-client-logo-card img {
+    max-height: 64px !important;
+  }
 }
 
 /* === Strona Główna: Dolna sekcja kart B2B SEO === */
@@ -5114,15 +5157,16 @@ body.page-id-70837 .vc_toggle:first-child {
 .iz-help-hero-grid {
   max-width: 1200px;
   margin: 12px auto 10px auto;
-  padding: 24px !important;
+  padding: 32px 36px !important;
   background: #f8fafc;
   border: 1px solid #d1d5db;
-  border-top: 3px solid #e6007e;
+  border-top: 3px solid #00A8B5;
   border-radius: 12px;
   display: grid;
   grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr);
-  gap: 28px;
+  gap: 32px;
   align-items: center;
+  box-sizing: border-box !important;
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
