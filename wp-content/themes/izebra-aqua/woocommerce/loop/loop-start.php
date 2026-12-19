@@ -25,16 +25,18 @@ if ( $iz_show_filters ) :
 		'kalendarze'        => 'Kalendarze',
 	);
 	?>
-	<div class="iz-cat-filter" role="tablist" aria-label="Filtruj produkty według kategorii">
-		<?php foreach ( $iz_filter_cats as $cat_key => $cat_label ) : ?>
-			<button
-				type="button"
-				class="iz-cat-filter__pill<?php echo 'all' === $cat_key ? ' is-active' : ''; ?>"
-				data-filter="<?php echo esc_attr( $cat_key ); ?>"
-				role="tab"
-				aria-selected="<?php echo 'all' === $cat_key ? 'true' : 'false'; ?>"
-			><?php echo esc_html( $cat_label ); ?></button>
-		<?php endforeach; ?>
+	<div class="iz-cat-filter">
+		<div class="iz-cat-filter__tabs" role="tablist" aria-label="Filtruj produkty według kategorii">
+			<?php foreach ( $iz_filter_cats as $cat_key => $cat_label ) : ?>
+				<button
+					type="button"
+					class="iz-cat-filter__pill<?php echo 'all' === $cat_key ? ' is-active' : ''; ?>"
+					data-filter="<?php echo esc_attr( $cat_key ); ?>"
+					role="tab"
+					aria-selected="<?php echo 'all' === $cat_key ? 'true' : 'false'; ?>"
+				><?php echo esc_html( $cat_label ); ?></button>
+			<?php endforeach; ?>
+		</div>
 		<a
 			href="<?php echo esc_url( home_url( '/wygeneruj-projekt/' ) ); ?>"
 			class="iz-cat-filter__cta"

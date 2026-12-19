@@ -7460,6 +7460,15 @@ html body.iz-aqua-site .iz-cat-filter {
   padding: 0 !important;
 }
 
+html body.iz-aqua-site .iz-cat-filter__tabs {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
 html body.iz-aqua-site .iz-cat-filter__pill {
   display: inline-flex !important;
   align-items: center !important;
