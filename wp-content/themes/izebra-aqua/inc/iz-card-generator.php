@@ -388,6 +388,17 @@ function iz_card_enqueue_assets() {
 		true
 	);
 
+	$bg_dir = $dir . '/assets/images/card-bgs';
+	$bg_ver = 0;
+	if ( is_dir( $bg_dir ) ) {
+		foreach ( (array) glob( $bg_dir . '/bg-*.jpg' ) as $bg_file ) {
+			$mt = (int) @filemtime( $bg_file );
+			if ( $mt > $bg_ver ) {
+				$bg_ver = $mt;
+			}
+		}
+	}
+
 	wp_localize_script(
 		'iz-card-generator-js',
 		'IZ_CARD_GEN',
@@ -395,6 +406,7 @@ function iz_card_enqueue_assets() {
 			'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
 			'nonce'       => wp_create_nonce( 'iz_card_gen_nonce' ),
 			'bgBaseUrl'   => $uri . '/assets/images/card-bgs/',
+			'bgVer'       => $bg_ver > 0 ? (string) $bg_ver : IZ_CHILD_VERSION,
 			'aiLimit'     => IZ_CARD_AI_DAILY_LIMIT,
 			'aiRemaining' => iz_card_get_ai_remaining_quota(),
 			'standardUrl' => get_permalink( IZ_CARD_PRODUCT_ID ) ? get_permalink( IZ_CARD_PRODUCT_ID ) : home_url( '/produkt/wizytowka/' ),

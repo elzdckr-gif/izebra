@@ -1081,7 +1081,7 @@
 			if (fieldsData.phone.trim()) specs.push({ key: 'phone', text: fieldsData.phone.trim(), sizePt: 8.5, bold: false, font: fontBody, color: primaryHex, isHeader: false, iconType: 'phone' });
 			if (fieldsData.email.trim()) specs.push({ key: 'email', text: fieldsData.email.trim(), sizePt: 8.5, bold: false, font: fontBody, color: primaryHex, isHeader: false, iconType: 'email' });
 			if (fieldsData.website.trim()) specs.push({ key: 'website', text: fieldsData.website.trim(), sizePt: 8.5, bold: false, font: fontBody, color: primaryHex, isHeader: false, iconType: 'website' });
-			if (fieldsData.address.trim()) specs.push({ key: 'address', text: fieldsData.address.trim(), sizePt: 8.5, bold: false, font: fontBody, color: secondaryHex, isHeader: false, iconType: 'address' });
+			if (fieldsData.address.trim() && !(tz && typeof tz.addressBelowLineY === 'number')) specs.push({ key: 'address', text: fieldsData.address.trim(), sizePt: 8.5, bold: false, font: fontBody, color: secondaryHex, isHeader: false, iconType: 'address' });
 			if (fieldsData.extra.trim()) specs.push({ key: 'extra', text: fieldsData.extra.trim(), sizePt: 8.5, bold: false, font: fontBody, color: secondaryHex, isHeader: false, iconType: 'none' });
 		}
 
@@ -1204,6 +1204,28 @@
 			}
 		}
 
+		// Opcjonalna linia adresu poniżej ozdobnej linii poziomej (np. Kolorowe Spirale)
+		if (!isBack && tz && typeof tz.addressBelowLineY === 'number' && fieldsData.address.trim()) {
+			const hScaleA = dims.trimH / 50;
+			const aOv = (state.fieldOverrides[side] && state.fieldOverrides[side].address) ? state.fieldOverrides[side].address : null;
+			const hasACP = !!(aOv && aOv.customPosition && typeof aOv.xMm === 'number' && typeof aOv.yMm === 'number');
+			const aColor = (aOv && aOv.customColor && aOv.color) ? aOv.color : secondaryHex;
+			const aIconType = (aOv && aOv.customIcon && aOv.iconType) ? aOv.iconType : 'address';
+			const aIconStyle = (aOv && aOv.customIcon && aOv.iconStyle) ? aOv.iconStyle : (aIconType !== 'none' ? 'line' : 'none');
+			const refContact = res.placed.find(function (p) { return p.key === 'website' || p.key === 'email' || p.key === 'phone'; });
+			const aPt = (tz.addressBelowLinePt) ? tz.addressBelowLinePt : (refContact ? Math.max(6.5, refContact.fontSizePt) : 7.5);
+			res.placed.push({
+				id: 'line_' + (uidSeq++), key: 'address', text: fieldsData.address.trim(),
+				xMm: hasACP ? aOv.xMm : safeX,
+				yMm: hasACP ? aOv.yMm : +(tz.addressBelowLineY * hScaleA).toFixed(2),
+				maxWMm: hasACP && aOv.maxWMm >= 16 ? aOv.maxWMm : safeW,
+				fontFamily: fontBody, fontSizePt: hasACP && aOv.fontSizePt >= 5 ? aOv.fontSizePt : aPt,
+				bold: false, align: hasACP && aOv.align ? aOv.align : 'left',
+				color: aColor, iconType: aIconType, iconStyle: aIconStyle,
+				customPosition: hasACP, customColor: !!(aOv && aOv.customColor), customIcon: !!(aOv && aOv.customIcon)
+			});
+		}
+
 		let dividerY = 0;
 		if (!isBack && (tpl.hasDividerLine || tpl.doubleDivider)) {
 			const firstContact = res.placed.find(function (p) { return p.key === 'phone' || p.key === 'email' || p.key === 'address'; });
@@ -1278,7 +1300,7 @@
 		img.onerror = function () {
 			if (onReady) onReady(null);
 		};
-		img.src = CFG.bgBaseUrl + filename;
+		img.src = CFG.bgBaseUrl + filename + (CFG.bgVer ? ('?v=' + encodeURIComponent(CFG.bgVer)) : '');
 	}
 
 	function syncQrSizeSliderForActiveSide() {
@@ -1422,7 +1444,7 @@
 	// =========================================================================
 	function buildTemplateThumbSvg(tpl) {
 		if (tpl.bgImageFront && CFG.bgBaseUrl) {
-			return '<img class="iz-cg-tpl-img" src="' + CFG.bgBaseUrl + 'thumbs/' + tpl.bgImageFront + '" alt="" loading="lazy" width="54" height="30">';
+			return '<img class="iz-cg-tpl-img" src="' + CFG.bgBaseUrl + 'thumbs/' + tpl.bgImageFront + (CFG.bgVer ? ('?v=' + encodeURIComponent(CFG.bgVer)) : '') + '" alt="" loading="lazy" width="54" height="30">';
 		}
 		let shape = '';
 		const sh = tpl.bgShapeFront || 'solid';
