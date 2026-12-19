@@ -526,7 +526,7 @@ add_shortcode( 'iz_card_generator', function() {
 		<div class="iz-cg-hero">
 			<div class="iz-cg-hero__badge">62 Szablony Dwustronne + Wektorowy PDF w Krzywych CMYK</div>
 			<h1 class="iz-cg-hero__title">Generator wizytówek online</h1>
-			<p class="iz-cg-hero__subtitle">Wybierz jeden z 62 gotowych szablonów wizytówek z nowoczesnymi tłami graficznymi, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
+			<p class="iz-cg-hero__subtitle">Wybierz jeden z 112 gotowych szablonów wizytówek z nowoczesnymi tłami graficznymi, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
 		</div>
 
 		<div class="iz-cg-workspace iz-cg-layout">
@@ -537,7 +537,7 @@ add_shortcode( 'iz_card_generator', function() {
 				<div class="iz-cg-section">
 					<div class="iz-cg-section__head">
 						<span class="iz-cg-step-num">1</span>
-						<h2>Format, zadruk i galeria 62 szablonów</h2>
+						<h2>Format, zadruk i galeria 112 szablonów</h2>
 					</div>
 					<div class="iz-cg-grid-2">
 						<div class="iz-cg-field">
@@ -568,7 +568,7 @@ add_shortcode( 'iz_card_generator', function() {
 						</div>
 					</div>
 					<div class="iz-cg-field" style="margin-top:12px;">
-						<span class="iz-cg-label">Wybierz szablon wizytówki (62 układy — dane zostaną zachowane)</span>
+						<span class="iz-cg-label">Wybierz szablon wizytówki (112 układów — dane zostaną zachowane)</span>
 						<div class="iz-cg-tpl-filterbar" id="iz-cg-tpl-filters">
 							<label class="iz-cg-tpl-filter-field" for="iz-cg-cat-select">
 								<span>Kategoria:</span>
@@ -2429,7 +2429,7 @@ function iz_card_ajax_prepare_files() {
 
 	$load_preset_bg_gd = function( $preset_name, $format ) {
 		$preset_name = trim( (string) $preset_name );
-		if ( ! preg_match( '/^bg-\d{2}\.jpg$/', $preset_name ) ) {
+		if ( ! preg_match( '/^bg-\d{2,3}\.jpg$/', $preset_name ) ) {
 			return null;
 		}
 		$bg_path = get_stylesheet_directory() . '/assets/images/card-bgs/' . $preset_name;
