@@ -1728,7 +1728,7 @@
             var radios = Array.prototype.slice.call(el.querySelectorAll('input.tmcp-radio'));
             if (!radios.length) return;
             var cheapestIdx = izPickCheapestIndex(radios);
-            var defRadio = radios.find(function(r) { return r.defaultChecked; }) || radios[cheapestIdx >= 0 ? cheapestIdx : 0];
+            var defRadio = radios[cheapestIdx >= 0 ? cheapestIdx : 0];
             if (defRadio && !defRadio.checked) {
               defRadio.checked = true;
               defRadio.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1750,16 +1750,7 @@
             var sel = el.querySelector('select.tmcp-select');
             if (sel && sel.options && sel.options.length) {
               var optArr = Array.prototype.slice.call(sel.options);
-              var defIdx = -1;
-              for (var si = 0; si < optArr.length; si++) {
-                if (optArr[si].defaultSelected) {
-                  defIdx = si;
-                  break;
-                }
-              }
-              if (defIdx < 0) {
-                defIdx = izPickCheapestIndex(optArr);
-              }
+              var defIdx = izPickCheapestIndex(optArr);
               if (defIdx >= 0 && sel.selectedIndex !== defIdx) {
                 sel.selectedIndex = defIdx;
                 sel.dispatchEvent(new Event('change', { bubbles: true }));
