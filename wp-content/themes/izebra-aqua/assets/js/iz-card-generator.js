@@ -2638,6 +2638,18 @@
 	root.querySelectorAll('input[data-field], textarea[data-field]').forEach(function (inp) {
 		const fieldKey = inp.getAttribute('data-field');
 		inp.addEventListener('focus', function () {
+			// Kliknięcie w pole z nietkniętym tekstem przykładowym czyści je automatycznie
+			const sampleVal = String(SAMPLE_FIELDS[fieldKey] || '').trim();
+			if (sampleVal !== '' && String(inp.value || '').trim() === sampleVal) {
+				inp.setAttribute('data-iz-prev-sample', sampleVal);
+				inp.value = '';
+				fieldsData[fieldKey] = '';
+				autoResizeTextarea(inp);
+				switchActiveSide('front');
+				debouncedSaveFormToStorage();
+				applyActiveTemplate(true, true);
+				return;
+			}
 			selectFieldOnCanvas(fieldKey);
 		});
 		inp.addEventListener('input', function () {

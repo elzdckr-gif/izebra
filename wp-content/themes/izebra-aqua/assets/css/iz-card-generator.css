@@ -1634,3 +1634,82 @@ html body.iz-aqua-site .vc_row {
 	background: #00a8b5 !important;
 	color: #ffffff !important;
 }
+
+/* Mobile: „Korekta wybranej linijki” i „Kadruj tło” jedno pod drugim, pełna szerokość */
+@media (max-width: 767px) {
+	.iz-cg-editor-row {
+		display: flex;
+		flex-direction: column;
+		flex-wrap: nowrap;
+		align-items: stretch;
+		gap: 10px;
+		width: 100%;
+		max-width: 100%;
+		box-sizing: border-box;
+		margin-top: 10px;
+	}
+	.iz-cg-editor-row .iz-cg-line-editor-details,
+	.iz-cg-editor-row .iz-cg-bg-crop-btn {
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
+		flex: none;
+		margin-top: 0;
+	}
+	.iz-cg-editor-row .iz-cg-bg-crop-btn {
+		white-space: normal;
+		min-height: 42px;
+	}
+	.iz-cg-line-editor-details summary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 6px 10px;
+		min-width: 0;
+		white-space: normal;
+		word-break: normal;
+		overflow-wrap: break-word;
+	}
+	.iz-cg-line-editor-details summary > span {
+		min-width: 0;
+		white-space: normal;
+		word-break: normal;
+	}
+	.iz-cg-line-editor-details .iz-cg-selected-badge {
+		display: inline-block;
+		max-width: 100%;
+		white-space: normal;
+		word-break: normal;
+		overflow-wrap: break-word;
+		line-height: 1.35;
+	}
+	.iz-cg-line-editor-body,
+	.iz-cg-line-editor-body .iz-cg-hint,
+	.iz-cg-line-editor-body p {
+		min-width: 0;
+		max-width: 100%;
+		white-space: normal;
+		word-break: normal;
+		overflow-wrap: break-word;
+		box-sizing: border-box;
+	}
+	.iz-cg-bg-tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		width: 100%;
+		max-width: 100%;
+		box-sizing: border-box;
+		margin: 10px 0;
+	}
+	.iz-cg-bg-tools .iz-cg-btn {
+		flex: 1 1 100%;
+		max-width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
+		white-space: normal;
+		text-align: center;
+	}
+}
