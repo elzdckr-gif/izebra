@@ -102,6 +102,11 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 
 		<!-- MIDDLE COLUMN (46%): Interactive Viperprint Naklad Matrix -->
 		<section class="iz-vp-col iz-vp-col--matrix" aria-label="Tabela nakładów i cen">
+			<?php if ( in_array( $slug, array( 'wizytowka', 'wizytowki-expres' ), true ) || in_array( (int) $product->get_id(), array( 70675, 85992 ), true ) ) : ?>
+				<a href="<?php echo esc_url( home_url( '/wygeneruj-projekt/' ) ); ?>" class="iz-vp-card-creator-btn">
+					Darmowy kreator wizytówek
+				</a>
+			<?php endif; ?>
 			<div class="iz-vp-box iz-vp-box--matrix">
 				<div class="iz-vp-matrix-head">
 					<h2 class="iz-vp-box__title">2. Wybierz nakład produktu i dodaj do koszyka</h2>

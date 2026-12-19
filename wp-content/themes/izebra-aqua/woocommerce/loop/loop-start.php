@@ -35,6 +35,10 @@ if ( $iz_show_filters ) :
 				aria-selected="<?php echo 'all' === $cat_key ? 'true' : 'false'; ?>"
 			><?php echo esc_html( $cat_label ); ?></button>
 		<?php endforeach; ?>
+		<a
+			href="<?php echo esc_url( home_url( '/wygeneruj-projekt/' ) ); ?>"
+			class="iz-cat-filter__cta"
+		>Darmowy kreator wizytówek</a>
 	</div>
 <?php endif; ?>
 <div class="product-wrap">
