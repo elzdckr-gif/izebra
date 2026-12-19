@@ -1117,6 +1117,13 @@
           jQuery(document.body).trigger('wc_fragment_refresh');
         }
         showCartFeedback('success', '✓ Dodano do koszyka');
+        izResetOrderAttachments(form, {
+          markTokenConsumed: true,
+          resetNotes: IZ_POST_ADD_RESET_CONFIG.resetNotes
+        });
+        try {
+          window.sessionStorage.setItem('iz_cart_added_path_' + window.location.pathname, '1');
+        } catch (e) {}
       }).catch(function() {
         showCartFeedback('error', 'Nie udało się dodać produktu do koszyka. Spróbuj ponownie.');
       }).finally(function() {
@@ -1513,6 +1520,249 @@
   /* =========================================================================
      5. Unified File Upload Zone & Progress Status (Extra Product Options)
      ========================================================================= */
+  // Czysta opcja konfiguracji resetu formularza po dodaniu produktu do koszyka.
+  // Zmień resetNotes na false, jeśli pole uwag/opisu projektu (<textarea>) ma pozostać po dodaniu do koszyka.
+  var IZ_POST_ADD_RESET_CONFIG = {
+    resetNotes: true,
+    resetTextFields: true,
+    resetProjectChoices: true
+  };
+
+  function izMarkDesignTokenConsumed(token) {
+    if (!token) return;
+    try {
+      var key = 'iz_consumed_design_tokens';
+      var list = JSON.parse(window.sessionStorage.getItem(key) || '[]');
+      if (!Array.isArray(list)) list = [];
+      if (list.indexOf(token) === -1) {
+        list.push(token);
+        if (list.length > 20) list = list.slice(-20);
+        window.sessionStorage.setItem(key, JSON.stringify(list));
+      }
+    } catch (e) {}
+  }
+
+  function izIsDesignTokenConsumed(token) {
+    if (!token) return false;
+    try {
+      var list = JSON.parse(window.sessionStorage.getItem('iz_consumed_design_tokens') || '[]');
+      return Array.isArray(list) && list.indexOf(token) !== -1;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function izClearSingleUploadSlot(box, emptyMsg, skipHook) {
+    if (!box) return;
+    if (!skipHook && typeof box._izResetUploadSlot === 'function') {
+      box._izResetUploadSlot();
+      return;
+    }
+    var msg = emptyMsg || 'Kliknij, aby wybrać plik';
+    box.classList.remove('izebra-has-file', 'iz-upload-active', 'iz-upload-from-generator', 'tm-error', 'has-error', 'iz-upload-slot--hidden-4-0');
+    box.querySelectorAll('.iz-epo-generator-badge, label.tm-error, .tm-error-message, input.tmcp-upload-hidden').forEach(function(el) {
+      el.remove();
+    });
+    box.querySelectorAll('.tm-filename').forEach(function(fn) {
+      fn.textContent = '';
+    });
+    box.querySelectorAll('.tc-upload-preview').forEach(function(prev) {
+      prev.innerHTML = '';
+      prev.classList.add('tc-hidden');
+      prev.classList.remove('multiple');
+    });
+    var inp = box.querySelector('input[type="file"]');
+    if (inp) {
+      inp.removeAttribute('data-file');
+      if (inp.dataset && 'file' in inp.dataset) {
+        delete inp.dataset.file;
+      }
+      inp.classList.remove('tm-error', 'error');
+      try {
+        inp.value = '';
+      } catch (e) {}
+      if (inp.files && inp.files.length > 0 && typeof DataTransfer === 'function') {
+        try {
+          inp.files = new DataTransfer().files;
+        } catch (e2) {}
+      }
+      if (typeof jQuery !== 'undefined') {
+        var $inp = jQuery(inp);
+        var $epoHolder = $inp.closest('.tm-extra-product-options');
+        var uniqid = $inp.closest('.cpf-element').attr('data-uniqid');
+        if ($epoHolder.length && uniqid) {
+          var numUploads = $epoHolder.data('num_uploads');
+          if (numUploads && numUploads[uniqid]) {
+            delete numUploads[uniqid];
+            $epoHolder.data('num_uploads', numUploads);
+          }
+        }
+        $inp.trigger('change.cpfv').trigger('change.cpf');
+      } else {
+        inp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+    var fb = box.querySelector('.iz-upload-feedback');
+    if (fb) {
+      fb.textContent = msg;
+    }
+  }
+
+  function izResetOrderAttachments(rootScope, options) {
+    var opts = options || {};
+    var resetNotes = typeof opts.resetNotes === 'boolean'
+      ? opts.resetNotes
+      : !!IZ_POST_ADD_RESET_CONFIG.resetNotes;
+    var clearGeneratorBox = opts.clearGeneratorBox !== false;
+    var scope = (rootScope && typeof rootScope.querySelectorAll === 'function') ? rootScope : document;
+
+    // 1. Wyczyść referencję formularza do projektu z kreatora wizytówek (bez usuwania plików na serwerze)
+    if (clearGeneratorBox) {
+      var tokenInput = scope.querySelector('#iz-design-token-input') || document.getElementById('iz-design-token-input');
+      if (tokenInput) {
+        if (opts.markTokenConsumed && tokenInput.value) {
+          izMarkDesignTokenConsumed(tokenInput.value);
+        }
+        tokenInput.value = '';
+        tokenInput.remove();
+      }
+      var attachedBox = scope.querySelector('#iz-attached-design-box') || document.getElementById('iz-attached-design-box');
+      if (attachedBox) {
+        attachedBox.remove();
+      }
+      document.querySelectorAll('.iz-epo-generator-badge').forEach(function(badge) {
+        badge.remove();
+      });
+    }
+
+    // 2. Zresetuj wszystkie pola uploadu TM EPO w formularzu produktu (globalnie dla wszystkich produktów)
+    var uploadBoxes = Array.prototype.slice.call(scope.querySelectorAll('.tm-extra-product-options .cpf-type-upload, .cpf-type-upload'));
+    if (!uploadBoxes.length && scope !== document) {
+      uploadBoxes = Array.prototype.slice.call(document.querySelectorAll('.tm-extra-product-options .cpf-type-upload'));
+    }
+    uploadBoxes.forEach(function(box) {
+      izClearSingleUploadSlot(box);
+    });
+
+    document.querySelectorAll('.iz-upload-unified-box__slots').forEach(function(slotsWrap) {
+      var visibleSlots = slotsWrap.querySelectorAll('.cpf-type-upload:not(.iz-upload-slot--hidden-4-0)');
+      slotsWrap.classList.toggle('is-single', visibleSlots.length <= 1);
+    });
+
+    if (typeof jQuery !== 'undefined') {
+      var $epoForm = jQuery(scope).is('form.cart') ? jQuery(scope) : jQuery(scope).find('form.cart').first();
+      if (!$epoForm.length) {
+        $epoForm = jQuery('form.cart').first();
+      }
+      if ($epoForm.length) {
+        $epoForm.trigger({ type: 'tm-epo-update', norules: 2 });
+      }
+    }
+
+    // 3. Reset pola uwag (<textarea>), innych pól tekstowych oraz wyborów projektu w sekcji opcji produktu (TM EPO)
+    if (resetNotes) {
+      var textareas = Array.prototype.slice.call(scope.querySelectorAll('.tm-extra-product-options textarea.tmcp-textarea, .tm-extra-product-options textarea, textarea.iz-project-notes-textarea'));
+      if (!textareas.length && scope !== document) {
+        textareas = Array.prototype.slice.call(document.querySelectorAll('.tm-extra-product-options textarea.tmcp-textarea, textarea.iz-project-notes-textarea'));
+      }
+      textareas.forEach(function(ta) {
+        ta.value = '';
+        ta.style.removeProperty('height');
+        ta.classList.remove('tm-error', 'error');
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        ta.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }
+
+    var resetTextFields = typeof opts.resetTextFields === 'boolean'
+      ? opts.resetTextFields
+      : !!IZ_POST_ADD_RESET_CONFIG.resetTextFields;
+    if (resetTextFields) {
+      var textInputs = Array.prototype.slice.call(scope.querySelectorAll('.tm-extra-product-options input.tmcp-textfield, .tm-extra-product-options .cpf-type-textfield input, .tm-extra-product-options input[type="text"].tm-epo-field, .tm-extra-product-options input[type="number"].tm-epo-field, .tm-extra-product-options input[type="email"].tm-epo-field, .tm-extra-product-options input[type="url"].tm-epo-field'));
+      if (!textInputs.length && scope !== document) {
+        textInputs = Array.prototype.slice.call(document.querySelectorAll('.tm-extra-product-options input.tmcp-textfield, .tm-extra-product-options .cpf-type-textfield input, .tm-extra-product-options input[type="text"].tm-epo-field, .tm-extra-product-options input[type="number"].tm-epo-field, .tm-extra-product-options input[type="email"].tm-epo-field, .tm-extra-product-options input[type="url"].tm-epo-field'));
+      }
+      textInputs.forEach(function(txtInp) {
+        txtInp.value = txtInp.defaultValue || '';
+        txtInp.classList.remove('tm-error', 'error');
+        txtInp.dispatchEvent(new Event('input', { bubbles: true }));
+        txtInp.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }
+
+    var resetProjectChoices = typeof opts.resetProjectChoices === 'boolean'
+      ? opts.resetProjectChoices
+      : !!IZ_POST_ADD_RESET_CONFIG.resetProjectChoices;
+    if (resetProjectChoices) {
+      var epoContainers = Array.prototype.slice.call(scope.querySelectorAll('.tm-extra-product-options'));
+      if (!epoContainers.length && scope !== document) {
+        epoContainers = Array.prototype.slice.call(document.querySelectorAll('.tm-extra-product-options'));
+      }
+      epoContainers.forEach(function(epo) {
+        // Przywróć checkboxy opcjonalne (np. opcje projektu / sprawdzenia plików) do stanu początkowego
+        epo.querySelectorAll('input.tmcp-checkbox').forEach(function(cb) {
+          var defChecked = !!cb.defaultChecked;
+          if (cb.checked !== defChecked) {
+            cb.checked = defChecked;
+            cb.dispatchEvent(new Event('change', { bubbles: true }));
+            if (typeof jQuery !== 'undefined') {
+              jQuery(cb).trigger('change.tmepo').trigger('change.cpf');
+            }
+          }
+        });
+
+        // Przywróć grupy wyborów związanych z projektem/plikami (np. "Projekt graficzny") do wartości domyślnej
+        epo.querySelectorAll('.cpf-element.cpf-type-radio, .cpf-element.cpf-type-select').forEach(function(el) {
+          var lbl = el.querySelector('.tm-epo-element-label, .tc-epo-element-label-text');
+          var lblTxt = lbl ? (lbl.textContent || '') : '';
+          if (!/projekt|plik|grafik|sprawdzen|kreator|wizualiz/i.test(lblTxt)) return;
+
+          if (el.classList.contains('cpf-type-radio')) {
+            var radios = Array.prototype.slice.call(el.querySelectorAll('input.tmcp-radio'));
+            if (!radios.length) return;
+            var defRadio = radios.find(function(r) { return r.defaultChecked; }) || radios[0];
+            if (defRadio && !defRadio.checked) {
+              defRadio.checked = true;
+              defRadio.dispatchEvent(new Event('change', { bubbles: true }));
+              if (typeof jQuery !== 'undefined') {
+                jQuery(defRadio).trigger('change.tmepo').trigger('change.cpf');
+              }
+            }
+            // Zsynchronizuj ewentualny zmapowany select.iz-epo-select z tabelki parametrów
+            document.querySelectorAll('select.iz-epo-select').forEach(function(proxySel) {
+              if (proxySel._izEpoEl === el) {
+                var targetIdx = radios.indexOf(defRadio);
+                if (targetIdx >= 0 && proxySel.value !== String(targetIdx)) {
+                  proxySel.value = String(targetIdx);
+                  proxySel.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+              }
+            });
+          } else {
+            var sel = el.querySelector('select.tmcp-select');
+            if (sel && sel.options && sel.options.length) {
+              var defIdx = 0;
+              for (var si = 0; si < sel.options.length; si++) {
+                if (sel.options[si].defaultSelected) {
+                  defIdx = si;
+                  break;
+                }
+              }
+              if (sel.selectedIndex !== defIdx) {
+                sel.selectedIndex = defIdx;
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+                if (typeof jQuery !== 'undefined') {
+                  jQuery(sel).trigger('change.tmepo').trigger('change.cpf');
+                }
+              }
+            }
+          }
+        });
+      });
+    }
+  }
+  window.izResetOrderAttachments = izResetOrderAttachments;
+
   function initUploadZones() {
     var boxes = Array.prototype.slice.call(document.querySelectorAll('.tm-extra-product-options .cpf-type-upload'));
     if (!boxes.length) return;
@@ -1666,6 +1916,11 @@
         }
       }
 
+      box._izResetUploadSlot = function() {
+        runId++;
+        izClearSingleUploadSlot(box, emptyMsg, true);
+      };
+
       input.addEventListener('change', function() {
         var files = input.files;
         if (files && files.length > 0) {
@@ -1678,6 +1933,73 @@
         }
       });
     });
+
+    // Globalne podpięcie czyszczenia dla standardowych formularzy produktowych (AJAX, fallback POST, bfcache/pageshow)
+    if (!document.documentElement.dataset.izUploadResetBound) {
+      document.documentElement.dataset.izUploadResetBound = '1';
+
+      if (typeof jQuery !== 'undefined') {
+        jQuery(document.body).on('added_to_cart', function(ev, fragments, cartHash, $button) {
+          var targetForm = ($button && $button.length) ? $button.closest('form.cart')[0] : null;
+          izResetOrderAttachments(targetForm || document, {
+            markTokenConsumed: true,
+            resetNotes: IZ_POST_ADD_RESET_CONFIG.resetNotes
+          });
+          try {
+            window.sessionStorage.setItem('iz_cart_added_path_' + window.location.pathname, '1');
+          } catch (e) {}
+        });
+      }
+
+      document.addEventListener('submit', function(e) {
+        var submittedForm = e.target && e.target.closest ? e.target.closest('form.cart') : null;
+        if (!submittedForm || e.defaultPrevented) return;
+        var tokInp = submittedForm.querySelector('#iz-design-token-input') || document.getElementById('iz-design-token-input');
+        if (tokInp && tokInp.value) {
+          izMarkDesignTokenConsumed(tokInp.value);
+        }
+        try {
+          window.sessionStorage.setItem('iz_cart_pending_submit_' + window.location.pathname, '1');
+        } catch (err) {}
+      });
+
+      window.addEventListener('pageshow', function(ev) {
+        var pathKey = 'iz_cart_added_path_' + window.location.pathname;
+        var pendingKey = 'iz_cart_pending_submit_' + window.location.pathname;
+        var addedInSession = false;
+        var pendingSubmit = false;
+        try {
+          addedInSession = window.sessionStorage.getItem(pathKey) === '1';
+          pendingSubmit = window.sessionStorage.getItem(pendingKey) === '1';
+          if (pendingSubmit) {
+            window.sessionStorage.removeItem(pendingKey);
+          }
+          if (addedInSession) {
+            window.sessionStorage.removeItem(pathKey);
+          }
+        } catch (e) {}
+
+        var navEntries = (window.performance && typeof window.performance.getEntriesByType === 'function')
+          ? window.performance.getEntriesByType('navigation')
+          : [];
+        var isBackForward = !!(ev.persisted || (navEntries && navEntries[0] && navEntries[0].type === 'back_forward'));
+        var hasCartError = !!document.querySelector('.woocommerce-error, ul.woocommerce-error');
+
+        var curTokenInp = document.getElementById('iz-design-token-input');
+        var tokenAlreadyConsumed = !!(curTokenInp && curTokenInp.value && izIsDesignTokenConsumed(curTokenInp.value));
+
+        var shouldResetUploads = isBackForward || addedInSession || (pendingSubmit && !hasCartError) || tokenAlreadyConsumed;
+        if (!shouldResetUploads) return;
+
+        var resetFull = addedInSession || (pendingSubmit && !hasCartError) || tokenAlreadyConsumed;
+        izResetOrderAttachments(document, {
+          clearGeneratorBox: resetFull,
+          resetNotes: resetFull ? IZ_POST_ADD_RESET_CONFIG.resetNotes : false,
+          resetTextFields: resetFull ? IZ_POST_ADD_RESET_CONFIG.resetTextFields : false,
+          resetProjectChoices: resetFull ? IZ_POST_ADD_RESET_CONFIG.resetProjectChoices : false
+        });
+      });
+    }
   }
 
   /* =========================================================================

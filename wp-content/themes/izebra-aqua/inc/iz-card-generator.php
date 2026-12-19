@@ -2834,6 +2834,13 @@ add_action( 'woocommerce_before_add_to_cart_button', function() {
 				input.addEventListener('change', function() {
 					var curSlot = input.closest('.cpf-type-upload');
 					var existing = document.getElementById(badgeId);
+					var activeTok = document.getElementById('iz-design-token-input');
+					var hasActiveDesign = !!(document.getElementById('iz-attached-design-box') && activeTok && activeTok.value);
+					if (!hasActiveDesign) {
+						if (curSlot) curSlot.classList.remove('iz-upload-from-generator');
+						if (existing) existing.remove();
+						return;
+					}
 					if (input.files && input.files.length > 0) {
 						if (curSlot) curSlot.classList.remove('iz-upload-from-generator');
 						if (existing) existing.remove();
@@ -2866,6 +2873,10 @@ add_action( 'woocommerce_before_add_to_cart_button', function() {
 		}
 
 		function attachBadgesAndSelectSides() {
+			var activeTok = document.getElementById('iz-design-token-input');
+			if (!document.getElementById('iz-attached-design-box') || !activeTok || !activeTok.value) {
+				return;
+			}
 			var f1 = document.querySelector('input[type="file"][name="tmcp_upload_1"]');
 			if (f1) {
 				markGeneratorSlot(f1, 'iz-epo-badge-1', '✓ Gotowy plik PDF: projekt-przod.pdf', 'Plik nr 1 (przód – projekt-przod.pdf)');
@@ -3050,6 +3061,16 @@ add_filter( 'woocommerce_add_cart_item_data', function( $cart_item_data, $produc
 
 	return $cart_item_data;
 }, 99, 2 );
+
+/**
+ * Dodatkowe zabezpieczenie po udanym dodaniu produktu do koszyka:
+ * czyści wyłącznie referencję aktywnego projektu w sesji WooCommerce (nie usuwa plików na dysku).
+ */
+add_action( 'woocommerce_add_to_cart', function( $cart_item_key, $product_id ) {
+	if ( function_exists( 'WC' ) && WC()->session && iz_card_is_wizytowki_product( $product_id ) ) {
+		WC()->session->set( 'iz_active_card_design', '' );
+	}
+}, 20, 2 );
 
 /**
  * Podpis HMAC dla bezpiecznego podglądu miniaturki PNG i pliku PDF przez klienta w koszyku.
