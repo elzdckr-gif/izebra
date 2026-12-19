@@ -145,6 +145,39 @@
     return per.toFixed(2).replace('.', ',') + ' ' + unitLabel;
   }
 
+  function izParseDataPriceAttr(el) {
+    if (!el) return 0;
+    var dp = el.getAttribute('data-price');
+    if (dp !== null && dp !== '') {
+      var n = parseFloat(String(dp).replace(',', '.').replace(/[^\d.-]/g, ''));
+      if (!isNaN(n)) return n;
+    }
+    var dr = el.getAttribute('data-rules') || el.getAttribute('data-original-rules');
+    if (dr) {
+      try {
+        var parsed = JSON.parse(dr);
+        if (Array.isArray(parsed) && parsed.length) {
+          var val = parseFloat(String(parsed[0]).replace(',', '.'));
+          if (!isNaN(val)) return val;
+        }
+      } catch (err) {}
+    }
+    return 0;
+  }
+
+  function izPickCheapestIndex(items) {
+    var bestIdx = -1;
+    var bestPrice = Infinity;
+    for (var i = 0; i < items.length; i++) {
+      var p = izParseDataPriceAttr(items[i]);
+      if (p < bestPrice) {
+        bestPrice = p;
+        bestIdx = i;
+      }
+    }
+    return bestIdx >= 0 ? bestIdx : (items.length ? 0 : -1);
+  }
+
   function initProductMatrix() {
     var pCfg = cfg.product;
     var matrixBody = document.getElementById('iz-vp-matrix-body');
@@ -497,17 +530,7 @@
     }
 
     function pickCheapestRadioIndex(radios) {
-      var bestIdx = -1;
-      var bestPrice = Infinity;
-      for (var i = 0; i < radios.length; i++) {
-        var r = radios[i];
-        var p = parseDataPriceAttr(r);
-        if (p < bestPrice) {
-          bestPrice = p;
-          bestIdx = i;
-        }
-      }
-      return bestIdx >= 0 ? bestIdx : (radios.length ? 0 : -1);
+      return izPickCheapestIndex(radios);
     }
 
     function syncEpoBeforeSubmit() {
@@ -573,23 +596,7 @@
     }
 
     function parseDataPriceAttr(el) {
-      if (!el) return 0;
-      var dp = el.getAttribute('data-price');
-      if (dp !== null && dp !== '') {
-        var n = parseFloat(String(dp).replace(',', '.').replace(/[^\d.-]/g, ''));
-        if (!isNaN(n)) return n;
-      }
-      var dr = el.getAttribute('data-rules') || el.getAttribute('data-original-rules');
-      if (dr) {
-        try {
-          var parsed = JSON.parse(dr);
-          if (Array.isArray(parsed) && parsed.length) {
-            var val = parseFloat(String(parsed[0]).replace(',', '.'));
-            if (!isNaN(val)) return val;
-          }
-        } catch (err) {}
-      }
-      return 0;
+      return izParseDataPriceAttr(el);
     }
 
     function computeEpoExtraPrice() {
@@ -1720,7 +1727,8 @@
           if (el.classList.contains('cpf-type-radio')) {
             var radios = Array.prototype.slice.call(el.querySelectorAll('input.tmcp-radio'));
             if (!radios.length) return;
-            var defRadio = radios.find(function(r) { return r.defaultChecked; }) || radios[0];
+            var cheapestIdx = izPickCheapestIndex(radios);
+            var defRadio = radios.find(function(r) { return r.defaultChecked; }) || radios[cheapestIdx >= 0 ? cheapestIdx : 0];
             if (defRadio && !defRadio.checked) {
               defRadio.checked = true;
               defRadio.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1741,14 +1749,18 @@
           } else {
             var sel = el.querySelector('select.tmcp-select');
             if (sel && sel.options && sel.options.length) {
-              var defIdx = 0;
-              for (var si = 0; si < sel.options.length; si++) {
-                if (sel.options[si].defaultSelected) {
+              var optArr = Array.prototype.slice.call(sel.options);
+              var defIdx = -1;
+              for (var si = 0; si < optArr.length; si++) {
+                if (optArr[si].defaultSelected) {
                   defIdx = si;
                   break;
                 }
               }
-              if (sel.selectedIndex !== defIdx) {
+              if (defIdx < 0) {
+                defIdx = izPickCheapestIndex(optArr);
+              }
+              if (defIdx >= 0 && sel.selectedIndex !== defIdx) {
                 sel.selectedIndex = defIdx;
                 sel.dispatchEvent(new Event('change', { bubbles: true }));
                 if (typeof jQuery !== 'undefined') {
