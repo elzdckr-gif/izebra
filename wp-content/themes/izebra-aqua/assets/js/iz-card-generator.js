@@ -868,7 +868,7 @@
 		const safeY = SAFE_MARGIN_MM;
 		const safeW = dims.trimW - SAFE_MARGIN_MM * 2;
 		const safeH = dims.trimH - SAFE_MARGIN_MM * 2;
-		const bottomClearMm = Math.max(SAFE_MARGIN_MM, (tz && tz.bottomMm) ? tz.bottomMm : SAFE_MARGIN_MM);
+		const bottomClearMm = (tz && typeof tz.bottomMm === 'number') ? Math.max(4.0, tz.bottomMm) : SAFE_MARGIN_MM;
 		const bottomLimitY = dims.trimH - bottomClearMm;
 
 		const hasLogo = isBack
@@ -1060,6 +1060,7 @@
 			return +Math.min(nomMaxW, effW).toFixed(2);
 		}
 
+		const topHeaderCount = (!isBack && zone === 'top-banner-split' && tz && typeof tz.headerLines === 'number') ? tz.headerLines : 1;
 		const specs = [];
 		if (isBack) {
 			if (state.backHeadline.trim()) {
@@ -1070,9 +1071,8 @@
 			});
 		} else {
 			if (zone === 'top-banner-split') {
-				// Nazwa firmy trafia do górnego granatowego paska
-				if (fieldsData.fullname.trim()) specs.push({ key: 'fullname', text: fieldsData.fullname.trim(), sizePt: 12.5, bold: true, font: fontHead, color: primaryHex, isHeader: true, iconType: 'none' });
-				if (fieldsData.role.trim()) specs.push({ key: 'role', text: fieldsData.role.trim(), sizePt: 9.0, bold: false, font: fontBody, color: secondaryHex, isHeader: true, iconType: 'none' });
+				if (topHeaderCount < 2 && fieldsData.fullname.trim()) specs.push({ key: 'fullname', text: fieldsData.fullname.trim(), sizePt: 12.5, bold: true, font: fontHead, color: primaryHex, isHeader: true, iconType: 'none' });
+				if (topHeaderCount < 3 && fieldsData.role.trim()) specs.push({ key: 'role', text: fieldsData.role.trim(), sizePt: 9.0, bold: false, font: fontBody, color: secondaryHex, isHeader: true, iconType: 'none' });
 			} else {
 				if (fieldsData.company.trim()) specs.push({ key: 'company', text: fieldsData.company.trim(), sizePt: 11.5, bold: true, font: fontHead, color: companyHex, isHeader: true, iconType: 'none' });
 				if (fieldsData.fullname.trim()) specs.push({ key: 'fullname', text: fieldsData.fullname.trim(), sizePt: 12.5, bold: true, font: fontHead, color: primaryHex, isHeader: true, iconType: 'none' });
@@ -1090,19 +1090,42 @@
 			let prevWasHeader = true;
 			const placed = [];
 
-			if (!isBack && zone === 'top-banner-split' && fieldsData.company.trim()) {
+			if (!isBack && zone === 'top-banner-split') {
 				const topRatio = (tz && tz.topBannerRatio) ? tz.topBannerRatio : 0.38;
 				const topH = dims.trimH * topRatio;
 				const hScale = dims.trimH / 50;
-				const compY = (tz && tz.companyY) ? +(tz.companyY * hScale).toFixed(2) : Math.max(4.8, +((topH - 5.2) / 2).toFixed(2));
-				const compOv = (state.fieldOverrides[side] && state.fieldOverrides[side].company) ? state.fieldOverrides[side].company : null;
-				const compColor = (compOv && compOv.customColor && compOv.color) ? compOv.color : ((tz && tz.companyColor) ? tz.companyColor : '#FFFFFF');
 				const topMaxW = logoBox ? Math.max(40, logoBox.xMm - OBSTACLE_BUFFER_MM - safeX) : safeW;
-				placed.push({
-					id: 'line_' + (uidSeq++), key: 'company', text: fieldsData.company.trim(),
-					xMm: safeX, yMm: compY, maxWMm: +topMaxW.toFixed(2),
-					fontFamily: fontHead, fontSizePt: 11.5, bold: true, align: 'left',
-					color: compColor, customColor: !!(compOv && compOv.customColor), iconType: 'none', iconStyle: 'none'
+				const topItems = [];
+				if (fieldsData.company.trim()) {
+					const compOv = (state.fieldOverrides[side] && state.fieldOverrides[side].company) ? state.fieldOverrides[side].company : null;
+					const compColor = (compOv && compOv.customColor && compOv.color) ? compOv.color : ((tz && tz.companyColor) ? tz.companyColor : '#FFFFFF');
+					topItems.push({ key: 'company', text: fieldsData.company.trim(), sizePt: 11.5, bold: true, font: fontHead, color: compColor, customColor: !!(compOv && compOv.customColor) });
+				}
+				if (topHeaderCount >= 2 && fieldsData.fullname.trim()) {
+					const fnOv = (state.fieldOverrides[side] && state.fieldOverrides[side].fullname) ? state.fieldOverrides[side].fullname : null;
+					const fnColor = (fnOv && fnOv.customColor && fnOv.color) ? fnOv.color : ((tz && tz.topPrimaryColor) ? tz.topPrimaryColor : '#FFFFFF');
+					topItems.push({ key: 'fullname', text: fieldsData.fullname.trim(), sizePt: 11.5, bold: true, font: fontHead, color: fnColor, customColor: !!(fnOv && fnOv.customColor) });
+				}
+				if (topHeaderCount >= 3 && fieldsData.role.trim()) {
+					const rlOv = (state.fieldOverrides[side] && state.fieldOverrides[side].role) ? state.fieldOverrides[side].role : null;
+					const rlColor = (rlOv && rlOv.customColor && rlOv.color) ? rlOv.color : ((tz && tz.topSecondaryColor) ? tz.topSecondaryColor : '#475569');
+					topItems.push({ key: 'role', text: fieldsData.role.trim(), sizePt: 8.5, bold: false, font: fontBody, color: rlColor, customColor: !!(rlOv && rlOv.customColor) });
+				}
+				let ty = (tz && tz.companyY) ? +(tz.companyY * hScale).toFixed(2) : Math.max(4.8, +((topH - 5.2) / 2).toFixed(2));
+				topItems.forEach(function (ti) {
+					const ovT = (state.fieldOverrides[side] && state.fieldOverrides[side][ti.key]) ? state.fieldOverrides[side][ti.key] : null;
+					const hasCP = !!(ovT && ovT.customPosition && typeof ovT.xMm === 'number' && typeof ovT.yMm === 'number');
+					const hT = measureWrappedHeightMm(ti.text, ti.font, ti.sizePt, ti.bold, topMaxW);
+					placed.push({
+						id: 'line_' + (uidSeq++), key: ti.key, text: ti.text,
+						xMm: hasCP ? ovT.xMm : safeX, yMm: hasCP ? ovT.yMm : +ty.toFixed(2),
+						maxWMm: hasCP && ovT.maxWMm >= 16 ? ovT.maxWMm : +topMaxW.toFixed(2),
+						fontFamily: ti.font, fontSizePt: hasCP && ovT.fontSizePt >= 5 ? ovT.fontSizePt : ti.sizePt,
+						bold: ti.bold, align: hasCP && ovT.align ? ovT.align : 'left',
+						color: ti.color, customColor: ti.customColor, customPosition: hasCP,
+						iconType: 'none', iconStyle: 'none'
+					});
+					ty += hT + 0.9;
 				});
 			}
 
@@ -1159,8 +1182,8 @@
 		if (res.bottomY > bottomLimitY) res = runStack(1.0, 2.0, 1.0);
 		if (res.bottomY > bottomLimitY) res = runStack(0.85, 1.6, 1.0);
 		let scale = 0.94;
-		while (res.bottomY > bottomLimitY && scale >= 0.66) {
-			res = runStack(0.75, 1.4, scale);
+		while (res.bottomY > bottomLimitY && scale >= 0.54) {
+			res = runStack(scale < 0.66 ? 0.55 : 0.75, scale < 0.66 ? 1.0 : 1.4, scale);
 			scale -= 0.04;
 		}
 		if (tz && tz.centerVertically && res.bottomY > startY) {
@@ -1169,7 +1192,12 @@
 			if (availH > stackH + 0.4) {
 				const dy = +((availH - stackH) / 2).toFixed(2);
 				res.placed.forEach(function (p) {
-					if (!p.customPosition && !(zone === 'top-banner-split' && p.key === 'company')) {
+					const isTopBannerItem = (zone === 'top-banner-split' && (
+						p.key === 'company' ||
+						(topHeaderCount >= 2 && p.key === 'fullname') ||
+						(topHeaderCount >= 3 && p.key === 'role')
+					));
+					if (!p.customPosition && !isTopBannerItem) {
 						p.yMm = +(p.yMm + dy).toFixed(2);
 					}
 				});
