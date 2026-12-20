@@ -16,6 +16,7 @@
 	const BLEED_MM = 3;
 	const SAFE_MARGIN_MM = 6;
 	const OBSTACLE_BUFFER_MM = 4.0;
+	const MIN_FONT_PT = 7.0;
 	const BASE_PX_PER_MM = 5.2;
 	const STORAGE_KEY = 'iz_cg_form_v4';
 
@@ -73,6 +74,8 @@
 		bgCustomCroppedBack: false,
 		bgBoxFront: null,
 		bgBoxBack: null,
+		bgFlipXFront: false,
+		bgFlipXBack: false,
 		logoBgMode: 'none',
 		logoBgTol: 38,
 		logoOrigImg: null,
@@ -148,6 +151,7 @@
 		bgTools: document.getElementById('iz-cg-bg-tools'),
 		bgFitBtn: document.getElementById('iz-cg-bg-fit'),
 		bgCenterBtn: document.getElementById('iz-cg-bg-center'),
+		bgFlipBtn: document.getElementById('iz-cg-bg-flip'),
 		bgClearBtn: document.getElementById('iz-cg-bg-clear'),
 		tabBack: document.getElementById('iz-cg-tab-back'),
 		undoBtn: document.getElementById('iz-cg-undo-btn'),
@@ -252,6 +256,8 @@
 			bgCustomCroppedBack: state.bgCustomCroppedBack,
 			bgBoxFront: state.bgBoxFront,
 			bgBoxBack: state.bgBoxBack,
+			bgFlipXFront: !!state.bgFlipXFront,
+			bgFlipXBack: !!state.bgFlipXBack,
 			bgImageFrontData: state.bgCustomUploadFront ? state.bgImageFrontData : '',
 			bgImageBackData: state.bgCustomUploadBack ? state.bgImageBackData : '',
 			frameInsetMm: state.frameInsetMm,
@@ -354,6 +360,8 @@
 			state.bgCustomCroppedBack = !!s.bgCustomCroppedBack;
 			state.bgBoxFront = s.bgBoxFront || null;
 			state.bgBoxBack = s.bgBoxBack || null;
+			state.bgFlipXFront = !!s.bgFlipXFront;
+			state.bgFlipXBack = !!s.bgFlipXBack;
 			state.bgImageFrontData = s.bgImageFrontData || '';
 			state.bgImageBackData = s.bgImageBackData || '';
 			state.frameInsetMm = s.frameInsetMm || 0;
@@ -384,6 +392,7 @@
 
 			if (el.bgColorInput) el.bgColorInput.value = state.activeSide === 'back' ? state.bgColorBack : state.bgColorFront;
 			if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
+			syncBgFlipButton();
 			syncAccentColorControl();
 			syncQrSizeSliderForActiveSide();
 			updateTemplateGalleryActiveState();
@@ -1060,6 +1069,76 @@
 			return +Math.min(nomMaxW, effW).toFixed(2);
 		}
 
+		// Tryb jawnego układu wielokolumnowego / dzielonego (tz.fields) dla przodu wizytówki
+		if (!isBack && tz && tz.fields && typeof tz.fields === 'object') {
+			const wScaleF = dims.trimW / 90;
+			const hScaleF = dims.trimH / 50;
+			if (tz.qrBox && hasQr) {
+				const qS = Math.min(state.qrSizeMm || tz.qrBox.sizeMm || 14, tz.qrBox.sizeMm || 16);
+				const qStyleF = resolveQrStyle(tz.qrBox.bgHex || (isDark ? '#111111' : bgHex));
+				qrBox = {
+					text: state.qrText.trim(),
+					xMm: +(tz.qrBox.xMm * wScaleF).toFixed(2),
+					yMm: +(tz.qrBox.yMm * hScaleF).toFixed(2),
+					sizeMm: +qS.toFixed(2),
+					color: qStyleF.color,
+					bgType: qStyleF.bgType,
+					modules: qrModules
+				};
+			}
+			const fieldDefs = [
+				{ key: 'company', text: fieldsData.company.trim(), font: fontHead, sizePt: 11.5, bold: true, color: companyHex, iconType: 'none' },
+				{ key: 'fullname', text: fieldsData.fullname.trim(), font: fontHead, sizePt: 12.0, bold: true, color: primaryHex, iconType: 'none' },
+				{ key: 'role', text: fieldsData.role.trim(), font: fontBody, sizePt: 8.5, bold: false, color: secondaryHex, iconType: 'none' },
+				{ key: 'phone', text: fieldsData.phone.trim(), font: fontBody, sizePt: 8.0, bold: false, color: primaryHex, iconType: 'phone' },
+				{ key: 'email', text: fieldsData.email.trim(), font: fontBody, sizePt: 8.0, bold: false, color: primaryHex, iconType: 'email' },
+				{ key: 'website', text: fieldsData.website.trim(), font: fontBody, sizePt: 8.0, bold: false, color: primaryHex, iconType: 'website' },
+				{ key: 'address', text: fieldsData.address.trim(), font: fontBody, sizePt: 8.0, bold: false, color: secondaryHex, iconType: 'address' },
+				{ key: 'extra', text: fieldsData.extra.trim(), font: fontBody, sizePt: 8.0, bold: false, color: secondaryHex, iconType: 'none' }
+			];
+			const placedF = [];
+			fieldDefs.forEach(function (fd) {
+				if (!fd.text) return;
+				const fs = tz.fields[fd.key];
+				if (!fs) return;
+				const ov = (state.fieldOverrides[side] && state.fieldOverrides[side][fd.key]) ? state.fieldOverrides[side][fd.key] : null;
+				const hasCP = !!(ov && ov.customPosition && typeof ov.xMm === 'number' && typeof ov.yMm === 'number');
+				const effColor = (ov && ov.customColor && ov.color) ? ov.color : (fs.color || fd.color);
+				const baseIconType = (typeof fs.iconType === 'string') ? fs.iconType : fd.iconType;
+				const effIconType = (ov && ov.customIcon && ov.iconType) ? ov.iconType : baseIconType;
+				const baseIconStyle = (typeof fs.iconStyle === 'string') ? fs.iconStyle : (baseIconType !== 'none' ? 'line' : 'none');
+				const effIconStyle = (ov && ov.customIcon && ov.iconStyle) ? ov.iconStyle : baseIconStyle;
+				const rawPt = (typeof fs.fontSizePt === 'number') ? fs.fontSizePt : fd.sizePt;
+				const basePt = Math.max(MIN_FONT_PT, +rawPt.toFixed(2));
+				const effPt = (hasCP && typeof ov.fontSizePt === 'number' && ov.fontSizePt >= 5) ? ov.fontSizePt : basePt;
+				let effText = fd.text;
+				if (fs.splitComma && effText.indexOf('\n') === -1 && effText.indexOf(', ') !== -1) {
+					effText = effText.replace(', ', ',\n');
+				}
+				const effMaxW = (hasCP && typeof ov.maxWMm === 'number' && ov.maxWMm >= 16) ? ov.maxWMm : +((fs.maxWMm || safeW) * wScaleF).toFixed(2);
+				const effAlign = (hasCP && (ov.align === 'left' || ov.align === 'center' || ov.align === 'right')) ? ov.align : (fs.align || 'left');
+				placedF.push({
+					id: 'line_' + (uidSeq++),
+					key: fd.key,
+					text: effText,
+					xMm: hasCP ? ov.xMm : +((typeof fs.xMm === 'number' ? fs.xMm : safeX) * wScaleF).toFixed(2),
+					yMm: hasCP ? ov.yMm : +((typeof fs.yMm === 'number' ? fs.yMm : safeY) * hScaleF).toFixed(2),
+					maxWMm: effMaxW,
+					fontFamily: fs.fontFamily || fd.font,
+					fontSizePt: effPt,
+					bold: (typeof fs.bold === 'boolean') ? fs.bold : fd.bold,
+					align: effAlign,
+					color: effColor,
+					iconType: effIconType,
+					iconStyle: effIconStyle,
+					customPosition: hasCP,
+					customColor: !!(ov && ov.customColor),
+					customIcon: !!(ov && ov.customIcon)
+				});
+			});
+			return { bgColor: bgHex, accent: accentHex, elements: placedF, logoBox: logoBox, qrBox: qrBox, vDividerX: 0, dividerY: 0 };
+		}
+
 		const topHeaderCount = (!isBack && zone === 'top-banner-split' && tz && typeof tz.headerLines === 'number') ? tz.headerLines : 1;
 		const specs = [];
 		if (isBack) {
@@ -1145,7 +1224,7 @@
 				const effColor = (ov && ov.customColor && ov.color) ? ov.color : sp.color;
 				const effIconType = (ov && ov.customIcon && ov.iconType) ? ov.iconType : sp.iconType;
 				const effIconStyle = (ov && ov.customIcon && ov.iconStyle) ? ov.iconStyle : (effIconType !== 'none' ? 'line' : 'none');
-				const pt = +(sp.sizePt * fontScale).toFixed(2);
+				const pt = Math.max(MIN_FONT_PT, +(sp.sizePt * fontScale).toFixed(2));
 				const estH = Math.max(4.0, pt * PT_TO_MM * 2.0);
 				const lineMaxW = clampWidthAgainstObstacles(textX, curY, estH, defaultMaxW);
 				const iconPad = (effIconType !== 'none' && effIconStyle !== 'none') ? pt * PT_TO_MM * 1.45 : 0;
@@ -1182,9 +1261,12 @@
 		if (res.bottomY > bottomLimitY) res = runStack(1.0, 2.0, 1.0);
 		if (res.bottomY > bottomLimitY) res = runStack(0.85, 1.6, 1.0);
 		let scale = 0.94;
-		while (res.bottomY > bottomLimitY && scale >= 0.54) {
-			res = runStack(scale < 0.66 ? 0.55 : 0.75, scale < 0.66 ? 1.0 : 1.4, scale);
+		while (res.bottomY > bottomLimitY && scale >= 0.80) {
+			res = runStack(0.60, 1.1, scale);
 			scale -= 0.04;
+		}
+		if (res.bottomY > bottomLimitY) {
+			res = runStack(0.45, 0.85, 0.80);
 		}
 		if (tz && tz.centerVertically && res.bottomY > startY) {
 			const availH = bottomLimitY - startY;
@@ -1213,7 +1295,7 @@
 			const aIconType = (aOv && aOv.customIcon && aOv.iconType) ? aOv.iconType : 'address';
 			const aIconStyle = (aOv && aOv.customIcon && aOv.iconStyle) ? aOv.iconStyle : (aIconType !== 'none' ? 'line' : 'none');
 			const refContact = res.placed.find(function (p) { return p.key === 'website' || p.key === 'email' || p.key === 'phone'; });
-			const aPt = (tz.addressBelowLinePt) ? tz.addressBelowLinePt : (refContact ? Math.max(6.5, refContact.fontSizePt) : 7.5);
+			const aPt = Math.max(MIN_FONT_PT, (tz.addressBelowLinePt) ? tz.addressBelowLinePt : (refContact ? refContact.fontSizePt : 7.5));
 			res.placed.push({
 				id: 'line_' + (uidSeq++), key: 'address', text: fieldsData.address.trim(),
 				xMm: hasACP ? aOv.xMm : safeX,
@@ -1333,6 +1415,8 @@
 			state.bgCustomUploadBack = false;
 			state.bgCustomCroppedFront = false;
 			state.bgCustomCroppedBack = false;
+			state.bgFlipXFront = false;
+			state.bgFlipXBack = false;
 			state.bgPresetFront = tpl.bgImageFront || '';
 			state.bgPresetBack = tpl.bgImageBack || '';
 			state.bgImageFrontData = '';
@@ -1342,6 +1426,7 @@
 			state.bgImageBackObj = (state.bgPresetBack && presetImgCache[state.bgPresetBack]) ? presetImgCache[state.bgPresetBack] : null;
 			state.bgBoxBack = state.bgImageBackObj ? fitBgBoxCover(state.bgImageBackObj) : null;
 			if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
+			syncBgFlipButton();
 			if (state.bgPresetFront && !state.bgImageFrontObj) {
 				const reqFront = state.bgPresetFront;
 				loadPresetBgImage(reqFront, function (img) {
@@ -1575,6 +1660,12 @@
 	function getActiveBgObj() { return state.activeSide === 'back' ? state.bgImageBackObj : state.bgImageFrontObj; }
 	function getActiveBgBox() { return state.activeSide === 'back' ? state.bgBoxBack : state.bgBoxFront; }
 	function setActiveBgBox(box) { if (state.activeSide === 'back') state.bgBoxBack = box; else state.bgBoxFront = box; }
+	function syncBgFlipButton() {
+		if (!el.bgFlipBtn) return;
+		const flipped = state.activeSide === 'back' ? !!state.bgFlipXBack : !!state.bgFlipXFront;
+		el.bgFlipBtn.classList.toggle('is-active', flipped);
+		el.bgFlipBtn.setAttribute('aria-pressed', flipped ? 'true' : 'false');
+	}
 	function fitBgBoxCover(img) {
 		const d = getFormatDims();
 		if (!img || !img.width || !img.height) return { xMm: 0, yMm: 0, wMm: d.bleedW, hMm: d.bleedH };
@@ -2135,20 +2226,26 @@
 
 		if (bgImgObj && bgBox) {
 			const xOff = (oxMm - BLEED_MM) * pxPerMm, yOff = (oyMm - BLEED_MM) * pxPerMm;
+			const isBgFlipped = state.activeSide === 'back' ? !!state.bgFlipXBack : !!state.bgFlipXFront;
+			const bgWPx = bgBox.wMm * pxPerMm, bgHPx = bgBox.hMm * pxPerMm;
 			const bgNode = new Konva.Image({
 				x: xOff + bgBox.xMm * pxPerMm, y: yOff + bgBox.yMm * pxPerMm,
-				width: bgBox.wMm * pxPerMm, height: bgBox.hMm * pxPerMm,
+				width: bgWPx, height: bgHPx,
+				offsetX: isBgFlipped ? bgWPx : 0,
+				scaleX: isBgFlipped ? -1 : 1,
 				image: bgImgObj, draggable: isBgMode, listening: isBgMode, perfectDrawEnabled: false
 			});
 			if (isBgMode) {
 				const syncBgBox = function () {
-					const sx = bgNode.scaleX(), sy = bgNode.scaleY();
+					const sx = Math.abs(bgNode.scaleX()), sy = Math.abs(bgNode.scaleY());
 					bgBox.xMm = +((bgNode.x() - xOff) / pxPerMm).toFixed(2);
 					bgBox.yMm = +((bgNode.y() - yOff) / pxPerMm).toFixed(2);
 					bgBox.wMm = +(Math.max(10, (bgNode.width() * sx) / pxPerMm)).toFixed(2);
 					bgBox.hMm = +(Math.max(10, (bgNode.height() * sy) / pxPerMm)).toFixed(2);
-					bgNode.width(bgBox.wMm * pxPerMm); bgNode.height(bgBox.hMm * pxPerMm);
-					bgNode.scaleX(1); bgNode.scaleY(1);
+					const nw = bgBox.wMm * pxPerMm, nh = bgBox.hMm * pxPerMm;
+					bgNode.width(nw); bgNode.height(nh);
+					bgNode.offsetX(isBgFlipped ? nw : 0);
+					bgNode.scaleX(isBgFlipped ? -1 : 1); bgNode.scaleY(1);
 					if (state.activeSide === 'back') state.bgCustomCroppedBack = true; else state.bgCustomCroppedFront = true;
 				};
 				bgNode.on('mouseenter', function () { if (!isDraggingNode) setStageCursor('grab'); });
@@ -2162,7 +2259,7 @@
 			bgLayer.add(bgNode);
 			if (isBgMode) {
 				bgTransformer = new Konva.Transformer({
-					nodes: [bgNode], keepRatio: true, rotateEnabled: false,
+					nodes: [bgNode], keepRatio: true, rotateEnabled: false, flipEnabled: false,
 					borderStroke: '#00A8B5', anchorStroke: '#00A8B5', anchorFill: '#FFFFFF', anchorSize: 9
 				});
 				bgLayer.add(bgTransformer);
@@ -2664,6 +2761,7 @@
 			root.querySelectorAll('.iz-cg-side-tab').forEach(function (t) { t.classList.toggle('is-active', t.getAttribute('data-side') === target); });
 			if (el.bgColorInput) el.bgColorInput.value = target === 'back' ? state.bgColorBack : state.bgColorFront;
 			if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
+			syncBgFlipButton();
 			syncAccentColorControl();
 			syncQrSizeSliderForActiveSide();
 			checkLogoDpiWarning();
@@ -3009,6 +3107,7 @@
 			state.selectedId = null;
 			if (el.bgColorInput) el.bgColorInput.value = state.activeSide === 'back' ? state.bgColorBack : state.bgColorFront;
 			if (el.bgTools) el.bgTools.hidden = !getActiveBgObj();
+			syncBgFlipButton();
 			syncAccentColorControl();
 			syncQrSizeSliderForActiveSide();
 			checkLogoDpiWarning();
@@ -3092,16 +3191,25 @@
 			renderStage();
 		}
 	});
+	if (el.bgFlipBtn) el.bgFlipBtn.addEventListener('click', function () {
+		if (!getActiveBgObj()) return;
+		pushUndoSnapshot();
+		if (state.activeSide === 'back') state.bgFlipXBack = !state.bgFlipXBack;
+		else state.bgFlipXFront = !state.bgFlipXFront;
+		syncBgFlipButton();
+		renderStage();
+	});
 	if (el.bgClearBtn) el.bgClearBtn.addEventListener('click', function () {
 		pushUndoSnapshot();
 		if (state.activeSide === 'back') {
 			state.bgImageBackData = ''; state.bgImageBackObj = null; state.bgBoxBack = null;
-			state.bgPresetBack = ''; state.bgCustomUploadBack = false; state.bgCustomCroppedBack = false;
+			state.bgPresetBack = ''; state.bgCustomUploadBack = false; state.bgCustomCroppedBack = false; state.bgFlipXBack = false;
 		} else {
 			state.bgImageFrontData = ''; state.bgImageFrontObj = null; state.bgBoxFront = null;
-			state.bgPresetFront = ''; state.bgCustomUploadFront = false; state.bgCustomCroppedFront = false;
+			state.bgPresetFront = ''; state.bgCustomUploadFront = false; state.bgCustomCroppedFront = false; state.bgFlipXFront = false;
 		}
 		if (el.bgTools) el.bgTools.hidden = true;
+		syncBgFlipButton();
 		applyActiveTemplate(true, true);
 	});
 	if (el.bgColorInput) el.bgColorInput.addEventListener('input', function () {
@@ -3240,13 +3348,22 @@
 		const imgObj = side === 'back' ? state.bgImageBackObj : state.bgImageFrontObj;
 		const box = side === 'back' ? state.bgBoxBack : state.bgBoxFront;
 		const bgHex = side === 'back' ? state.bgColorBack : state.bgColorFront;
+		const isFlipped = side === 'back' ? !!state.bgFlipXBack : !!state.bgFlipXFront;
 		if (!imgObj || !box) return '';
 		const d = getFormatDims(), dpi300 = 300 / 25.4;
 		const off = document.createElement('canvas');
 		off.width = Math.round(d.bleedW * dpi300); off.height = Math.round(d.bleedH * dpi300);
 		const ctx = off.getContext('2d');
 		ctx.fillStyle = bgHex || '#FFFFFF'; ctx.fillRect(0, 0, off.width, off.height);
-		ctx.drawImage(imgObj, box.xMm * dpi300, box.yMm * dpi300, box.wMm * dpi300, box.hMm * dpi300);
+		if (isFlipped) {
+			ctx.save();
+			ctx.translate((box.xMm + box.wMm) * dpi300, box.yMm * dpi300);
+			ctx.scale(-1, 1);
+			ctx.drawImage(imgObj, 0, 0, box.wMm * dpi300, box.hMm * dpi300);
+			ctx.restore();
+		} else {
+			ctx.drawImage(imgObj, box.xMm * dpi300, box.yMm * dpi300, box.wMm * dpi300, box.hMm * dpi300);
+		}
 		return off.toDataURL('image/png');
 	}
 
@@ -3303,6 +3420,8 @@
 			bgBack: state.bgColorBack,
 			bgPresetFront: useServerPresetFront ? state.bgPresetFront : '',
 			bgPresetBack: useServerPresetBack ? state.bgPresetBack : '',
+			bgFlipXFront: !!(useServerPresetFront && state.bgFlipXFront),
+			bgFlipXBack: !!(useServerPresetBack && state.bgFlipXBack),
 			accent: state.accentFront,
 			accentBack: state.accentBack,
 			bgShapeFront: state.bgShapeFront,

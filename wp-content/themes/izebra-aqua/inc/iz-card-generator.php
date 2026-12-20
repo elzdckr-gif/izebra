@@ -780,6 +780,7 @@ add_shortcode( 'iz_card_generator', function() {
 					<div class="iz-cg-bg-tools" id="iz-cg-bg-tools" hidden>
 						<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-bg-fit">Dopasuj do całego spadu</button>
 						<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-bg-center">Wycentruj</button>
+						<button type="button" class="iz-cg-btn iz-cg-btn--ghost" id="iz-cg-bg-flip" title="Odbij tło lustrzanie w poziomie (lewa ↔ prawa)" aria-pressed="false">&#8644; Odbij lustrzanie</button>
 						<button type="button" class="iz-cg-btn iz-cg-btn--danger-soft" id="iz-cg-bg-clear">Usuń tło graficzne</button>
 					</div>
 			</div>
@@ -2477,18 +2478,28 @@ function iz_card_ajax_prepare_files() {
 		return $dst;
 	};
 
-	$bg_front_gd = ! empty( $_POST['bg_front_png'] )
+	$bg_front_from_preset = false;
+	$bg_front_gd          = ! empty( $_POST['bg_front_png'] )
 		? $decode_gd( (string) wp_unslash( $_POST['bg_front_png'] ), 5000000 )
 		: ( ! empty( $decoded['bgImageFront'] ) ? $decode_gd( (string) $decoded['bgImageFront'], 5000000 ) : null );
 	if ( ! $bg_front_gd && ! empty( $decoded['bgPresetFront'] ) ) {
-		$bg_front_gd = $load_preset_bg_gd( $decoded['bgPresetFront'], $data['format'] );
+		$bg_front_gd          = $load_preset_bg_gd( $decoded['bgPresetFront'], $data['format'] );
+		$bg_front_from_preset = (bool) $bg_front_gd;
+	}
+	if ( $bg_front_gd && $bg_front_from_preset && ! empty( $decoded['bgFlipXFront'] ) && function_exists( 'imageflip' ) ) {
+		imageflip( $bg_front_gd, IMG_FLIP_HORIZONTAL );
 	}
 
-	$bg_back_gd  = ! empty( $_POST['bg_back_png'] )
+	$bg_back_from_preset = false;
+	$bg_back_gd          = ! empty( $_POST['bg_back_png'] )
 		? $decode_gd( (string) wp_unslash( $_POST['bg_back_png'] ), 5000000 )
 		: ( ! empty( $decoded['bgImageBack'] ) ? $decode_gd( (string) $decoded['bgImageBack'], 5000000 ) : null );
 	if ( ! $bg_back_gd && ! empty( $decoded['bgPresetBack'] ) ) {
-		$bg_back_gd = $load_preset_bg_gd( $decoded['bgPresetBack'], $data['format'] );
+		$bg_back_gd          = $load_preset_bg_gd( $decoded['bgPresetBack'], $data['format'] );
+		$bg_back_from_preset = (bool) $bg_back_gd;
+	}
+	if ( $bg_back_gd && $bg_back_from_preset && ! empty( $decoded['bgFlipXBack'] ) && function_exists( 'imageflip' ) ) {
+		imageflip( $bg_back_gd, IMG_FLIP_HORIZONTAL );
 	}
 
 	// Generowanie produkcyjnych plików PDF w krzywych (projekt-przod.pdf oraz opcjonalnie projekt-tyl.pdf)

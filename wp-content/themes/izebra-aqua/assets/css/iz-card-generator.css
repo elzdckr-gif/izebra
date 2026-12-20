@@ -485,6 +485,12 @@ html body.iz-aqua-site .vc_row {
 	border: 1px solid #cbd5e1;
 }
 
+.iz-cg-btn--ghost.is-active {
+	background: #00a8b5;
+	color: #ffffff;
+	border-color: #008f9a;
+}
+
 .iz-cg-btn--add-line {
 	padding: 8px 14px;
 	background: #e6f7f9;
