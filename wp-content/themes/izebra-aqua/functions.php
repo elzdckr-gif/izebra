@@ -2282,3 +2282,50 @@ add_action( 'admin_head', function() {
 		}
 	</style>';
 } );
+
+/**
+ * LCP & Performance: reset first-row tile counter, preload LCP image with fetchpriority="high",
+ * prevent lazy-loading on first-row tiles and hover-only images, and drop unused editor CSS on frontend.
+ */
+add_action( 'woocommerce_before_shop_loop', function() {
+	$GLOBALS['iz_product_tile_idx'] = 0;
+}, 1 );
+
+add_action( 'wp_head', function() {
+	$img_id = 0;
+	$sizes  = '';
+	if ( function_exists( 'is_product' ) && is_product() ) {
+		$img_id = (int) get_post_thumbnail_id( get_queried_object_id() );
+		$sizes  = '(max-width: 800px) 100vw, 800px';
+	} elseif ( is_front_page() || is_page( 'drukujemy' ) || ( function_exists( 'is_shop' ) && is_shop() ) ) {
+		// Pierwszy kafelek w pierwszym rzędzie siatki ofertowej (Wizytówki, ID 70675).
+		$img_id = (int) get_post_thumbnail_id( 70675 );
+		$sizes  = '(max-width: 767px) 46vw, (max-width: 1199px) 30vw, 240px';
+	}
+	if ( $img_id <= 0 ) {
+		return;
+	}
+	$href   = wp_get_attachment_image_url( $img_id, 'woocommerce_single' );
+	$srcset = wp_get_attachment_image_srcset( $img_id, 'woocommerce_single' );
+	if ( ! $href ) {
+		return;
+	}
+	echo '<link rel="preload" as="image" href="' . esc_url( $href ) . '"'
+		. ( $srcset ? ' imagesrcset="' . esc_attr( $srcset ) . '"' : '' )
+		. ( $sizes ? ' imagesizes="' . esc_attr( $sizes ) . '"' : '' )
+		. ' fetchpriority="high">' . "\n";
+}, 2 );
+
+add_filter( 'autoptimize_filter_imgopt_lazyload_exclude_classes', function( $classes ) {
+	$extra = array( 'skip-lazy', 'no-lazyload', 'iz-pw-tile__img--hover' );
+	if ( is_array( $classes ) ) {
+		return array_values( array_unique( array_merge( $classes, $extra ) ) );
+	}
+	return $extra;
+} );
+
+add_action( 'wp_enqueue_scripts', function() {
+	if ( ! is_admin() ) {
+		wp_dequeue_style( 'metaslider-blocks-editor-css' );
+	}
+}, 100 );

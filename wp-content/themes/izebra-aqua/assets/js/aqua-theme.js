@@ -2873,6 +2873,32 @@
     });
   }
 
+  function initLazyHoverImages() {
+    function loadHover(tile) {
+      if (!tile) return;
+      var img = tile.querySelector('img.iz-pw-tile__img--hover[data-iz-hover-src]');
+      if (!img) return;
+      var src = img.getAttribute('data-iz-hover-src');
+      var srcset = img.getAttribute('data-iz-hover-srcset');
+      var sizes = img.getAttribute('data-iz-hover-sizes');
+      if (sizes) img.setAttribute('sizes', sizes);
+      if (srcset) img.setAttribute('srcset', srcset);
+      if (src) img.setAttribute('src', src);
+      img.removeAttribute('data-iz-hover-src');
+      img.removeAttribute('data-iz-hover-srcset');
+      img.removeAttribute('data-iz-hover-sizes');
+    }
+    document.addEventListener('pointerenter', function(e) {
+      if (e.pointerType && e.pointerType === 'touch') return;
+      var tile = e.target && e.target.closest ? e.target.closest('a.iz-pw-tile') : null;
+      if (tile) loadHover(tile);
+    }, true);
+    document.addEventListener('focusin', function(e) {
+      var tile = e.target && e.target.closest ? e.target.closest('a.iz-pw-tile') : null;
+      if (tile) loadHover(tile);
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
     initLiveSearch();
     initMobileDrawer();
@@ -2886,6 +2912,7 @@
     initTrustCard();
     initProductCarousel();
     initCategoryFilter();
+    initLazyHoverImages();
     initFrontendTranslations();
     initBreakPopup();
   });

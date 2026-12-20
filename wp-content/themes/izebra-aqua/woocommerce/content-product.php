@@ -59,35 +59,51 @@ if ( '' === $data_category ) {
 
 		<div class="iz-pw-tile__media">
 			<?php
+			if ( ! isset( $GLOBALS['iz_product_tile_idx'] ) ) {
+				$GLOBALS['iz_product_tile_idx'] = 0;
+			}
+			$GLOBALS['iz_product_tile_idx']++;
+			$tile_idx      = (int) $GLOBALS['iz_product_tile_idx'];
+			$is_catalog    = ( function_exists( 'is_product' ) && ! is_product() );
+			$is_eager_tile = ( $is_catalog && $tile_idx <= 5 );
+			$is_lcp_tile   = ( $is_catalog && 1 === $tile_idx );
+			$tile_sizes    = '(max-width: 767px) 46vw, (max-width: 1199px) 30vw, 240px';
+
 			$thumb_id    = $product->get_image_id();
 			$gallery_ids = $product->get_gallery_image_ids();
 			$hover_id    = ! empty( $gallery_ids ) ? (int) $gallery_ids[0] : 0;
 			if ( $thumb_id ) {
-				echo wp_get_attachment_image(
-					$thumb_id,
-					'woocommerce_single',
-					false,
-					array(
-						'class'   => 'iz-pw-tile__img iz-pw-tile__img--primary',
-						'loading' => 'lazy',
-						'alt'     => $product->get_name(),
-					)
+				$primary_attrs = array(
+					'class'    => 'iz-pw-tile__img iz-pw-tile__img--primary' . ( $is_eager_tile ? ' skip-lazy no-lazyload' : '' ),
+					'loading'  => $is_eager_tile ? 'eager' : 'lazy',
+					'decoding' => 'async',
+					'sizes'    => $tile_sizes,
+					'alt'      => $product->get_name(),
 				);
+				if ( $is_lcp_tile ) {
+					$primary_attrs['fetchpriority'] = 'high';
+				}
+				echo wp_get_attachment_image( $thumb_id, 'woocommerce_single', false, $primary_attrs );
 			} else {
-				echo '<img class="iz-pw-tile__img iz-pw-tile__img--primary" src="' . esc_url( wc_placeholder_img_src( 'woocommerce_single' ) ) . '" alt="' . esc_attr( $product->get_name() ) . '" loading="lazy">';
+				$ph_class = 'iz-pw-tile__img iz-pw-tile__img--primary' . ( $is_eager_tile ? ' skip-lazy no-lazyload' : '' );
+				$ph_load  = $is_eager_tile ? 'eager' : 'lazy';
+				$ph_fp    = $is_lcp_tile ? ' fetchpriority="high"' : '';
+				echo '<img class="' . esc_attr( $ph_class ) . '" src="' . esc_url( wc_placeholder_img_src( 'woocommerce_single' ) ) . '" alt="' . esc_attr( $product->get_name() ) . '" loading="' . esc_attr( $ph_load ) . '"' . $ph_fp . '>';
 			}
 			if ( $hover_id > 0 && $hover_id !== (int) $thumb_id ) {
-				echo wp_get_attachment_image(
-					$hover_id,
-					'woocommerce_single',
-					false,
-					array(
-						'class'       => 'iz-pw-tile__img iz-pw-tile__img--hover',
-						'loading'     => 'lazy',
-						'alt'         => '',
-						'aria-hidden' => 'true',
-					)
-				);
+				$hover_src    = wp_get_attachment_image_url( $hover_id, 'woocommerce_single' );
+				$hover_srcset = wp_get_attachment_image_srcset( $hover_id, 'woocommerce_single' );
+				$hover_meta   = wp_get_attachment_image_src( $hover_id, 'woocommerce_single' );
+				if ( $hover_src ) {
+					$hw = ( is_array( $hover_meta ) && ! empty( $hover_meta[1] ) ) ? (int) $hover_meta[1] : 500;
+					$hh = ( is_array( $hover_meta ) && ! empty( $hover_meta[2] ) ) ? (int) $hover_meta[2] : 500;
+					echo '<img class="iz-pw-tile__img iz-pw-tile__img--hover skip-lazy no-lazyload"'
+						. ' data-iz-hover-src="' . esc_url( $hover_src ) . '"'
+						. ( $hover_srcset ? ' data-iz-hover-srcset="' . esc_attr( $hover_srcset ) . '"' : '' )
+						. ' data-iz-hover-sizes="' . esc_attr( $tile_sizes ) . '"'
+						. ' width="' . $hw . '" height="' . $hh . '"'
+						. ' alt="" aria-hidden="true" decoding="async">';
+				}
 			}
 			?>
 		</div>
