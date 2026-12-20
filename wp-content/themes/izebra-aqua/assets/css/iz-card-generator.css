@@ -1643,79 +1643,95 @@ html body.iz-aqua-site .vc_row {
 
 /* Mobile: „Korekta wybranej linijki” i „Kadruj tło” jedno pod drugim, pełna szerokość */
 @media (max-width: 767px) {
-	.iz-cg-editor-row {
-		display: flex;
-		flex-direction: column;
-		flex-wrap: nowrap;
-		align-items: stretch;
-		gap: 10px;
-		width: 100%;
-		max-width: 100%;
-		box-sizing: border-box;
-		margin-top: 10px;
+	#iz-cg-app .iz-cg-editor-row {
+		order: 2 !important;
+		display: flex !important;
+		flex-direction: column !important;
+		flex-wrap: nowrap !important;
+		align-items: stretch !important;
+		gap: 10px !important;
+		width: 100% !important;
+		max-width: 100% !important;
+		min-width: 0 !important;
+		box-sizing: border-box !important;
+		margin-top: 10px !important;
 	}
-	.iz-cg-editor-row .iz-cg-line-editor-details,
-	.iz-cg-editor-row .iz-cg-bg-crop-btn {
-		width: 100%;
-		max-width: 100%;
-		min-width: 0;
-		box-sizing: border-box;
-		flex: none;
-		margin-top: 0;
+	#iz-cg-app .iz-cg-editor-row .iz-cg-line-editor-details,
+	#iz-cg-app .iz-cg-editor-row .iz-cg-bg-crop-btn {
+		width: 100% !important;
+		max-width: 100% !important;
+		min-width: 0 !important;
+		box-sizing: border-box !important;
+		flex: 0 0 auto !important;
+		margin: 0 !important;
 	}
-	.iz-cg-editor-row .iz-cg-bg-crop-btn {
-		white-space: normal;
-		min-height: 42px;
+	#iz-cg-app .iz-cg-editor-row .iz-cg-line-editor-details {
+		display: block !important;
 	}
-	.iz-cg-line-editor-details summary {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 6px 10px;
-		min-width: 0;
-		white-space: normal;
-		word-break: normal;
-		overflow-wrap: break-word;
+	#iz-cg-app .iz-cg-editor-row .iz-cg-bg-crop-btn {
+		display: inline-flex !important;
+		align-items: center !important;
+		justify-content: center !important;
+		white-space: normal !important;
+		min-height: 42px !important;
 	}
-	.iz-cg-line-editor-details summary > span {
-		min-width: 0;
-		white-space: normal;
-		word-break: normal;
+	#iz-cg-app .iz-cg-line-editor-details summary {
+		display: flex !important;
+		flex-direction: column !important;
+		align-items: flex-start !important;
+		justify-content: flex-start !important;
+		gap: 6px !important;
+		width: 100% !important;
+		min-width: 0 !important;
+		box-sizing: border-box !important;
+		white-space: normal !important;
+		word-break: normal !important;
+		overflow-wrap: break-word !important;
 	}
-	.iz-cg-line-editor-details .iz-cg-selected-badge {
-		display: inline-block;
-		max-width: 100%;
-		white-space: normal;
-		word-break: normal;
-		overflow-wrap: break-word;
-		line-height: 1.35;
+	#iz-cg-app .iz-cg-line-editor-details summary > span {
+		display: block !important;
+		width: auto !important;
+		max-width: 100% !important;
+		min-width: 0 !important;
+		white-space: normal !important;
+		word-break: normal !important;
+		overflow-wrap: break-word !important;
 	}
-	.iz-cg-line-editor-body,
-	.iz-cg-line-editor-body .iz-cg-hint,
-	.iz-cg-line-editor-body p {
-		min-width: 0;
-		max-width: 100%;
-		white-space: normal;
-		word-break: normal;
-		overflow-wrap: break-word;
-		box-sizing: border-box;
+	#iz-cg-app .iz-cg-line-editor-details .iz-cg-selected-badge {
+		display: inline-block !important;
+		max-width: 100% !important;
+		white-space: normal !important;
+		word-break: normal !important;
+		overflow-wrap: break-word !important;
+		line-height: 1.35 !important;
 	}
-	.iz-cg-bg-tools {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		width: 100%;
-		max-width: 100%;
-		box-sizing: border-box;
-		margin: 10px 0;
+	#iz-cg-app .iz-cg-line-editor-body,
+	#iz-cg-app .iz-cg-line-editor-body .iz-cg-hint,
+	#iz-cg-app .iz-cg-line-editor-body p {
+		display: block !important;
+		width: 100% !important;
+		min-width: 0 !important;
+		max-width: 100% !important;
+		white-space: normal !important;
+		word-break: normal !important;
+		overflow-wrap: break-word !important;
+		box-sizing: border-box !important;
 	}
-	.iz-cg-bg-tools .iz-cg-btn {
-		flex: 1 1 100%;
-		max-width: 100%;
-		min-width: 0;
-		box-sizing: border-box;
-		white-space: normal;
-		text-align: center;
+	#iz-cg-app .iz-cg-bg-tools {
+		display: flex !important;
+		flex-wrap: wrap !important;
+		gap: 8px !important;
+		width: 100% !important;
+		max-width: 100% !important;
+		box-sizing: border-box !important;
+		margin: 10px 0 !important;
+	}
+	#iz-cg-app .iz-cg-bg-tools .iz-cg-btn {
+		flex: 1 1 100% !important;
+		max-width: 100% !important;
+		min-width: 0 !important;
+		box-sizing: border-box !important;
+		white-space: normal !important;
+		text-align: center !important;
 	}
 }
