@@ -85,6 +85,9 @@ add_filter( 'rank_math/json_ld', function( $data ) {
 					if ( is_string( $t ) && preg_match( '/WebPage|AboutPage|ContactPage|CollectionPage/', $t ) ) {
 						$GLOBALS['iz_rm_webpage_schema'] = true;
 					}
+					if ( is_string( $t ) && 'BreadcrumbList' === $t ) {
+						$GLOBALS['iz_rm_breadcrumb_schema'] = true;
+					}
 				}
 			}
 		}
@@ -117,28 +120,31 @@ add_action( 'wp_head', function() {
 	$title = trim( (string) get_post_meta( $post->ID, 'rank_math_title', true ) );
 	$name  = '' !== $title && false === strpos( $title, '%' ) ? $title : get_the_title( $post );
 
+	$has_rm_bc = ! empty( $GLOBALS['iz_rm_breadcrumb_schema'] );
+	$webpage   = array(
+		'@type'       => $map[ $post->post_name ],
+		'@id'         => $url . '#webpage',
+		'url'         => $url,
+		'name'        => wp_strip_all_tags( $name ),
+		'description' => wp_strip_all_tags( $desc ),
+		'inLanguage'  => 'pl-PL',
+		'isPartOf'    => array( '@type' => 'WebSite', 'name' => get_bloginfo( 'name' ), 'url' => home_url( '/' ) ),
+	);
+	$graph_nodes = array( $webpage );
+	if ( ! $has_rm_bc ) {
+		$graph_nodes[0]['breadcrumb'] = array( '@id' => $url . '#breadcrumb' );
+		$graph_nodes[] = array(
+			'@type'           => 'BreadcrumbList',
+			'@id'             => $url . '#breadcrumb',
+			'itemListElement' => array(
+				array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Strona główna', 'item' => home_url( '/' ) ),
+				array( '@type' => 'ListItem', 'position' => 2, 'name' => get_the_title( $post ), 'item' => $url ),
+			),
+		);
+	}
 	$graph = array(
 		'@context' => 'https://schema.org',
-		'@graph'   => array(
-			array(
-				'@type'       => $map[ $post->post_name ],
-				'@id'         => $url . '#webpage',
-				'url'         => $url,
-				'name'        => wp_strip_all_tags( $name ),
-				'description' => wp_strip_all_tags( $desc ),
-				'inLanguage'  => 'pl-PL',
-				'isPartOf'    => array( '@type' => 'WebSite', 'name' => get_bloginfo( 'name' ), 'url' => home_url( '/' ) ),
-				'breadcrumb'  => array( '@id' => $url . '#breadcrumb' ),
-			),
-			array(
-				'@type'           => 'BreadcrumbList',
-				'@id'             => $url . '#breadcrumb',
-				'itemListElement' => array(
-					array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Strona główna', 'item' => home_url( '/' ) ),
-					array( '@type' => 'ListItem', 'position' => 2, 'name' => get_the_title( $post ), 'item' => $url ),
-				),
-			),
-		),
+		'@graph'   => $graph_nodes,
 	);
 	echo '<script type="application/ld+json">' . wp_json_encode( $graph, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . "</script>\n";
 }, 99 );
