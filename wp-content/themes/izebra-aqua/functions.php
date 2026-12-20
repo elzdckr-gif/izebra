@@ -2236,14 +2236,35 @@ if ( file_exists( get_stylesheet_directory() . '/inc/iz-card-generator.php' ) ) 
 }
 
 /**
- * Protect manually modified WPBakery Page Builder (js_composer) from plugin updates.
+ * Protect manually modified plugins (WPBakery Page Builder & WooCommerce Checkout Field Editor)
+ * from manual and automatic WordPress updates.
  */
+if ( ! function_exists( 'iz_get_protected_plugins' ) ) {
+	function iz_get_protected_plugins() {
+		return array(
+			'js_composer/js_composer.php',
+			'woocommerce-checkout-field-editor/woocommerce-checkout-field-editor.php',
+		);
+	}
+}
+
 add_filter( 'site_transient_update_plugins', function( $value ) {
-	if ( is_object( $value ) && isset( $value->response['js_composer/js_composer.php'] ) ) {
-		unset( $value->response['js_composer/js_composer.php'] );
+	if ( is_object( $value ) && isset( $value->response ) && is_array( $value->response ) ) {
+		foreach ( iz_get_protected_plugins() as $plugin_file ) {
+			if ( isset( $value->response[ $plugin_file ] ) ) {
+				unset( $value->response[ $plugin_file ] );
+			}
+		}
 	}
 	return $value;
-} );
+}, 99 );
+
+add_filter( 'auto_update_plugin', function( $update, $item ) {
+	if ( is_object( $item ) && isset( $item->plugin ) && in_array( $item->plugin, iz_get_protected_plugins(), true ) ) {
+		return false;
+	}
+	return $update;
+}, 99, 2 );
 
 /**
  * Hide red CodeCanyon/ThemeComplete promo banner under Extra Product Options on Plugins screen.
