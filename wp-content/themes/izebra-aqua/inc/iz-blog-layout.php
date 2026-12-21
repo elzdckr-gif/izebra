@@ -208,7 +208,7 @@ if ( ! function_exists( 'iz_blog_render_sidebar' ) ) {
 			</section>
 
 			<section class="iz-blog-sidebar-cta" aria-label="Kreator wizytówek online">
-				<span class="iz-blog-sidebar-cta__badge">100 szablonów • CMYK w krzywych</span>
+				<span class="iz-blog-sidebar-cta__badge">112 szablonów • CMYK w krzywych</span>
 				<h3 class="iz-blog-sidebar-cta__title">Zaprojektuj wizytówkę online</h3>
 				<p class="iz-blog-sidebar-cta__desc">Wybierz gotowy szablon, wpisz dane firmy, dodaj logo i kod QR — wygenerujemy plik PDF ze spadami 3 mm gotowy do druku.</p>
 				<a class="iz-blog-sidebar-cta__btn" href="<?php echo esc_url( home_url( '/wygeneruj-projekt/' ) ); ?>">Otwórz kreator wizytówek →</a>
