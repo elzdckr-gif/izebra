@@ -2329,3 +2329,52 @@ add_action( 'wp_enqueue_scripts', function() {
 		wp_dequeue_style( 'metaslider-blocks-editor-css' );
 	}
 }, 100 );
+
+/**
+ * Anti-spam: automatically reject comments and WooCommerce product reviews
+ * containing links in the comment body or author URL field (no DB insert, no email).
+ */
+add_filter( 'preprocess_comment', function( $commentdata ) {
+	if ( ! is_array( $commentdata ) ) {
+		return $commentdata;
+	}
+
+	$content    = isset( $commentdata['comment_content'] ) ? wp_unslash( (string) $commentdata['comment_content'] ) : '';
+	$author_url = isset( $commentdata['comment_author_url'] ) ? wp_unslash( (string) $commentdata['comment_author_url'] ) : '';
+	$haystack   = $content . "\n" . $author_url;
+
+	$has_link = false;
+	$blocked  = array(
+		'[url=',
+		'[/url]',
+		'[link=',
+		'[/link]',
+		'http://',
+		'https://',
+		'www.',
+	);
+
+	foreach ( $blocked as $needle ) {
+		if ( false !== stripos( $haystack, $needle ) ) {
+			$has_link = true;
+			break;
+		}
+	}
+
+	if ( ! $has_link && preg_match( '/<a\s+href/i', $haystack ) ) {
+		$has_link = true;
+	}
+
+	if ( $has_link ) {
+		wp_die(
+			esc_html__( 'Komentarze oraz opinie zawierające linki nie są akceptowane.', 'izebra-aqua' ),
+			esc_html__( 'Komentarz odrzucony', 'izebra-aqua' ),
+			array(
+				'response'  => 403,
+				'back_link' => true,
+			)
+		);
+	}
+
+	return $commentdata;
+}, 1 );
