@@ -536,7 +536,7 @@ add_shortcode( 'iz_card_generator', function() {
 	?>
 	<div class="iz-cg-app iz-cg-wrap" id="iz-cg-app" data-nosnippet>
 		<div class="iz-cg-hero">
-			<div class="iz-cg-hero__badge">62 Szablony Dwustronne + Wektorowy PDF w Krzywych CMYK</div>
+			<div class="iz-cg-hero__badge">112 Szablonów Dwustronnych + Wektorowy PDF w Krzywych CMYK</div>
 			<h1 class="iz-cg-hero__title">Generator wizytówek online</h1>
 			<p class="iz-cg-hero__subtitle">Wybierz jeden z 112 gotowych szablonów wizytówek z nowoczesnymi tłami graficznymi, wpisz swoje dane, wgraj logo i kod QR — a system automatycznie dopilnuje marginesów i wygeneruje plik produkcyjny ze spadami 3 mm.</p>
 		</div>
