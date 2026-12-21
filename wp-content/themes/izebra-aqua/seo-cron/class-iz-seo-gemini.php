@@ -672,12 +672,24 @@ PROMPT;
                     if ( ! empty( $part['inlineData']['data'] ) ) {
                         $bin = base64_decode( (string) $part['inlineData']['data'] );
                         if ( $bin !== false && strlen( $bin ) > 2048 ) {
-                            $optimized = self::optimize_binary_to_jpeg_base64( $bin );
+                            $optimized = self::optimize_binary_to_webp_base64( $bin, 1200, 675 );
+                            if ( ! empty( $optimized['ok'] ) && ! empty( $optimized['base64'] ) ) {
+                                return array(
+                                    'ok'                 => true,
+                                    'source'             => 'gemini_image_api',
+                                    'ext'                => $optimized['ext'],
+                                    'mime'               => $optimized['mime'],
+                                    'base64'             => $optimized['base64'],
+                                    'gemini_image_error' => '',
+                                );
+                            }
+                            $jpg_opt = self::optimize_binary_to_jpeg_base64( $bin );
                             return array(
                                 'ok'                 => true,
                                 'source'             => 'gemini_image_api',
+                                'ext'                => 'jpg',
                                 'mime'               => 'image/jpeg',
-                                'base64'             => $optimized !== '' ? $optimized : (string) $part['inlineData']['data'],
+                                'base64'             => $jpg_opt !== '' ? $jpg_opt : (string) $part['inlineData']['data'],
                                 'gemini_image_error' => '',
                             );
                         }
@@ -700,6 +712,75 @@ PROMPT;
             'error'              => 'Nie udało się wygenerować grafiki przez Gemini Image API ani PHP GD/Imagick.',
             'gemini_image_error' => $gemini_error,
         );
+    }
+
+    /**
+     * Skaluje/przycina centralnie binarny obraz do 1200x675 (16:9) i kompresuje do .webp (fallback .jpg).
+     */
+    public static function optimize_binary_to_webp_base64( $binary, $target_w = 1200, $target_h = 675 ) {
+        if ( ! function_exists( 'imagecreatefromstring' ) ) {
+            return array( 'ok' => false );
+        }
+        $src = @imagecreatefromstring( $binary );
+        if ( ! $src ) {
+            return array( 'ok' => false );
+        }
+        $w = imagesx( $src );
+        $h = imagesy( $src );
+        if ( $w <= 0 || $h <= 0 ) {
+            imagedestroy( $src );
+            return array( 'ok' => false );
+        }
+
+        $target_ratio = $target_w / $target_h;
+        $src_ratio    = $w / $h;
+        if ( $src_ratio > $target_ratio ) {
+            $crop_h = $h;
+            $crop_w = (int) round( $h * $target_ratio );
+            $src_x  = (int) round( ( $w - $crop_w ) / 2 );
+            $src_y  = 0;
+        } else {
+            $crop_w = $w;
+            $crop_h = (int) round( $w / $target_ratio );
+            $src_x  = 0;
+            $src_y  = (int) round( ( $h - $crop_h ) / 2 );
+        }
+
+        $dst = imagecreatetruecolor( $target_w, $target_h );
+        imagealphablending( $dst, true );
+        imagesavealpha( $dst, true );
+        imagecopyresampled( $dst, $src, 0, 0, $src_x, $src_y, $target_w, $target_h, $crop_w, $crop_h );
+        imagedestroy( $src );
+
+        if ( function_exists( 'imagewebp' ) ) {
+            ob_start();
+            imagewebp( $dst, null, 84 );
+            $bin = ob_get_clean();
+            imagedestroy( $dst );
+            if ( $bin && strlen( $bin ) > 512 ) {
+                return array(
+                    'ok'     => true,
+                    'ext'    => 'webp',
+                    'mime'   => 'image/webp',
+                    'base64' => base64_encode( $bin ),
+                );
+            }
+            return array( 'ok' => false );
+        }
+
+        ob_start();
+        imagejpeg( $dst, null, 85 );
+        $bin = ob_get_clean();
+        imagedestroy( $dst );
+        if ( $bin && strlen( $bin ) > 512 ) {
+            return array(
+                'ok'     => true,
+                'ext'    => 'jpg',
+                'mime'   => 'image/jpeg',
+                'base64' => base64_encode( $bin ),
+            );
+        }
+        return array( 'ok' => false );
     }
 
     /**
@@ -733,19 +814,26 @@ PROMPT;
     /**
      * Szuka czcionki TTF obsługującej polskie znaki diakrytyczne na serwerze Linux/FreeBSD (MyDevil).
      */
-    public static function find_unicode_ttf_font() {
-        $candidates = array(
-            __DIR__ . '/fonts/DejaVuSans-Bold.ttf',
-            __DIR__ . '/fonts/DejaVuSans.ttf',
-            '/usr/local/share/fonts/dejavu/DejaVuSans-Bold.ttf',
-            '/usr/local/share/fonts/dejavu/DejaVuSans.ttf',
-            '/usr/local/share/fonts/Liberation/LiberationSans-Bold.ttf',
-            '/usr/local/share/fonts/liberation-fonts-ttf/LiberationSans-Bold.ttf',
-            '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
-            '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
-            '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
-            '/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf',
-        );
+    public static function find_unicode_ttf_font( $regular = false ) {
+        $candidates = $regular
+            ? array(
+                '/usr/local/share/fonts/dejavu/DejaVuSans.ttf',
+                __DIR__ . '/fonts/DejaVuSans.ttf',
+                '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+                '/usr/local/share/fonts/dejavu/DejaVuSans-Bold.ttf',
+            )
+            : array(
+                '/usr/local/share/fonts/dejavu/DejaVuSans-Bold.ttf',
+                __DIR__ . '/fonts/DejaVuSans-Bold.ttf',
+                '/usr/local/share/fonts/dejavu/DejaVuSans.ttf',
+                __DIR__ . '/fonts/DejaVuSans.ttf',
+                '/usr/local/share/fonts/Liberation/LiberationSans-Bold.ttf',
+                '/usr/local/share/fonts/liberation-fonts-ttf/LiberationSans-Bold.ttf',
+                '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+                '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+                '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
+                '/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf',
+            );
         foreach ( $candidates as $path ) {
             if ( @file_exists( $path ) && @is_readable( $path ) ) {
                 return $path;
@@ -780,8 +868,30 @@ PROMPT;
         );
     }
 
+    private static function wrap_ttf_lines( $text, $font, $size, $max_width, $max_lines = 4 ) {
+        $words = preg_split( '/\s+/u', trim( (string) $text ) );
+        $lines = array();
+        $curr  = '';
+        foreach ( (array) $words as $wd ) {
+            $test = ( $curr === '' ) ? $wd : ( $curr . ' ' . $wd );
+            $box  = @imagettfbbox( $size, 0, $font, $test );
+            $bw   = is_array( $box ) ? abs( $box[2] - $box[0] ) : ( mb_strlen( $test, 'UTF-8' ) * $size * 0.6 );
+            if ( $bw > $max_width && $curr !== '' ) {
+                $lines[] = $curr;
+                $curr    = $wd;
+            } else {
+                $curr = $test;
+            }
+        }
+        if ( $curr !== '' ) {
+            $lines[] = $curr;
+        }
+        return array_slice( $lines, 0, $max_lines );
+    }
+
     /**
-     * Wbudowany generator estetycznych mockupów poligraficznych 1200x675 w PHP GD (fallback 0 zł).
+     * Wbudowany generator estetycznych kart poligraficznych 1200x675 (.webp / fallback .jpg)
+     * w aktualnym brandingu iZebra.pl (#0b192c granat + #00b4d8 turkus, Spad 3 mm, Margines 8 mm, CMYK, Krzywe).
      */
     public static function generate_gd_mockup_base64( $meta ) {
         if ( ! function_exists( 'imagecreatetruecolor' ) ) {
@@ -795,128 +905,132 @@ PROMPT;
             return array( 'ok' => false, 'error' => 'imagecreatetruecolor failed' );
         }
         imagealphablending( $img, true );
+        imagesavealpha( $img, true );
 
-        // 1. Gradient tła stołu projektowego (ciemny grafit -> głęboki antracyt)
+        // 1. Głęboki granat iZebra (#0b192c -> #112640)
         for ( $y = 0; $y < $h; $y++ ) {
             $ratio = $y / $h;
-            $r     = (int) round( 26 + 14 * $ratio );
-            $g     = (int) round( 30 + 14 * $ratio );
-            $b     = (int) round( 38 + 16 * $ratio );
+            $r     = (int) round( 11 + 8 * $ratio );
+            $g     = (int) round( 25 + 15 * $ratio );
+            $b     = (int) round( 44 + 22 * $ratio );
             $col   = imagecolorallocate( $img, $r, $g, $b );
             imageline( $img, 0, $y, $w, $y, $col );
         }
 
-        $grid_col   = imagecolorallocatealpha( $img, 255, 255, 255, 118 );
-        $red_col    = imagecolorallocate( $img, 255, 0, 58 );
-        $dark_col   = imagecolorallocate( $img, 20, 23, 30 );
-        $white_col  = imagecolorallocate( $img, 252, 252, 253 );
-        $light_gray = imagecolorallocate( $img, 238, 240, 244 );
-        $muted_col  = imagecolorallocate( $img, 108, 115, 128 );
-        $silver_col = imagecolorallocate( $img, 195, 202, 214 );
-        $shadow1    = imagecolorallocatealpha( $img, 0, 0, 0, 75 );
-        $shadow2    = imagecolorallocatealpha( $img, 0, 0, 0, 98 );
+        $turq      = imagecolorallocate( $img, 0, 180, 216 );       // #00b4d8
+        $turq_soft = imagecolorallocatealpha( $img, 0, 180, 216, 102 );
+        $grid_col  = imagecolorallocatealpha( $img, 255, 255, 255, 120 );
+        $white     = imagecolorallocate( $img, 255, 255, 255 );     // #ffffff
+        $muted     = imagecolorallocate( $img, 203, 213, 225 );
+        $card_bg   = imagecolorallocate( $img, 18, 35, 58 );
+        $card_brd  = imagecolorallocate( $img, 38, 72, 104 );
+        $div_col   = imagecolorallocate( $img, 36, 68, 98 );
 
-        // Delikatna siatka kreślarska DTP w tle
-        for ( $gx = 40; $gx < $w; $gx += 40 ) {
+        // Delikatna siatka DTP i turkusowe akcenty w tle
+        for ( $gx = 48; $gx < $w; $gx += 48 ) {
             imageline( $img, $gx, 0, $gx, $h, $grid_col );
         }
-        for ( $gy = 40; $gy < $h; $gy += 40 ) {
+        for ( $gy = 48; $gy < $h; $gy += 48 ) {
             imageline( $img, 0, $gy, $w, $gy, $grid_col );
         }
+        imagefilledellipse( $img, 1090, 100, 440, 440, $turq_soft );
+        imagefilledellipse( $img, 1010, 590, 320, 320, $turq_soft );
+        imagefilledrectangle( $img, 0, 0, $w, 10, $turq );
 
-        // Górny pasek iZebra Red + etykieta drukarni
-        imagefilledrectangle( $img, 0, 0, $w, 8, $red_col );
-        imagefilledrectangle( $img, 60, 52, 320, 92, $red_col );
+        // Prawa karta specyfikacji DTP (x: 752..1136, y: 96..576)
+        imagefilledrectangle( $img, 752, 96, 1136, 576, $card_bg );
+        imagerectangle( $img, 752, 96, 1136, 576, $card_brd );
+        imagefilledrectangle( $img, 752, 96, 1136, 104, $turq );
 
-        // Drugi arkusz w tle (efekt stosu wydruków po prawej)
-        imagefilledrectangle( $img, 636, 136, 1136, 566, $shadow2 );
-        imagefilledrectangle( $img, 646, 118, 1130, 548, $light_gray );
-        imagefilledrectangle( $img, 646, 118, 662, 548, $red_col );
-
-        // Główna karta wydruku z cieniem po prawej (mockup produktu)
-        imagefilledrectangle( $img, 588, 174, 1098, 594, $shadow1 );
-        imagefilledrectangle( $img, 578, 158, 1088, 578, $white_col );
-        imagerectangle( $img, 578, 158, 1088, 578, $silver_col );
-
-        // Znaczniki cięcia (crop marks) i linia bezpieczna wewnątrz karty
-        $crop_col = imagecolorallocate( $img, 45, 50, 60 );
-        $cm_len   = 22;
-        $cx1      = 578;
-        $cy1      = 158;
-        $cx2      = 1088;
-        $cy2      = 578;
-        imageline( $img, $cx1 - $cm_len - 6, $cy1, $cx1 - 6, $cy1, $crop_col );
-        imageline( $img, $cx1, $cy1 - $cm_len - 6, $cx1, $cy1 - 6, $crop_col );
-        imageline( $img, $cx2 + 6, $cy1, $cx2 + $cm_len + 6, $cy1, $crop_col );
-        imageline( $img, $cx2, $cy1 - $cm_len - 6, $cx2, $cy1 - 6, $crop_col );
-        imageline( $img, $cx1 - $cm_len - 6, $cy2, $cx1 - 6, $cy2, $crop_col );
-        imageline( $img, $cx1, $cy2 + 6, $cx1, $cy2 + $cm_len + 6, $crop_col );
-        imageline( $img, $cx2 + 6, $cy2, $cx2 + $cm_len + 6, $cy2, $crop_col );
-        imageline( $img, $cx2, $cy2 + 6, $cx2, $cy2 + $cm_len + 6, $crop_col );
-
-        // Strefa bezpieczna (przerywana ramka na karcie)
-        $safe_col = imagecolorallocatealpha( $img, 255, 0, 58, 90 );
-        imagerectangle( $img, $cx1 + 18, $cy1 + 18, $cx2 - 18, $cy2 - 18, $safe_col );
-
-        // Akcent na karcie i stylizowany blok QR vCard
-        imagefilledrectangle( $img, $cx1, $cy1, $cx2, $cy1 + 14, $red_col );
-        $qr_x = $cx2 - 135;
-        $qr_y = $cy2 - 135;
-        imagefilledrectangle( $img, $qr_x - 8, $qr_y - 8, $qr_x + 104, $qr_y + 104, $light_gray );
-        srand( crc32( (string) ( $meta['title'] . $meta['company'] ) ) );
-        for ( $r = 0; $r < 12; $r++ ) {
-            for ( $c = 0; $c < 12; $c++ ) {
-                $is_corner = ( $r < 3 && $c < 3 ) || ( $r < 3 && $c > 8 ) || ( $r > 8 && $c < 3 );
-                if ( $is_corner || ( rand( 0, 10 ) > 4 ) ) {
-                    imagefilledrectangle( $img, $qr_x + $c * 8, $qr_y + $r * 8, $qr_x + $c * 8 + 6, $qr_y + $r * 8 + 6, $dark_col );
-                }
-            }
+        $font_bold = self::find_unicode_ttf_font( false );
+        $font_reg  = self::find_unicode_ttf_font( true );
+        if ( $font_reg === '' ) {
+            $font_reg = $font_bold;
         }
 
-        // Teksty po lewej + wewnątrz karty
-        $font      = self::find_unicode_ttf_font();
-        $product   = ! empty( $meta['product'] ) ? (string) $meta['product'] : 'Druk online';
+        $product   = ! empty( $meta['product'] ) ? (string) $meta['product'] : 'Druk online i DTP';
         $city      = ! empty( $meta['city'] ) ? (string) $meta['city'] : 'Warszawa';
-        $company   = ! empty( $meta['company'] ) ? (string) $meta['company'] : 'Studio Projektowe Nova';
-        $spec_line = ! empty( $meta['spec_line'] ) ? (string) $meta['spec_line'] : '90x50 mm | Spady 4 mm | CMYK 300 DPI';
-        $title     = ! empty( $meta['title'] ) ? (string) $meta['title'] : $product;
+        $spec_line = ! empty( $meta['spec_line'] ) ? (string) $meta['spec_line'] : 'Spady 3 mm  •  Margines 8 mm  •  CMYK  •  Krzywe';
+        $spec_line = str_ireplace( array( 'Spad 4 mm', 'Spady 4 mm' ), array( 'Spad 3 mm', 'Spady 3 mm' ), $spec_line );
+        $title     = ! empty( $meta['title'] ) ? trim( wp_strip_all_tags( (string) $meta['title'] ) ) : $product;
 
-        $wrap_title = wordwrap( $title, 26, "\n", true );
-        $title_lines = array_slice( explode( "\n", $wrap_title ), 0, 4 );
+        if ( $font_bold !== '' && function_exists( 'imagettftext' ) ) {
+            // Pigułka marki iZebra.pl
+            $badge_txt = 'iZebra.pl  •  PORADNIK DTP & DRUK';
+            $bbox      = imagettfbbox( 13, 0, $font_bold, $badge_txt );
+            $bw        = abs( $bbox[2] - $bbox[0] );
+            imagefilledrectangle( $img, 64, 62, 64 + $bw + 36, 104, $turq );
+            imagettftext( $img, 13, 0, 82, 89, $white, $font_bold, $badge_txt );
 
-        if ( $font !== '' && function_exists( 'imagettftext' ) ) {
-            imagettftext( $img, 14, 0, 76, 78, $white_col, $font, 'DRUKARNIA IZEBRA.PL' );
-
-            $ty = 185;
+            // Tytuł artykułu (auto-dopasowanie rozmiaru i zawijanie w 640 px)
+            $title_size  = ( mb_strlen( $title, 'UTF-8' ) > 72 ) ? 24 : 28;
+            $title_lines = self::wrap_ttf_lines( $title, $font_bold, $title_size, 646, 4 );
+            $ty          = 176;
             foreach ( $title_lines as $tl ) {
-                imagettftext( $img, 26, 0, 60, $ty, $white_col, $font, $tl );
-                $ty += 42;
+                imagettftext( $img, $title_size, 0, 64, $ty, $white, $font_bold, $tl );
+                $ty += ( $title_size + 14 );
             }
 
-            imagettftext( $img, 15, 0, 60, 420, $silver_col, $font, 'Produkt: ' . $product . ( $city ? '  |  Miasto: ' . $city : '' ) );
-            imagettftext( $img, 14, 0, 60, 462, $red_col, $font, $spec_line );
-            imagettftext( $img, 13, 0, 60, 590, $silver_col, $font, 'Wysyłka z Warszawy (InPost / DPD) • Express do 12:00' );
+            // Akcentowa linia pod tytułem
+            $bar_y = min( 396, max( 260, $ty + 8 ) );
+            imagefilledrectangle( $img, 64, $bar_y, 200, $bar_y + 5, $turq );
 
-            // Tekst na realistycznym mockupe karty
-            imagettftext( $img, 21, 0, $cx1 + 36, $cy1 + 78, $dark_col, $font, mb_substr( $company, 0, 26, 'UTF-8' ) );
-            imagettftext( $img, 13, 0, $cx1 + 36, $cy1 + 114, $red_col, $font, mb_strtoupper( $product, 'UTF-8' ) );
-            imagettftext( $img, 12, 0, $cx1 + 36, $cy1 + 195, $muted_col, $font, 'tel. +48 501 234 567' );
-            imagettftext( $img, 12, 0, $cx1 + 36, $cy1 + 225, $muted_col, $font, 'kontakt@twoja-firma.pl' );
-            imagettftext( $img, 12, 0, $cx1 + 36, $cy1 + 255, $muted_col, $font, $city . ', Polska' );
-            imagettftext( $img, 11, 0, $cx1 + 36, $cy2 - 34, $crop_col, $font, $spec_line );
+            // Linia produktu i lokalizacji
+            imageline( $img, 64, 462, 695, 462, $div_col );
+            imagettftext( $img, 16, 0, 64, 504, $white, $font_bold, 'Warszawa, ul. Działdowska 3  •  Kraków  •  Poznań' );
+            imagettftext( $img, 14, 0, 64, 540, $muted, $font_reg, 'Temat: ' . mb_substr( $product, 0, 36, 'UTF-8' ) . '  •  Express 24h (DPD / InPost)' );
+            imagettftext( $img, 13, 0, 64, 594, $turq, $font_bold, 'CMYK  •  Spady 3 mm  •  Margines 8 mm  •  Fonty w krzywych' );
+
+            // Prawa karta: Standard przygotowalni iZebra
+            imagettftext( $img, 14, 0, 782, 152, $turq, $font_bold, 'STANDARD PRE-PRESS:' );
+            imageline( $img, 782, 170, 1106, 170, $div_col );
+            $bullets = array(
+                'Przestrzeń barwna CMYK',
+                'Spady 3 mm z każdej strony',
+                'Margines bezpieczny 8 mm',
+                'Czcionki zamienione na krzywe',
+                'Wysyłka Express 24h do 12:00',
+            );
+            $py = 222;
+            foreach ( $bullets as $bl ) {
+                imagefilledellipse( $img, 790, $py - 6, 10, 10, $turq );
+                imagettftext( $img, 14, 0, 808, $py, $white, $font_reg, $bl );
+                $py += 50;
+            }
+            imageline( $img, 782, 498, 1106, 498, $div_col );
+            $fb1 = imagettfbbox( 12, 0, $font_bold, 'iZebra.pl' );
+            $fw1 = abs( $fb1[2] - $fb1[0] );
+            imagettftext( $img, 12, 0, 782, 536, $white, $font_bold, 'iZebra.pl' );
+            imagettftext( $img, 12, 0, 782 + $fw1 + 12, 536, $turq, $font_bold, '•' );
+            imagettftext( $img, 12, 0, 782 + $fw1 + 28, 536, $muted, $font_reg, 'tel. +48 504 444 498' );
         } else {
-            imagestring( $img, 5, 76, 64, 'DRUKARNIA IZEBRA.PL', $white_col );
-            $ty = 165;
+            imagestring( $img, 5, 76, 68, 'iZebra.pl - PORADNIK DTP & DRUK', $white );
+            $wrap_title  = wordwrap( self::to_ascii_fallback( $title ), 34, "\n", true );
+            $title_lines = array_slice( explode( "\n", $wrap_title ), 0, 4 );
+            $ty          = 170;
             foreach ( $title_lines as $tl ) {
-                imagestring( $img, 5, 60, $ty, self::to_ascii_fallback( $tl ), $white_col );
-                $ty += 32;
+                imagestring( $img, 5, 64, $ty, $tl, $white );
+                $ty += 34;
             }
-            imagestring( $img, 4, 60, 415, self::to_ascii_fallback( $product . ' | ' . $city ), $silver_col );
-            imagestring( $img, 4, 60, 455, self::to_ascii_fallback( $spec_line ), $red_col );
-            imagestring( $img, 5, $cx1 + 36, $cy1 + 65, self::to_ascii_fallback( $company ), $dark_col );
-            imagestring( $img, 4, $cx1 + 36, $cy1 + 110, self::to_ascii_fallback( $product ), $red_col );
-            imagestring( $img, 4, $cx1 + 36, $cy1 + 195, 'tel. +48 501 234 567', $muted_col );
-            imagestring( $img, 3, $cx1 + 36, $cy2 - 40, self::to_ascii_fallback( $spec_line ), $crop_col );
+            imagestring( $img, 4, 64, 520, self::to_ascii_fallback( $spec_line ), $turq );
+        }
+
+        if ( function_exists( 'imagewebp' ) ) {
+            ob_start();
+            imagewebp( $img, null, 86 );
+            $bin = ob_get_clean();
+            imagedestroy( $img );
+            if ( $bin && strlen( $bin ) > 512 ) {
+                return array(
+                    'ok'     => true,
+                    'source' => 'php_gd_mockup',
+                    'engine' => $font_bold !== '' ? 'GD+TTF+WebP' : 'GD+Builtin+WebP',
+                    'ext'    => 'webp',
+                    'mime'   => 'image/webp',
+                    'base64' => base64_encode( $bin ),
+                );
+            }
+            return array( 'ok' => false, 'error' => 'imagewebp returned empty' );
         }
 
         ob_start();
@@ -931,7 +1045,8 @@ PROMPT;
         return array(
             'ok'     => true,
             'source' => 'php_gd_mockup',
-            'engine' => $font !== '' ? 'GD+TTF' : 'GD+Builtin',
+            'engine' => $font_bold !== '' ? 'GD+TTF' : 'GD+Builtin',
+            'ext'    => 'jpg',
             'mime'   => 'image/jpeg',
             'base64' => base64_encode( $jpg ),
         );

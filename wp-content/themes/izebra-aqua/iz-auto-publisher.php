@@ -194,6 +194,7 @@ function iz_auto_seo_import_featured_image( $post_id, $slug, $img_spec ) {
 
     $attach_id = ! empty( $existing_att ) ? (int) $existing_att[0] : 0;
     $alt_text  = isset( $img_spec['alt'] ) ? sanitize_text_field( (string) $img_spec['alt'] ) : '';
+    $att_title = ! empty( $img_spec['title'] ) ? sanitize_text_field( (string) $img_spec['title'] ) : $alt_text;
 
     if ( $attach_id === 0 ) {
         $b64 = (string) $img_spec['base64'];
@@ -206,10 +207,10 @@ function iz_auto_seo_import_featured_image( $post_id, $slug, $img_spec ) {
             return 0;
         }
 
-        $filename = ! empty( $img_spec['filename'] ) ? sanitize_file_name( (string) $img_spec['filename'] ) : $asset_key . '.jpg';
+        $filename = ! empty( $img_spec['filename'] ) ? sanitize_file_name( (string) $img_spec['filename'] ) : $asset_key . '.webp';
         $ext      = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
         if ( ! in_array( $ext, array( 'jpg', 'jpeg', 'webp', 'png' ), true ) ) {
-            $filename = $asset_key . '.jpg';
+            $filename = $asset_key . '.webp';
         }
 
         $tmp_file = wp_tempnam( $filename );
@@ -224,7 +225,7 @@ function iz_auto_seo_import_featured_image( $post_id, $slug, $img_spec ) {
             'name'     => $filename,
             'tmp_name' => $tmp_file,
         );
-        $sideload_id = media_handle_sideload( $file_array, $post_id, $alt_text );
+        $sideload_id = media_handle_sideload( $file_array, $post_id, $att_title );
         if ( is_wp_error( $sideload_id ) ) {
             if ( file_exists( $tmp_file ) ) {
                 @unlink( $tmp_file );
@@ -236,6 +237,12 @@ function iz_auto_seo_import_featured_image( $post_id, $slug, $img_spec ) {
     }
 
     if ( $attach_id > 0 ) {
+        if ( $att_title !== '' ) {
+            wp_update_post( array(
+                'ID'         => $attach_id,
+                'post_title' => $att_title,
+            ) );
+        }
         if ( $alt_text !== '' ) {
             update_post_meta( $attach_id, '_wp_attachment_image_alt', $alt_text );
         }

@@ -17,13 +17,85 @@ class IZ_SEO_Scheduler {
     const CRON_HOOK       = 'iz_seo_cron_heartbeat';
     const MATRIX_SYNC_VER = '20261208_70_30';
 
+    private static $in_run_slot = false;
+    private static $in_thumb_guard = false;
+
     public static function register() {
         add_action( self::CRON_HOOK, array( __CLASS__, 'handle_wp_cron_heartbeat' ) );
         add_action( 'init', array( __CLASS__, 'maybe_schedule_and_tick' ), 30 );
         add_action( 'wp_head', array( __CLASS__, 'output_faq_json_ld' ), 25 );
+        add_action( 'transition_post_status', array( __CLASS__, 'ensure_published_post_thumbnail' ), 20, 3 );
         add_shortcode( 'iz_product_guides', array( __CLASS__, 'render_product_guides_shortcode' ) );
         add_action( 'woocommerce_after_single_product_summary', array( __CLASS__, 'render_product_guides_hook' ), 14 );
         add_action( 'woocommerce_after_single_product', array( __CLASS__, 'render_product_guides_hook' ), 10 );
+    }
+
+    /**
+     * Bezpiecznik: przy publikacji dowolnego wpisu blogowego (WP Admin, REST API, WP-CLI, import)
+     * sprawdza czy istnieje poprawny _thumbnail_id; jeśli brak, generuje i podpina grafikę .webp 1200x675
+     * w brandingu iZebra z tytułem załącznika i alt zawierającym focus_keyword.
+     */
+    public static function ensure_published_post_thumbnail( $new_status, $old_status, $post ) {
+        if ( self::$in_run_slot || self::$in_thumb_guard ) {
+            return;
+        }
+        if ( $new_status !== 'publish' || ! ( $post instanceof \WP_Post ) || $post->post_type !== 'post' ) {
+            return;
+        }
+        if ( wp_is_post_revision( $post->ID ) || wp_is_post_autosave( $post->ID ) ) {
+            return;
+        }
+        $existing_tid = (int) get_post_thumbnail_id( $post->ID );
+        if ( $existing_tid > 0 ) {
+            $existing_file = get_attached_file( $existing_tid );
+            if ( $existing_file && file_exists( $existing_file ) ) {
+                return;
+            }
+        }
+        if ( ! class_exists( 'IZ_SEO_Gemini' ) || ! function_exists( 'iz_auto_seo_import_featured_image' ) ) {
+            return;
+        }
+
+        self::$in_thumb_guard = true;
+        try {
+            $slug = sanitize_title( (string) ( $post->post_name !== '' ? $post->post_name : $post->post_title ) );
+            if ( $slug === '' ) {
+                $slug = 'poradnik-dtp-' . (int) $post->ID;
+            }
+            $raw_kw   = (string) get_post_meta( $post->ID, 'rank_math_focus_keyword', true );
+            $focus_kw = trim( (string) explode( ',', $raw_kw )[0] );
+            $title    = sanitize_text_field( (string) $post->post_title );
+            $alt_txt  = ( $focus_kw !== '' && stripos( self::normalize_polish_text( $title ), self::normalize_polish_text( $focus_kw ) ) === false )
+                ? ( $focus_kw . ' – ' . $title )
+                : $title;
+
+            $gd_res = IZ_SEO_Gemini::generate_gd_mockup_base64(
+                array(
+                    'title'     => $title,
+                    'product'   => $focus_kw !== '' ? $focus_kw : 'Poradnik DTP iZebra.pl',
+                    'city'      => 'Warszawa',
+                    'spec_line' => 'Spady 3 mm  •  Margines 8 mm  •  CMYK  •  Krzywe',
+                )
+            );
+            if ( ! empty( $gd_res['ok'] ) && ! empty( $gd_res['base64'] ) ) {
+                $ext = ! empty( $gd_res['ext'] ) ? sanitize_key( (string) $gd_res['ext'] ) : 'webp';
+                iz_auto_seo_import_featured_image(
+                    (int) $post->ID,
+                    $slug,
+                    array(
+                        'filename'  => $slug . '.' . $ext,
+                        'base64'    => $gd_res['base64'],
+                        'title'     => $title,
+                        'alt'       => $alt_txt,
+                        'force_new' => true,
+                    )
+                );
+            }
+        } catch ( \Throwable $e ) {
+            // Nie blokuj zapisu wpisu w razie błędu pobocznego
+        } finally {
+            self::$in_thumb_guard = false;
+        }
     }
 
     public static function get_warsaw_now() {
@@ -913,7 +985,7 @@ class IZ_SEO_Scheduler {
                 $slug .= '-' . substr( md5( $today . $slot . wp_rand() ), 0, 5 );
             }
 
-            // 2. Wygeneruj grafikę (Gemini Image API -> fallback PHP GD/Imagick)
+            // 2. Wygeneruj grafikę 16:9 .webp (Gemini Image API -> fallback PHP GD/Imagick)
             $img_res = IZ_SEO_Gemini::generate_featured_image(
                 isset( $article['image_prompt'] ) ? (string) $article['image_prompt'] : '',
                 array(
@@ -921,12 +993,13 @@ class IZ_SEO_Scheduler {
                     'product'   => (string) $assignment['product']['name'],
                     'city'      => $assignment['city'] !== '' ? $assignment['city'] : 'Warszawa',
                     'company'   => ! empty( $article['image_company'] ) ? (string) $article['image_company'] : 'Studio Projektowe Nova',
-                    'spec_line' => ! empty( $article['image_spec_line'] ) ? (string) $article['image_spec_line'] : 'Spad 4 mm | CMYK 300 DPI',
+                    'spec_line' => ! empty( $article['image_spec_line'] ) ? (string) $article['image_spec_line'] : 'Spady 3 mm | Margines 8 mm | CMYK | Krzywe',
                     'slot'      => $slot,
                 )
             );
 
             // 3. Zapisz wpis jako opublikowany + Rank Math SEO + FAQPage meta + klaster produktu + grafika + indeksacja
+            self::$in_run_slot = true;
             $post_id = wp_insert_post(
                 array(
                     'post_title'    => sanitize_text_field( (string) $article['post_title'] ),
@@ -951,43 +1024,51 @@ class IZ_SEO_Scheduler {
                 update_post_meta( $post_id, '_iz_seo_faq_items', $faq_items );
             }
 
+            $post_title_clean = sanitize_text_field( (string) $article['post_title'] );
+            $img_alt_final    = ! empty( $article['image_alt'] ) ? sanitize_text_field( (string) $article['image_alt'] ) : ( $focus_kw !== '' ? $focus_kw . ' – ' . $post_title_clean : $post_title_clean );
+            if ( $focus_kw !== '' && stripos( self::normalize_polish_text( $img_alt_final ), self::normalize_polish_text( $focus_kw ) ) === false ) {
+                $img_alt_final = $focus_kw . ' – ' . $img_alt_final;
+            }
+
             $attach_id = 0;
             if ( ! empty( $img_res['ok'] ) && ! empty( $img_res['base64'] ) ) {
+                $img_ext = ! empty( $img_res['ext'] )
+                    ? sanitize_key( (string) $img_res['ext'] )
+                    : ( ( ! empty( $img_res['mime'] ) && $img_res['mime'] === 'image/webp' ) ? 'webp' : 'jpg' );
                 $attach_id = iz_auto_seo_import_featured_image(
                     $post_id,
                     $slug,
                     array(
-                        'filename'  => $slug . '.jpg',
+                        'filename'  => $slug . '.' . $img_ext,
                         'base64'    => $img_res['base64'],
-                        'alt'       => ! empty( $article['image_alt'] ) ? (string) $article['image_alt'] : (string) $article['post_title'],
+                        'title'     => $post_title_clean,
+                        'alt'       => $img_alt_final,
                         'force_new' => true,
                     )
                 );
             }
 
-            $img_alt_final = ! empty( $article['image_alt'] ) ? sanitize_text_field( (string) $article['image_alt'] ) : ( $focus_kw !== '' ? $focus_kw . ' – ' . sanitize_text_field( (string) $article['post_title'] ) : sanitize_text_field( (string) $article['post_title'] ) );
-            if ( $focus_kw !== '' && stripos( self::normalize_polish_text( $img_alt_final ), self::normalize_polish_text( $focus_kw ) ) === false ) {
-                $img_alt_final = $focus_kw . ' – ' . $img_alt_final;
-            }
-            // Gwarancja obrazka wyróżniającego (Featured Image): jeśli główny generator zawiódł, wymuś fallback PHP GD
+            // Gwarancja obrazka wyróżniającego (Featured Image): jeśli główny generator zawiódł, wymuś fallback PHP GD (.webp)
             if ( $attach_id <= 0 && class_exists( 'IZ_SEO_Gemini' ) && method_exists( 'IZ_SEO_Gemini', 'generate_gd_mockup_base64' ) ) {
                 $gd_fb = IZ_SEO_Gemini::generate_gd_mockup_base64(
                     array(
-                        'title'     => (string) $article['post_title'],
+                        'title'     => $post_title_clean,
                         'product'   => (string) $assignment['product']['name'],
                         'city'      => $assignment['city'] !== '' ? $assignment['city'] : 'Warszawa',
                         'company'   => ! empty( $article['image_company'] ) ? (string) $article['image_company'] : 'Studio Projektowe Nova',
-                        'spec_line' => ! empty( $article['image_spec_line'] ) ? (string) $article['image_spec_line'] : 'Spad 4 mm | CMYK 300 DPI',
+                        'spec_line' => ! empty( $article['image_spec_line'] ) ? (string) $article['image_spec_line'] : 'Spady 3 mm | Margines 8 mm | CMYK | Krzywe',
                         'slot'      => $slot,
                     )
                 );
                 if ( ! empty( $gd_fb['ok'] ) && ! empty( $gd_fb['base64'] ) ) {
+                    $fb_ext    = ! empty( $gd_fb['ext'] ) ? sanitize_key( (string) $gd_fb['ext'] ) : 'webp';
                     $attach_id = iz_auto_seo_import_featured_image(
                         $post_id,
                         $slug,
                         array(
-                            'filename'  => $slug . '.jpg',
+                            'filename'  => $slug . '.' . $fb_ext,
                             'base64'    => $gd_fb['base64'],
+                            'title'     => $post_title_clean,
                             'alt'       => $img_alt_final,
                             'force_new' => true,
                         )
@@ -1123,6 +1204,7 @@ class IZ_SEO_Scheduler {
             self::append_history( $slot, 'ok', $res );
             return $res;
         } finally {
+            self::$in_run_slot = false;
             if ( ! $dry_run ) {
                 delete_transient( self::LOCK_TRANSIENT );
             }
