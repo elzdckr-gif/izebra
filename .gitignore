@@ -23,3 +23,5 @@ wp-content/themes/izebra-aqua/seo-cron/tmp-*
 wp-content/themes/izebra-aqua/seo-cron/backup-receipt.json
 build/
 wp-content/plugins/
+iz-social-autopost/
+social-autopost.log
