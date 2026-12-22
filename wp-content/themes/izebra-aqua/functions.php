@@ -2293,6 +2293,7 @@ add_action( 'woocommerce_before_shop_loop', function() {
 
 add_action( 'wp_head', function() {
 	$img_id = 0;
+	$size   = 'woocommerce_single';
 	$sizes  = '';
 	if ( function_exists( 'is_product' ) && is_product() ) {
 		$img_id = (int) get_post_thumbnail_id( get_queried_object_id() );
@@ -2301,12 +2302,36 @@ add_action( 'wp_head', function() {
 		// Pierwszy kafelek w pierwszym rzędzie siatki ofertowej (Wizytówki, ID 70675).
 		$img_id = (int) get_post_thumbnail_id( 70675 );
 		$sizes  = '(max-width: 767px) 46vw, (max-width: 1199px) 30vw, 240px';
+	} elseif ( is_single() ) {
+		$img_id = (int) get_post_thumbnail_id( get_queried_object_id() );
+		$size   = 'large';
+		$sizes  = '(max-width: 820px) 100vw, 760px';
+	} elseif ( is_home() ) {
+		$latest = get_posts(
+			array(
+				'post_type'      => 'post',
+				'post_status'    => 'publish',
+				'posts_per_page' => 1,
+				'orderby'        => 'date',
+				'order'          => 'DESC',
+				'fields'         => 'ids',
+			)
+		);
+		if ( ! empty( $latest[0] ) ) {
+			$img_id = (int) get_post_thumbnail_id( (int) $latest[0] );
+			$size   = 'large';
+			$sizes  = '(max-width: 767px) 100vw, 680px';
+		}
+	} elseif ( is_page() ) {
+		$img_id = (int) get_post_thumbnail_id( get_queried_object_id() );
+		$size   = 'large';
+		$sizes  = '(max-width: 820px) 100vw, 800px';
 	}
 	if ( $img_id <= 0 ) {
 		return;
 	}
-	$href   = wp_get_attachment_image_url( $img_id, 'woocommerce_single' );
-	$srcset = wp_get_attachment_image_srcset( $img_id, 'woocommerce_single' );
+	$href   = wp_get_attachment_image_url( $img_id, $size );
+	$srcset = wp_get_attachment_image_srcset( $img_id, $size );
 	if ( ! $href ) {
 		return;
 	}
@@ -2317,7 +2342,7 @@ add_action( 'wp_head', function() {
 }, 2 );
 
 add_filter( 'autoptimize_filter_imgopt_lazyload_exclude_classes', function( $classes ) {
-	$extra = array( 'skip-lazy', 'no-lazyload', 'iz-pw-tile__img--hover' );
+	$extra = array( 'skip-lazy', 'no-lazyload', 'iz-pw-tile__img--hover', 'iz-article__img', 'iz-blog-featured__img', 'iz-vp-thumb-img' );
 	if ( is_array( $classes ) ) {
 		return array_values( array_unique( array_merge( $classes, $extra ) ) );
 	}
