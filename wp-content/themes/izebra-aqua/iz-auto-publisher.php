@@ -451,6 +451,10 @@ if ( file_exists( __DIR__ . '/seo-cron/class-iz-seo-scheduler.php' ) ) {
     require_once __DIR__ . '/seo-cron/class-iz-seo-scheduler.php';
     IZ_SEO_Scheduler::register();
 }
+if ( file_exists( __DIR__ . '/seo-cron/class-iz-social-autopost.php' ) ) {
+    require_once __DIR__ . '/seo-cron/class-iz-social-autopost.php';
+    IZ_Social_Autopost::register();
+}
 
 add_action( 'init', function() {
     if ( ! isset( $_GET['iz_auto_seo'] ) || empty( $_GET['action'] ) ) {
