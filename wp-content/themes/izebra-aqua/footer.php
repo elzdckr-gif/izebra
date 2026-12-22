@@ -68,6 +68,11 @@ if ( 'yes' === $cg_below_body_widget && is_active_sidebar( 'below-body' ) ) : ?>
 								<span class="iz-footer-social__text">Facebook</span>
 							</a>
 							<button type="button" id="iz-open-cookie-settings" class="iz-footer-cookie-link">Ustawienia plików cookie</button>
+							<span class="iz-footer-lang" style="font-size:12px;opacity:.85;margin-left:8px;white-space:nowrap;">
+								<a href="<?php echo esc_url( home_url( '/vizytivky-varshava/' ) ); ?>" hreflang="uk" lang="uk" style="color:inherit;text-decoration:underline;">UA</a>
+								<span aria-hidden="true"> / </span>
+								<a href="<?php echo esc_url( home_url( '/vizitki-varshava/' ) ); ?>" hreflang="ru" lang="ru" style="color:inherit;text-decoration:underline;">RU</a>
+							</span>
 						</nav>
 					</div>
 				</div>
