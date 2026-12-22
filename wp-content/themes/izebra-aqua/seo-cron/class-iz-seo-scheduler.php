@@ -2376,7 +2376,8 @@ class IZ_SEO_Scheduler {
      * w <head> wpisów blogowych, kart produktów WooCommerce oraz podstron ofertowych.
      */
     public static function output_faq_json_ld() {
-        $is_offer_page = is_page( array( 'kontakt', 'wygeneruj-projekt', 'centrum-pomocy', 'drukujemy', 'oferta-poligraficzna-warszawa', 'projekty', 'zebra' ) );
+        $is_lang_page  = is_page( array( 'vizytivky-varshava', 'vizitki-varshava' ) );
+        $is_offer_page = $is_lang_page || is_page( array( 'kontakt', 'wygeneruj-projekt', 'centrum-pomocy', 'drukujemy', 'oferta-poligraficzna-warszawa', 'projekty', 'zebra' ) );
         $is_prod       = function_exists( 'is_product' ) && is_product();
         if ( ! is_singular( 'post' ) && ! $is_prod && ! $is_offer_page ) {
             return;
@@ -2384,6 +2385,27 @@ class IZ_SEO_Scheduler {
         $post_id = get_queried_object_id();
         if ( ! $post_id ) {
             return;
+        }
+        if ( $is_lang_page ) {
+            echo "\n<style id=\"iz-lang-landing-css\">"
+                . '.iz-lang-landing{max-width:980px;margin:0 auto;padding:12px 4px 36px;box-sizing:border-box;color:#1e293b;line-height:1.65;font-size:16px}'
+                . '.iz-lang-hero{background:linear-gradient(135deg,#0b192c 0%,#10334a 100%);color:#fff;border-radius:16px;padding:34px 32px;margin-bottom:26px;box-sizing:border-box}'
+                . '.iz-lang-hero h2,.iz-lang-hero p{color:#fff;margin-top:0}'
+                . '.iz-lang-switch{display:inline-flex;gap:8px;font-size:13px;margin-bottom:14px;opacity:.92}'
+                . '.iz-lang-switch a{color:#7dd3fc;text-decoration:underline}'
+                . '.iz-lang-badge{display:inline-block;background:#00b4d8;color:#0b192c;font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:5px 12px;border-radius:999px;margin-bottom:12px}'
+                . '.iz-lang-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}'
+                . '.iz-lang-btn{display:inline-block;padding:12px 20px;border-radius:10px;font-weight:700;text-decoration:none;box-sizing:border-box;text-align:center;line-height:1.3;max-width:100%}'
+                . '.iz-lang-btn--primary{background:#00b4d8;color:#0b192c!important}.iz-lang-btn--primary:hover{background:#22c9ea;color:#0b192c!important}'
+                . '.iz-lang-btn--ghost{background:rgba(255,255,255,.12);color:#fff!important;border:1px solid rgba(255,255,255,.4)}.iz-lang-btn--ghost:hover{background:rgba(255,255,255,.22);color:#fff!important}'
+                . '.iz-lang-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:22px 0}'
+                . '.iz-lang-card{background:#f8fafc;border:1px solid #e2e8f0;border-top:3px solid #00b4d8;border-radius:12px;padding:20px;box-sizing:border-box}'
+                . '.iz-lang-card h3{margin:0 0 8px;font-size:18px;color:#0b192c}.iz-lang-card p{margin:0 0 12px;font-size:15px;color:#334155}'
+                . '.iz-lang-card a{font-weight:700;color:#0369a1;text-decoration:underline}'
+                . '.iz-lang-info{background:#ecfeff;border:1px solid #a5f3fc;border-radius:12px;padding:20px 24px;margin:24px 0}'
+                . '.iz-lang-faq{margin-top:26px}.iz-lang-faq h3{font-size:17px;color:#0b192c;margin:18px 0 6px}.iz-lang-faq p{margin:0 0 12px;color:#334155}'
+                . '@media(max-width:600px){.iz-lang-hero{padding:24px 18px}.iz-lang-btn{width:100%}}'
+                . "</style>\n";
         }
         $schema = self::build_post_schema_graph( (int) $post_id );
         if ( empty( $schema['@graph'] ) ) {
